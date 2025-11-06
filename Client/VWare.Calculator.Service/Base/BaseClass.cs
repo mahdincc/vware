@@ -1,0 +1,231 @@
+﻿using Crawler.Core;
+using Crawler.Creators;
+using Domains.Enums;
+using Domains.Models.Calculator;
+using Domains.Models.Crawler;
+using GiliX.Common;
+using System.Text.RegularExpressions;
+
+namespace VWare.Calculator.Service.Base;
+
+public abstract class BaseClass
+{
+    public string GetThis([System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
+    {
+        return this.GetType().FullName + "." + memberName + "()";
+    }
+
+    public string GetAllErrorMessages(Exception ex)
+    {
+        var msg = ex.Message;
+        if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+        {
+            msg += $", Inner: {ex.InnerException.Message}";
+        }
+        return msg;
+    }
+
+    public string GetAllResultErrorMessages(IReadOnlyList<string> errorLst)
+    {
+        string msg = "Error: ";
+        foreach (var err in errorLst)
+        {
+            if (!err.Trim().IsNullOrEmpty())
+            {
+                msg += ", " + err;
+            }
+        }
+        return msg;
+    }
+
+    public long RoundPrice(decimal price, long nearest)
+    {
+        //return (long)(Math.Round(price / nearest) * nearest);
+        return (long)(Math.Floor(price / nearest) * nearest);
+    }
+
+    public string ReverseString(string text)
+    {
+        //return new string(text.ToCharArray().Reverse().ToArray());
+        return "";
+    }
+
+    public string ReverseStringWithNumbers(string input)
+    {
+        // Use regex to find all numbers in the string
+        var matches = Regex.Matches(input, @"\d+");
+        string reversed = Regex.Replace(input, @"\d", ""); // Remove all numbers
+        char[] reversedArray = reversed.ToCharArray();
+        Array.Reverse(reversedArray);
+        reversed = new string(reversedArray);
+
+        // Insert the numbers back into their original positions
+        foreach (Match match in matches)
+        {
+            reversed = reversed.Insert(match.Index, match.Value);
+        }
+
+        return reversed;
+    }
+
+    public Dictionary<Shop, (int linkIndex, int colorIndex, ShopCreator shopCreator)> ShopMappings(SettingsModel settings)
+    {
+        var columnIndex = settings.GoogleSheet.ColumnIndex;
+        var shop = settings.Calculator;
+
+        return new Dictionary<Shop, (int linkIndex, int colorIndex, ShopCreator shopCreator)>
+        {
+            { Shop.SnappShop, (columnIndex.SnappShopLink, columnIndex.SnappShopColor, new SnappShopCreator() {IsActive = shop.SnappShop.IsActive, Options =  new CrawlerOptions {Delay = shop.SnappShop.TaskDelay, Method = shop.SnappShop.Method, RepeatCount = shop.SnappShop.NumberCrawlAttempts, ShowChrome = shop.SnappShop.ShowChrome, BatchSizeForRunTasks = shop.SnappShop.BatchSizeForRunTasks  } }) },
+            { Shop.Mobile140, (columnIndex.Mobile140Link, columnIndex.Mobile140Color, new Mobile140Creator() {IsActive = shop.Mobile140.IsActive, Options =  new CrawlerOptions {Delay = shop.Mobile140.TaskDelay, Method = shop.Mobile140.Method, RepeatCount = shop.Mobile140.NumberCrawlAttempts, ShowChrome = shop.Mobile140.ShowChrome, BatchSizeForRunTasks = shop.Mobile140.BatchSizeForRunTasks } }) },
+            { Shop.GooshiShop, (columnIndex.GooshiShopLink, columnIndex.GooshiShopColor, new GooshiShopCreator() {IsActive = shop.GooshiShop.IsActive, Options =  new CrawlerOptions {Delay = shop.GooshiShop.TaskDelay, Method = shop.GooshiShop.Method, RepeatCount = shop.GooshiShop.NumberCrawlAttempts, ShowChrome = shop.GooshiShop.ShowChrome, BatchSizeForRunTasks = shop.GooshiShop.BatchSizeForRunTasks } }) },
+            { Shop.Lipak, (columnIndex.LipakLink, columnIndex.LipakColor, new LipakCreator() {IsActive = shop.Lipak.IsActive, Options =  new CrawlerOptions {Delay = shop.Lipak.TaskDelay, Method = shop.Lipak.Method, RepeatCount = shop.Lipak.NumberCrawlAttempts, ShowChrome = shop.Lipak.ShowChrome, BatchSizeForRunTasks = shop.Lipak.BatchSizeForRunTasks } }) },
+            { Shop.TechnoLife, (columnIndex.TechnoLifeLink, columnIndex.TechnoLifeColor, new TechnoLifeCreator() {IsActive = shop.TechnoLife.IsActive, Options =  new CrawlerOptions {Delay = shop.TechnoLife.TaskDelay, Method = shop.TechnoLife.Method, RepeatCount = shop.TechnoLife.NumberCrawlAttempts, ShowChrome = shop.TechnoLife.ShowChrome, BatchSizeForRunTasks = shop.TechnoLife.BatchSizeForRunTasks } }) },
+            { Shop.HamrahTel, (columnIndex.HamrahTelLink, columnIndex.HamrahTelColor, new HamrahTelCreator() {IsActive = shop.HamrahTel.IsActive, Options =  new CrawlerOptions {Delay = shop.HamrahTel.TaskDelay, Method = shop.HamrahTel.Method, RepeatCount = shop.HamrahTel.NumberCrawlAttempts, ShowChrome = shop.HamrahTel.ShowChrome, BatchSizeForRunTasks = shop.HamrahTel.BatchSizeForRunTasks } }) },
+            { Shop.Farnaa, (columnIndex.FarnaaLink, columnIndex.FarnaaColor, new FarnaaCreator() {IsActive = shop.Farnaa.IsActive, Options =  new CrawlerOptions {Delay = shop.Farnaa.TaskDelay, Method = shop.Farnaa.Method, RepeatCount = shop.Farnaa.NumberCrawlAttempts, ShowChrome = shop.Farnaa.ShowChrome, BatchSizeForRunTasks = shop.Farnaa.BatchSizeForRunTasks } }) },
+            { Shop.Avaneed, (columnIndex.AvaneedLink, columnIndex.AvaneedColor, new AvaneedCreator() {IsActive = shop.Avaneed.IsActive, Options =  new CrawlerOptions {Delay = shop.Avaneed.TaskDelay, Method = shop.Avaneed.Method, RepeatCount = shop.Avaneed.NumberCrawlAttempts, ShowChrome = shop.Avaneed.ShowChrome, BatchSizeForRunTasks = shop.Avaneed.BatchSizeForRunTasks } }) },
+            { Shop.Barsam, (columnIndex.BarsamLink, columnIndex.BarsamColor, new BarsamCreator() {IsActive = shop.Barsam.IsActive, Options =  new CrawlerOptions {Delay = shop.Barsam.TaskDelay, Method = shop.Barsam.Method, RepeatCount = shop.Barsam.NumberCrawlAttempts, ShowChrome = shop.Barsam.ShowChrome, BatchSizeForRunTasks = shop.Barsam.BatchSizeForRunTasks } }) },
+            { Shop.Ctelecom, (columnIndex.CtelecomLink, columnIndex.CtelecomColor, new CtelecomCreator() {IsActive = shop.Ctelecom.IsActive, Options =  new CrawlerOptions {Delay = shop.Ctelecom.TaskDelay, Method = shop.Ctelecom.Method, RepeatCount = shop.Ctelecom.NumberCrawlAttempts, ShowChrome = shop.Ctelecom.ShowChrome, BatchSizeForRunTasks = shop.Ctelecom.BatchSizeForRunTasks } }) },
+            { Shop.GooshiOnline, (columnIndex.GooshiOnlineLink, columnIndex.GooshiOnlineColor, new GooshiOnlineCreator() {IsActive = shop.GooshiOnline.IsActive, Options =  new CrawlerOptions {Delay = shop.GooshiOnline.TaskDelay, Method = shop.GooshiOnline.Method, RepeatCount = shop.GooshiOnline.NumberCrawlAttempts, ShowChrome = shop.GooshiOnline.ShowChrome, BatchSizeForRunTasks = shop.GooshiOnline.BatchSizeForRunTasks } }) },
+            { Shop.Digikala, (columnIndex.DigikalaLink, columnIndex.DigikalaColor, new DigikalaCreator() {IsActive = shop.Digikala.IsActive, Options =  new CrawlerOptions {Delay = shop.Digikala.TaskDelay, Method = shop.Digikala.Method, RepeatCount = shop.Digikala.NumberCrawlAttempts, ShowChrome = shop.Digikala.ShowChrome, BatchSizeForRunTasks = shop.Digikala.BatchSizeForRunTasks } }) },
+            { Shop.GooshiPlaza, (columnIndex.GooshiPlazaLink, columnIndex.GooshiPlazaColor, new GooshiPlazaCreator() {IsActive = shop.GooshiPlaza.IsActive, Options =  new CrawlerOptions {Delay = shop.GooshiPlaza.TaskDelay, Method = shop.GooshiPlaza.Method, RepeatCount = shop.GooshiPlaza.NumberCrawlAttempts, ShowChrome = shop.GooshiPlaza.ShowChrome, BatchSizeForRunTasks = shop.GooshiPlaza.BatchSizeForRunTasks } }) },
+            { Shop.TellStar, (columnIndex.TellStarLink, columnIndex.TellStarColor, new TellStarCreator() {IsActive = shop.TellStar.IsActive, Options =  new CrawlerOptions {Delay = shop.TellStar.TaskDelay, Method = shop.TellStar.Method, RepeatCount = shop.TellStar.NumberCrawlAttempts, ShowChrome = shop.TellStar.ShowChrome, BatchSizeForRunTasks = shop.TellStar.BatchSizeForRunTasks } }) },
+            { Shop.HamrahSeeb, (columnIndex.HamrahSeebLink, columnIndex.HamrahSeebColor, new HamrahSeebCreator() {IsActive = shop.HamrahSeeb.IsActive, Options =  new CrawlerOptions {Delay = shop.HamrahSeeb.TaskDelay, Method = shop.HamrahSeeb.Method, RepeatCount = shop.HamrahSeeb.NumberCrawlAttempts, ShowChrome = shop.HamrahSeeb.ShowChrome, BatchSizeForRunTasks = shop.HamrahSeeb.BatchSizeForRunTasks } }) },
+            { Shop.PershiaMobile, (columnIndex.PershiaMobileLink, columnIndex.PershiaMobileColor, new PershiaMobileCreator() {IsActive = shop.PershiaMobile.IsActive, Options =  new CrawlerOptions {Delay = shop.PershiaMobile.TaskDelay, Method = shop.PershiaMobile.Method, RepeatCount = shop.PershiaMobile.NumberCrawlAttempts, ShowChrome = shop.PershiaMobile.ShowChrome, BatchSizeForRunTasks = shop.PershiaMobile.BatchSizeForRunTasks } }) },
+            { Shop.SanaHamrah, (columnIndex.SanaHamrahLink, columnIndex.SanaHamrahColor, new SanaHamrahCreator() {IsActive = shop.SanaHamrah.IsActive, Options =  new CrawlerOptions {Delay = shop.SanaHamrah.TaskDelay, Method = shop.SanaHamrah.Method, RepeatCount = shop.SanaHamrah.NumberCrawlAttempts, ShowChrome = shop.SanaHamrah.ShowChrome, BatchSizeForRunTasks = shop.SanaHamrah.BatchSizeForRunTasks } }) },
+            { Shop.Kalamik, (columnIndex.KalamikLink, columnIndex.KalamikColor, new KalamikCreator() {IsActive = shop.Kalamik.IsActive, Options =  new CrawlerOptions {Delay = shop.Kalamik.TaskDelay, Method = shop.Kalamik.Method, RepeatCount = shop.Kalamik.NumberCrawlAttempts, ShowChrome = shop.Kalamik.ShowChrome, BatchSizeForRunTasks = shop.Kalamik.BatchSizeForRunTasks } }) },
+        };
+    }
+
+    public SettingsModel FinalSetting(SettingsModel settings, ExcelSettingsModel excelSettings)
+    {
+        if (excelSettings.RepetitionPerDayInMinutes != null)
+            settings.Calculator.RepetitionPerDayInMinutes = (int)excelSettings.RepetitionPerDayInMinutes;
+
+        if (excelSettings.MinimumProfitPercentage != null)
+            settings.Calculator.MinimumProfitPercentage = (decimal)excelSettings.MinimumProfitPercentage;
+
+        if (excelSettings.MaximumProfitPercentage != null)
+            settings.Calculator.MaximumProfitPercentage = (decimal)excelSettings.MaximumProfitPercentage;
+
+        if (excelSettings.DiscountPercentage != null)
+            settings.Calculator.DiscountPercentage = (decimal)excelSettings.DiscountPercentage;
+
+        if (excelSettings.Commission != null)
+            settings.Calculator.SnappShop.Commission = (decimal)excelSettings.Commission;
+
+        if (excelSettings.DeliveryCost != null)
+            settings.Calculator.SnappShop.DeliveryCost = (long)excelSettings.DeliveryCost;
+
+        if (excelSettings.PriceBalanceUnit != null)
+            settings.Calculator.SnappShop.PriceBalanceUnit = (long)excelSettings.PriceBalanceUnit;
+
+        if (excelSettings.UseFixPrice != null)
+            settings.Calculator.SnappShop.UseFixPrice = (bool)excelSettings.UseFixPrice;
+
+        if (excelSettings.Active != null)
+            settings.Active = (bool)excelSettings.Active;
+
+        if (excelSettings.OnlyBoxMode != null)
+            settings.Calculator.SnappShop.OnlyBoxMode = (bool)excelSettings.OnlyBoxMode;
+
+        if (excelSettings.Stock != null)
+            settings.Calculator.SnappShop.Stock = (int)excelSettings.Stock;
+
+        if (excelSettings.Type != null)
+            settings.Calculator.Type = (CalculatorType)excelSettings.Type;
+
+        return settings;
+    }
+
+    public ExcelSettingsModel GetExcelSettings(List<List<object>>? dataList)
+    {
+        ExcelSettingsModel model = new();
+        try
+        {
+            if (dataList != null)
+            {
+                var repetitionPerDayInMinutes = dataList.FirstOrDefault(q => q[0].Equals("RepetitionPerDayInMinutes"));
+                if (repetitionPerDayInMinutes != null && repetitionPerDayInMinutes[1] != null)
+                {
+                    model.RepetitionPerDayInMinutes = int.Parse(repetitionPerDayInMinutes[1].ToString()!);
+                }
+                //
+                var minimumProfitPercentage = dataList.FirstOrDefault(q => q[0].Equals("MinimumProfitPercentage"));
+                if (minimumProfitPercentage != null && minimumProfitPercentage[1] != null)
+                {
+                    model.MinimumProfitPercentage = decimal.Parse(minimumProfitPercentage[1].ToString()!);
+                }
+                //
+                var maximumProfitPercentage = dataList.FirstOrDefault(q => q[0].Equals("MaximumProfitPercentage"));
+                if (maximumProfitPercentage != null && maximumProfitPercentage[1] != null)
+                {
+                    model.MaximumProfitPercentage = decimal.Parse(maximumProfitPercentage[1].ToString()!);
+                }
+                //
+                var discountPercentage = dataList.FirstOrDefault(q => q[0].Equals("DiscountPercentage"));
+                if (discountPercentage != null && discountPercentage[1] != null)
+                {
+                    model.DiscountPercentage = decimal.Parse(discountPercentage[1].ToString()!);
+                }
+                //
+                var commission = dataList.FirstOrDefault(q => q[0].Equals("Commission"));
+                if (commission != null && commission[1] != null)
+                {
+                    model.Commission = decimal.Parse(commission[1].ToString()!);
+                }
+                //
+                var deliveryCost = dataList.FirstOrDefault(q => q[0].Equals("DeliveryCost"));
+                if (deliveryCost != null && deliveryCost[1] != null)
+                {
+                    model.DeliveryCost = long.Parse(deliveryCost[1].ToString()!);
+                }
+                //
+                var priceBalanceUnit = dataList.FirstOrDefault(q => q[0].Equals("PriceBalanceUnit"));
+                if (priceBalanceUnit != null && priceBalanceUnit[1] != null)
+                {
+                    model.PriceBalanceUnit = long.Parse(priceBalanceUnit[1].ToString()!);
+                }
+                //
+                var useFixPrice = dataList.FirstOrDefault(q => q[0].Equals("UseFixPrice"));
+                if (useFixPrice != null && useFixPrice[1] != null)
+                {
+                    model.UseFixPrice = bool.Parse(useFixPrice[1].ToString()!);
+                }
+                //
+                var active = dataList.FirstOrDefault(q => q[0].Equals("Active"));
+                if (active != null && active[1] != null)
+                {
+                    model.Active = bool.Parse(active[1].ToString()!);
+                }
+                //
+                var onlyBoxMode = dataList.FirstOrDefault(q => q[0].Equals("OnlyBoxMode"));
+                if (onlyBoxMode != null && onlyBoxMode[1] != null)
+                {
+                    model.OnlyBoxMode = bool.Parse(onlyBoxMode[1].ToString()!);
+                }
+                //
+                var stock = dataList.FirstOrDefault(q => q[0].Equals("Stock"));
+                if (stock != null && stock[1] != null)
+                {
+                    model.Stock = int.Parse(stock[1].ToString()!);
+                }
+                //
+                var type = dataList.FirstOrDefault(q => q[0].Equals("CalculatorType"));
+                if (type != null && type[1] != null)
+                {
+                    model.Type = (CalculatorType)Enum.Parse(typeof(CalculatorType), type[1].ToString()!, true);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+        }
+        return model;
+    }
+}

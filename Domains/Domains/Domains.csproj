@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Models\Logistic\**" />
+    <Compile Remove="Models\Warehouse\**" />
+    <EmbeddedResource Remove="Models\Logistic\**" />
+    <EmbeddedResource Remove="Models\Warehouse\**" />
+    <None Remove="Models\Logistic\**" />
+    <None Remove="Models\Warehouse\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\GiliX.Common\GiliX.Common.csproj" />
+  </ItemGroup>
+
+</Project>

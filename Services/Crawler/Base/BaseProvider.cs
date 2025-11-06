@@ -1,0 +1,187 @@
+﻿using Crawler.Models.Domains;
+using Domains.Models.Crawler;
+using GiliX.Common;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Support.UI;
+using Serilog;
+
+namespace Crawler.Base
+{
+    public abstract class BaseProvider
+    {
+
+        public string GetThis([System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
+        {
+            return this.GetType().FullName + "." + memberName + "()";
+        }
+
+        private ChromeDriver? GetChromeDriver(bool showChrome)
+        {
+            try
+            {
+                var chromeOption = new ChromeOptions();
+                //chromeOption.BinaryLocation = "D:\\TestProjects\\chrome-headless-shell-win64\\chrome-headless-shell.exe";
+                if (!showChrome)
+                {
+                    chromeOption.AddArguments("headless");
+                    chromeOption.AddArgument("--headless");
+                }
+                //chromeOption.PageLoadStrategy = OpenQA.Selenium.PageLoadStrategy.Normal;
+                chromeOption.PageLoadStrategy = OpenQA.Selenium.PageLoadStrategy.Eager;
+
+                //chromeOption.AddArguments("--blink-settings=imagesEnabled=false");
+                //chromeOption.AddUserProfilePreference("profile.default_content_setting_values.images", 2);
+
+                chromeOption.PlatformName = "windows";
+                chromeOption.BrowserVersion = "stable";
+                chromeOption.AddArguments("start-maximized"); // open Browser in maximized mode
+                chromeOption.AddArguments("--disable-extensions"); // disabling extensions
+                chromeOption.AddArguments("--disable-gpu"); // applicable to windows os only
+                chromeOption.AddArguments("--disable-dev-shm-usage"); // overcome limited resource problems
+                chromeOption.AddArguments("--no-sandbox"); // Bypass OS security model
+                                                           //chromeOption.AddArguments(new List<string>() { "no-sandbox", "headless", "disable-gpu" });
+                chromeOption.AddArguments("disable-infobars");
+                chromeOption.AddExcludedArgument("enable-automation");
+                chromeOption.AddAdditionalChromeOption("useAutomationExtension", false);
+                chromeOption.Proxy = null;
+                chromeOption.AddArguments("--disable-logging");
+                chromeOption.AddArguments("--silent");
+                chromeOption.AddArguments("--log-level=3");
+                chromeOption.AddArgument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36");
+                //chromeOption.AddArgument("user-data-dir=C:\\Users\\amine\\AppData\\Local\\Google\\Chrome\\User Data");
+
+                var chromeService = ChromeDriverService.CreateDefaultService();
+                chromeService.EnableVerboseLogging = false;
+                chromeService.DisableBuildCheck = false;
+                chromeService.SuppressInitialDiagnosticInformation = true;
+                chromeService.HideCommandPromptWindow = true;
+
+                return new ChromeDriver(chromeService, chromeOption);
+            }
+            catch (Exception ex) 
+            {
+                Log.Error(ex, ex.Message);
+                return null;
+            }
+        }
+
+        public async Task<ChromeDriver?> InitializeCrawler(string url, CrawlerOptions options, CrawlerLocators locators)
+        {
+            ChromeDriver? driver = GetChromeDriver(options.ShowChrome);
+            if (driver == null)
+            {
+                return null;
+            }
+            url = url.UrlCorrection();
+            bool find = false;
+            WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromSeconds(1));
+            int index = 0;
+            do
+            {
+                try
+                {
+                    if (index == 0)
+                    {
+                        driver.Navigate().GoToUrl(url);
+                    }
+                    if (index > 0)
+                    {
+                        await driver.Navigate().RefreshAsync();
+                    }
+
+                    await Task.Delay((int)(options.Delay * 1000));
+
+                    string currentUrl = driver.Url.UrlCorrection();
+                    currentUrl = (currentUrl.EndsWith("/")) ? currentUrl.Substring(0, currentUrl.Length - 1) : currentUrl;
+                    string initialUrl = (url.EndsWith("/")) ? url.Substring(0, url.Length - 1) : url;
+                    if (!currentUrl.Equals(initialUrl, StringComparison.OrdinalIgnoreCase))
+                    {
+                        find = false;
+                        index = options.RepeatCount;
+                        break;
+                    }
+
+                    try
+                    {
+                        IWebElement unavailableDivElement = wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementExists(locators.ByUnavailable));
+                        find = false;
+                        index = options.RepeatCount;
+                        break;
+                    }
+                    catch { }
+
+                    IWebElement titleDivElement = wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementExists(locators.ByMain));
+                    if (string.IsNullOrEmpty(titleDivElement.Text))
+                    {
+                        index++;
+                    }
+                    else
+                    {
+                        find = true;
+                        index = options.RepeatCount;
+                    }
+                }
+                catch
+                {
+                    index++;
+
+                    try
+                    {
+                        IWebElement error404DivElement = wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementExists(locators.ByError404));
+                        find = false;
+                        index = options.RepeatCount;
+                    }
+                    catch { }
+                }
+            }
+            while (index < options.RepeatCount);
+
+            if (find)
+            {
+                return driver;
+            }
+
+            driver.Quit();
+            return null;
+        }
+
+        public string? GetElementVisibility(IWebDriver driver, IWebElement element)
+        {
+            try
+            {
+                //(driver as IJavaScriptExecutor)
+                return ((IJavaScriptExecutor)driver)
+                        .ExecuteScript(
+                                "return window.getComputedStyle(arguments[0], null).getPropertyValue('visibility');",
+                                element
+                        ).ToString();
+            }
+            catch 
+            {
+                return null;
+            }
+        }
+
+        public bool RetryingFindClick(ChromeDriver driver, By by)
+        {
+            bool result = false;
+            int attempts = 0;
+            while (attempts < 2)
+            {
+                try
+                {
+                    driver.FindElement(by).Click();
+                    result = true;
+                    break;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    // Handle exception if needed
+                }
+                attempts++;
+            }
+            return result;
+        }
+    }
+}

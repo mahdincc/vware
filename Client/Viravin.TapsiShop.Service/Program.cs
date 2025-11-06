@@ -1,0 +1,300 @@
+﻿using Domains.ViewModels.TapsiShop;
+using Serilog;
+using Viravin.TapsiShop.Service.Cache;
+using Viravin.TapsiShop.Service.Domain;
+using Viravin.TapsiShop.Service.Helper;
+
+
+namespace Viravin.TapsiShop.Service
+{
+    public class Program
+    {
+        public static async Task Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.Unicode;            
+
+            ConsoleKey input;
+            do
+            {
+                Console.ResetColor();
+                Console.Clear();
+                Console.WriteLine();
+                Console.Write("Welcome to the ");
+                Console.BackgroundColor = ConsoleColor.Red;
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.Write("VIRAVIN");
+                Console.ResetColor();
+                Console.Write(" price updater App. (SnappShop to TapsiShop) Ver 1.0.2");
+                Console.WriteLine();
+                Console.WriteLine();
+                Console.WriteLine("Main Menu:");
+                Console.WriteLine("1. Update the product count.");
+                Console.WriteLine("2. Update the product price.");
+                Console.WriteLine("0. Exit!");
+                Console.WriteLine("Please select an option (choose 1, 2, or 0): ");
+
+                input = Console.ReadKey().Key;
+            } while (input != ConsoleKey.NumPad1 && input != ConsoleKey.NumPad2 && 
+                     input != ConsoleKey.NumPad0 && input != ConsoleKey.D0 &&
+                     input != ConsoleKey.D1 && input != ConsoleKey.D2);
+
+            switch (input)
+            {
+                case ConsoleKey.NumPad1:
+                case ConsoleKey.D1:
+                    await UpdateProductCount(args);
+                    break;
+                case ConsoleKey.NumPad2:
+                case ConsoleKey.D2:
+                    await UpdateProductPrice(args);
+                    break;
+                case ConsoleKey.NumPad0:
+                case ConsoleKey.D0:
+                    await ExitApp(args);
+                    break;
+            }
+
+            //do
+            //{
+            //    Console.ResetColor();
+            //    Console.Clear();
+            //    Console.WriteLine();
+            //    Console.Write("Welcome to the ");
+            //    Console.BackgroundColor = ConsoleColor.Red;
+            //    Console.ForegroundColor = ConsoleColor.White;
+            //    Console.Write("VIRAVIN");
+            //    Console.ResetColor();
+            //    Console.Write(" product updater App. (SnappShop to TapsiShop) Ver 1.0.2");
+            //    Console.WriteLine();
+            //    Console.WriteLine();
+            //    Console.WriteLine("Are you sure you want to update prices?  (Yes/No)");
+            //    input = Console.ReadKey(true).Key;
+            //} while (input != ConsoleKey.Y && input != ConsoleKey.N && input != ConsoleKey.Enter && input != ConsoleKey.Escape);
+
+            //switch (input)
+            //{
+            //    case ConsoleKey.Y:
+            //    case ConsoleKey.Enter:
+            //        Console.WriteLine();
+            //        Console.WriteLine("Starting to update prices from SnappShop to TapsiShop...");
+            //        Console.WriteLine();
+            //        DoCalculateAsync(args);
+            //        break;
+            //    case ConsoleKey.N:
+            //    case ConsoleKey.Escape:
+            //        Environment.Exit(0);
+            //        break;
+            //}
+        }
+
+        private static async Task ExitApp(string[] args)
+        {
+            ConsoleKey input;
+            bool first = true;
+            do
+            {
+                if (first)
+                {
+                    first = false;
+                    Console.WriteLine();
+                    Console.WriteLine();
+                    Console.Write("Are you sure you want to Exit?  (Yes/No)");
+                }
+                input = Console.ReadKey(true).Key;
+            } while (input != ConsoleKey.Y && input != ConsoleKey.N);
+            switch (input)
+            {
+                case ConsoleKey.Y:
+                    Console.WriteLine();
+                    Console.WriteLine("Exiting the application...");
+                    Console.WriteLine();
+                    Environment.Exit(0);
+                    break;
+                case ConsoleKey.N:
+                    Console.ResetColor();
+                    Console.Clear();
+                    await Main(args);
+                    break;
+            }
+        }
+
+        private static async Task UpdateProductCount(string[] args)
+        {
+            int number = -1;
+            string input = "";
+            do
+            {
+                Console.ResetColor();
+                Console.Clear();
+                Console.WriteLine();
+                Console.Write("Welcome to the ");
+                Console.BackgroundColor = ConsoleColor.Red;
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.Write("VIRAVIN");
+                Console.ResetColor();
+                Console.Write(" product updater App. (SnappShop to TapsiShop) Ver 1.0.2");
+                Console.WriteLine();
+                Console.WriteLine();
+                Console.BackgroundColor = ConsoleColor.Blue;
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.WriteLine("1. Update the product count.");
+                Console.ResetColor();
+                Console.WriteLine();
+                Console.WriteLine("Please enter a number between 0 and 10000 or write 'R/r' to return main menu: ");
+                input = Console.ReadLine();
+                if (input.Equals("r", StringComparison.CurrentCultureIgnoreCase))
+                {
+                    await Main(args);
+                    return;
+                }
+                try
+                {
+                    number = int.Parse(input);
+                }
+                catch
+                {
+                    number = -1;
+                }
+            } while (number < 0 || number > 10000);
+
+            //SetCustomProductCountAsync();
+            Console.WriteLine();
+            Console.WriteLine("Please wait...");
+
+            CommandLineArgs data = new CommandLineArgs
+            {
+                Count = number,
+                Type = Domain.Type.UpdateCount
+            };
+
+            await DoCalculateAsync(args, data);
+        }
+
+        private static async Task UpdateProductPrice(string[] args)
+        {
+            ConsoleKey input;
+            do
+            {
+                Console.ResetColor();
+                Console.Clear();
+                Console.WriteLine();
+                Console.Write("Welcome to the ");
+                Console.BackgroundColor = ConsoleColor.Red;
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.Write("VIRAVIN");
+                Console.ResetColor();
+                Console.Write(" product updater App. (SnappShop to TapsiShop) Ver 1.0.2");
+                Console.WriteLine();
+                Console.WriteLine();
+                Console.BackgroundColor = ConsoleColor.Blue;
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.WriteLine("2. Update the product price.");
+                Console.ResetColor();
+                Console.WriteLine();
+                Console.WriteLine("Are you sure you want to update prices?  (Yes/No)");
+                input = Console.ReadKey().Key;
+            } while (input != ConsoleKey.Y && input != ConsoleKey.N);
+
+            switch (input)
+            {
+                case ConsoleKey.Y:
+                    Console.WriteLine();
+                    Console.WriteLine("Starting to update prices from SnappShop to TapsiShop...");
+                    Console.WriteLine();
+                    CommandLineArgs data = new CommandLineArgs
+                    {
+                        Count = -1,
+                        Type = Domain.Type.UpdatePrice
+                    };
+                    await DoCalculateAsync(args, data);
+                    break;
+                case ConsoleKey.N:
+                    Console.ResetColor();
+                    Console.Clear();
+                    await Main(args);
+                    break;
+            }
+        }
+
+        private static async Task DoCalculateAsync(string[] args, CommandLineArgs data)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.Console()
+                .CreateBootstrapLogger();
+
+            //Log.Information("Starting up");
+
+            try
+            {
+                IHost app =
+                    Host.CreateDefaultBuilder(args)
+                    .ConfigureAppConfiguration((context, config) =>
+                    {
+                        config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                        config.AddCommandLine(args);
+                    })
+                    .ConfigureHostConfiguration(configHost =>
+                    {
+                        configHost.SetBasePath(Directory.GetCurrentDirectory());
+                        configHost.AddJsonFile("hostsettings.json", optional: true);
+                        configHost.AddEnvironmentVariables(prefix: "PREFIX_");
+                        configHost.AddCommandLine(args);
+                    })
+                    .ConfigureServices((context, services) =>
+                    {
+                        //services.AddHostedService<Worker>();
+                        services.AddSingleton<CacheService>();
+                        services.AddSingleton(typeof(GoogleSheetsHelper));
+                        services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                        services.AddSingleton<Worker>();
+                        //services.AddSingleton(
+                        //    new CommandLineArgs
+                        //    {
+                        //        Count = data.Count,
+                        //        Type = data.Type
+                        //    }
+                        //);
+                    })
+                     .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
+                         .ReadFrom.Configuration(hostingContext.Configuration))
+                    .UseWindowsService(config =>
+                    {
+                        config.ServiceName = "Viravin TapsiShop Service";
+                    })
+                    .Build();
+
+                //var settings = host.Services.GetRequiredService<IConfiguration>().GetSection("Settings").Get<SettingsViewModel>();
+
+                //host.Run();
+
+                //Log.Information("Stopped cleanly");
+
+                await app.Services.GetRequiredService<Worker>().StartAsync(data);
+
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "An unhandled exception occured during bootstrapping");
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+
+            //var builder = Host.CreateApplicationBuilder(args);
+            //builder.Services.AddHostedService<Worker>();
+
+            //var host = builder.Build();
+            //host.Run();
+            //Console.WriteLine();
+            //Console.WriteLine();
+            //Console.WriteLine("Press any key to close this window . . .");
+            //Console.ReadKey();
+            //Console.ResetColor();
+            //Console.Clear();
+            //await Main(args);
+        }
+    }
+}

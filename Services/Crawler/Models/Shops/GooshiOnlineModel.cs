@@ -1,0 +1,12 @@
+﻿namespace Crawler.Models.Shops
+{
+    public class GooshiOnlineModel
+    {
+        public string Color { get; set; }
+        public string Warranty { get; set; }
+        public string? PartNumber { get; set; }
+        public long Price { get; set; }
+        public long ComparePrice { get; set; }
+        public int Discount { get; set; }
+    }
+}

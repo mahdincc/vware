@@ -1,0 +1,35 @@
+﻿using System.ComponentModel;
+
+namespace Domains.Models.Calculator
+{
+    public class PriceModel
+    {
+        public Domains.Enums.Shop shop { get; set; }
+
+        public Int64 ProductPrice { get; set; }
+        
+        public string ProductName { get; set; }
+        
+        public string ProductSeller { get; set; }
+        
+        public bool IsViravin { get; set; }
+        
+        public string ProductColor { get; set; }
+        
+        public string ProductWarranty { get; set; }
+        
+        public string ProductDeliveryType { get; set; }
+        
+        [DefaultValue(false)]
+        public bool IsNoCompetitor { get; set; }
+
+        public string ProductLink { get; set; }
+
+        public System.Guid? ProductId { get; set; } = null;
+    }
+
+    public class ExtraPriceModel
+    {
+        public long? ChargerPrice { get; set; } = null;
+    }
+}

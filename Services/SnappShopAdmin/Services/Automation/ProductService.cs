@@ -1,0 +1,231 @@
+﻿using SnappShopAdmin.Base;
+using SnappShopAdmin.Models;
+using GiliX.Common;
+using Newtonsoft.Json;
+
+namespace SnappShopAdmin.Services.Automation;
+
+public class ProductService : BaseClass
+{
+    public async Task<Result<ProductAutomationListModel>> ProductListAsync(string token, string shopCode, int page, bool? activeStatus = null, string? categoryId = null)
+    {
+        var result = new FluentResults.Result<ProductAutomationListModel>();
+        string category = "";
+        if (!categoryId.IsNullOrEmpty())
+        {
+            category = $"category_id={categoryId}&";
+        }
+        string active = "";
+        if (activeStatus != null)
+        {
+            active = $"active={((activeStatus == true) ? "true" : "false")}&";
+        }
+        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products?{category}{active}page={page}";
+        using HttpClient client = new HttpClient();
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+            request.Headers.Add("Authorization", "Bearer " + token);
+            //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var response = await client.SendAsync(request);
+            //response.EnsureSuccessStatusCode();
+            var responseBody = await response.Content.ReadAsStringAsync();
+            switch (response.StatusCode)
+            {
+                case System.Net.HttpStatusCode.OK:
+                    var successData = JsonConvert.DeserializeObject<ProductAutomationListModel>(responseBody);
+                    result.WithValue(successData!);
+                    result.WithSuccess("Done!");
+                    break;
+                case System.Net.HttpStatusCode.NotFound:
+                case System.Net.HttpStatusCode.BadRequest:
+                case System.Net.HttpStatusCode.UnprocessableContent:
+                case System.Net.HttpStatusCode.Unauthorized:
+                    var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
+                    List<string> errors = errorData!.Errors
+                                          .SelectMany(err => err.ErrorMessages)
+                                          .ToList();
+                    errors.Insert(0, errorData.Message);
+                    result.WithErrors(errors);
+                    break;
+                case System.Net.HttpStatusCode.Forbidden:
+                default:
+                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
+                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    break;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        finally
+        {
+            client.Dispose();
+        }
+
+        return result.ConvertToDtxResult();
+    }
+
+    public async Task<Result<List<ProductAutomationLUpdateResponseModel>>> ProductUpdateAsync(string token, string shopCode, ProductAutomationLUpdateModel products, string userAgent)
+    {
+        var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
+        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products";
+        using HttpClient client = new HttpClient();
+        try
+        {
+            string json = JsonConvert.SerializeObject(products);
+            var request = new HttpRequestMessage(HttpMethod.Patch, apiUrl);
+            request.Headers.Add("Authorization", "Bearer " + token);
+            request.Headers.Add("User-Agent", userAgent);
+
+            var content = new StringContent(json, null, "application/json");
+            request.Content = content;
+            var response = await client.SendAsync(request);
+            //response.EnsureSuccessStatusCode();
+            var responseBody = await response.Content.ReadAsStringAsync();
+
+            switch (response.StatusCode)
+            {
+                case System.Net.HttpStatusCode.OK:
+                    var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<List<ProductAutomationLUpdateResponseModel>>>(responseBody);
+                    result.WithValue(value: successData!.Data!);
+                    result.WithSuccess("Done!");
+                    break;
+                case System.Net.HttpStatusCode.NotFound:
+                case System.Net.HttpStatusCode.BadRequest:
+                case System.Net.HttpStatusCode.UnprocessableContent:
+                    var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
+                    List<string> errors = errorData!.Errors
+                                          .SelectMany(err => err.ErrorMessages)
+                                          .ToList();
+                    errors.Insert(0, errorData.Message);
+                    result.WithErrors(errors);
+                    break;
+                case System.Net.HttpStatusCode.Forbidden:
+                default:
+                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
+                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    break;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        catch (Exception ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        finally
+        {
+            client.Dispose();
+        }
+
+        return result.ConvertToDtxResult();
+    }
+
+    public async Task<Result<List<ProductAutomationLUpdateResponseModel>>> ProductChangeStockAsync(string token, string shopCode, ProductAutomationChangeUpdateModel products, string userAgent)
+    {
+        var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
+        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products";
+        using HttpClient client = new HttpClient();
+        try
+        {
+            string json = JsonConvert.SerializeObject(products);
+            var request = new HttpRequestMessage(HttpMethod.Patch, apiUrl);
+            request.Headers.Add("Authorization", "Bearer " + token);
+            request.Headers.Add("User-Agent", userAgent);
+
+            var content = new StringContent(json, null, "application/json");
+            request.Content = content;
+            var response = await client.SendAsync(request);
+            //response.EnsureSuccessStatusCode();
+            var responseBody = await response.Content.ReadAsStringAsync();
+
+            switch (response.StatusCode)
+            {
+                case System.Net.HttpStatusCode.OK:
+                    var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<List<ProductAutomationLUpdateResponseModel>>>(responseBody);
+                    result.WithValue(value: successData!.Data!);
+                    result.WithSuccess("Done!");
+                    break;
+                case System.Net.HttpStatusCode.NotFound:
+                case System.Net.HttpStatusCode.BadRequest:
+                case System.Net.HttpStatusCode.UnprocessableContent:
+                    var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
+                    List<string> errors = errorData!.Errors
+                                          .SelectMany(err => err.ErrorMessages)
+                                          .ToList();
+                    errors.Insert(0, errorData.Message);
+                    result.WithErrors(errors);
+                    break;
+                case System.Net.HttpStatusCode.Forbidden:
+                default:
+                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
+                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    break;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        catch (Exception ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            //
+            result.WithError(errorMessage: msg);
+        }
+        finally
+        {
+            client.Dispose();
+        }
+
+        return result.ConvertToDtxResult();
+    }
+}
