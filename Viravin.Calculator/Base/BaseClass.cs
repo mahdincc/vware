@@ -24,7 +24,7 @@ namespace Viravin.Calculator.Base
 
         public string ReverseString(string text)
         {
-            return new string(text.ToCharArray().Reverse().ToArray());
+            return new string(text.Reverse().ToArray());
         }
 
         public string ReverseStringWithNumbers(string input)
