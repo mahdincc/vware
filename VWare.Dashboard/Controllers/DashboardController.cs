@@ -40,17 +40,11 @@ namespace VWare.Dashboard.Controllers
             if (_runner.IsRunning)
                 return Conflict(new { started = false, reason = "already_running" });
 
-            // start in background to avoid blocking the request
+            // start in background
             _ = Task.Run(async () =>
             {
-                try
-                {
-                    await _runner.RunCalculatorAsync();
-                }
-                catch
-                {
-                    // TODO: log
-                }
+                try { await _runner.RunCalculatorAsync(); }
+                catch { /* log if you add logging */ }
             });
 
             return Accepted(new { started = true, at = DateTime.UtcNow });
