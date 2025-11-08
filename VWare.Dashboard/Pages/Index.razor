@@ -10,7 +10,7 @@
     <p><b>Environment:</b> @status?.Environment</p>
     <p><b>Running:</b> @(status?.Running == true ? "✅ Running" : "🟥 Stopped")</p>
     <p><b>Last Run (UTC):</b> @status?.LastRunUtc</p>
-    <button class="btn btn-primary" @onclick="RunNow">Run Now</button>
+    <button class="btn btn-primary" @onclick="RunNow" disabled="@isRunning">Run Now</button>
 </div>
 
 <div class="p-3 border rounded">
@@ -22,18 +22,30 @@
     record StatusResponse(bool Running, string Environment, DateTime? LastRunUtc);
     StatusResponse? status;
     List<string> logs = new();
+    bool isRunning = false;
 
     protected override async Task OnInitializedAsync()
     {
-        // Controller is DashboardController -> route is /api/dashboard/status and /api/dashboard/run
+        await RefreshAllAsync();
+    }
+
+    async Task RefreshAllAsync()
+    {
         status = await Http.GetFromJsonAsync<StatusResponse>(Navigation.ToAbsoluteUri("api/dashboard/status"));
-        // No /api/logs controller exists in the current code; keep logs empty or implement a logs endpoint.
-        logs = new();
+        isRunning = status?.Running ?? false;
+
+        // Call the new logs endpoint
+        var fetchedLogs = await Http.GetFromJsonAsync<List<string>>(Navigation.ToAbsoluteUri("api/dashboard/logs"));
+        logs = fetchedLogs ?? new();
     }
 
     async Task RunNow()
     {
-        await Http.PostAsync(Navigation.ToAbsoluteUri("api/dashboard/run"), null);
-        await OnInitializedAsync();
+        var resp = await Http.PostAsync(Navigation.ToAbsoluteUri("api/dashboard/run"), null);
+        if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.Accepted)
+        {
+            // refresh status and logs after triggering run
+            await RefreshAllAsync();
+        }
     }
 }

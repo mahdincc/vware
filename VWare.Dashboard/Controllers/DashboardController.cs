@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using System;
+using System.Collections.Concurrent;
+using System.Linq;
 using System.Threading.Tasks;
 using VWare.Dashboard.Models;
 using VWare.Dashboard.Services;
@@ -13,6 +15,9 @@ namespace VWare.Dashboard.Controllers
     {
         private readonly ICalculatorRunner _runner;
         private readonly IHostEnvironment _env;
+
+        // In-memory thread-safe log store (new)
+        private static readonly ConcurrentQueue<string> _logs = new();
 
         public DashboardController(ICalculatorRunner runner, IHostEnvironment env)
         {
@@ -31,6 +36,15 @@ namespace VWare.Dashboard.Controllers
             });
         }
 
+        // New: GET /api/dashboard/logs
+        [HttpGet("logs")]
+        public ActionResult<string[]> GetLogs()
+        {
+            // Return newest first, limit to 100 entries
+            var items = _logs.ToArray().Reverse().Take(100).ToArray();
+            return Ok(items);
+        }
+
         [HttpPost("run")]
         public ActionResult RunNow()
         {
@@ -38,13 +52,26 @@ namespace VWare.Dashboard.Controllers
                 return StatusCode(500, new { error = "Runner not registered" });
 
             if (_runner.IsRunning)
+            {
+                _logs.Enqueue($"Run requested but already running at {DateTime.UtcNow:O}");
                 return Conflict(new { started = false, reason = "already_running" });
+            }
 
-            // start in background
+            _logs.Enqueue($"Run requested at {DateTime.UtcNow:O}");
+
+            // Start the runner in background and record start/finish in logs
             _ = Task.Run(async () =>
             {
-                try { await _runner.RunCalculatorAsync(); }
-                catch { /* log if you add logging */ }
+                try
+                {
+                    _logs.Enqueue($"Run started at {DateTime.UtcNow:O}");
+                    await _runner.RunCalculatorAsync();
+                    _logs.Enqueue($"Run completed at {DateTime.UtcNow:O}");
+                }
+                catch (Exception ex)
+                {
+                    _logs.Enqueue($"Run failed at {DateTime.UtcNow:O}: {ex.Message}");
+                }
             });
 
             return Accepted(new { started = true, at = DateTime.UtcNow });
