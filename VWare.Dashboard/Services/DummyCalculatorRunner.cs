@@ -4,6 +4,11 @@ using System.Threading.Tasks;
 
 namespace VWare.Dashboard.Services
 {
+    public interface ICalculatorRunner
+    {
+        // Define interface members here
+    }
+
     public class DummyCalculatorRunner : ICalculatorRunner
     {
         private readonly SemaphoreSlim _lock = new(1,1);
