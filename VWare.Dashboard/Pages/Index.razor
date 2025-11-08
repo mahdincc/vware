@@ -1,0 +1,36 @@
+﻿@page "/"
+@inject HttpClient Http
+
+<h3>VWare Dashboard</h3>
+<hr />
+
+<div class="p-3 border rounded mb-3">
+    <h5>Status</h5>
+    <p><b>Environment:</b> @status?.environment</p>
+    <p><b>Running:</b> @(status?.running == true ? "✅ Running" : "🟥 Stopped")</p>
+    <p><b>Last Run:</b> @status?.lastRun</p>
+    <button class="btn btn-primary" @onclick="RunNow">Run Now</button>
+</div>
+
+<div class="p-3 border rounded">
+    <h5>Recent Logs</h5>
+    <pre style="max-height:400px;overflow:auto">@string.Join("\n", logs)</pre>
+</div>
+
+@code {
+    record StatusResponse(bool running, string environment, DateTime lastRun);
+    StatusResponse? status;
+    List<string> logs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        status = await Http.GetFromJsonAsync<StatusResponse>("/api/status");
+        logs = await Http.GetFromJsonAsync<List<string>>("/api/logs") ?? new();
+    }
+
+    async Task RunNow()
+    {
+        await Http.PostAsync("/api/run", null);
+        await OnInitializedAsync();
+    }
+}

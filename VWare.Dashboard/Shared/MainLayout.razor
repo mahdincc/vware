@@ -1,0 +1,25 @@
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">VWare Dashboard</div>
+    <Shared.NavMenu />
+  </header>
+
+  <div class="container">
+    <main class="content">
+      @Body
+    </main>
+  </div>
+
+  <footer class="footer">© VWare</footer>
+</div>
+
+<style>
+.app-shell { font-family: Segoe UI, Roboto, Arial, sans-serif; color:#111827; }
+.topbar { display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:#111827; color:#fff; }
+.brand { font-weight:600; }
+.container { padding:1rem; }
+.footer { padding:0.5rem 1rem; color:#6b7280; text-align:center; }
+.content { min-height:60vh; }
+</style>

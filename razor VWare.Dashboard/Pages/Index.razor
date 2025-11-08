@@ -1,0 +1,45 @@
+@page "/"
+@inject IHttpClientFactory HttpClientFactory
+
+<h3>VWare Dashboard</h3>
+
+<button @onclick="RefreshStatus">Refresh Status</button>
+<button @onclick="RunNow" disabled="@isRunning">Run Calculator</button>
+
+<div>
+  <p>Environment: @status?.Environment</p>
+  <p>Running: @status?.Running</p>
+  <p>Last run (UTC): @status?.LastRunUtc</p>
+</div>
+
+@code {
+    private VWare.Dashboard.Models.StatusResponse? status;
+    private bool isRunning;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshStatus();
+    }
+
+    private async Task RefreshStatus()
+    {
+        var client = HttpClientFactory.CreateClient();
+        var resp = await client.GetAsync("api/dashboard/status");
+        if (resp.IsSuccessStatusCode)
+        {
+            status = await resp.Content.ReadFromJsonAsync<VWare.Dashboard.Models.StatusResponse>();
+            isRunning = status?.Running ?? false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RunNow()
+    {
+        var client = HttpClientFactory.CreateClient();
+        var resp = await client.PostAsync("api/dashboard/run", null);
+        if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.Accepted)
+        {
+            await RefreshStatus();
+        }
+    }
+}
