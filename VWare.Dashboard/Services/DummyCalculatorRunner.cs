@@ -4,14 +4,9 @@ using System.Threading.Tasks;
 
 namespace VWare.Dashboard.Services
 {
-    public interface ICalculatorRunner
+        public class DummyCalculatorRunner : ICalculatorRunner
     {
-        // Define interface members here
-    }
-
-    public class DummyCalculatorRunner : ICalculatorRunner
-    {
-        private readonly SemaphoreSlim _lock = new(1,1);
+        private readonly SemaphoreSlim _lock = new(1, 1);
         private volatile bool _isRunning;
         public bool IsRunning => _isRunning;
         public DateTime? LastRun { get; private set; }

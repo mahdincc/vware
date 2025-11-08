@@ -1,14 +1,15 @@
 ﻿@page "/"
 @inject HttpClient Http
+@inject NavigationManager Navigation
 
 <h3>VWare Dashboard</h3>
 <hr />
 
 <div class="p-3 border rounded mb-3">
     <h5>Status</h5>
-    <p><b>Environment:</b> @status?.environment</p>
-    <p><b>Running:</b> @(status?.running == true ? "✅ Running" : "🟥 Stopped")</p>
-    <p><b>Last Run:</b> @status?.lastRun</p>
+    <p><b>Environment:</b> @status?.Environment</p>
+    <p><b>Running:</b> @(status?.Running == true ? "✅ Running" : "🟥 Stopped")</p>
+    <p><b>Last Run (UTC):</b> @status?.LastRunUtc</p>
     <button class="btn btn-primary" @onclick="RunNow">Run Now</button>
 </div>
 
@@ -18,19 +19,21 @@
 </div>
 
 @code {
-    record StatusResponse(bool running, string environment, DateTime lastRun);
+    record StatusResponse(bool Running, string Environment, DateTime? LastRunUtc);
     StatusResponse? status;
     List<string> logs = new();
 
     protected override async Task OnInitializedAsync()
     {
-        status = await Http.GetFromJsonAsync<StatusResponse>("/api/status");
-        logs = await Http.GetFromJsonAsync<List<string>>("/api/logs") ?? new();
+        // Controller is DashboardController -> route is /api/dashboard/status and /api/dashboard/run
+        status = await Http.GetFromJsonAsync<StatusResponse>(Navigation.ToAbsoluteUri("api/dashboard/status"));
+        // No /api/logs controller exists in the current code; keep logs empty or implement a logs endpoint.
+        logs = new();
     }
 
     async Task RunNow()
     {
-        await Http.PostAsync("/api/run", null);
+        await Http.PostAsync(Navigation.ToAbsoluteUri("api/dashboard/run"), null);
         await OnInitializedAsync();
     }
 }
