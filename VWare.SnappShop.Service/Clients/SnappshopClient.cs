@@ -1,6 +1,8 @@
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VWare.SnappShop.Service.Options;
 
@@ -19,10 +21,10 @@ namespace VWare.SnappShop.Service.Clients
             _logger = logger;
         }
 
-        // Example: list products. tokenFromBody and userAgentFromBody are optional and may be null/empty.
+        // Example: list products. tokenOverride and userAgentOverride are optional and may be null/empty.
         public async Task<HttpResponseMessage> ListProductsAsync(
-            string? tokenFromBody,
-            string? userAgentFromBody,
+            string? tokenOverride,
+            string? userAgentOverride,
             object body,
             CancellationToken ct)
         {
@@ -34,9 +36,9 @@ namespace VWare.SnappShop.Service.Clients
                                             Encoding.UTF8, "application/json")
             };
 
-            // Fallback order: header -> body -> options (controller extracts header first)
-            var token = string.IsNullOrWhiteSpace(tokenFromBody) ? opt.Token : tokenFromBody;
-            var ua    = string.IsNullOrWhiteSpace(userAgentFromBody) ? opt.UserAgent : userAgentFromBody;
+            // Fallback order: overrides (header/body) -> options (controller extracts header first)
+            var token = string.IsNullOrWhiteSpace(tokenOverride) ? opt.Token : tokenOverride;
+            var ua    = string.IsNullOrWhiteSpace(userAgentOverride) ? opt.UserAgent : userAgentOverride;
 
             if (string.IsNullOrWhiteSpace(token))
             {
@@ -51,7 +53,7 @@ namespace VWare.SnappShop.Service.Clients
             }
 
             // REQUIRED headers for Snappshop on every call:
-            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             req.Headers.UserAgent.Clear();
             req.Headers.UserAgent.ParseAdd(ua);
@@ -67,7 +69,7 @@ namespace VWare.SnappShop.Service.Clients
         }
 
         // Generic helper if you need other endpoints (GET/POST). Keep same header logic.
-        public async Task<HttpResponseMessage> PostAsync(string relativeUri, string? tokenFromBody, string? userAgentFromBody, object body, CancellationToken ct)
+        public async Task<HttpResponseMessage> PostAsync(string relativeUri, string? tokenOverride, string? userAgentOverride, object body, CancellationToken ct)
         {
             var opt = _options.Value;
 
@@ -77,13 +79,13 @@ namespace VWare.SnappShop.Service.Clients
                                             Encoding.UTF8, "application/json")
             };
 
-            var token = string.IsNullOrWhiteSpace(tokenFromBody) ? opt.Token : tokenFromBody;
-            var ua    = string.IsNullOrWhiteSpace(userAgentFromBody) ? opt.UserAgent : userAgentFromBody;
+            var token = string.IsNullOrWhiteSpace(tokenOverride) ? opt.Token : tokenOverride;
+            var ua    = string.IsNullOrWhiteSpace(userAgentOverride) ? opt.UserAgent : userAgentOverride;
 
             if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(ua))
                 throw new InvalidOperationException("Snappshop token and user-agent are required.");
 
-            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             req.Headers.UserAgent.Clear();
             req.Headers.UserAgent.ParseAdd(ua);
 
