@@ -1,8 +1,10 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VWare.SnappShop.Service.Clients;
 using VWare.SnappShop.Service.Models;
@@ -30,36 +32,12 @@ namespace VWare.SnappShop.Service.Controllers
         {
             var opt = _options.Value;
 
-            // Read Authorization header (if caller provided it)
-            string? headerAuth = null;
-            if (Request.Headers.TryGetValue("Authorization", out var authValues))
-            {
-                headerAuth = authValues.FirstOrDefault();
-            }
-
-            string? headerUA = null;
-            if (Request.Headers.TryGetValue("User-Agent", out var uaValues))
-            {
-                headerUA = uaValues.FirstOrDefault();
-            }
-
-            // Extract token from Authorization header if it's in "Bearer <token>" format
-            string? tokenFromHeader = null;
-            if (!string.IsNullOrWhiteSpace(headerAuth))
-            {
-                var parts = headerAuth.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 && parts[0].Equals("Bearer", StringComparison.OrdinalIgnoreCase))
-                {
-                    tokenFromHeader = parts[1];
-                }
-            }
-
-            // Prepare overrides for the downstream client
-            var tokenOverride = !string.IsNullOrWhiteSpace(tokenFromHeader) ? tokenFromHeader : req?.token;
-            var userAgentOverride = !string.IsNullOrWhiteSpace(headerUA) ? headerUA : req?.userAgent;
+            var tokenOverride = req?.token;
+            var userAgentOverride = req?.userAgent;
+            var shopCodeOverride = req?.shopCode;
 
             // shopCode: body.shopCode -> options.ShopCode
-            var shopCodeToUse = !string.IsNullOrWhiteSpace(req?.shopCode) ? req!.shopCode : opt.ShopCode;
+            var effectiveShopCode = !string.IsNullOrWhiteSpace(shopCodeOverride) ? shopCodeOverride : opt.ShopCode;
 
             // Resolve effective values after considering overrides and options
             var effectiveToken = !string.IsNullOrWhiteSpace(tokenOverride) ? tokenOverride : opt.Token;
@@ -67,29 +45,45 @@ namespace VWare.SnappShop.Service.Controllers
 
             if (string.IsNullOrWhiteSpace(effectiveToken))
             {
-                return BadRequest(new { error = "Missing Snappshop token. Provide Authorization header, body.token, or configure Snappshop:Token." });
+                return BadRequest(new { error = "Missing Snappshop token. Provide body.token or configure Snappshop:Token." });
             }
 
             if (string.IsNullOrWhiteSpace(effectiveUserAgent))
             {
-                return BadRequest(new { error = "Missing User-Agent. Provide User-Agent header, body.userAgent, or configure Snappshop:UserAgent." });
+                return BadRequest(new { error = "Missing User-Agent. Provide body.userAgent or configure Snappshop:UserAgent." });
             }
 
-            object payloadModel = BuildPayloadModel(req, shopCodeToUse);
+            if (string.IsNullOrWhiteSpace(effectiveShopCode))
+            {
+                return BadRequest(new { error = "Missing Snappshop shopCode. Provide body.shopCode or configure Snappshop:ShopCode." });
+            }
+
+            var page = ResolvePage(req);
 
             try
             {
-                var response = await _snappshopClient.ListProductsAsync(tokenOverride, userAgentOverride, payloadModel, ct);
+                var response = await _snappshopClient.ListProductsAsync(effectiveShopCode, tokenOverride, userAgentOverride, page, ct);
 
                 var responseBody = await response.Content.ReadAsStringAsync(ct);
 
-                // Pass through status code and body; ensure no tokens are leaked.
-                return new ContentResult
+                var parsed = TryParseSnappshopEnvelope(responseBody, out var envelope);
+
+                if (!parsed)
                 {
-                    Content = responseBody,
-                    ContentType = "application/json",
-                    StatusCode = (int)response.StatusCode
-                };
+                    _logger.LogWarning("Snappshop payload parse failed for shop {ShopCode}; returning fallback payload. (Authorization=REDACTED)", effectiveShopCode);
+                }
+
+                var success = response.IsSuccessStatusCode && (envelope.Status ?? false);
+
+                var proxyResponse = new SnappshopProxyResponse(
+                    success,
+                    !success,
+                    envelope.Status,
+                    envelope.Data,
+                    envelope.Meta,
+                    parsed ? null : responseBody);
+
+                return StatusCode((int)response.StatusCode, proxyResponse);
             }
             catch (InvalidOperationException ex)
             {
@@ -98,44 +92,71 @@ namespace VWare.SnappShop.Service.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error when calling Snappshop products/list. (Authorization=REDACTED)");
+                _logger.LogError(ex, "Unexpected error when calling Snappshop vendors endpoint. (Authorization=REDACTED)");
                 return StatusCode(500, new { error = "Internal server error calling Snappshop" });
             }
         }
 
-        private static object BuildPayloadModel(ProductListRequest? req, string? fallbackShopCode)
+        private static int ResolvePage(ProductListRequest? req)
         {
-            if (req?.model.HasValue == true)
+            if (req?.page.HasValue == true && req.page.Value > 0)
             {
-                var serializerOptions = new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                };
-
-                Dictionary<string, object?> payload;
-
-                try
-                {
-                    payload = JsonSerializer.Deserialize<Dictionary<string, object?>>(req!.model!.Value.GetRawText(), serializerOptions)
-                              ?? new Dictionary<string, object?>();
-                }
-                catch (JsonException)
-                {
-                    // Fall back to sending the raw element if deserialization fails
-                    return req!.model!.Value;
-                }
-
-                var hasShopCode = payload.Keys.Any(k => string.Equals(k, "shopCode", StringComparison.OrdinalIgnoreCase));
-
-                if (!string.IsNullOrWhiteSpace(fallbackShopCode) && !hasShopCode)
-                {
-                    payload["shopCode"] = fallbackShopCode;
-                }
-
-                return payload;
+                return req.page.Value;
             }
 
-            return new { shopCode = fallbackShopCode };
+            if (req?.model.HasValue == true)
+            {
+                var model = req.model.Value;
+                if (model.ValueKind == JsonValueKind.Object && model.TryGetProperty("page", out var pageElement) && pageElement.TryGetInt32(out var pageFromModel) && pageFromModel > 0)
+                {
+                    return pageFromModel;
+                }
+            }
+
+            return 1;
         }
+
+        private static bool TryParseSnappshopEnvelope(string responseBody, out SnappshopListEnvelope envelope)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(responseBody);
+                var root = document.RootElement;
+
+                bool? status = null;
+                if (root.TryGetProperty("status", out var statusElement))
+                {
+                    status = statusElement.ValueKind switch
+                    {
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        JsonValueKind.Number when statusElement.TryGetInt32(out var numericStatus) => numericStatus != 0,
+                        JsonValueKind.String when bool.TryParse(statusElement.GetString(), out var boolStatus) => boolStatus,
+                        _ => status
+                    };
+                }
+
+                JsonElement? data = root.TryGetProperty("data", out var dataElement) ? dataElement.Clone() : null;
+                JsonElement? meta = root.TryGetProperty("meta", out var metaElement) ? metaElement.Clone() : null;
+
+                envelope = new SnappshopListEnvelope(status, data, meta);
+                return true;
+            }
+            catch (JsonException)
+            {
+                envelope = new SnappshopListEnvelope(null, null, null);
+                return false;
+            }
+        }
+
+        private sealed record SnappshopListEnvelope(bool? Status, JsonElement? Data, JsonElement? Meta);
+
+        private sealed record SnappshopProxyResponse(
+            [property: JsonPropertyName("isSuccess")] bool IsSuccess,
+            [property: JsonPropertyName("isFailed")] bool IsFailed,
+            [property: JsonPropertyName("status")] bool? Status,
+            [property: JsonPropertyName("data")] JsonElement? Data,
+            [property: JsonPropertyName("meta")] JsonElement? Meta,
+            [property: JsonPropertyName("raw")] object? Raw);
     }
 }
