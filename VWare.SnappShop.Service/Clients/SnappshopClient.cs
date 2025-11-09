@@ -1,6 +1,7 @@
+using System;
 using System.Net.Http;
-using System.Text;
-using System.Text.Json;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VWare.SnappShop.Service.Options;
 
@@ -19,24 +20,25 @@ namespace VWare.SnappShop.Service.Clients
             _logger = logger;
         }
 
-        // Example: list products. tokenFromBody and userAgentFromBody are optional and may be null/empty.
+        // Example: list products. tokenOverride and userAgentOverride are optional and may be null/empty.
         public async Task<HttpResponseMessage> ListProductsAsync(
-            string? tokenFromBody,
-            string? userAgentFromBody,
-            object body,
+            string shopCode,
+            string? tokenOverride,
+            string? userAgentOverride,
+            int page,
             CancellationToken ct)
         {
             var opt = _options.Value;
 
-            using var req = new HttpRequestMessage(HttpMethod.Post, "products/list")
-            {
-                Content = new StringContent(JsonSerializer.Serialize(body),
-                                            Encoding.UTF8, "application/json")
-            };
+            // Fallback order: overrides (header/body) -> options (controller extracts header first)
+            var token = string.IsNullOrWhiteSpace(tokenOverride) ? opt.Token : tokenOverride;
+            var ua    = string.IsNullOrWhiteSpace(userAgentOverride) ? opt.UserAgent : userAgentOverride;
 
-            // Fallback order: header -> body -> options (controller extracts header first)
-            var token = string.IsNullOrWhiteSpace(tokenFromBody) ? opt.Token : tokenFromBody;
-            var ua    = string.IsNullOrWhiteSpace(userAgentFromBody) ? opt.UserAgent : userAgentFromBody;
+            if (string.IsNullOrWhiteSpace(shopCode))
+            {
+                _logger.LogWarning("SnappshopClient.ListProductsAsync: missing shop code; request will not be sent.");
+                throw new InvalidOperationException("Snappshop shopCode is required.");
+            }
 
             if (string.IsNullOrWhiteSpace(token))
             {
@@ -50,8 +52,13 @@ namespace VWare.SnappShop.Service.Clients
                 throw new InvalidOperationException("Snappshop user-agent is required.");
             }
 
+            var safePage = page < 1 ? 1 : page;
+            var requestUri = $"vendors/{shopCode}/products?page={safePage}";
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, requestUri);
+
             // REQUIRED headers for Snappshop on every call:
-            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             req.Headers.UserAgent.Clear();
             req.Headers.UserAgent.ParseAdd(ua);
@@ -64,32 +71,6 @@ namespace VWare.SnappShop.Service.Clients
             _logger.LogDebug("Snappshop response {StatusCode} for {Url}", resp.StatusCode, req.RequestUri);
 
             return resp;
-        }
-
-        // Generic helper if you need other endpoints (GET/POST). Keep same header logic.
-        public async Task<HttpResponseMessage> PostAsync(string relativeUri, string? tokenFromBody, string? userAgentFromBody, object body, CancellationToken ct)
-        {
-            var opt = _options.Value;
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, relativeUri)
-            {
-                Content = new StringContent(JsonSerializer.Serialize(body),
-                                            Encoding.UTF8, "application/json")
-            };
-
-            var token = string.IsNullOrWhiteSpace(tokenFromBody) ? opt.Token : tokenFromBody;
-            var ua    = string.IsNullOrWhiteSpace(userAgentFromBody) ? opt.UserAgent : userAgentFromBody;
-
-            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(ua))
-                throw new InvalidOperationException("Snappshop token and user-agent are required.");
-
-            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-            req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.ParseAdd(ua);
-
-            _logger.LogDebug("POST {Uri} -> (Authorization=REDACTED, User-Agent={UA})", relativeUri, ua);
-
-            return await _httpClient.SendAsync(req, ct);
         }
     }
 }
