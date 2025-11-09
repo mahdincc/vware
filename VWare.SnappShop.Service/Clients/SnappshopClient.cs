@@ -30,7 +30,7 @@ namespace VWare.SnappShop.Service.Clients
         {
             var opt = _options.Value;
 
-            // Fallback order: overrides (header/body) -> options (controller extracts header first)
+            // Fallback order: overrides supplied by the controller (body) -> configured options
             var token = string.IsNullOrWhiteSpace(tokenOverride) ? opt.Token : tokenOverride;
             var ua    = string.IsNullOrWhiteSpace(userAgentOverride) ? opt.UserAgent : userAgentOverride;
 
@@ -52,7 +52,7 @@ namespace VWare.SnappShop.Service.Clients
                 throw new InvalidOperationException("Snappshop user-agent is required.");
             }
 
-            var safePage = page < 1 ? 1 : page;
+            var safePage = Math.Max(1, page);
             var requestUri = $"vendors/{shopCode}/products?page={safePage}";
 
             using var req = new HttpRequestMessage(HttpMethod.Get, requestUri);

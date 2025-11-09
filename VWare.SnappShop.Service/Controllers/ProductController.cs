@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,50 +29,24 @@ namespace VWare.SnappShop.Service.Controllers
         {
             var opt = _options.Value;
 
-            // Read Authorization header (if caller provided it)
-            string? headerAuth = null;
-            if (Request.Headers.TryGetValue("Authorization", out var authValues))
-            {
-                headerAuth = authValues.FirstOrDefault();
-            }
-
-            string? headerUA = null;
-            if (Request.Headers.TryGetValue("User-Agent", out var uaValues))
-            {
-                headerUA = uaValues.FirstOrDefault();
-            }
-
-            // Extract token from Authorization header if it's in "Bearer <token>" format
-            string? tokenFromHeader = null;
-            if (!string.IsNullOrWhiteSpace(headerAuth))
-            {
-                var parts = headerAuth.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 2 && parts[0].Equals("Bearer", StringComparison.OrdinalIgnoreCase))
-                {
-                    tokenFromHeader = parts[1];
-                }
-            }
-
-            // Prepare overrides for the downstream client
-            var tokenOverride = !string.IsNullOrWhiteSpace(tokenFromHeader) ? tokenFromHeader : req?.token;
-            var userAgentOverride = !string.IsNullOrWhiteSpace(headerUA) ? headerUA : req?.userAgent;
+            var tokenOverride = req?.token;
+            var userAgentOverride = req?.userAgent;
 
             // shopCode: body.shopCode -> options.ShopCode
-            var shopCodeToUse = !string.IsNullOrWhiteSpace(req?.shopCode) ? req!.shopCode : opt.ShopCode;
+            var effectiveShopCode = !string.IsNullOrWhiteSpace(req?.shopCode) ? req!.shopCode : opt.ShopCode;
 
             // Resolve effective values after considering overrides and options
             var effectiveToken = !string.IsNullOrWhiteSpace(tokenOverride) ? tokenOverride : opt.Token;
             var effectiveUserAgent = !string.IsNullOrWhiteSpace(userAgentOverride) ? userAgentOverride : opt.UserAgent;
-            var effectiveShopCode = shopCodeToUse;
 
             if (string.IsNullOrWhiteSpace(effectiveToken))
             {
-                return BadRequest(new { error = "Missing Snappshop token. Provide Authorization header, body.token, or configure Snappshop:Token." });
+                return BadRequest(new { error = "Missing Snappshop token. Provide body.token or configure Snappshop:Token." });
             }
 
             if (string.IsNullOrWhiteSpace(effectiveUserAgent))
             {
-                return BadRequest(new { error = "Missing User-Agent. Provide User-Agent header, body.userAgent, or configure Snappshop:UserAgent." });
+                return BadRequest(new { error = "Missing User-Agent. Provide body.userAgent or configure Snappshop:UserAgent." });
             }
 
             if (string.IsNullOrWhiteSpace(effectiveShopCode))
