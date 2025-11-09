@@ -58,7 +58,7 @@ namespace VWare.SnappShop.Service
             builder.Services.AddHttpClient("Snappshop", (sp, client) =>
             {
                 var cfg = sp.GetRequiredService<IConfiguration>();
-                var baseUrl = cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir/automation/v1";
+                var baseUrl = cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir/automation/v1/"; // note the trailing slash
                 client.BaseAddress = new Uri(baseUrl);
 
                 var ua = cfg["Snappshop:UserAgent"];
@@ -117,6 +117,40 @@ namespace VWare.SnappShop.Service
                 return Results.Json(new { baseUrl, userAgent });
             });
 
+            app.MapGet("/debug/snappshop/products/{shopCode}", async (
+    [FromServices] IHttpClientFactory hcf,
+    [FromServices] IConfiguration cfg,
+    string shopCode,
+    int page,
+    HttpRequest http,
+    CancellationToken ct) =>
+            {
+                var client = hcf.CreateClient("Snappshop");
+
+                // token from header → fallback to config
+                var auth = http.Headers.Authorization.ToString();
+                var token = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                    ? auth.Substring("Bearer ".Length).Trim()
+                    : auth?.Trim();
+                if (string.IsNullOrWhiteSpace(token))
+                    token = cfg["Snappshop:Token"];
+
+                // UA from header → fallback to config
+                var ua = http.Headers.UserAgent.ToString();
+                if (string.IsNullOrWhiteSpace(ua))
+                    ua = cfg["Snappshop:UserAgent"];
+
+                var url = $"vendors/{shopCode}/products?page={(page < 1 ? 1 : page)}";
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                req.Headers.UserAgent.Clear();
+                req.Headers.UserAgent.ParseAdd(ua);
+
+                var resp = await client.SendAsync(req, ct);
+                var body = await resp.Content.ReadAsStringAsync(ct);
+
+                return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body, url });
+            });
 
             app.Run();
         }
