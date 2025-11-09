@@ -1,7 +1,10 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VWare.SnappShop.Service.Clients;
 using VWare.SnappShop.Service.Models;
@@ -31,9 +34,10 @@ namespace VWare.SnappShop.Service.Controllers
 
             var tokenOverride = req?.token;
             var userAgentOverride = req?.userAgent;
+            var shopCodeOverride = req?.shopCode;
 
             // shopCode: body.shopCode -> options.ShopCode
-            var effectiveShopCode = !string.IsNullOrWhiteSpace(req?.shopCode) ? req!.shopCode : opt.ShopCode;
+            var effectiveShopCode = !string.IsNullOrWhiteSpace(shopCodeOverride) ? shopCodeOverride : opt.ShopCode;
 
             // Resolve effective values after considering overrides and options
             var effectiveToken = !string.IsNullOrWhiteSpace(tokenOverride) ? tokenOverride : opt.Token;
@@ -58,7 +62,7 @@ namespace VWare.SnappShop.Service.Controllers
 
             try
             {
-                var response = await _snappshopClient.ListProductsAsync(effectiveShopCode!, tokenOverride, userAgentOverride, page, ct);
+                var response = await _snappshopClient.ListProductsAsync(effectiveShopCode, tokenOverride, userAgentOverride, page, ct);
 
                 var responseBody = await response.Content.ReadAsStringAsync(ct);
 
