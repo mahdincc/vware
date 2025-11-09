@@ -39,6 +39,36 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+app.MapGet("/debug/snappshop/vendors", async (
+    IHttpClientFactory hcf,
+    Microsoft.Extensions.Options.IOptions<SnappshopOptions> opt,
+    HttpRequest http,
+    CancellationToken ct) =>
+{
+    var client = hcf.CreateClient("Snappshop");
+
+    // Read token from header; fallback to options
+    var auth = http.Headers.Authorization.ToString();
+    var token = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+        ? auth.Substring("Bearer ".Length).Trim()
+        : auth?.Trim();
+    if (string.IsNullOrWhiteSpace(token)) token = opt.Value.Token;
+
+    // Read UA from header; fallback to options
+    var ua = http.Headers.UserAgent.ToString();
+    if (string.IsNullOrWhiteSpace(ua)) ua = opt.Value.UserAgent;
+
+    using var req = new HttpRequestMessage(HttpMethod.Get, "vendors");
+    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    req.Headers.UserAgent.Clear();
+    req.Headers.UserAgent.ParseAdd(ua);
+
+    var resp = await client.SendAsync(req, ct);
+    var body = await resp.Content.ReadAsStringAsync(ct);
+
+    return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body });
+});
+
 app.Run();
 
 static void ConfigureSnappshopClient(HttpClient client, SnappshopOptions options)
