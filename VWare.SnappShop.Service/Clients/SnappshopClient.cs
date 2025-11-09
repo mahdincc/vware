@@ -65,14 +65,26 @@ namespace VWare.SnappShop.Service.Clients
             req.Headers.UserAgent.Clear();
             req.Headers.UserAgent.ParseAdd(ua);
 
-            _logger.LogDebug("Calling Snappshop {Method} {Url} (Authorization=REDACTED, User-Agent={UserAgent})",
-                req.Method, req.RequestUri, ua);
+            _logger.LogDebug("Calling Snappshop {Method} {Url} (Authorization={Authorization}, User-Agent={UserAgent})",
+                req.Method, req.RequestUri, RedactToken(token), ua);
 
             var resp = await _httpClient.SendAsync(req, ct);
 
             _logger.LogDebug("Snappshop response {StatusCode} for {Url}", resp.StatusCode, req.RequestUri);
 
             return resp;
+        }
+
+        private static string RedactToken(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return "<none>";
+            }
+
+            var trimmed = token.Trim();
+            var prefix = trimmed.Length <= 8 ? trimmed : trimmed.Substring(0, 8);
+            return prefix + "...";
         }
     }
 }

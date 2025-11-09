@@ -70,7 +70,7 @@ namespace VWare.SnappShop.Service.Controllers
 
                 if (!parsed)
                 {
-                    _logger.LogWarning("Snappshop payload parse failed for shop {ShopCode}; returning fallback payload. (Authorization=REDACTED)", effectiveShopCode);
+                    _logger.LogWarning("Snappshop payload parse failed for shop {ShopCode}; returning fallback payload. (Authorization={Authorization})", effectiveShopCode, RedactToken(effectiveToken));
                 }
 
                 var success = response.IsSuccessStatusCode && (envelope.Status ?? false);
@@ -92,7 +92,7 @@ namespace VWare.SnappShop.Service.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error when calling Snappshop vendors endpoint. (Authorization=REDACTED)");
+                _logger.LogError(ex, "Unexpected error when calling Snappshop vendors endpoint. (Authorization={Authorization})", RedactToken(effectiveToken));
                 return StatusCode(500, new { error = "Internal server error calling Snappshop" });
             }
         }
@@ -158,5 +158,17 @@ namespace VWare.SnappShop.Service.Controllers
             [property: JsonPropertyName("data")] JsonElement? Data,
             [property: JsonPropertyName("meta")] JsonElement? Meta,
             [property: JsonPropertyName("raw")] object? Raw);
+
+        private static string RedactToken(string? token)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return "<none>";
+            }
+
+            var trimmed = token.Trim();
+            var prefix = trimmed.Length <= 8 ? trimmed : trimmed.Substring(0, 8);
+            return prefix + "...";
+        }
     }
 }
