@@ -12,7 +12,10 @@ namespace VWare.SnappShop.Service.Models
         // Optional: shopCode; default to configured options.ShopCode in controller if missing
         public string? shopCode { get; set; }
 
-        // The actual model payload expected by Snappshop (keep as JsonElement to be flexible)
+        // Optional: explicit page override. Snappshop always returns 20 items per page; pageSize is ignored.
+        public int? page { get; set; }
+
+        // Legacy payload from earlier POST contract. Only the "page" property is respected now.
         public System.Text.Json.JsonElement? model { get; set; }
     }
 }
