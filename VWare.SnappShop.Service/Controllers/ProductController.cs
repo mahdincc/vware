@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -43,57 +43,78 @@ namespace VWare.SnappShop.Service.Controllers
             var effectiveToken = !string.IsNullOrWhiteSpace(tokenOverride) ? tokenOverride : opt.Token;
             var effectiveUserAgent = !string.IsNullOrWhiteSpace(userAgentOverride) ? userAgentOverride : opt.UserAgent;
 
+            var errors = new List<string>();
+
             if (string.IsNullOrWhiteSpace(effectiveToken))
             {
-                return BadRequest(new { error = "Missing Snappshop token. Provide body.token or configure Snappshop:Token." });
-            }
-
-            if (string.IsNullOrWhiteSpace(effectiveUserAgent))
-            {
-                return BadRequest(new { error = "Missing User-Agent. Provide body.userAgent or configure Snappshop:UserAgent." });
+                errors.Add("Missing Snappshop token. Provide body.token or configure Snappshop:Token.");
             }
 
             if (string.IsNullOrWhiteSpace(effectiveShopCode))
             {
-                return BadRequest(new { error = "Missing Snappshop shopCode. Provide body.shopCode or configure Snappshop:ShopCode." });
+                errors.Add("Missing Snappshop shopCode. Provide body.shopCode or configure Snappshop:ShopCode.");
+            }
+
+            if (string.IsNullOrWhiteSpace(effectiveUserAgent))
+            {
+                errors.Add("Missing User-Agent. Provide body.userAgent or configure Snappshop:UserAgent.");
+            }
+
+            if (errors.Count > 0)
+            {
+                return BadRequest(new
+                {
+                    isSuccess = false,
+                    isFailed = true,
+                    value = (object?)null,
+                    errors = errors.ToArray()
+                });
             }
 
             var page = ResolvePage(req);
 
             try
             {
-                var response = await _snappshopClient.ListProductsAsync(effectiveShopCode, tokenOverride, userAgentOverride, page, ct);
+                var responseBody = await _snappshopClient.GetProductsAsync(
+                    effectiveShopCode!,
+                    effectiveToken!,
+                    effectiveUserAgent!,
+                    page,
+                    ct);
 
-                var responseBody = await response.Content.ReadAsStringAsync(ct);
+                var value = TryParseJson(responseBody, out var jsonElement)
+                    ? (object)jsonElement
+                    : responseBody;
 
-                var parsed = TryParseSnappshopEnvelope(responseBody, out var envelope);
-
-                if (!parsed)
+                return Ok(new
                 {
-                    _logger.LogWarning("Snappshop payload parse failed for shop {ShopCode}; returning fallback payload. (Authorization={Authorization})", effectiveShopCode, RedactToken(effectiveToken));
-                }
-
-                var success = response.IsSuccessStatusCode && (envelope.Status ?? false);
-
-                var proxyResponse = new SnappshopProxyResponse(
-                    success,
-                    !success,
-                    envelope.Status,
-                    envelope.Data,
-                    envelope.Meta,
-                    parsed ? null : responseBody);
-
-                return StatusCode((int)response.StatusCode, proxyResponse);
+                    isSuccess = true,
+                    isFailed = false,
+                    value,
+                    errors = Array.Empty<string>()
+                });
             }
             catch (InvalidOperationException ex)
             {
                 _logger.LogWarning("Product list request failed: {Message}", ex.Message);
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    isSuccess = false,
+                    isFailed = true,
+                    value = (object?)null,
+                    errors = new[] { ex.Message }
+                });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error when calling Snappshop vendors endpoint. (Authorization={Authorization})", RedactToken(effectiveToken));
-                return StatusCode(500, new { error = "Internal server error calling Snappshop" });
+                return StatusCode(500, new
+                {
+                    isSuccess = false,
+                    isFailed = true,
+                    value = (object?)null,
+                    errors = new[] { "Internal server error calling Snappshop" }
+                });
             }
         }
 
@@ -116,48 +137,20 @@ namespace VWare.SnappShop.Service.Controllers
             return 1;
         }
 
-        private static bool TryParseSnappshopEnvelope(string responseBody, out SnappshopListEnvelope envelope)
+        private static bool TryParseJson(string responseBody, out System.Text.Json.JsonElement jsonElement)
         {
             try
             {
                 using var document = JsonDocument.Parse(responseBody);
-                var root = document.RootElement;
-
-                bool? status = null;
-                if (root.TryGetProperty("status", out var statusElement))
-                {
-                    status = statusElement.ValueKind switch
-                    {
-                        JsonValueKind.True => true,
-                        JsonValueKind.False => false,
-                        JsonValueKind.Number when statusElement.TryGetInt32(out var numericStatus) => numericStatus != 0,
-                        JsonValueKind.String when bool.TryParse(statusElement.GetString(), out var boolStatus) => boolStatus,
-                        _ => status
-                    };
-                }
-
-                JsonElement? data = root.TryGetProperty("data", out var dataElement) ? dataElement.Clone() : null;
-                JsonElement? meta = root.TryGetProperty("meta", out var metaElement) ? metaElement.Clone() : null;
-
-                envelope = new SnappshopListEnvelope(status, data, meta);
+                jsonElement = document.RootElement.Clone();
                 return true;
             }
             catch (JsonException)
             {
-                envelope = new SnappshopListEnvelope(null, null, null);
+                jsonElement = default;
                 return false;
             }
         }
-
-        private sealed record SnappshopListEnvelope(bool? Status, JsonElement? Data, JsonElement? Meta);
-
-        private sealed record SnappshopProxyResponse(
-            [property: JsonPropertyName("isSuccess")] bool IsSuccess,
-            [property: JsonPropertyName("isFailed")] bool IsFailed,
-            [property: JsonPropertyName("status")] bool? Status,
-            [property: JsonPropertyName("data")] JsonElement? Data,
-            [property: JsonPropertyName("meta")] JsonElement? Meta,
-            [property: JsonPropertyName("raw")] object? Raw);
 
         private static string RedactToken(string? token)
         {
