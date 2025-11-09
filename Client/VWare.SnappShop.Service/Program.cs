@@ -36,8 +36,15 @@ namespace VWare.SnappShop.Service
                         var connectionString = context.Configuration.GetConnectionString("DefaultConnection");
                         options
                             .UseLazyLoadingProxies()
-                            .UseSqlServer(connectionString);
+                            .UseSqlServer(connectionString, sql =>
+                            {
+                                sql.EnableRetryOnFailure(
+                                    maxRetryCount: 5,
+                                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                                    errorNumbersToAdd: null);
+                            });
                     });
+
 
                     services.Configure<Models.SettingsModel>(context.Configuration.GetSection("Settings"));
 
