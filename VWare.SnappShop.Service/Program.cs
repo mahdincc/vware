@@ -14,11 +14,7 @@ builder.Services.AddHttpClient("Snappshop", (serviceProvider, client) =>
     ConfigureSnappshopClient(client, options);
 });
 
-builder.Services.AddHttpClient<SnappshopClient>((serviceProvider, client) =>
-{
-    var options = serviceProvider.GetRequiredService<IOptions<SnappshopOptions>>().Value;
-    ConfigureSnappshopClient(client, options);
-});
+builder.Services.AddScoped<SnappshopClient>();
 
 builder.Services.AddControllers();
 
