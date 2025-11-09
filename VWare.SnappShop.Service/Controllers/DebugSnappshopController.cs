@@ -18,7 +18,10 @@ namespace VWare.SnappShop.Service.Controllers
         private readonly IOptions<SnappshopOptions> _options;
         private readonly ILogger<DebugSnappshopController> _logger;
 
-        public DebugSnappshopController(IHttpClientFactory httpClientFactory, IOptions<SnappshopOptions> options, ILogger<DebugSnappshopController> logger)
+        public DebugSnappshopController(
+            IHttpClientFactory httpClientFactory,
+            IOptions<SnappshopOptions> options,
+            ILogger<DebugSnappshopController> logger)
         {
             _httpClientFactory = httpClientFactory;
             _options = options;
@@ -26,43 +29,71 @@ namespace VWare.SnappShop.Service.Controllers
         }
 
         [HttpGet("vendors")]
-        public async Task<IActionResult> Vendors(CancellationToken ct)
+        public async Task<IActionResult> GetVendors(CancellationToken ct)
         {
-            var client = _httpClientFactory.CreateClient("Snappshop");
+            var opt = _options.Value;
 
-            var auth = Request.Headers["Authorization"].ToString();
-            var token = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                ? auth.Substring("Bearer ".Length).Trim()
-                : auth?.Trim();
+            var (headerToken, headerUserAgent) = ExtractHeaders();
+
+            var token = !string.IsNullOrWhiteSpace(headerToken) ? headerToken : opt.Token;
+            var userAgent = !string.IsNullOrWhiteSpace(headerUserAgent) ? headerUserAgent : opt.UserAgent;
 
             if (string.IsNullOrWhiteSpace(token))
             {
-                token = _options.Value.Token;
+                return BadRequest(new { error = "Missing Snappshop token. Provide Authorization header or configure Snappshop:Token." });
             }
 
-            var ua = Request.Headers.UserAgent.ToString();
-            if (string.IsNullOrWhiteSpace(ua))
+            if (string.IsNullOrWhiteSpace(userAgent))
             {
-                ua = _options.Value.UserAgent;
+                return BadRequest(new { error = "Missing User-Agent. Provide header or configure Snappshop:UserAgent." });
             }
 
-            if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(ua))
+            var client = _httpClientFactory.CreateClient("Snappshop");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "vendors");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.UserAgent.Clear();
+            request.Headers.UserAgent.ParseAdd(userAgent);
+
+            _logger.LogDebug(
+                "DebugSnappshopController sending GET {Url} (Authorization={Authorization}, User-Agent={UserAgent})",
+                request.RequestUri,
+                RedactToken(token),
+                userAgent);
+
+            using var response = await client.SendAsync(request, ct);
+            var responseBody = await response.Content.ReadAsStringAsync(ct);
+
+            var payload = new
             {
-                _logger.LogWarning("DebugSnappshopController: missing token or user-agent (Authorization={Authorization}).", RedactToken(token));
-                return BadRequest(new { error = "Snappshop token and user-agent are required via headers or configuration." });
+                ok = response.IsSuccessStatusCode,
+                statusCode = (int)response.StatusCode,
+                body = responseBody
+            };
+
+            return StatusCode((int)response.StatusCode, payload);
+        }
+
+        private (string? token, string? userAgent) ExtractHeaders()
+        {
+            string? token = null;
+
+            if (Request.Headers.TryGetValue("Authorization", out var authValues))
+            {
+                var raw = authValues.ToString();
+                if (AuthenticationHeaderValue.TryParse(raw, out var header) &&
+                    string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase))
+                {
+                    token = header.Parameter;
+                }
             }
 
-            using var req = new HttpRequestMessage(HttpMethod.Get, "vendors");
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.ParseAdd(ua);
+            string? userAgent = null;
+            if (Request.Headers.TryGetValue("User-Agent", out var userAgentValues))
+            {
+                userAgent = userAgentValues.ToString();
+            }
 
-            _logger.LogDebug("Proxying Snappshop vendors request (Authorization={Authorization}, User-Agent={UserAgent}).", RedactToken(token), ua);
-
-            var resp = await client.SendAsync(req, ct);
-            var body = await resp.Content.ReadAsStringAsync(ct);
-
-            return Ok(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body });
+            return (token, userAgent);
         }
 
         private static string RedactToken(string? token)
