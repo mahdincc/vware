@@ -1,194 +1,123 @@
-﻿using Serilog;
-using SnappShopAdmin.Services;
-using GiliX.Common;
+﻿using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SnappShopAdmin.Models;
-using SnappShopAdmin.Enums;
-using VWare.SnappShop.Service.Models;
 
 namespace VWare.SnappShop.Service.Controllers
 {
-    public class ProductController : Infrastructure.ApiControllerBase
+    [ApiController]
+    [Route("api/[controller]")]
+    public sealed class ProductController : ControllerBase
     {
-        #region Fields
-        private readonly ProductService _productService;
-        private static readonly Serilog.ILogger _logger = Log.ForContext<ProductController>();
-        #endregion
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _cfg;
+        private readonly ILogger<ProductController> _log;
 
-        #region Constructor
-        public ProductController(ProductService productService) : base()
+        public ProductController(IHttpClientFactory httpClientFactory, IConfiguration cfg, ILogger<ProductController> log)
         {
-            _productService = productService;
+            _httpClientFactory = httpClientFactory;
+            _cfg = cfg;
+            _log = log;
         }
-        #endregion
 
-        #region Methods
+        // ------- Request DTOs -------
+        public sealed class ListModel
+        {
+            public int page { get; set; } = 1;     // Snappshop page index (>=1)
+            public int? pageSize { get; set; }     // Ignored by Snappshop (kept for compatibility)
+        }
+
+        public sealed class ProductListRequest
+        {
+            public string? token { get; set; }      // raw JWT (no "Bearer")
+            public string? shopCode { get; set; }   // e.g., "q7eWZN"
+            public string? userAgent { get; set; }  // optional; falls back to config
+            public ListModel? model { get; set; }
+        }
+
+        // ------- Response envelope to match your current pattern -------
+        private static object OkEnvelope(object? value) => new
+        {
+            value,
+            isFailed = false,
+            isSuccess = true,
+            errors = Array.Empty<string>(),
+            successes = Array.Empty<string>()
+        };
+
+        private static object FailEnvelope(params string[] errors) => new
+        {
+            value = (object?)null,
+            isFailed = true,
+            isSuccess = false,
+            errors = errors ?? Array.Empty<string>(),
+            successes = Array.Empty<string>()
+        };
+
+        /// <summary>
+        /// Proxies to Snappshop: GET vendors/{shopCode}/products?page={page}
+        /// Accepts: { token, shopCode, userAgent?, model: { page } }
+        /// </summary>
         [AllowAnonymous]
         [HttpPost("list")]
-        [ProducesResponseType(type: typeof(Result<ProductListModel>), statusCode: StatusCodes.Status200OK)]
-        [ProducesResponseType(type: typeof(Result), statusCode: StatusCodes.Status400BadRequest)]
-        public async Task<Result<ProductListModel>> ProductListAsync([FromBody] FromBody_ProductList model)
+        public async Task<IActionResult> ListAsync([FromBody] ProductListRequest? body, CancellationToken ct)
         {
-            var result = new FluentResults.Result<ProductListModel>();
-
             try
             {
-                var data = await _productService.ProductListAsync(model.token, model.shopCode, model.page, model.activeStatus, model.categoryId);
-                if (data.IsSuccess)
+                // ---- Validate inputs
+                var token = body?.token?.Trim();
+                var shop = body?.shopCode?.Trim();
+                var page = Math.Max(1, body?.model?.page ?? 1);
+
+                if (string.IsNullOrWhiteSpace(token))
+                    return BadRequest(FailEnvelope("token is required."));
+                if (string.IsNullOrWhiteSpace(shop))
+                    return BadRequest(FailEnvelope("shopCode is required."));
+
+                // ---- Resolve UA (header > body.userAgent > config)
+                string? headerAuth = Request.Headers.Authorization.ToString();
+                string? headerUA = Request.Headers.UserAgent.ToString();
+
+                var effectiveUa = !string.IsNullOrWhiteSpace(headerUA)
+                    ? headerUA
+                    : (!string.IsNullOrWhiteSpace(body?.userAgent)
+                        ? body!.userAgent!
+                        : _cfg["Snappshop:UserAgent"]);
+
+                // Optional: warn if UA missing (Snappshop usually requires it)
+                if (string.IsNullOrWhiteSpace(effectiveUa))
+                    _log.LogWarning("User-Agent not provided; request may be rejected by Snappshop.");
+
+                // ---- Build and send request
+                var client = _httpClientFactory.CreateClient("Snappshop");
+                var url = $"vendors/{shop}/products?page={page}";
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                req.Headers.UserAgent.Clear();
+                if (!string.IsNullOrWhiteSpace(effectiveUa))
+                    req.Headers.UserAgent.ParseAdd(effectiveUa);
+
+                _log.LogInformation("Snappshop GET {Url} (UA:{UA})", url, Truncate(effectiveUa, 64));
+
+                var resp = await client.SendAsync(req, ct);
+                var bodyText = await resp.Content.ReadAsStringAsync(ct);
+
+                if (!resp.IsSuccessStatusCode)
                 {
-                    result.WithSuccess(successMessage: "done");
-                    result.WithValue(value: data.Value);
+                    _log.LogWarning("Snappshop non-200 ({Status}): {Snippet}", (int)resp.StatusCode, Truncate(bodyText, 400));
+                    return Ok(FailEnvelope($"snappshop {(int)resp.StatusCode}", bodyText));
                 }
-                else
-                {
-                    result.WithErrors(data.Errors);
-                }
+
+                // Return raw JSON from Snappshop inside your envelope
+                return Ok(OkEnvelope(bodyText));
             }
             catch (Exception ex)
             {
-                result.WithError(errorMessage: ex.Message);
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    result.WithError(ex.InnerException.Message);
-                }
-
-                _logger.Error($"{GetThis()}: {GetAllErrorMessages(ex)}");
+                _log.LogError(ex, "Error in /api/product/list");
+                return StatusCode(500, FailEnvelope("internal error"));
             }
-
-            return result.ConvertToDtxResult();
         }
 
-        [AllowAnonymous]
-        [HttpPost("change-status")]
-        [ProducesResponseType(type: typeof(Result<bool>), statusCode: StatusCodes.Status200OK)]
-        [ProducesResponseType(type: typeof(Result), statusCode: StatusCodes.Status400BadRequest)]
-        public async Task<Result<bool>> ProductChangeStatusAsync([FromBody] FromBody_ProductChangeStatus model)
-        {
-            var result = new FluentResults.Result<bool>();
-
-            try
-            {
-                var data = await _productService.ProductChangeStatusAsync(model.token, model.status, model.shopCode, model.productId);
-                if (data.IsSuccess)
-                {
-                    result.WithSuccess(successMessage: "done");
-                    result.WithValue(value: data.Value);
-                }
-                else
-                {
-                    result.WithErrors(data.Errors);
-                }
-            }
-            catch (Exception ex)
-            {
-                result.WithError(errorMessage: ex.Message);
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    result.WithError(ex.InnerException.Message);
-                }
-
-                _logger.Error($"{GetThis()}: {GetAllErrorMessages(ex)}");
-            }
-
-            return result.ConvertToDtxResult();
-        }
-
-        [AllowAnonymous]
-        [HttpPost("insert")]
-        [ProducesResponseType(type: typeof(Result<ProductResponseModel>), statusCode: StatusCodes.Status200OK)]
-        [ProducesResponseType(type: typeof(Result), statusCode: StatusCodes.Status400BadRequest)]
-        public async Task<Result<ProductResponseModel>> ProductInsertAsync([FromBody] FromBody_ProductInsert model)
-        {
-            var result = new FluentResults.Result<ProductResponseModel>();
-
-            try
-            {
-                var data = await _productService.ProductInsertAsync(model.token, model.shopCode, model.product);
-                if (data.IsSuccess)
-                {
-                    result.WithSuccess(successMessage: "done");
-                    result.WithValue(value: data.Value);
-                }
-                else
-                {
-                    result.WithErrors(data.Errors);
-                }
-            }
-            catch (Exception ex)
-            {
-                result.WithError(errorMessage: ex.Message);
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    result.WithError(ex.InnerException.Message);
-                }
-
-                _logger.Error($"{GetThis()}: {GetAllErrorMessages(ex)}");
-            }
-
-            return result.ConvertToDtxResult();
-        }
-
-        [AllowAnonymous]
-        [HttpPost("update")]
-        [ProducesResponseType(type: typeof(Result<bool>), statusCode: StatusCodes.Status200OK)]
-        [ProducesResponseType(type: typeof(Result), statusCode: StatusCodes.Status400BadRequest)]
-        public async Task<Result<bool>> ProductUpdateAsync([FromBody] FromBody_ProductUpdate model)
-        {
-            var result = new FluentResults.Result<bool>();
-
-            try
-            {
-                var data = await _productService.ProductUpdateAsync(model.token, model.shopCode, model.productId, model.product);
-                if (data.IsSuccess)
-                {
-                    result.WithSuccess(successMessage: "done");
-                    result.WithValue(value: data.Value);
-                }
-                else
-                {
-                    result.WithErrors(data.Errors);
-                }
-            }
-            catch (Exception ex)
-            {
-                result.WithError(errorMessage: ex.Message);
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    result.WithError(ex.InnerException.Message);
-                }
-
-                _logger.Error($"{GetThis()}: {GetAllErrorMessages(ex)}");
-            }
-
-            return result.ConvertToDtxResult();
-        }
-
-        [AllowAnonymous]
-        [HttpPost("get-info")]
-        [ProducesResponseType(type: typeof(Result<bool>), statusCode: StatusCodes.Status200OK)]
-        [ProducesResponseType(type: typeof(Result), statusCode: StatusCodes.Status400BadRequest)]
-        public async Task<Result<bool>> ProductGetInformationAsync([FromBody] FromBody_ProductUpdate model)
-        {
-            var result = new FluentResults.Result<bool>();
-
-            try
-            {
-
-            }
-            catch (Exception ex)
-            {
-                result.WithError(errorMessage: ex.Message);
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    result.WithError(ex.InnerException.Message);
-                }
-
-                _logger.Error($"{GetThis()}: {GetAllErrorMessages(ex)}");
-            }
-
-            return result.ConvertToDtxResult();
-        }
-        #endregion
+        private static string Truncate(string? s, int max) =>
+            string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s.Substring(0, max) + "…");
     }
 }
