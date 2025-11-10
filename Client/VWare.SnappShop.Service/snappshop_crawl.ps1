@@ -1,57 +1,74 @@
-# --- Resolve script root even if invoked by Task Scheduler or dot-run ---
-# Prefer $PSScriptRoot (set when a script file is running).
-# Fall back to the script path, then finally to an explicit folder.
-$__possibleRoot = $PSScriptRoot
-if ([string]::IsNullOrWhiteSpace($__possibleRoot)) {
-  $__possibleRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+param(
+  [Parameter(Mandatory=$false)]
+  [ValidateNotNullOrEmpty()]
+  [string]$ShopCode = "q7eWZN",
+
+  [Parameter(Mandatory=$false)]
+  [ValidateRange(1, 100000)]
+  [int]$StartPage = 1,
+
+  [Parameter(Mandatory=$false)]
+  [ValidateRange(1, 100000)]
+  [int]$MaxPages  = 2000,
+
+  [Parameter(Mandatory=$false)]
+  [ValidateRange(100, 60000)]
+  [int]$BaseDelayMs = 600
+)
+
+# --- Resolve script root (Scheduler-safe) ---
+$__root = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($__root)) {
+  $__root = Split-Path -Parent $MyInvocation.MyCommand.Path
 }
-if ([string]::IsNullOrWhiteSpace($__possibleRoot)) {
-  # LAST RESORT: hardcode your service folder
-  $__possibleRoot = "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service"
+if ([string]::IsNullOrWhiteSpace($__root)) {
+  $__root = "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service"
 }
+Set-Location -Path $__root
 
-Set-Location -Path $__possibleRoot
-
-# Ensure output folders exist
-New-Item -ItemType Directory -Force -Path ".\logs"     | Out-Null
-New-Item -ItemType Directory -Force -Path ".\exports"  | Out-Null
-
-# Timestamped output file paths
-$ts       = Get-Date -Format "yyyyMMdd_HHmm"
-$rawJsonl = Join-Path $__possibleRoot "exports\snappshop_pages_$ts.jsonl"
-$metaCsv  = Join-Path $__possibleRoot "exports\snappshop_pages_meta_$ts.csv"
-$cleanCsv = Join-Path $__possibleRoot "exports\snappshop_products_clean_$ts.csv"
-
-# Start a log per run
-Start-Transcript -Path (Join-Path $__possibleRoot "logs\crawl_$ts.log") -Append | Out-Null
+# --- Output folders ---
+$null = New-Item -ItemType Directory -Force -Path ".\logs"    | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\exports" | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\snappshop_out" | Out-Null
 
 
-# ---------- CONFIG ----------
+# --- Config ---
 $BASE_URL = "http://localhost:1360"
-$SHOP     = "q7eWZN"
-$TOKEN    = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDQiLCJqdGkiOiI0NTM2MmFiZGExMjkzN2I1NWI2ODAxZjI3NjM5NGJhNzFkMDljZDBlMTY4ODQwYmNmMDM0ZWE1YzMwNjFhNzdjNzM2M2Y3NzMzMWZiMjg3MCIsImlhdCI6MTc2MjQ0MTQ5MC41Nzk0ODcsIm5iZiI6MTc2MjQ0MTQ5MC41Nzk0ODksImV4cCI6MTc5Mzk3NzQ5MC41NzA2MDIsInN1YiI6IjU1NyIsInNjb3BlcyI6W119.P4EBprz22dTG8yV8AenAEyULs6wocMIjXV8__t7Ah1KWyMlskpRkDh2lXsYPd2VyaU-lk02ycd48QTDf9xc5Y9yBjnQKRd6BD5ljceHdbE1Q4ILmfCEPZ7TQk8EPpJuhkg-4oOx3-5QUy-SGGUYv6vpf5Q9osMcFwTtYhCjTV8BS6hVKPJP0COFqoh6rHAnO8S_SRegkIJlxudZP66oegcce3q6PcNLN_K39lUGprPlQNS2BOAW5PmunCeDF9IMLOaY3ZxvNrwoNT0khSFIxE5sWLrNDzM2kyW-N0f4WU9fQSIqkdCJrr1o_rBtRBrivVLbgpsgwQF29g0pvPzILqmN9HAMlrws1bH2Dx8PTH7s-llLTAubsysfau8_X8BwECrZlDKsqqgcjM-ejHpi-wuFqr7NwOy-uT3XAnb4DD2_ovMW0ijali8hG44O4Z5nH3FSkWVmgdDmoxEr3LPrYC18L4ly1UOtOiMIHmQRubfy-knvOEuP9hlwlPkTHBDXioiuVPARVuroDgjlDBGBPPa5GpywlLtKSsfnyLVvyAO-NL70Evu_XLBULp7X_ruTOC7Re5919RS-pvZ2WhYjN2R2LgObiIHhe8p8o8st2Q0HAcPAg5JtNlUBhojnLTzidjNNqkDo0jeEU9wj8zA0Skoz-te0R88RQAQDZzqfxl3E"             # <- paste your token
 $UA       = "SNV_q7eWZN52fp6tqZ3wVD"
 
-$OUT_DIR  = ".\snappshop_out"
-$MAXPAGES = 2000
-$BASE_MS  = 600
-
-# ---------- INIT ----------
-$null = New-Item -ItemType Directory -Path $OUT_DIR -Force
-$ts    = Get-Date -Format "yyyyMMdd_HHmmss"
-$rawJL = Join-Path $OUT_DIR "pages_$($SHOP)_$ts.jsonl"
-$log   = Join-Path $OUT_DIR "run_$($SHOP)_$ts.log"
-
-$headers = @{
-  Authorization = "Bearer $TOKEN"
-  "User-Agent"  = $UA
-  Accept        = "application/json"
+# Token precedence: environment variable only (no hard-coded fallback)
+$TOKEN = $env:eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDQiLCJqdGkiOiI0NTM2MmFiZGExMjkzN2I1NWI2ODAxZjI3NjM5NGJhNzFkMDljZDBlMTY4ODQwYmNmMDM0ZWE1YzMwNjFhNzdjNzM2M2Y3NzMzMWZiMjg3MCIsImlhdCI6MTc2MjQ0MTQ5MC41Nzk0ODcsIm5iZiI6MTc2MjQ0MTQ5MC41Nzk0ODksImV4cCI6MTc5Mzk3NzQ5MC41NzA2MDIsInN1YiI6IjU1NyIsInNjb3BlcyI6W119.P4EBprz22dTG8yV8AenAEyULs6wocMIjXV8__t7Ah1KWyMlskpRkDh2lXsYPd2VyaU-lk02ycd48QTDf9xc5Y9yBjnQKRd6BD5ljceHdbE1Q4ILmfCEPZ7TQk8EPpJuhkg-4oOx3-5QUy-SGGUYv6vpf5Q9osMcFwTtYhCjTV8BS6hVKPJP0COFqoh6rHAnO8S_SRegkIJlxudZP66oegcce3q6PcNLN_K39lUGprPlQNS2BOAW5PmunCeDF9IMLOaY3ZxvNrwoNT0khSFIxE5sWLrNDzM2kyW-N0f4WU9fQSIqkdCJrr1o_rBtRBrivVLbgpsgwQF29g0pvPzILqmN9HAMlrws1bH2Dx8PTH7s-llLTAubsysfau8_X8BwECrZlDKsqqgcjM-ejHpi-wuFqr7NwOy-uT3XAnb4DD2_ovMW0ijali8hG44O4Z5nH3FSkWVmgdDmoxEr3LPrYC18L4ly1UOtOiMIHmQRubfy-knvOEuP9hlwlPkTHBDXioiuVPARVuroDgjlDBGBPPa5GpywlLtKSsfnyLVvyAO-NL70Evu_XLBULp7X_ruTOC7Re5919RS-pvZ2WhYjN2R2LgObiIHhe8p8o8st2Q0HAcPAg5JtNlUBhojnLTzidjNNqkDo0jeEU9wj8zA0Skoz-te0R88RQAQDZzqfxl3E
+if ([string]::IsNullOrWhiteSpace($TOKEN)) {
+  throw "SNAPPSHOP_TOKEN is empty. Set it before running."
 }
 
-# ---------- HELPERS ----------
+
+
+# Guard for ShopCode (this is what caused your 422)
+if ([string]::IsNullOrWhiteSpace($ShopCode)) {
+  throw "ShopCode is empty. Pass -ShopCode q7eWZN or set a default."
+}
+
+# --- Files (timestamped) ---
+$ts     = Get-Date -Format "yyyyMMdd_HHmmss"
+$outDir = ".\snappshop_out"
+$rawJL  = Join-Path $outDir "pages_${ShopCode}_$ts.jsonl"
+$log    = Join-Path $outDir "run_${ShopCode}_$ts.log"
+
+Start-Transcript -Path (Join-Path ".\logs" "crawl_$ts.log") -Append | Out-Null
+"[{0}] Start crawl base={1} shop={2} startPage={3} maxPages={4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $BASE_URL, $ShopCode, $StartPage, $MaxPages | Add-Content $log
+if ($TOKEN) { "[INFO] token.len={0}, ua={1}" -f $TOKEN.Length, $UA | Add-Content $log } else { "[WARN] No token present" | Add-Content $log }
+
+$headers = @{
+  Authorization = if ($TOKEN) { "Bearer $TOKEN" } else { "" }
+  "User-Agent"  = $UA
+  Accept        = "application/json"
+} | Where-Object { $_.Value -ne "" }  # strip empty Authorization
+
+# --- Helpers ---
 function Invoke-WithBackoff {
-  param([string]$Url)
-  $try = 0; $maxTry = 7; $delay = $BASE_MS
+  param([Parameter(Mandatory)][string]$Url)
+  $try=0; $maxTry=7; $delay=$BaseDelayMs
   while ($true) {
     try {
       $resp = Invoke-RestMethod -Uri $Url -Headers $headers -Method GET -TimeoutSec 60
@@ -97,11 +114,15 @@ function Flatten-Items {
   return $rows
 }
 
-# ---------- CRAWL ----------
-$all = @()
-$page = 1
-while ($page -le $MAXPAGES) {
-  $url = "$BASE_URL/api/snappshop/products/$SHOP?page=$page"
+# --- Crawl ---
+$all  = @()
+$page = [math]::Max(1, $StartPage)
+
+while ($page -le $MaxPages) {
+  # Build URL safely to avoid the '/=1' glitch
+  $url = "$BASE_URL/api/snappshop/products/$ShopCode?page=$page"
+  "[DEBUG] GET $url" | Add-Content $log
+
   try {
     $r = Invoke-WithBackoff -Url $url
   } catch {
@@ -120,14 +141,14 @@ while ($page -le $MAXPAGES) {
   $all += $items
 
   # throttle & naive stop
-  Start-Sleep -Milliseconds ($BASE_MS + (Get-Random -Min 120 -Max 420))
+  Start-Sleep -Milliseconds ($BaseDelayMs + (Get-Random -Min 120 -Max 420))
   if ($items.Count -lt 20) { break }
   $page++
 }
 
 "[INFO] total_items=$($all.Count)" | Add-Content $log
 
-# ---------- CLEAN / DEDUPE ----------
+# --- Clean / Dedupe ---
 $active = $all | Where-Object { $_.active }
 $dedup = $active |
   Group-Object product_number |
@@ -139,11 +160,11 @@ $dedup = $active |
   }
 $clean = $dedup | Sort-Object parent_product_number, product_number
 
-# ---------- EXPORTS ----------
-$csvMain   = Join-Path $OUT_DIR "products_clean_$($SHOP)_$ts.csv"
-$csvMissBB = Join-Path $OUT_DIR "missing_buybox_$($SHOP)_$ts.csv"
-$csvOutl   = Join-Path $OUT_DIR "price_over_bb_$($SHOP)_$ts.csv"
-$csvDead   = Join-Path $OUT_DIR "dead_parents_$($SHOP)_$ts.csv"
+# --- Exports ---
+$csvMain   = Join-Path $outDir "products_clean_${ShopCode}_$ts.csv"
+$csvMissBB = Join-Path $outDir "missing_buybox_${ShopCode}_$ts.csv"
+$csvOutl   = Join-Path $outDir "price_over_bb_${ShopCode}_$ts.csv"
+$csvDead   = Join-Path $outDir "dead_parents_${ShopCode}_$ts.csv"
 
 $clean |
   Select-Object product_number,sku,title,title_en,active,stock,warehouse_stock,price,buy_box,created_at_dt,created_at,id,page,parent_product_number |
@@ -171,10 +192,11 @@ $missingBB     | Export-Csv -NoTypeInformation -Encoding UTF8 -Path $csvMissBB
 $priceOutliers | Export-Csv -NoTypeInformation -Encoding UTF8 -Path $csvOutl
 $deadParents   | Export-Csv -NoTypeInformation -Encoding UTF8 -Path $csvDead
 
-"`n=== SUMMARY ==="            | Add-Content $log
-"CSV main      : $csvMain"     | Add-Content $log
-"Missing BB    : $($missingBB.Count)  -> $csvMissBB" | Add-Content $log
+"`n=== SUMMARY ===" | Add-Content $log
+"CSV main      : $csvMain (rows=$($clean.Count))" | Add-Content $log
+"Missing BB    : $($missingBB.Count) -> $csvMissBB" | Add-Content $log
 "Price>BuyBox  : $($priceOutliers.Count) -> $csvOutl" | Add-Content $log
-"Dead parents  : $($deadParents.Count)   -> $csvDead" | Add-Content $log
+"Dead parents  : $($deadParents.Count) -> $csvDead" | Add-Content $log
 
-"Done. Output folder: $OUT_DIR"
+"Done. Output folder: $outDir"
+Stop-Transcript | Out-Null
