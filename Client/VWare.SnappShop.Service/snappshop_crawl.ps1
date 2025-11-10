@@ -13,41 +13,34 @@ param(
 
   [Parameter(Mandatory=$false)]
   [ValidateRange(100, 60000)]
-  [int]$BaseDelayMs = 600
+  [int]$BaseDelayMs = 600,
+
+  # OPTIONAL: pass token explicitly instead of env var
+  [Parameter(Mandatory=$false)]
+  [string]$Token
 )
 
 # --- Resolve script root (Scheduler-safe) ---
 $__root = $PSScriptRoot
-if ([string]::IsNullOrWhiteSpace($__root)) {
-  $__root = Split-Path -Parent $MyInvocation.MyCommand.Path
-}
-if ([string]::IsNullOrWhiteSpace($__root)) {
-  $__root = "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service"
-}
+if ([string]::IsNullOrWhiteSpace($__root)) { $__root = Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrWhiteSpace($__root)) { $__root = "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service" }
 Set-Location -Path $__root
 
 # --- Output folders ---
-$null = New-Item -ItemType Directory -Force -Path ".\logs"    | Out-Null
-$null = New-Item -ItemType Directory -Force -Path ".\exports" | Out-Null
-$null = New-Item -ItemType Directory -Force -Path ".\snappshop_out" | Out-Null
-
+$null = New-Item -ItemType Directory -Force -Path ".\logs"         | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\exports"      | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\snappshop_out"| Out-Null
 
 # --- Config ---
 $BASE_URL = "http://localhost:1360"
 $UA       = "SNV_q7eWZN52fp6tqZ3wVD"
 
-# Token precedence: environment variable only (no hard-coded fallback)
-$TOKEN = $env:eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDQiLCJqdGkiOiI0NTM2MmFiZGExMjkzN2I1NWI2ODAxZjI3NjM5NGJhNzFkMDljZDBlMTY4ODQwYmNmMDM0ZWE1YzMwNjFhNzdjNzM2M2Y3NzMzMWZiMjg3MCIsImlhdCI6MTc2MjQ0MTQ5MC41Nzk0ODcsIm5iZiI6MTc2MjQ0MTQ5MC41Nzk0ODksImV4cCI6MTc5Mzk3NzQ5MC41NzA2MDIsInN1YiI6IjU1NyIsInNjb3BlcyI6W119.P4EBprz22dTG8yV8AenAEyULs6wocMIjXV8__t7Ah1KWyMlskpRkDh2lXsYPd2VyaU-lk02ycd48QTDf9xc5Y9yBjnQKRd6BD5ljceHdbE1Q4ILmfCEPZ7TQk8EPpJuhkg-4oOx3-5QUy-SGGUYv6vpf5Q9osMcFwTtYhCjTV8BS6hVKPJP0COFqoh6rHAnO8S_SRegkIJlxudZP66oegcce3q6PcNLN_K39lUGprPlQNS2BOAW5PmunCeDF9IMLOaY3ZxvNrwoNT0khSFIxE5sWLrNDzM2kyW-N0f4WU9fQSIqkdCJrr1o_rBtRBrivVLbgpsgwQF29g0pvPzILqmN9HAMlrws1bH2Dx8PTH7s-llLTAubsysfau8_X8BwECrZlDKsqqgcjM-ejHpi-wuFqr7NwOy-uT3XAnb4DD2_ovMW0ijali8hG44O4Z5nH3FSkWVmgdDmoxEr3LPrYC18L4ly1UOtOiMIHmQRubfy-knvOEuP9hlwlPkTHBDXioiuVPARVuroDgjlDBGBPPa5GpywlLtKSsfnyLVvyAO-NL70Evu_XLBULp7X_ruTOC7Re5919RS-pvZ2WhYjN2R2LgObiIHhe8p8o8st2Q0HAcPAg5JtNlUBhojnLTzidjNNqkDo0jeEU9wj8zA0Skoz-te0R88RQAQDZzqfxl3E
-if ([string]::IsNullOrWhiteSpace($TOKEN)) {
-  throw "SNAPPSHOP_TOKEN is empty. Set it before running."
-}
+# Token precedence: CLI -Token > env:SNAPPSHOP_TOKEN
+$TOKEN = if (-not [string]::IsNullOrWhiteSpace($Token)) { $Token } else { $env:SNAPPSHOP_TOKEN }
+if ([string]::IsNullOrWhiteSpace($TOKEN)) { throw "SNAPPSHOP_TOKEN is empty. Set env var or pass -Token." }
 
-
-
-# Guard for ShopCode (this is what caused your 422)
-if ([string]::IsNullOrWhiteSpace($ShopCode)) {
-  throw "ShopCode is empty. Pass -ShopCode q7eWZN or set a default."
-}
+# Guard for ShopCode (prevents 422 '/=1' bug)
+if ([string]::IsNullOrWhiteSpace($ShopCode)) { throw "ShopCode is empty. Pass -ShopCode q7eWZN or set a default." }
 
 # --- Files (timestamped) ---
 $ts     = Get-Date -Format "yyyyMMdd_HHmmss"
@@ -57,13 +50,16 @@ $log    = Join-Path $outDir "run_${ShopCode}_$ts.log"
 
 Start-Transcript -Path (Join-Path ".\logs" "crawl_$ts.log") -Append | Out-Null
 "[{0}] Start crawl base={1} shop={2} startPage={3} maxPages={4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $BASE_URL, $ShopCode, $StartPage, $MaxPages | Add-Content $log
-if ($TOKEN) { "[INFO] token.len={0}, ua={1}" -f $TOKEN.Length, $UA | Add-Content $log } else { "[WARN] No token present" | Add-Content $log }
+"[INFO] token.len={0}, ua={1}" -f $TOKEN.Length, $UA | Add-Content $log
 
 $headers = @{
-  Authorization = if ($TOKEN) { "Bearer $TOKEN" } else { "" }
+  Authorization = "Bearer $TOKEN"
   "User-Agent"  = $UA
   Accept        = "application/json"
-} | Where-Object { $_.Value -ne "" }  # strip empty Authorization
+}
+
+
+
 
 # --- Helpers ---
 function Invoke-WithBackoff {
@@ -114,13 +110,20 @@ function Flatten-Items {
   return $rows
 }
 
-# --- Crawl ---
+# --- CRAWL ---
 $all  = @()
 $page = [math]::Max(1, $StartPage)
 
+# Normalize base url (fallback if missing) and log once
+$base = if ([string]::IsNullOrWhiteSpace($BASE_URL)) { "http://localhost:1360" } else { $BASE_URL }
+$base = $base.TrimEnd('/')
+
+"[{0}] Start crawl base={1} shop={2} startPage={3} maxPages={4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $base, $ShopCode, $StartPage, $MaxPages | Add-Content $log
+if ($TOKEN) { "[INFO] token.len={0}, ua={1}" -f $TOKEN.Length, $UA | Add-Content $log } else { "[WARN] No token present" | Add-Content $log }
+
 while ($page -le $MaxPages) {
-  # Build URL safely to avoid the '/=1' glitch
-  $url = "$BASE_URL/api/snappshop/products/$ShopCode?page=$page"
+  $esc = [Uri]::EscapeDataString($ShopCode)
+  $url = ("{0}/api/snappshop/products/{1}?page={2}" -f $base, $esc, $page)
   "[DEBUG] GET $url" | Add-Content $log
 
   try {
@@ -130,7 +133,7 @@ while ($page -le $MaxPages) {
     break
   }
 
-  # keep raw one-line payload
+  # raw payload
   $r | ConvertTo-Json -Depth 40 -Compress | Add-Content -Path $rawJL -Encoding UTF8
 
   # flatten
@@ -140,7 +143,6 @@ while ($page -le $MaxPages) {
   "[INFO] page=$page  items=$($items.Count)" | Add-Content $log
   $all += $items
 
-  # throttle & naive stop
   Start-Sleep -Milliseconds ($BaseDelayMs + (Get-Random -Min 120 -Max 420))
   if ($items.Count -lt 20) { break }
   $page++
