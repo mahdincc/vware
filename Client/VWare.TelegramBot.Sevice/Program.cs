@@ -38,6 +38,14 @@ namespace VWare.TelegramBot.Sevice
                        services.AddSingleton<GoogleSheet>();
                        services.AddSingleton<CacheService>();
                        services.Configure<SettingsModel>(context.Configuration.GetSection("Settings"));
+                       services.PostConfigure<SettingsModel>(options =>
+                       {
+                           var vendorId = context.Configuration.GetValue<string>("SnappShop:VendorId");
+                           if (!string.IsNullOrWhiteSpace(vendorId))
+                           {
+                               options.ShopCode = vendorId!;
+                           }
+                       });
                        services.AddSingleton<IBotService, BotService>();
                        services.AddSingleton<IUpdateHandler, UpdateHandler>();
                        services.AddHostedService<TelegramBotWorker>();

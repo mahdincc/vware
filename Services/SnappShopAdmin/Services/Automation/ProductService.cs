@@ -1,12 +1,30 @@
-﻿using SnappShopAdmin.Base;
-using SnappShopAdmin.Models;
+using System;
+using System.Collections.Generic;
 using GiliX.Common;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using SnappShopAdmin.Base;
+using SnappShopAdmin.Models;
+using SnappShopAdmin.Options;
 
 namespace SnappShopAdmin.Services.Automation;
 
-public class ProductService : BaseClass
+public class ProductService : SnappShopServiceBase
 {
+    public ProductService()
+    {
+    }
+
+    public ProductService(IOptions<SnappShopOptions> options)
+        : base(options)
+    {
+    }
+
+    public ProductService(SnappShopOptions options)
+        : base(options)
+    {
+    }
+
     public async Task<Result<ProductAutomationListModel>> ProductListAsync(string token, string shopCode, int page, bool? activeStatus = null, string? categoryId = null)
     {
         var result = new FluentResults.Result<ProductAutomationListModel>();
@@ -20,8 +38,9 @@ public class ProductService : BaseClass
         {
             active = $"active={((activeStatus == true) ? "true" : "false")}&";
         }
-        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products?{category}{active}page={page}";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products?{category}{active}page={page}");
+        using var client = new HttpClient();
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
@@ -77,19 +96,15 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
     public async Task<Result<List<ProductAutomationLUpdateResponseModel>>> ProductUpdateAsync(string token, string shopCode, ProductAutomationLUpdateModel products, string userAgent)
     {
         var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
-        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products");
+        using var client = new HttpClient();
         try
         {
             string json = JsonConvert.SerializeObject(products);
@@ -149,19 +164,15 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
     public async Task<Result<List<ProductAutomationLUpdateResponseModel>>> ProductChangeStockAsync(string token, string shopCode, ProductAutomationChangeUpdateModel products, string userAgent)
     {
         var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
-        string apiUrl = $"https://apix.snappshop.ir/automation/v1/vendors/{shopCode}/products";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products");
+        using var client = new HttpClient();
         try
         {
             string json = JsonConvert.SerializeObject(products);
@@ -221,11 +232,6 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 }

@@ -1,17 +1,34 @@
-﻿using GiliX.Common;
+using System;
+using GiliX.Common;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using SnappShopAdmin.Base;
 using SnappShopAdmin.Models;
+using SnappShopAdmin.Options;
 
 namespace SnappShopAdmin.Services;
 
-public class LoginService : BaseClass
+public class LoginService : SnappShopServiceBase
 {
+    public LoginService()
+    {
+    }
+
+    public LoginService(IOptions<SnappShopOptions> options)
+        : base(options)
+    {
+    }
+
+    public LoginService(SnappShopOptions options)
+        : base(options)
+    {
+    }
+
     public async Task<Result<bool>> PreLoginAsync(string phoneNumber)
     {
         var result = new FluentResults.Result<bool>();
-        string apiUrl = "https://apix.snappshop.ir/auth/v1/pre-login";
-        using HttpClient client = new HttpClient();
+        string apiUrl = BuildUrl("auth/v1/pre-login");
+        using var client = new HttpClient();
 
         try
         {
@@ -73,19 +90,14 @@ public class LoginService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally 
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
     public async Task<Result<OtpLoginDataModel>> OtpLoginAsync(string phoneNumber, string code)
     {
         var result = new FluentResults.Result<OtpLoginDataModel>();
-        string apiUrl = "https://apix.snappshop.ir/auth/v1/otp-login";
-        using HttpClient client = new HttpClient();
+        string apiUrl = BuildUrl("auth/v1/otp-login");
+        using var client = new HttpClient();
 
         try
         {
@@ -106,7 +118,7 @@ public class LoginService : BaseClass
             request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
             request.Headers.Add("referer", "https://seller.snappshop.ir/");
             request.Headers.Add("origin", "https://seller.snappshop.ir");
-            //request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            //request.Headers.Add("snappshop-seller-code", GetVendorId());
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
@@ -159,11 +171,6 @@ public class LoginService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 }
