@@ -1,17 +1,36 @@
-﻿using GiliX.Common;
+using System;
+using System.Collections.Generic;
+using GiliX.Common;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using SnappShopAdmin.Base;
 using SnappShopAdmin.Models;
+using SnappShopAdmin.Options;
 
 namespace SnappShopAdmin.Services;
 
-public class OrderService : BaseClass
+public class OrderService : SnappShopServiceBase
 {
+    public OrderService()
+    {
+    }
+
+    public OrderService(IOptions<SnappShopOptions> options)
+        : base(options)
+    {
+    }
+
+    public OrderService(SnappShopOptions options)
+        : base(options)
+    {
+    }
+
     public async Task<Result<OrderListModel>> OrderListAsync(string token, string shopCode, int page, string startDate = "2025-01-01", string endDate = "2025-12-31")
     {
         var result = new FluentResults.Result<OrderListModel>();
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/orders/report?start_date={startDate}&end_date={endDate}&page={page}";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/orders/report?start_date={startDate}&end_date={endDate}&page={page}");
+        using var client = new HttpClient();
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
@@ -23,7 +42,7 @@ public class OrderService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request);
@@ -76,11 +95,6 @@ public class OrderService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 }

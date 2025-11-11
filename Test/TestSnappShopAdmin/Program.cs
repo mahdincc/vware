@@ -1,9 +1,17 @@
-﻿using Application.Persistence;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Application.Persistence;
 using GiliX.Common;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SnappShopAdmin.Enums;
 using SnappShopAdmin.Models;
+using SnappShopAdmin.Options;
 using SnappShopAdmin.Services;
 using TestSnappShopAdmin.Models;
 
@@ -11,21 +19,85 @@ namespace TestSnappShopAdmin
 {
     internal class Program
     {
-        private static List<string> _urls = new List<string>()
-        {
-        };
+        private static List<string> _urls = new List<string>();
 
         private static string _token = string.Empty;
 
-        private static readonly string _shopCode = "q7eWZN";
+        private static IServiceProvider _serviceProvider = default!;
+
+        private static IConfiguration _configuration = default!;
+
+        private static SnappShopOptions _snappShopOptions = new();
+
+        private static string VendorId => _snappShopOptions?.VendorId ?? string.Empty;
+
+        private static string? _dbReadinessMessage;
+
+        private static string? _vendorMessage;
+
+        private static void InitializeApplication()
+        {
+            if (_serviceProvider != null)
+            {
+                return;
+            }
+
+            var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+                              ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                              ?? "Production";
+
+            var configurationBuilder = new ConfigurationBuilder()
+                .SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+                .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
+                .AddEnvironmentVariables();
+
+            _configuration = configurationBuilder.Build();
+
+            var services = new ServiceCollection();
+            services.AddSingleton<IConfiguration>(_configuration);
+            services.AddOptions();
+            services.Configure<SnappShopOptions>(_configuration.GetSection("SnappShop"));
+            services.AddTransient<LoginService>();
+            services.AddTransient<InformationService>();
+            services.AddTransient<SnappShopAdmin.Services.ProductService>();
+            services.AddTransient<OrderService>();
+
+            _serviceProvider = services.BuildServiceProvider();
+
+            _snappShopOptions = _serviceProvider.GetRequiredService<IOptions<SnappShopOptions>>().Value ?? new SnappShopOptions();
+            if (!string.IsNullOrWhiteSpace(_snappShopOptions.Token))
+            {
+                _token = _snappShopOptions.Token;
+            }
+
+            _dbReadinessMessage = BuildDatabaseReadinessMessage(_configuration);
+            _vendorMessage = string.IsNullOrWhiteSpace(VendorId)
+                ? "[Config] Warning: SnappShop:VendorId is not configured."
+                : $"[Config] Vendor: {VendorId}";
+        }
+
+        private static T GetService<T>() where T : notnull
+        {
+            return _serviceProvider.GetRequiredService<T>();
+        }
 
         public static async Task Main(string[] args)
         {
+            InitializeApplication();
         init:
             ConsoleKey input;
             do
             {
                 Console.Clear();
+                if (!string.IsNullOrEmpty(_dbReadinessMessage))
+                {
+                    Console.WriteLine(_dbReadinessMessage);
+                }
+                if (!string.IsNullOrEmpty(_vendorMessage))
+                {
+                    Console.WriteLine(_vendorMessage);
+                }
                 Console.WriteLine();
                 Console.Write("Welcome to ");
                 Console.BackgroundColor = ConsoleColor.Red;
@@ -50,6 +122,8 @@ namespace TestSnappShopAdmin
             string? groupLink = null;
 
             string? singelLink = null;
+
+            List<string>? guaranteeIdsOverride = null;
 
             if (input == ConsoleKey.Q)
             {
@@ -117,6 +191,7 @@ namespace TestSnappShopAdmin
                         Console.WriteLine("the link is empaty!");
                         goto aval;
                     }
+                    guaranteeIdsOverride = RequestGuaranteeIdsFromUser();
                     break;
 
                 case ConsoleKey.P:
@@ -131,6 +206,7 @@ namespace TestSnappShopAdmin
                         Console.WriteLine("the link is empaty!");
                         goto aval2;
                     }
+                    guaranteeIdsOverride = RequestGuaranteeIdsFromUser();
                     break;
 
                 case ConsoleKey.D:
@@ -158,12 +234,12 @@ namespace TestSnappShopAdmin
                     _urls = new List<string>();
                     _urls.Add(singelLink);
                 }
-                await InsertAsync(_urls);
+                await InsertAsync(_urls, guaranteeIdsOverride: guaranteeIdsOverride);
             }
             else if (!groupLink.IsNullOrEmpty())
             {
                 var urls = await InsertGroup(groupLink!);
-                await InsertAsync(urls, groupLink);
+                await InsertAsync(urls, groupLink, guaranteeIdsOverride);
             }
 
             Console.WriteLine();
@@ -193,12 +269,12 @@ namespace TestSnappShopAdmin
             return;
         }
 
-        private static async Task InsertAsync(List<string> urls, string? mainLink = null)
+        private static async Task InsertAsync(List<string> urls, string? mainLink = null, List<string>? guaranteeIdsOverride = null)
         {
             urls = urls.Distinct().ToList();
             string brand = "";
             string category = "";
-            if (!mainLink.IsNullOrEmpty()) 
+            if (!mainLink.IsNullOrEmpty())
             {
                 var urlInfo = mainLink!.Split('/');
                 brand = urlInfo[urlInfo.Length - 1];
@@ -209,20 +285,22 @@ namespace TestSnappShopAdmin
             int index = 1;
             Console.WriteLine($"All Links: {urls.Count}");
             int indexLink = 1;
+            var informationService = GetService<InformationService>();
+            var productService = GetService<ProductService>();
+            var overrideGuaranteeIds = guaranteeIdsOverride is { Count: > 0 } ? guaranteeIdsOverride : null;
             foreach (var url in urls)
             {
                 try
                 {
                     var productId = url.Split('-').Last();
 
-                    InformationService infoSrv = new InformationService();
-                    var resultInfo = await infoSrv.SearchInfoAsync(_token, productId);
+                    var resultInfo = await informationService.SearchInfoAsync(_token, productId);
                     if (resultInfo != null && resultInfo.IsSuccess)
                     {
                         var productCode = resultInfo.Value.Data.First().ProductCode;
 
                         await Task.Delay(1000);
-                        var information = await infoSrv.AllInfoAsync(_token, productCode);
+                        var information = await informationService.AllInfoAsync(_token, productCode);
 
                         var WarrantyList = information.Value.Data.Warranties;
                         var warrantyId = WarrantyList.FirstOrDefault(q => q.CompanyTitle == "شرکتی" && q.Duration.Contains("18"))?.Id;
@@ -262,7 +340,6 @@ namespace TestSnappShopAdmin
 
                                 var Product = new Product
                                 {
-                                    WarrantyId = warrantyId,
                                     LeadTime = 1,
                                     PackagingHeight = 30,
                                     PackagingLength = 30,
@@ -276,21 +353,29 @@ namespace TestSnappShopAdmin
                                     Price = price,
                                     ProductId = productCode,
                                 };
-                                ProductService productService = new ProductService();
+
+                                if (overrideGuaranteeIds is { Count: > 0 })
+                                {
+                                    Product.GuaranteeIds = new List<string>(overrideGuaranteeIds);
+                                }
+                                else if (!string.IsNullOrWhiteSpace(warrantyId))
+                                {
+                                    Product.WarrantyId = warrantyId;
+                                }
 
                                 await Task.Delay(1000);
-                                var pCode = await productService.ProductInsertAsync(_token, _shopCode, Product);
+                                var pCode = await productService.ProductInsertAsync(_token, VendorId, Product);
 
                                 //
                                 if (pCode != null && pCode.IsSuccess)
                                 {
                                     string productID = pCode.Value.InventoryProductId;
                                     await Task.Delay(1000);
-                                    var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, _shopCode, productID);
+                                    var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, VendorId, productID);
                                     Console.WriteLine($"{indexLink} - {index} - {url} - {ret.IsSuccess} - Product ID: {productID}");
                                                         //3 - 13 -
                                     // Save 2 DB
-                                    await SaveSnappShopProductToDB(url, _token, _shopCode, productID);
+                                    await SaveSnappShopProductToDB(url, _token, VendorId, productID);
                                 }
                                 else if (pCode != null && pCode.IsFailed)
                                 {
@@ -309,7 +394,6 @@ namespace TestSnappShopAdmin
                         {
                             var Product = new Product
                             {
-                                WarrantyId = warrantyId,
                                 LeadTime = 1,
                                 PackagingHeight = 30,
                                 PackagingLength = 30,
@@ -323,21 +407,29 @@ namespace TestSnappShopAdmin
                                 Price = price,
                                 ProductId = productCode,
                             };
-                            ProductService productService = new ProductService();
+
+                            if (overrideGuaranteeIds is { Count: > 0 })
+                            {
+                                Product.GuaranteeIds = new List<string>(overrideGuaranteeIds);
+                            }
+                            else if (!string.IsNullOrWhiteSpace(warrantyId))
+                            {
+                                Product.WarrantyId = warrantyId;
+                            }
 
                             await Task.Delay(1000);
-                            var pCode = await productService.ProductInsertAsync(_token, _shopCode, Product);
+                            var pCode = await productService.ProductInsertAsync(_token, VendorId, Product);
 
                             //
                             if (pCode != null && pCode.IsSuccess)
                             {
                                 string productID = pCode.Value.InventoryProductId;
                                 await Task.Delay(1000);
-                                var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, _shopCode, productID);
+                                var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, VendorId, productID);
                                 Console.WriteLine($"{indexLink} - {index} - {url} - {ret.IsSuccess} - Product ID: {productID}");
 
                                 // Save 2 DB
-                                await SaveSnappShopProductToDB(url, _token, _shopCode, productID);
+                                await SaveSnappShopProductToDB(url, _token, VendorId, productID);
                             }
                             else if (pCode != null && pCode.IsFailed)
                             {
@@ -375,8 +467,8 @@ namespace TestSnappShopAdmin
         {
             List<ProductList_Data> productListData = new List<ProductList_Data>();
             List<string> productLinkList = new List<string>();
-            InformationService informationService = new InformationService();
-            //var categories = await informationService.GetCategoriesAsync(_token, _shopCode);
+            var informationService = GetService<InformationService>();
+            //var categories = await informationService.GetCategoriesAsync(_token, VendorId);
             //if (categories.IsSuccess)
             //{
             //string catIdMobile = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("موبایل"))?.Id!;
@@ -384,7 +476,7 @@ namespace TestSnappShopAdmin
             //string catIdHeadset = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("هدفون، ایرفون، هدست و میکروفون"))?.Id!;
             //string catIdTablet = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("تبلت"))?.Id!;
 
-            ProductService productService = new ProductService();
+            var productService = GetService<ProductService>();
 
             Dictionary<string, string> categories = new()
                 {
@@ -397,7 +489,7 @@ namespace TestSnappShopAdmin
                 };
             foreach (var categoryId in categories.Values)
             {
-                var pList = await productService.ProductListAsync(_token, _shopCode, 1, categoryId: categoryId);
+                var pList = await productService.ProductListAsync(_token, VendorId, 1, categoryId: categoryId);
                 if (pList.IsSuccess && pList.Value.Data != null)
                 {
                     productListData = productListData.Concat(pList.Value.Data!).ToList();
@@ -405,7 +497,7 @@ namespace TestSnappShopAdmin
                     {
                         for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
                         {
-                            pList = await productService.ProductListAsync(_token, _shopCode, i, categoryId: categoryId);
+                            pList = await productService.ProductListAsync(_token, VendorId, i, categoryId: categoryId);
                             if (pList.IsSuccess)
                             {
                                 productListData = productListData.Concat(pList.Value.Data!).ToList();
@@ -446,7 +538,7 @@ namespace TestSnappShopAdmin
             int index = 1;
             foreach (var productId in productLinkList)
             {
-                var result = await productService.ProductChangeStatusAsync(_token, status, _shopCode, productId);
+                var result = await productService.ProductChangeStatusAsync(_token, status, VendorId, productId);
                 if (result.IsSuccess)
                 {
                     Console.WriteLine($"{index} - {productId} -> {status.ToString()} -> OK");
@@ -470,6 +562,32 @@ namespace TestSnappShopAdmin
             //        Console.WriteLine(err);
             //    }
             //}
+        }
+
+        private static string BuildDatabaseReadinessMessage(IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("LocalDb");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                return "[DB] SKIPPED (no LocalDb connection string configured).";
+            }
+
+            try
+            {
+                var builder = new SqlConnectionStringBuilder(connectionString)
+                {
+                    ConnectTimeout = 3
+                };
+
+                using var conn = new SqlConnection(builder.ConnectionString);
+                conn.Open();
+                conn.Close();
+                return "[DB] OK";
+            }
+            catch (Exception ex)
+            {
+                return "[DB] FAILED: " + ex.Message;
+            }
         }
 
         private static string GetAllResultErrorMessages(IReadOnlyList<string> errorLst)
@@ -541,8 +659,11 @@ namespace TestSnappShopAdmin
         {
             SnappShopData? data = null;
 
-            string link = "https://apix.snappshop.ir/landing/v2?lat=35.7029792&lng=51.4285116";
-            var client = new HttpClient();
+            string baseUrl = string.IsNullOrWhiteSpace(_snappShopOptions.BaseUrl)
+                ? "https://apix.snappshop.ir"
+                : _snappShopOptions.BaseUrl.TrimEnd('/');
+            string link = $"{baseUrl}/landing/v2?lat=35.7029792&lng=51.4285116";
+            using var client = new HttpClient();
             var request = new HttpRequestMessage(HttpMethod.Post, link);
 
             //string brand = "samsung";
@@ -590,7 +711,6 @@ namespace TestSnappShopAdmin
             string resultJson = JsonConvert.SerializeObject(filteredSections, Formatting.Indented);
             var DataList = JsonConvert.DeserializeObject<List<SnappShopData>>(resultJson);
             data = DataList!.FirstOrDefault();
-            client.Dispose();
             return data;
         }
 
@@ -604,14 +724,39 @@ namespace TestSnappShopAdmin
             return msg;
         }
 
+        private static List<string>? RequestGuaranteeIdsFromUser()
+        {
+            Console.WriteLine();
+            Console.Write("Enter warranty IDs (comma-separated) or leave empty for defaults: ");
+            var input = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                return null;
+            }
+
+            var ids = input
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => id.Trim())
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return ids.Count > 0 ? ids : null;
+        }
+
         private static async Task SaveSnappShopProductToDB(string url, string token, string shopCode, string productId)
         {
-            string connectionString = "Server=.;User ID=sa;Password=A1234a1@1;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
-            ApplicationDbContext dbContext = new ApplicationDbContext(connectionString);
+            var connectionString = _configuration.GetConnectionString("LocalDb");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                connectionString = "Server=.;User ID=sa;Password=A1234a1@1;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+            }
+
+            await using ApplicationDbContext dbContext = new ApplicationDbContext(connectionString!);
 
             try
             {
-                SnappShopAdmin.Services.ProductService productService = new();
+                var productService = GetService<ProductService>();
                 var productInfo = await productService.ProductInfoAsync(token, shopCode, productId);
                 if (productInfo.IsSuccess) 
                 {
@@ -649,13 +794,6 @@ namespace TestSnappShopAdmin
             {
                 string err = $"Error in {url} : {GetAllErrorMessages(ex)}";
                 Console.WriteLine(err);
-            }
-            finally
-            {
-                if (dbContext != null)
-                {
-                    await dbContext.DisposeAsync();
-                }
             }
         }
     }

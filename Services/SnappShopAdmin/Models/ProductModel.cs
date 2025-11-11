@@ -1,4 +1,7 @@
-﻿using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
 
 namespace SnappShopAdmin.Models;
 
@@ -219,8 +222,32 @@ public class ProductChangeStatusModel
 #region Product
 public class Product
 {
-    [JsonProperty("warranty_id")]
-    public string WarrantyId { get; set; }
+    private string? _warrantyId;
+
+    [JsonIgnore]
+    public string? WarrantyId
+    {
+        get => _warrantyId;
+        set
+        {
+            _warrantyId = value;
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                GuaranteeIds ??= new List<string>();
+                if (!GuaranteeIds.Any(id => string.Equals(id, value, StringComparison.OrdinalIgnoreCase)))
+                {
+                    GuaranteeIds.Add(value);
+                }
+            }
+        }
+    }
+
+    [JsonProperty("guarantee_ids")]
+    public List<string> GuaranteeIds { get; set; } = new()
+    {
+        "warranty-nqPLwq",
+        "warranty-5DzM4q"
+    };
 
     [JsonProperty("lead_time")]
     public int LeadTime { get; set; }

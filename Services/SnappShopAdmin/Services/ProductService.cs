@@ -1,29 +1,51 @@
-﻿using GiliX.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GiliX.Common;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using SnappShopAdmin.Base;
 using SnappShopAdmin.Enums;
 using SnappShopAdmin.Models;
-using System;
+using SnappShopAdmin.Options;
 
 namespace SnappShopAdmin.Services;
 
-public class ProductService : BaseClass
+public class ProductService : SnappShopServiceBase
 {
+    public ProductService()
+    {
+    }
+
+    public ProductService(IOptions<SnappShopOptions> options)
+        : base(options)
+    {
+    }
+
+    public ProductService(SnappShopOptions options)
+        : base(options)
+    {
+    }
+
     public async Task<Result<ProductListModel>> ProductListAsync(string token, string shopCode, int page, bool? activeStatus = null, string? categoryId = null)
     {
         var result = new FluentResults.Result<ProductListModel>();
-        string category = "";
-        if (!categoryId.IsNullOrEmpty()) 
+        var vendorId = GetVendorId(shopCode);
+
+        string category = string.Empty;
+        if (!categoryId.IsNullOrEmpty())
         {
             category = $"category_id={categoryId}&";
         }
-        string active = "";
-        if (activeStatus != null) 
+
+        string active = string.Empty;
+        if (activeStatus != null)
         {
             active = $"active={((activeStatus == true) ? "true" : "false")}&";
         }
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/inventory/products?{category}{active}page={page}";
-        using HttpClient client = new HttpClient();
+
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products?{category}{active}page={page}");
+        using var client = new HttpClient();
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
@@ -35,7 +57,7 @@ public class ProductService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request);
@@ -99,19 +121,15 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
     public async Task<Result<ProductInfoModel_Root>> ProductInfoAsync(string token, string shopCode, string id)
     {
         var result = new FluentResults.Result<ProductInfoModel_Root>();
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/inventory/products/{id}";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products/{id}");
+        using var client = new HttpClient();
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
@@ -123,7 +141,7 @@ public class ProductService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request);
@@ -179,19 +197,15 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
     public async Task<Result<bool>> ProductChangeStatusAsync(string token, Status status, string shopCode, string productId)
     {
         var result = new FluentResults.Result<bool>();
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/inventory/products/{productId}/status";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products/{productId}/status");
+        using var client = new HttpClient();
 
         try
         {
@@ -210,7 +224,7 @@ public class ProductService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
@@ -264,11 +278,6 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 
@@ -276,8 +285,9 @@ public class ProductService : BaseClass
     {
         var result = new FluentResults.Result<ProductResponseModel>();
 
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/inventory/products";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products");
+        using var client = new HttpClient();
 
         try
         {
@@ -291,13 +301,25 @@ public class ProductService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
+
+            var guaranteeCount = product.GuaranteeIds?.Count ?? 0;
+            var guaranteesPresent = guaranteeCount > 0;
+            var logMessage = $"[SnappShop] POST {apiUrl} | Vendor: {vendorId} | guarantee_ids: {(guaranteesPresent ? guaranteeCount.ToString() : "none")}";
+            Console.WriteLine(logMessage);
+            Serilog.Log.Information("{Message}", logMessage);
+
             var response = await client.SendAsync(request);
-            //response.EnsureSuccessStatusCode();
             var responseBody = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"[SnappShop] ERROR {(int)response.StatusCode}: {responseBody}");
+                Serilog.Log.Error($"{GetThis()}: {responseBody}");
+            }
 
             switch (response.StatusCode)
             {
@@ -319,20 +341,18 @@ public class ProductService : BaseClass
                 case System.Net.HttpStatusCode.Forbidden:
                 default:
                     result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
                     break;
             }
         }
         catch (HttpRequestException ex)
         {
             var msg = $"ProductId: {product.ProductId} - {ex.Message}";
-            
+
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
             {
                 msg += $", Inner: {ex.InnerException.Message}";
             }
             Serilog.Log.Error($"{GetThis()}: {msg}");
-            //
             result.WithError(errorMessage: msg);
         }
         catch (Exception ex)
@@ -343,12 +363,7 @@ public class ProductService : BaseClass
                 msg += $", Inner: {ex.InnerException.Message}";
             }
             Serilog.Log.Error($"{GetThis()}: {msg}");
-            //
             result.WithError(errorMessage: msg);
-        }
-        finally
-        {
-            client.Dispose();
         }
 
         return result.ConvertToDtxResult();
@@ -357,8 +372,9 @@ public class ProductService : BaseClass
     public async Task<Result<bool>> ProductUpdateAsync(string token, string shopCode, string productId, ProductUpdateModel product)
     {
         var result = new FluentResults.Result<bool>();
-        string apiUrl = $"https://apix.snappshop.ir/vendors/v1/{shopCode}/inventory/products/{productId}";
-        using HttpClient client = new HttpClient();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products/{productId}");
+        using var client = new HttpClient();
 
         try
         {
@@ -372,7 +388,7 @@ public class ProductService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "q7eWZN");
+            request.Headers.Add("snappshop-seller-code", vendorId);
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
@@ -426,11 +442,6 @@ public class ProductService : BaseClass
             //
             result.WithError(errorMessage: msg);
         }
-        finally
-        {
-            client.Dispose();
-        }
-
         return result.ConvertToDtxResult();
     }
 }
