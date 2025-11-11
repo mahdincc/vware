@@ -267,13 +267,13 @@ namespace TestSnappShopAdmin
             {
                 try
                 {
-                    // Parse the slug exactly: snp-xxxxxxxxxx
-                    var slug = ParseSlugFromUrl(url);
-                    Console.WriteLine($"[DEBUG] Parsed productId/slug: {slug}");
+                    // 1) Parse exact slug (e.g., snp-1336942218)
+                    var requestedSlug = ParseSlugFromUrl(url);
+                    Console.WriteLine($"[DEBUG] Parsed productId/slug: {requestedSlug}");
 
-                    // Resolve the correct product_code by exact match on slug/url
-                    var resolve = await ResolveProductCodeAsync(informationService, _token, slug);
-                    if (!resolve.Success)
+                    // 2) Resolve product_code by **exact** match on slug/url
+                    var resolve = await ResolveProductCodeAsync(informationService, _token, requestedSlug);
+                    if (!resolve.Success || string.IsNullOrWhiteSpace(resolve.ProductCode))
                     {
                         Console.WriteLine($"[FAIL] Could not resolve exact product for {url} :: {resolve.Message}");
                         failedCount++;
@@ -283,8 +283,8 @@ namespace TestSnappShopAdmin
                     var productCode = resolve.ProductCode!;
                     Console.WriteLine($"[DEBUG] Resolved product_code={productCode}, matchedSlug={resolve.MatchedSlug}");
 
-                    // Fetch full info for warranty/variations/price
-                    await Task.Delay(400);
+                    // 3) Fetch full info
+                    await Task.Delay(350);
                     var information = await informationService.AllInfoAsync(_token, productCode);
                     if (information == null || !information.IsSuccess || information.Value?.Data == null)
                     {
@@ -292,10 +292,12 @@ namespace TestSnappShopAdmin
                         failedCount++;
                         goto endOfLoop;
                     }
-
                     var data = information.Value.Data;
 
-                    // warranty selection (respect manual input)
+                    // (Removed: safety re-check using data.Url/Slug/TitleEn – not present in this model)
+                    // We already guard correctness by exact slug match in ResolveProductCodeAsync.
+
+                    // 4) warranty selection (prefer manual; else auto)
                     string? selectedWarrantyId = NormalizeWarrantyId(manualWarrantyId);
                     if (string.IsNullOrWhiteSpace(selectedWarrantyId))
                     {
@@ -303,17 +305,15 @@ namespace TestSnappShopAdmin
                             data.Warranties?.FirstOrDefault(q => q.CompanyTitle == "شرکتی" && (q.Duration ?? "").Contains("18"))?.Id
                             ?? data.Warranties?.FirstOrDefault(q => q.CompanyTitle == "اسنپ شاپ" && (q.Duration ?? "").Contains("1"))?.Id;
                     }
-
                     if (string.IsNullOrWhiteSpace(selectedWarrantyId))
                     {
                         Console.WriteLine($"[WARN] No suitable warranty for {url}; skipping.");
                         skippedCount++;
                         goto endOfLoop;
                     }
-
                     Console.WriteLine($"[DEBUG] Using warranty_id={selectedWarrantyId}");
 
-                    // price
+                    // 5) price
                     long price = 999_999_999;
                     try
                     {
@@ -326,11 +326,11 @@ namespace TestSnappShopAdmin
                             if (p.HasValue && p.Value > 0) price = p.Value;
                         }
                     }
-                    catch { /* keep fallback */ }
+                    catch { }
                     if (price <= 0) price = 999_999_999;
 
-                    // variations (color)
-                    var variationItems = data.Attributes?.Variation?.Items; // nullable
+                    // 6) variations (color)
+                    var variationItems = data.Attributes?.Variation?.Items;
                     if (variationItems != null && variationItems.Count > 0)
                     {
                         var color = variationItems.FirstOrDefault(x => x.Title == "رنگ");
@@ -348,12 +348,9 @@ namespace TestSnappShopAdmin
                                 product.Variations = variations;
 
                                 var outcome = await CreateSingleAsync(productService, url, product, shopCode);
-                                switch (outcome)
-                                {
-                                    case CreateOutcome.Created: createdCount++; break;
-                                    case CreateOutcome.Skipped: skippedCount++; break;
-                                    case CreateOutcome.Failed: failedCount++; break;
-                                }
+                                if (outcome == CreateOutcome.Created) createdCount++;
+                                else if (outcome == CreateOutcome.Skipped) skippedCount++;
+                                else failedCount++;
 
                                 index++;
                             }
@@ -364,12 +361,9 @@ namespace TestSnappShopAdmin
                             var product = BuildBaseProduct(sku, price, productCode, selectedWarrantyId, null);
 
                             var outcome = await CreateSingleAsync(productService, url, product, shopCode);
-                            switch (outcome)
-                            {
-                                case CreateOutcome.Created: createdCount++; break;
-                                case CreateOutcome.Skipped: skippedCount++; break;
-                                case CreateOutcome.Failed: failedCount++; break;
-                            }
+                            if (outcome == CreateOutcome.Created) createdCount++;
+                            else if (outcome == CreateOutcome.Skipped) skippedCount++;
+                            else failedCount++;
 
                             index++;
                         }
@@ -380,12 +374,9 @@ namespace TestSnappShopAdmin
                         var product = BuildBaseProduct(sku, price, productCode, selectedWarrantyId, null);
 
                         var outcome = await CreateSingleAsync(productService, url, product, shopCode);
-                        switch (outcome)
-                        {
-                            case CreateOutcome.Created: createdCount++; break;
-                            case CreateOutcome.Skipped: skippedCount++; break;
-                            case CreateOutcome.Failed: failedCount++; break;
-                        }
+                        if (outcome == CreateOutcome.Created) createdCount++;
+                        else if (outcome == CreateOutcome.Skipped) skippedCount++;
+                        else failedCount++;
 
                         index++;
                     }
@@ -420,7 +411,6 @@ namespace TestSnappShopAdmin
         // ------------------------ HELPERS ------------------------
         private static string ParseSlugFromUrl(string url)
         {
-            // Accept full URL or partial; return the final segment like "snp-1336942218"
             var trimmed = url.Trim();
             if (trimmed.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             {
@@ -429,11 +419,9 @@ namespace TestSnappShopAdmin
                     var u = new Uri(trimmed);
                     trimmed = u.AbsolutePath.Trim('/');
                 }
-                catch { /* keep raw */ }
+                catch { }
             }
-
             var last = trimmed.Split('/', StringSplitOptions.RemoveEmptyEntries).Last();
-            // strip query
             last = last.Split('?', StringSplitOptions.RemoveEmptyEntries).First();
             return last;
         }
@@ -447,47 +435,28 @@ namespace TestSnappShopAdmin
             return string.IsNullOrWhiteSpace(x) ? null : x;
         }
 
-        /// <summary>
-        /// Resolve product_code for an exact product by matching slug/URL against SearchInfo results.
-        /// If multiple results come back, pick the one whose slug/url contains the requested slug.
-        /// </summary>
         private static async Task<(bool Success, string? ProductCode, string? MatchedSlug, string? Message)>
             ResolveProductCodeAsync(InformationService infoSvc, string token, string requestedSlug)
         {
-            // Also try the numeric part as a fallback key
             var digits = new string(requestedSlug.Where(char.IsDigit).ToArray());
-
-            // Call SearchInfo once with slug (preferred)
-            var search = await infoSvc.SearchInfoAsync(token, requestedSlug);
             var candidates = new List<JObject>();
 
-            if (search?.IsSuccess == true && search.Value?.Data != null)
-            {
-                foreach (var item in search.Value.Data)
-                {
-                    var jo = JObject.Parse(JsonConvert.SerializeObject(item));
-                    candidates.Add(jo);
-                }
-            }
+            var s1 = await infoSvc.SearchInfoAsync(token, requestedSlug);
+            if (s1?.IsSuccess == true && s1.Value?.Data != null)
+                foreach (var item in s1.Value.Data)
+                    candidates.Add(JObject.Parse(JsonConvert.SerializeObject(item)));
 
-            // If few/none, try with digits
             if (candidates.Count == 0 && !string.IsNullOrWhiteSpace(digits))
             {
-                var search2 = await infoSvc.SearchInfoAsync(token, digits);
-                if (search2?.IsSuccess == true && search2.Value?.Data != null)
-                {
-                    foreach (var item in search2.Value.Data)
-                    {
-                        var jo = JObject.Parse(JsonConvert.SerializeObject(item));
-                        candidates.Add(jo);
-                    }
-                }
+                var s2 = await infoSvc.SearchInfoAsync(token, digits);
+                if (s2?.IsSuccess == true && s2.Value?.Data != null)
+                    foreach (var item in s2.Value.Data)
+                        candidates.Add(JObject.Parse(JsonConvert.SerializeObject(item)));
             }
 
             if (candidates.Count == 0)
                 return (false, null, null, "no search results");
 
-            // Try to find exact/strong match by common fields
             foreach (var c in candidates)
             {
                 var slug =
@@ -500,44 +469,25 @@ namespace TestSnappShopAdmin
                     c["link"]?.ToString() ??
                     c["Link"]?.ToString();
 
-                if (!string.IsNullOrWhiteSpace(slug) &&
-                    slug.Contains(requestedSlug, StringComparison.OrdinalIgnoreCase))
+                if (string.IsNullOrWhiteSpace(slug)) continue;
+
+                var normalized = ParseSlugFromUrl(slug);
+                if (normalized.Equals(requestedSlug, StringComparison.OrdinalIgnoreCase))
                 {
                     var pcode =
                         c["product_code"]?.ToString() ??
                         c["ProductCode"]?.ToString() ??
-                        c["productId"]?.ToString() ?? // some APIs misuse naming
+                        c["productId"]?.ToString() ??
                         c["ProductId"]?.ToString();
 
                     if (string.IsNullOrWhiteSpace(pcode))
                         return (false, null, null, "matched slug but product_code missing");
 
-                    return (true, pcode, slug, null);
+                    return (true, pcode, normalized, null);
                 }
             }
 
-            // Fallback: if only one, take it but log ambiguity; otherwise fail loudly
-            if (candidates.Count == 1)
-            {
-                var c = candidates[0];
-                var pcode =
-                    c["product_code"]?.ToString() ??
-                    c["ProductCode"]?.ToString() ??
-                    c["productId"]?.ToString() ??
-                    c["ProductId"]?.ToString();
-
-                var slug =
-                    c["slug"]?.ToString() ??
-                    c["Slug"]?.ToString() ??
-                    c["url"]?.ToString() ??
-                    c["Url"]?.ToString();
-
-                if (!string.IsNullOrWhiteSpace(pcode))
-                    return (true, pcode, slug, "single candidate fallback");
-            }
-
-            // Ambiguous -> list options to log
-            Console.WriteLine("[ERROR] Search returned multiple ambiguous items. Refusing to create wrong product.");
+            Console.WriteLine("[ERROR] Search returned items but none matched the exact slug. Refusing to create wrong product.");
             int i = 1;
             foreach (var c in candidates)
             {
@@ -546,7 +496,6 @@ namespace TestSnappShopAdmin
                     c["ProductCode"]?.ToString() ??
                     c["productId"]?.ToString() ??
                     c["ProductId"]?.ToString();
-
                 var slug =
                     c["slug"]?.ToString() ??
                     c["Slug"]?.ToString() ??
@@ -554,16 +503,15 @@ namespace TestSnappShopAdmin
                     c["Url"]?.ToString() ??
                     c["link"]?.ToString() ??
                     c["Link"]?.ToString();
-
                 Console.WriteLine($"  {i++}) slug/url='{slug}' product_code='{pcode}'");
             }
 
-            return (false, null, null, "ambiguous search results");
+            return (false, null, null, "no exact slug match");
         }
 
         private static Product BuildBaseProduct(string sku, long price, string productCode, string? selectedWarrantyId, List<string>? _)
         {
-            var product = new Product
+            return new Product
             {
                 LeadTime = 1,
                 PackagingHeight = 30,
@@ -579,7 +527,6 @@ namespace TestSnappShopAdmin
                 ProductId = productCode,
                 WarrantyId = selectedWarrantyId
             };
-            return product;
         }
 
         private static async Task<CreateOutcome> CreateSingleAsync(
@@ -598,34 +545,28 @@ namespace TestSnappShopAdmin
                     Console.WriteLine($"[FAIL] Insert returned empty InventoryProductId for {url}");
                     return CreateOutcome.Failed;
                 }
+
+                await Task.Delay(300);
+                var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, shopCode, invId);
+                Console.WriteLine($"[OK] Created link={url} id={invId} inactive={ret.IsSuccess}");
+
+                if (!(_dbReadinessMessage?.StartsWith("[DB] OK") ?? false))
+                    Console.WriteLine("[INFO] DB not ready; skipping DB save.");
                 else
-                {
-                    await Task.Delay(300);
-                    var ret = await productService.ProductChangeStatusAsync(_token, Status.InActive, shopCode, invId);
-                    Console.WriteLine($"[OK] Created link={url} id={invId} inactive={ret.IsSuccess}");
+                    await SaveSnappShopProductToDB(url, _token, shopCode, invId);
 
-                    // optional DB write
-                    if (!(_dbReadinessMessage?.StartsWith("[DB] OK") ?? false))
-                        Console.WriteLine("[INFO] DB not ready; skipping DB save.");
-                    else
-                        await SaveSnappShopProductToDB(url, _token, shopCode, invId);
-
-                    return CreateOutcome.Created;
-                }
+                return CreateOutcome.Created;
             }
-            else if (insert != null && insert.IsSuccess && insert.Value == null)
+
+            if (insert != null && insert.IsSuccess && insert.Value == null)
             {
                 Console.WriteLine($"[SKIP] Already exists for sku={product.Sku}");
                 return CreateOutcome.Skipped;
             }
-            else
-            {
-                var errMsg = (insert?.Errors?.Any() == true)
-                    ? string.Join(" | ", insert!.Errors)
-                    : "Unknown error";
-                Console.WriteLine($"[FAIL] Create failed for {url} :: {errMsg}");
-                return CreateOutcome.Failed;
-            }
+
+            var errMsg = (insert?.Errors?.Any() == true) ? string.Join(" | ", insert!.Errors) : "Unknown error";
+            Console.WriteLine($"[FAIL] Create failed for {url} :: {errMsg}");
+            return CreateOutcome.Failed;
         }
 
         // ------------------------ OTHER OPS ------------------------
@@ -669,11 +610,9 @@ namespace TestSnappShopAdmin
                 }
             }
 
-            List<string> productIdList;
-            if (status == Status.Active)
-                productIdList = productListData.Where(p => !p.Active).Select(p => p.Id).Distinct().ToList();
-            else
-                productIdList = productListData.Where(p => p.Active).Select(p => p.Id).Distinct().ToList();
+            List<string> productIdList = status == Status.Active
+                ? productListData.Where(p => !p.Active).Select(p => p.Id).Distinct().ToList()
+                : productListData.Where(p => p.Active).Select(p => p.Id).Distinct().ToList();
 
             Console.WriteLine($"All Products: {productIdList.Count}");
             var idx = 1;
