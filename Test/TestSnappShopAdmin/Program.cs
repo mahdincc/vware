@@ -17,7 +17,7 @@ namespace TestSnappShopAdmin
 
         private static string _token = string.Empty;
 
-        private static readonly string _shopCode = "geeanz";
+        private static readonly string _shopCode = "q7eWZN";
 
         public static async Task Main(string[] args)
         {
@@ -606,7 +606,7 @@ namespace TestSnappShopAdmin
 
         private static async Task SaveSnappShopProductToDB(string url, string token, string shopCode, string productId)
         {
-            string connectionString = "Server=.;User ID=sa;Password=vWa@1314!Sht;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+            string connectionString = "Server=.;User ID=sa;Password=A1234a1@1;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
             ApplicationDbContext dbContext = new ApplicationDbContext(connectionString);
 
             try

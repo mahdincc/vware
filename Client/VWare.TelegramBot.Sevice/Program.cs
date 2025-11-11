@@ -16,7 +16,7 @@ namespace VWare.TelegramBot.Sevice
         public static async Task Main(string[] args)
         {
             //Core core = new Core();
-            //var r = await core.DisableAllAsync(tt, "geeanz");
+            //var r = await core.DisableAllAsync(tt, "q7eWZN");
 
             Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
 

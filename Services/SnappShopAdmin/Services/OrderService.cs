@@ -23,7 +23,7 @@ public class OrderService : BaseClass
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             request.Headers.Add("x-origin", "https://seller.snappshop.ir");
             request.Headers.Add("priority", "u=1, i");
-            request.Headers.Add("snappshop-seller-code", "geeanz");
+            request.Headers.Add("snappshop-seller-code", "q7eWZN");
 
             //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request);

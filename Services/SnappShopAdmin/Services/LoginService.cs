@@ -106,7 +106,7 @@ public class LoginService : BaseClass
             request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
             request.Headers.Add("referer", "https://seller.snappshop.ir/");
             request.Headers.Add("origin", "https://seller.snappshop.ir");
-            //request.Headers.Add("snappshop-seller-code", "geeanz");
+            //request.Headers.Add("snappshop-seller-code", "q7eWZN");
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
