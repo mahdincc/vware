@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GiliX.Common;
@@ -17,174 +18,94 @@ namespace SnappShopAdmin.Services
 {
     public class ProductService : SnappShopServiceBase
     {
-        public ProductService()
-        {
-        }
+        public ProductService() { }
+        public ProductService(IOptions<SnappShopOptions> options) : base(options) { }
+        public ProductService(SnappShopOptions options) : base(options) { }
 
-        public ProductService(IOptions<SnappShopOptions> options)
-            : base(options)
-        {
-        }
-
-        public ProductService(SnappShopOptions options)
-            : base(options)
-        {
-        }
-
-        /// <summary>
-        /// List products for a vendor (page-based).
-        /// </summary>
-        public async Task<Result<ProductListModel>> ProductListAsync(string token, string shopCode, int page, bool? activeStatus = null, string? categoryId = null)
+        // ------------------------- LIST -------------------------
+        public async Task<Result<ProductListModel>> ProductListAsync(
+            string token, string shopCode, int page, bool? activeStatus = null, string? categoryId = null)
         {
             var result = new FluentResults.Result<ProductListModel>();
             var vendorId = GetVendorId(shopCode);
 
-            string category = string.Empty;
-            if (!string.IsNullOrWhiteSpace(categoryId))
-                category = $"category_id={categoryId}&";
-
-            string active = string.Empty;
-            if (activeStatus != null)
-                active = $"active={(activeStatus == true ? "true" : "false")}&";
+            string category = string.IsNullOrWhiteSpace(categoryId) ? "" : $"category_id={categoryId}&";
+            string active = activeStatus == null ? "" : $"active={(activeStatus == true ? "true" : "false")}&";
 
             string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products?{category}{active}page={page}");
             using var client = new HttpClient();
+
             try
             {
                 var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
                 request.Headers.Add("Authorization", "Bearer " + token);
-
-                request.Headers.Add("x-client-type", "seller");
-                request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                request.Headers.Add("origin", "https://seller.snappshop.ir");
-                request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                request.Headers.Add("priority", "u=1, i");
-                request.Headers.Add("snappshop-seller-code", vendorId);
+                AddSellerHeaders(request, vendorId);
 
                 var response = await client.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
-                switch (response.StatusCode)
+                if (response.StatusCode == System.Net.HttpStatusCode.OK)
                 {
-                    case System.Net.HttpStatusCode.OK:
-                        var successData = JsonConvert.DeserializeObject<ProductListModel>(responseBody);
-                        result.WithValue(successData!);
-                        result.WithSuccess("Done!");
-                        break;
-
-                    case System.Net.HttpStatusCode.NotFound:
-                    case System.Net.HttpStatusCode.BadRequest:
-                    case System.Net.HttpStatusCode.UnprocessableContent:
-                    case System.Net.HttpStatusCode.Unauthorized:
-                        var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
-                        List<string> errors = errorData!.Errors
-                                              .SelectMany(err => err.ErrorMessages)
-                                              .ToList();
-                        errors.Insert(0, errorData.Message);
-                        result.WithErrors(errors);
-                        break;
-
-                    case System.Net.HttpStatusCode.Forbidden:
-                    default:
-                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                        Serilog.Log.Error($"{GetThis()}: {responseBody}");
-                        break;
+                    var data = JsonConvert.DeserializeObject<ProductListModel>(responseBody);
+                    result.WithValue(data!);
+                    result.WithSuccess("Done!");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                var msg = $"page: {page} - " + ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-                result.WithError(msg);
+                else
+                {
+                    HandleError(response.StatusCode, responseBody, result);
+                }
             }
             catch (Exception ex)
             {
-                var msg = $"page: {page} - " + ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                var msg = $"ProductListAsync page={page}: {ex.Message}";
+                Serilog.Log.Error(msg);
                 result.WithError(msg);
             }
+
             return result.ConvertToDtxResult();
         }
 
-        /// <summary>
-        /// Get single product info by id (your panel product id).
-        /// </summary>
+        // ------------------------- INFO -------------------------
         public async Task<Result<ProductInfoModel_Root>> ProductInfoAsync(string token, string shopCode, string id)
         {
             var result = new FluentResults.Result<ProductInfoModel_Root>();
             var vendorId = GetVendorId(shopCode);
             string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products/{id}");
             using var client = new HttpClient();
+
             try
             {
                 var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
                 request.Headers.Add("Authorization", "Bearer " + token);
-
-                request.Headers.Add("x-client-type", "seller");
-                request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                request.Headers.Add("origin", "https://seller.snappshop.ir");
-                request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                request.Headers.Add("priority", "u=1, i");
-                request.Headers.Add("snappshop-seller-code", vendorId);
+                AddSellerHeaders(request, vendorId);
 
                 var response = await client.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
-                switch (response.StatusCode)
+
+                if (response.StatusCode == System.Net.HttpStatusCode.OK)
                 {
-                    case System.Net.HttpStatusCode.OK:
-                        var successData = JsonConvert.DeserializeObject<ProductInfoModel_Root>(responseBody);
-                        result.WithValue(successData!);
-                        result.WithSuccess("Done!");
-                        break;
-
-                    case System.Net.HttpStatusCode.NotFound:
-                    case System.Net.HttpStatusCode.BadRequest:
-                    case System.Net.HttpStatusCode.UnprocessableContent:
-                    case System.Net.HttpStatusCode.Unauthorized:
-                        var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
-                        List<string> errors = errorData!.Errors
-                                              .SelectMany(err => err.ErrorMessages)
-                                              .ToList();
-                        errors.Insert(0, errorData.Message);
-                        result.WithErrors(errors);
-                        break;
-
-                    case System.Net.HttpStatusCode.Forbidden:
-                    default:
-                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                        Serilog.Log.Error($"{GetThis()}: {responseBody}");
-                        break;
+                    var data = JsonConvert.DeserializeObject<ProductInfoModel_Root>(responseBody);
+                    result.WithValue(data!);
+                    result.WithSuccess("Done!");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                var msg = $"id: {id} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-                result.WithError(msg);
+                else
+                {
+                    HandleError(response.StatusCode, responseBody, result);
+                }
             }
             catch (Exception ex)
             {
-                var msg = $"id: {id} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                var msg = $"ProductInfoAsync id={id}: {ex.Message}";
+                Serilog.Log.Error(msg);
                 result.WithError(msg);
             }
+
             return result.ConvertToDtxResult();
         }
 
-        /// <summary>
-        /// Change product status (active/inactive).
-        /// </summary>
-        public async Task<Result<bool>> ProductChangeStatusAsync(string token, Status status, string shopCode, string productId)
+        // ------------------------- STATUS -------------------------
+        public async Task<Result<bool>> ProductChangeStatusAsync(
+            string token, Status status, string shopCode, string productId)
         {
             var result = new FluentResults.Result<bool>();
             var vendorId = GetVendorId(shopCode);
@@ -193,183 +114,145 @@ namespace SnappShopAdmin.Services
 
             try
             {
-                var model = new ProductChangeStatusModel
-                {
-                    Status = status.ToString().ToLower(),
-                };
+                var model = new ProductChangeStatusModel { Status = status.ToString().ToLower() };
                 string json = JsonConvert.SerializeObject(model);
 
                 var request = new HttpRequestMessage(HttpMethod.Put, apiUrl);
                 request.Headers.Add("Authorization", "Bearer " + token);
+                AddSellerHeaders(request, vendorId);
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                request.Headers.Add("x-client-type", "seller");
-                request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                request.Headers.Add("origin", "https://seller.snappshop.ir");
-                request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                request.Headers.Add("priority", "u=1, i");
-                request.Headers.Add("snappshop-seller-code", vendorId);
-
-                var content = new StringContent(json, null, "application/json");
-                request.Content = content;
                 var response = await client.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
-                switch (response.StatusCode)
+                if (response.StatusCode == System.Net.HttpStatusCode.OK)
                 {
-                    case System.Net.HttpStatusCode.OK:
-                        var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<object>>(responseBody);
-                        result.WithValue(successData!.Status);
-                        result.WithSuccess("Done!");
-                        break;
-
-                    case System.Net.HttpStatusCode.NotFound:
-                    case System.Net.HttpStatusCode.BadRequest:
-                    case System.Net.HttpStatusCode.UnprocessableContent:
-                        var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
-                        List<string> errors = errorData!.Errors
-                                              .SelectMany(err => err.ErrorMessages)
-                                              .ToList();
-                        errors.Insert(0, errorData.Message);
-                        result.WithErrors(errors);
-                        break;
-
-                    case System.Net.HttpStatusCode.Forbidden:
-                    default:
-                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                        Serilog.Log.Error($"{GetThis()}: {responseBody}");
-                        break;
+                    var ok = JsonConvert.DeserializeObject<ApiSuccessResponse<object>>(responseBody);
+                    result.WithValue(ok!.Status);
+                    result.WithSuccess("Done!");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                var msg = $"ProductId: {productId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-                result.WithError(msg);
+                else
+                {
+                    HandleError(response.StatusCode, responseBody, result);
+                }
             }
             catch (Exception ex)
             {
-                var msg = $"ProductId: {productId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                var msg = $"ProductChangeStatusAsync id={productId}: {ex.Message}";
+                Serilog.Log.Error(msg);
                 result.WithError(msg);
             }
+
             return result.ConvertToDtxResult();
         }
 
-        /// <summary>
-        /// Idempotent create: if product.Sku already exists for this vendor, skip and return success with a "Skipped" message.
-        /// </summary>
-        public async Task<Result<ProductResponseModel>> ProductInsertAsync(string token, string shopCode, Product product)
+        // ------------------------- INSERT (IDEMPOTENT) -------------------------
+        public async Task<Result<ProductResponseModel>> ProductInsertAsync(
+            string token, string shopCode, Product product)
         {
             var result = new FluentResults.Result<ProductResponseModel>();
             var vendorId = GetVendorId(shopCode);
-
-            // ----- Idempotency guard: check by SKU before POST -----
             var sku = product?.Sku?.Trim();
+
+            Console.WriteLine($"[TRACE] ProductInsertAsync -> sku='{sku}' vendor='{vendorId}'");
+
+            // Enforce warranty_id (server requires it)
+            if (string.IsNullOrWhiteSpace(product?.WarrantyId))
+            {
+                var msg = "warranty_id is required (Product.WarrantyId)";
+                Console.WriteLine("[TRACE] " + msg);
+                result.WithError(msg);
+                return result.ConvertToDtxResult();
+            }
+
+            // Idempotent guard by SKU
             if (!string.IsNullOrWhiteSpace(sku))
             {
+                Console.WriteLine($"[TRACE] Exists check start for sku='{sku}'");
                 var exists = await ExistsBySkuAsync(token, shopCode, sku);
                 if (exists)
                 {
-                    var skipMsg = $"[SKIP] Already exists in vendor '{vendorId}' (sku={sku}).";
-                    Console.WriteLine(skipMsg);
-                    Serilog.Log.Information("{Message}", skipMsg);
-                    // Return as "success" so callers can treat it as done.
-                    result.WithSuccess(skipMsg);
-                    result.WithValue(null);
+                    var msg = $"[SKIP] Already exists in vendor '{vendorId}' (sku={sku}).";
+                    Console.WriteLine(msg);
+                    Serilog.Log.Information(msg);
+                    result.WithSuccess(msg);
                     return result.ConvertToDtxResult();
                 }
+                Console.WriteLine($"[TRACE] ExistsBySkuAsync NOT FOUND for sku='{sku}', creating new.");
             }
+
+            // Build EXACT payload (NO guarantee_ids)
+            var payload = new
+            {
+                product_id = product!.ProductId,
+                sku = product.Sku,
+                price = product.Price,
+                stock = product.Stock,
+                capacity = product.Capacity,
+                lead_time = product.LeadTime,
+                packaging_length = product.PackagingLength,
+                packaging_width = product.PackagingWidth,
+                packaging_height = product.PackagingHeight,
+                packaging_weight = product.PackagingWeight,
+                has_express_delivery = product.HasExpressDelivery,
+                warranty_id = product.WarrantyId,                    // <- REQUIRED
+                variations = (product.Variations == null || product.Variations.Count == 0)
+                    ? null
+                    : product.Variations.Select(v => new
+                    {
+                        attribute_id = v.AttributeId,
+                        attribute_value = v.AttributeValue
+                    }).ToList()
+            };
 
             string apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products");
             using var client = new HttpClient();
 
             try
             {
-                string json = JsonConvert.SerializeObject(product);
+                string json = JsonConvert.SerializeObject(payload);
                 var request = new HttpRequestMessage(HttpMethod.Post, apiUrl);
                 request.Headers.Add("Authorization", "Bearer " + token);
-
-                request.Headers.Add("x-client-type", "seller");
-                request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                request.Headers.Add("origin", "https://seller.snappshop.ir");
-                request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                request.Headers.Add("priority", "u=1, i");
-                request.Headers.Add("snappshop-seller-code", vendorId);
-
-                var content = new StringContent(json, null, "application/json");
-                request.Content = content;
-
-                var guaranteeCount = product?.GuaranteeIds?.Count ?? 0;
-                var guaranteesPresent = guaranteeCount > 0;
-                var logMessage = $"[SnappShop] POST {apiUrl} | Vendor: {vendorId} | sku: {sku ?? "-"} | guarantee_ids: {(guaranteesPresent ? guaranteeCount.ToString() : "none")}";
-                Console.WriteLine(logMessage);
-                Serilog.Log.Information("{Message}", logMessage);
+                AddSellerHeaders(request, vendorId);
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await client.SendAsync(request);
-                var responseBody = await response.Content.ReadAsStringAsync();
+                var body = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    Console.WriteLine($"[SnappShop] ERROR {(int)response.StatusCode}: {responseBody}");
-                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    Console.WriteLine($"[SnappShop] ERROR {(int)response.StatusCode}: {body}");
+                    Serilog.Log.Error($"{GetThis()} INSERT: {body}");
                 }
 
-                switch (response.StatusCode)
+                if (response.StatusCode == System.Net.HttpStatusCode.OK ||
+                    response.StatusCode == System.Net.HttpStatusCode.Created)
                 {
-                    case System.Net.HttpStatusCode.OK:
-                    case System.Net.HttpStatusCode.Created:
-                        var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<ProductResponseModel>>(responseBody);
-                        result.WithValue(successData!.Data!);
-                        result.WithSuccess("Done!");
-                        break;
+                    var data = JsonConvert.DeserializeObject<ApiSuccessResponse<ProductResponseModel>>(body);
+                    result.WithValue(data!.Data!);
+                    result.WithSuccess("Created");
 
-                    case System.Net.HttpStatusCode.NotFound:
-                    case System.Net.HttpStatusCode.BadRequest:
-                    case System.Net.HttpStatusCode.UnprocessableContent:
-                        var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
-                        List<string> errors = errorData!.Errors
-                                              .SelectMany(err => err.ErrorMessages)
-                                              .ToList();
-                        errors.Insert(0, errorData.Message);
-                        result.WithErrors(errors);
-                        break;
-
-                    case System.Net.HttpStatusCode.Forbidden:
-                    default:
-                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                        break;
+                    var createdId = TryExtractIdFromData(data!.Data!) ?? TryExtractIdFromRaw(body) ?? "-";
+                    Console.WriteLine($"[TRACE] Product created -> id={createdId}");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                var msg = $"ProductId: {product?.ProductId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-                result.WithError(msg);
+                else
+                {
+                    HandleError(response.StatusCode, body, result);
+                }
             }
             catch (Exception ex)
             {
-                var msg = $"ProductId: {product?.ProductId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                var msg = $"ProductInsertAsync error: {ex.Message}";
+                Serilog.Log.Error(ex, msg);
                 result.WithError(msg);
             }
 
             return result.ConvertToDtxResult();
         }
 
-        /// <summary>
-        /// Update product by id (PUT).
-        /// </summary>
-        public async Task<Result<bool>> ProductUpdateAsync(string token, string shopCode, string productId, ProductUpdateModel product)
+        // ------------------------- UPDATE -------------------------
+        public async Task<Result<bool>> ProductUpdateAsync(
+            string token, string shopCode, string productId, ProductUpdateModel product)
         {
             var result = new FluentResults.Result<bool>();
             var vendorId = GetVendorId(shopCode);
@@ -381,118 +264,76 @@ namespace SnappShopAdmin.Services
                 string json = JsonConvert.SerializeObject(product);
                 var request = new HttpRequestMessage(HttpMethod.Put, apiUrl);
                 request.Headers.Add("Authorization", "Bearer " + token);
+                AddSellerHeaders(request, vendorId);
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                request.Headers.Add("x-client-type", "seller");
-                request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                request.Headers.Add("origin", "https://seller.snappshop.ir");
-                request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                request.Headers.Add("priority", "u=1, i");
-                request.Headers.Add("snappshop-seller-code", vendorId);
-
-                var content = new StringContent(json, null, "application/json");
-                request.Content = content;
                 var response = await client.SendAsync(request);
-                var responseBody = await response.Content.ReadAsStringAsync();
+                var body = await response.Content.ReadAsStringAsync();
 
-                switch (response.StatusCode)
+                if (response.StatusCode == System.Net.HttpStatusCode.OK)
                 {
-                    case System.Net.HttpStatusCode.OK:
-                        var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<object>>(responseBody);
-                        result.WithValue(successData!.Status);
-                        result.WithSuccess("Done!");
-                        break;
-
-                    case System.Net.HttpStatusCode.NotFound:
-                    case System.Net.HttpStatusCode.BadRequest:
-                    case System.Net.HttpStatusCode.UnprocessableContent:
-                        var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
-                        List<string> errors = errorData!.Errors
-                                              .SelectMany(err => err.ErrorMessages)
-                                              .ToList();
-                        errors.Insert(0, errorData.Message);
-                        result.WithErrors(errors);
-                        break;
-
-                    case System.Net.HttpStatusCode.Forbidden:
-                    default:
-                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                        Serilog.Log.Error($"{GetThis()}: {responseBody}");
-                        break;
+                    var ok = JsonConvert.DeserializeObject<ApiSuccessResponse<object>>(body);
+                    result.WithValue(ok!.Status);
+                    result.WithSuccess("Done!");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                var msg = $"ProductId: {productId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-                result.WithError(msg);
+                else
+                {
+                    HandleError(response.StatusCode, body, result);
+                }
             }
             catch (Exception ex)
             {
-                var msg = $"ProductId: {productId} - {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    msg += $", Inner: {ex.InnerException.Message}";
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                var msg = $"ProductUpdateAsync id={productId}: {ex.Message}";
+                Serilog.Log.Error(msg);
                 result.WithError(msg);
             }
+
             return result.ConvertToDtxResult();
         }
 
-        /// <summary>
-        /// Check existence by SKU in vendor inventory (paginated).
-        /// Returns true if an item with the exact SKU exists.
-        /// </summary>
-        public async Task<bool> ExistsBySkuAsync(string token, string shopCode, string sku, bool? activeStatus = null, string? categoryId = null, int maxPages = 100, CancellationToken ct = default)
+        // ------------------------- EXISTS (by SKU) -------------------------
+        public async Task<bool> ExistsBySkuAsync(
+            string token,
+            string shopCode,
+            string sku,
+            bool? activeStatus = null,
+            string? categoryId = null,
+            int maxPages = 100,
+            CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(sku))
-                throw new ArgumentException("sku is required", nameof(sku));
+                return false;
 
             var vendorId = GetVendorId(shopCode);
             var page = 1;
-
-            string category = string.Empty;
-            if (!string.IsNullOrWhiteSpace(categoryId))
-                category = $"category_id={categoryId}&";
-
-            string active = string.Empty;
-            if (activeStatus != null)
-                active = $"active={(activeStatus == true ? "true" : "false")}&";
-
             using var client = new HttpClient();
 
             while (page <= maxPages)
             {
                 ct.ThrowIfCancellationRequested();
-
-                var apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products?{category}{active}page={page}");
+                var apiUrl = BuildUrl($"vendors/v1/{vendorId}/inventory/products?page={page}");
                 try
                 {
                     var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
                     request.Headers.Add("Authorization", "Bearer " + token);
-
-                    request.Headers.Add("x-client-type", "seller");
-                    request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
-                    request.Headers.Add("referer", "https://seller.snappshop.ir/");
-                    request.Headers.Add("origin", "https://seller.snappshop.ir");
-                    request.Headers.Add("x-origin", "https://seller.snappshop.ir");
-                    request.Headers.Add("priority", "u=1, i");
-                    request.Headers.Add("snappshop-seller-code", vendorId);
+                    AddSellerHeaders(request, vendorId);
 
                     using var response = await client.SendAsync(request, ct);
                     var body = await response.Content.ReadAsStringAsync(ct);
 
                     if (response.StatusCode != System.Net.HttpStatusCode.OK)
                     {
-                        Serilog.Log.Error($"{GetThis()}: ExistsBySkuAsync[{sku}] page={page} -> {(int)response.StatusCode} {body}");
-                        return false; // treat non-OK as "not found" to avoid hard failures
+                        Console.WriteLine($"[TRACE] ExistsBySkuAsync HTTP {(int)response.StatusCode} -> treat as NOT FOUND");
+                        return false;
                     }
 
                     var root = JObject.Parse(body);
                     var data = root["data"] as JArray;
                     if (data == null || data.Count == 0)
+                    {
+                        Console.WriteLine($"[TRACE] ExistsBySkuAsync NOT FOUND sku='{sku}' (empty data)");
                         return false;
+                    }
 
                     foreach (var item in data)
                     {
@@ -500,24 +341,99 @@ namespace SnappShopAdmin.Services
                         if (!string.IsNullOrEmpty(pSku) &&
                             string.Equals(pSku, sku, StringComparison.OrdinalIgnoreCase))
                         {
-                            return true; // found
+                            Console.WriteLine($"[TRACE] ExistsBySkuAsync FOUND sku='{sku}' page={page}");
+                            return true;
                         }
                     }
 
                     var next = root["meta"]?["pagination"]?["links"]?["next"]?.ToString();
                     if (string.IsNullOrWhiteSpace(next))
-                        return false; // no more pages
+                    {
+                        Console.WriteLine($"[TRACE] ExistsBySkuAsync NOT FOUND sku='{sku}' (no more pages)");
+                        return false;
+                    }
 
                     page++;
                 }
                 catch (Exception ex)
                 {
-                    Serilog.Log.Error($"{GetThis()}: ExistsBySkuAsync[{sku}] page={page} error: {ex.Message}");
-                    return false; // conservative
+                    Console.WriteLine($"[TRACE] ExistsBySkuAsync ERROR -> {ex.Message}");
+                    Serilog.Log.Error(ex, "ExistsBySkuAsync");
+                    return false;
                 }
             }
 
-            return false; // safety cap reached
+            return false;
+        }
+
+        // ------------------------- HELPERS -------------------------
+        private void AddSellerHeaders(HttpRequestMessage req, string vendorId)
+        {
+            req.Headers.Add("x-client-type", "seller");
+            req.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
+            req.Headers.Add("referer", "https://seller.snappshop.ir/");
+            req.Headers.Add("origin", "https://seller.snappshop.ir");
+            req.Headers.Add("x-origin", "https://seller.snappshop.ir");
+            req.Headers.Add("priority", "u=1, i");
+            req.Headers.Add("snappshop-seller-code", vendorId);
+        }
+
+        private static void HandleError<T>(System.Net.HttpStatusCode code, string body, FluentResults.Result<T> result)
+        {
+            try
+            {
+                var err = JsonConvert.DeserializeObject<ApiErrorResponse>(body);
+                var messages = err!.Errors.SelectMany(e => e.ErrorMessages).ToList();
+                messages.Insert(0, err.Message);
+                foreach (var m in messages)
+                    result.WithError(m);
+            }
+            catch
+            {
+                result.WithError($"{(int)code} {code}: {body}");
+            }
+        }
+
+        // Try to print some ID regardless of model field names
+        private static string? TryExtractIdFromData(ProductResponseModel data)
+        {
+            try
+            {
+                var t = data.GetType();
+                var prop =
+                    t.GetProperty("ProductId") ??
+                    t.GetProperty("Id") ??
+                    t.GetProperty("InventoryProductId") ??
+                    t.GetProperty("product_id") ??
+                    t.GetProperty("id");
+                if (prop != null)
+                {
+                    var val = prop.GetValue(data);
+                    return val?.ToString();
+                }
+            }
+            catch { /* ignore */ }
+            return null;
+        }
+
+        private static string? TryExtractIdFromRaw(string body)
+        {
+            try
+            {
+                var j = JObject.Parse(body);
+                var d = j["data"];
+                if (d == null) return null;
+
+                var keys = new[] { "product_id", "ProductId", "id", "Id", "inventory_product_id", "InventoryProductId" };
+                foreach (var k in keys)
+                {
+                    var v = d[k]?.ToString();
+                    if (!string.IsNullOrWhiteSpace(v))
+                        return v;
+                }
+            }
+            catch { /* ignore */ }
+            return null;
         }
     }
 }
