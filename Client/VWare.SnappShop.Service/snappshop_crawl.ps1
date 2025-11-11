@@ -15,7 +15,7 @@ param(
   [ValidateRange(100, 60000)]
   [int]$BaseDelayMs = 600,
 
-  # OPTIONAL: pass token explicitly instead of env var
+  # OPTIONAL: pass token explicitly; else use env var
   [Parameter(Mandatory=$false)]
   [string]$Token
 )
@@ -27,9 +27,21 @@ if ([string]::IsNullOrWhiteSpace($__root)) { $__root = "D:\Games\V Ware\codex\VW
 Set-Location -Path $__root
 
 # --- Output folders ---
-$null = New-Item -ItemType Directory -Force -Path ".\logs"         | Out-Null
-$null = New-Item -ItemType Directory -Force -Path ".\exports"      | Out-Null
-$null = New-Item -ItemType Directory -Force -Path ".\snappshop_out"| Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\logs"          | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\exports"       | Out-Null
+$null = New-Item -ItemType Directory -Force -Path ".\snappshop_out" | Out-Null
+
+# --- housekeeping: rotate old outputs (AFTER root is known) ---
+function Rotate-OldFiles {
+  param([string]$dir, [int]$days=14)
+  if (-not (Test-Path $dir)) { return }
+  Get-ChildItem -Path $dir -File -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$days) } |
+    ForEach-Object { Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue }
+}
+$keepDays = 14
+Rotate-OldFiles -dir (Join-Path $__root "logs")         -days $keepDays
+Rotate-OldFiles -dir (Join-Path $__root "snappshop_out")-days $keepDays
 
 # --- Config ---
 $BASE_URL = "http://localhost:1360"
@@ -39,7 +51,7 @@ $UA       = "SNV_q7eWZN52fp6tqZ3wVD"
 $TOKEN = if (-not [string]::IsNullOrWhiteSpace($Token)) { $Token } else { $env:SNAPPSHOP_TOKEN }
 if ([string]::IsNullOrWhiteSpace($TOKEN)) { throw "SNAPPSHOP_TOKEN is empty. Set env var or pass -Token." }
 
-# Guard for ShopCode (prevents 422 '/=1' bug)
+# Guard for ShopCode
 if ([string]::IsNullOrWhiteSpace($ShopCode)) { throw "ShopCode is empty. Pass -ShopCode q7eWZN or set a default." }
 
 # --- Files (timestamped) ---
@@ -58,9 +70,6 @@ $headers = @{
   Accept        = "application/json"
 }
 
-
-
-
 # --- Helpers ---
 function Invoke-WithBackoff {
   param([Parameter(Mandatory)][string]$Url)
@@ -68,11 +77,15 @@ function Invoke-WithBackoff {
   while ($true) {
     try {
       $resp = Invoke-RestMethod -Uri $Url -Headers $headers -Method GET -TimeoutSec 60
-      if ($resp.ok -and $resp.statusCode -eq 200) { return $resp }
-      $status = $resp.statusCode
+      # If API returns 'ok'/'statusCode' fields, honor them; otherwise treat 200 as success
+      if (($resp | Get-Member -Name ok -MemberType NoteProperty) -and ($resp | Get-Member -Name statusCode -MemberType NoteProperty)) {
+        if ($resp.ok -and $resp.statusCode -eq 200) { return $resp }
+        $status = $resp.statusCode
+      } else {
+        return $resp
+      }
     } catch {
       $status = -1
-      $resp = $null
     }
     if ($status -eq 429 -and $try -lt $maxTry) {
       $sleepMs = [Math]::Min(45000, [int]($delay * [Math]::Pow(1.8, $try)) + (Get-Random -Min 120 -Max 600))
@@ -85,8 +98,15 @@ function Invoke-WithBackoff {
 
 function Flatten-Items {
   param($payload, [int]$page)
-  try { $json = $payload.body | ConvertFrom-Json } catch { return @() }
-  if (-not $json.data) { return @() }
+  # Some endpoints return parsed JSON (object), others a wrapper with .body
+  $json = $null
+  if ($payload -and ($payload | Get-Member -Name body -MemberType NoteProperty)) {
+    try { $json = $payload.body | ConvertFrom-Json } catch { $json = $null }
+  } else {
+    $json = $payload
+  }
+  if (-not $json -or -not $json.data) { return @() }
+
   $rows = @()
   foreach ($it in $json.data) {
     $dt = $null; try { $dt = Get-Date $it.created_at } catch { $dt = $null }
@@ -114,12 +134,8 @@ function Flatten-Items {
 $all  = @()
 $page = [math]::Max(1, $StartPage)
 
-# Normalize base url (fallback if missing) and log once
 $base = if ([string]::IsNullOrWhiteSpace($BASE_URL)) { "http://localhost:1360" } else { $BASE_URL }
 $base = $base.TrimEnd('/')
-
-"[{0}] Start crawl base={1} shop={2} startPage={3} maxPages={4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $base, $ShopCode, $StartPage, $MaxPages | Add-Content $log
-if ($TOKEN) { "[INFO] token.len={0}, ua={1}" -f $TOKEN.Length, $UA | Add-Content $log } else { "[WARN] No token present" | Add-Content $log }
 
 while ($page -le $MaxPages) {
   $esc = [Uri]::EscapeDataString($ShopCode)
@@ -133,10 +149,9 @@ while ($page -le $MaxPages) {
     break
   }
 
-  # raw payload
-  $r | ConvertTo-Json -Depth 40 -Compress | Add-Content -Path $rawJL -Encoding UTF8
+  # keep raw one-line payload if available
+  try { $r | ConvertTo-Json -Depth 40 -Compress | Add-Content -Path $rawJL -Encoding UTF8 } catch {}
 
-  # flatten
   $items = @()
   try { $items = Flatten-Items -payload $r -page $page } catch { $items = @() }
 
