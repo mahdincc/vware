@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Headers;
+using System.Reflection;
 using Application.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -45,10 +46,13 @@ namespace VWare.SnappShop.Service
                     services.AddSingleton<InformationService>();
                     services.AddSingleton<OrderService>();
                     services.AddSingleton<ProductService>();
-                });
 
-            builder.Services.AddSerilog();
-            builder.Services.AddControllers();
+                    services.AddControllers();
+                    services.AddSerilog();
+
+                    // ---- AUTO-WIRE CRAWLER (reflection) ----
+                    TryRegisterCrawlerServices(services);
+                });
 
             // Named HttpClient -> Snappshop
             builder.Services.AddHttpClient("Snappshop", (sp, client) =>
@@ -75,7 +79,40 @@ namespace VWare.SnappShop.Service
 
             // --- Health / Debug
             app.MapGet("/ping", () => Results.Text("pong"));
+            app.MapGet("/healthz", () => Results.Ok("ok"));
 
+            // Step 1: Provider resolution (static ShopCreator.Create(url) if present, else domain→Provider)
+            app.MapGet("/debug/provider-for", async (HttpContext ctx, [FromQuery] string url) =>
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(url))
+                        return Results.BadRequest(new { error = "url is required" });
+
+                    var r = await ResolveProviderNameViaReflection(ctx.RequestServices, url);
+                    return r.ok
+                        ? Results.Ok(r.providerName)
+                        : Results.Json(new { error = r.message }, statusCode: r.statusCode);
+                }
+                catch (Exception ex)
+                {
+                    return Results.Json(new { error = ex.Message, stack = ex.StackTrace }, statusCode: 500);
+                }
+            });
+
+            // Step 2: Crawl a single product URL via provider (reflection-based)
+            app.MapGet("/debug/crawl/product", async ([FromQuery] string url) =>
+            {
+                if (string.IsNullOrWhiteSpace(url))
+                    return Results.BadRequest(new { error = "url is required" });
+
+                var result = await CrawlSingleProduct(url);
+                return result.ok
+                    ? Results.Json(result.payload)
+                    : Results.Json(new { error = result.message, tried = result.tried }, statusCode: result.statusCode);
+            });
+
+            // Snappshop debug
             app.MapGet("/debug/snappshop/config", ([FromServices] IConfiguration cfg) =>
             {
                 var baseUrl = cfg["Snappshop:BaseUrl"] ?? "(null)";
@@ -89,8 +126,8 @@ namespace VWare.SnappShop.Service
 
             // --- Production API
             var api = app.MapGroup("/api/snappshop");
-            api.MapGet("/vendors", DebugVendors); // same impl
-            api.MapGet("/products/{shopCode}", DebugProductsQuery); // same impl
+            api.MapGet("/vendors", DebugVendors);
+            api.MapGet("/products/{shopCode}", DebugProductsQuery);
             api.MapGet("/products/{shopCode}/{page:int}", DebugProductsPath);
 
             // Bulk crawl with 429 backoff
@@ -121,7 +158,6 @@ namespace VWare.SnappShop.Service
             return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body });
         }
 
-        // /.../products/{shopCode}?page=1
         private static async Task<IResult> DebugProductsQuery(
             [FromServices] IHttpClientFactory hcf,
             [FromServices] IConfiguration cfg,
@@ -146,7 +182,6 @@ namespace VWare.SnappShop.Service
             return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body, url });
         }
 
-        // /.../products/{shopCode}/{page}
         private static async Task<IResult> DebugProductsPath(
             [FromServices] IHttpClientFactory hcf,
             [FromServices] IConfiguration cfg,
@@ -171,7 +206,6 @@ namespace VWare.SnappShop.Service
             return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body, url });
         }
 
-        // POST /api/snappshop/products/list-all
         private static async Task<IResult> ListAllProducts(
             [FromServices] IHttpClientFactory hcf,
             [FromServices] IConfiguration cfg,
@@ -220,7 +254,7 @@ namespace VWare.SnappShop.Service
                     var attempt = Math.Min(fetched, 7);
                     var sleepMs = Math.Min(30_000, (int)(baseDelay * Math.Pow(1.7, attempt)) + Random.Shared.Next(120, 420));
                     await Task.Delay(sleepMs, ct);
-                    continue; // retry same page
+                    continue;
                 }
 
                 if (!resp.IsSuccessStatusCode)
@@ -301,5 +335,247 @@ namespace VWare.SnappShop.Service
             errors = errors ?? Array.Empty<string>(),
             successes = Array.Empty<string>()
         };
+
+        // ========================= Reflection / DI helpers =========================
+
+        private static void TryRegisterCrawlerServices(IServiceCollection services)
+        {
+            var asm = TryLoad("Crawler") ?? TryLoad("VWare.Services.Crawler");
+            if (asm is null) return;
+
+            // Determine the interfaces namespace root (e.g., "Crawler.Interfaces")
+            var interfacesNs = asm.GetTypes()
+                                  .FirstOrDefault(t => t.IsInterface && (t.Namespace?.EndsWith(".Interfaces") ?? false))
+                                  ?.Namespace ?? "Crawler.Interfaces";
+
+            // Register all concrete implementations of interfaces under *.Interfaces
+            var all = asm.GetTypes().Where(t => t.IsClass && !t.IsAbstract).ToList();
+            foreach (var impl in all)
+            {
+                var ifaces = impl.GetInterfaces()
+                                 .Where(i => (i.Namespace ?? "").StartsWith(interfacesNs, StringComparison.Ordinal))
+                                 .ToArray();
+                foreach (var i in ifaces)
+                {
+                    services.AddTransient(i, impl);
+                }
+            }
+        }
+
+        private static Assembly? TryLoad(string assemblyName)
+        {
+            try
+            {
+                return AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(a => !a.IsDynamic && string.Equals(a.GetName().Name, assemblyName, StringComparison.OrdinalIgnoreCase))
+                    ?? Assembly.Load(new AssemblyName(assemblyName));
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Step 1: resolve provider name
+        private static async Task<(bool ok, string? providerName, string message, int statusCode)>
+            ResolveProviderNameViaReflection(IServiceProvider sp, string url)
+        {
+            var asm = TryLoad("Crawler") ?? TryLoad("VWare.Services.Crawler");
+            if (asm is null)
+                return (false, null, "Crawler.dll not found in AppDomain.", 501);
+
+            // Try any abstract *ShopCreator with static Create(string)
+            var shopCreatorType = asm.GetTypes()
+                                     .FirstOrDefault(t => t.IsAbstract && t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase));
+
+            if (shopCreatorType is not null)
+            {
+                var create = shopCreatorType.GetMethod(
+                    "Create",
+                    BindingFlags.Public | BindingFlags.Static,
+                    binder: null,
+                    types: new[] { typeof(string) },
+                    modifiers: null
+                );
+
+                if (create is not null)
+                {
+                    try
+                    {
+                        var factory = create.Invoke(null, new object?[] { url });
+                        if (factory is null)
+                            return (true, "No provider", "ok", 200);
+
+                        return (true, factory.GetType().FullName, "ok", 200);
+                    }
+                    catch (TargetInvocationException tie)
+                    {
+                        return (false, null, $"ShopCreator.Create() threw: {tie.InnerException?.Message ?? tie.Message}", 500);
+                    }
+                    catch (Exception ex)
+                    {
+                        return (false, null, $"Error invoking Create(): {ex.Message}", 500);
+                    }
+                }
+            }
+
+            // Fallback: domain → *.Providers.<Name>Provider
+            try
+            {
+                var host = new Uri(url).Host;
+                var parts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
+                var label = parts.Length >= 2 ? parts[^2] : parts[0];
+                var nameStem = char.ToUpperInvariant(label[0]) + label.Substring(1).ToLowerInvariant();
+
+                var provider = asm.GetTypes()
+                                  .FirstOrDefault(t =>
+                                      t.IsClass && !t.IsAbstract &&
+                                      (t.Namespace?.EndsWith(".Providers", StringComparison.OrdinalIgnoreCase) ?? false) &&
+                                      t.Name.Equals($"{nameStem}Provider", StringComparison.OrdinalIgnoreCase));
+
+                if (provider is null)
+                    return (true, "No provider", $"No provider matched for host '{host}'.", 200);
+
+                return (true, provider.FullName, "ok", 200);
+            }
+            catch (Exception ex)
+            {
+                return (false, null, $"Fallback mapping error: {ex.Message}", 500);
+            }
+        }
+
+        // Step 2: crawl a single product by invoking a reasonable provider method
+        private static async Task<(bool ok, object? payload, string message, int statusCode, object tried)>
+            CrawlSingleProduct(string url)
+        {
+            var asm = TryLoad("Crawler") ?? TryLoad("VWare.Services.Crawler");
+            if (asm is null)
+                return (false, null, "Crawler.dll not found", 501, new { });
+
+            string host;
+            try { host = new Uri(url).Host; }
+            catch (Exception ex) { return (false, null, $"Invalid URL: {ex.Message}", 400, new { }); }
+
+            var parts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
+            var label = parts.Length >= 2 ? parts[^2] : parts[0];
+            var nameStem = char.ToUpperInvariant(label[0]) + label.Substring(1).ToLowerInvariant();
+
+            var providerType = asm.GetTypes()
+                                  .FirstOrDefault(t =>
+                                      t.IsClass && !t.IsAbstract &&
+                                      (t.Namespace?.EndsWith(".Providers", StringComparison.OrdinalIgnoreCase) ?? false) &&
+                                      t.Name.Equals($"{nameStem}Provider", StringComparison.OrdinalIgnoreCase));
+
+            if (providerType is null)
+                return (false, null, $"No provider type matched for host '{host}'", 404, new { host, guessed = $"{nameStem}Provider" });
+
+            object provider;
+            try
+            {
+                provider = Activator.CreateInstance(providerType)!;
+            }
+            catch (Exception ex)
+            {
+                return (false, null, $"Cannot instantiate provider '{providerType.FullName}': {ex.Message}", 500,
+                        new { providerType = providerType.FullName });
+            }
+
+            var candidates = new[]
+            {
+                "GetProductAsync","FetchProductAsync","ExtractProductAsync","ParseProductAsync",
+                "GetAsync","FetchAsync","ExtractAsync","ParseAsync",
+                "Get","Fetch","Extract","Parse"
+            };
+
+            var methodsTried = new List<string>();
+            MethodInfo? m = null;
+
+            foreach (var name in candidates)
+            {
+                m = providerType.GetMethod(name, BindingFlags.Instance | BindingFlags.Public, binder: null, types: new[] { typeof(string) }, modifiers: null);
+                if (m != null) break;
+                methodsTried.Add(name + "(string)");
+            }
+
+            if (m is null)
+            {
+                m = providerType.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                                .FirstOrDefault(mi =>
+                                {
+                                    var ps = mi.GetParameters();
+                                    return ps.Length == 1 && ps[0].ParameterType == typeof(string);
+                                });
+
+                if (m is null)
+                    return (false, null, $"No suitable method found on provider '{providerType.FullName}'", 501,
+                            new { searched = candidates, anyStringParam = true });
+
+                methodsTried.Add($"<fallback> {m.Name}(string)");
+            }
+
+            object? ret;
+            try
+            {
+                var invoked = m.Invoke(provider, new object?[] { url });
+                if (invoked is Task t)
+                {
+                    await t.ConfigureAwait(false);
+                    var tt = t.GetType();
+                    var resultProp = tt.IsGenericType ? tt.GetProperty("Result") : null;
+                    ret = resultProp != null ? resultProp.GetValue(t) : null;
+                }
+                else
+                {
+                    ret = invoked;
+                }
+            }
+            catch (TargetInvocationException tie)
+            {
+                return (false, null, $"Provider '{providerType.Name}.{m.Name}' threw: {tie.InnerException?.Message ?? tie.Message}", 500,
+                        new { provider = providerType.FullName, method = m.Name });
+            }
+            catch (Exception ex)
+            {
+                return (false, null, $"Reflection invoke failed: {ex.Message}", 500,
+                        new { provider = providerType.FullName, method = m.Name });
+            }
+
+            return (true, ret ?? new { note = "Method returned null/void" }, "ok", 200,
+                    new { provider = providerType.FullName, method = m.Name, tried = methodsTried });
+        }
+
+        private static object DiagnosticsSafe(IServiceProvider sp)
+        {
+            var loaded = AppDomain.CurrentDomain.GetAssemblies()
+                .Where(a => !a.IsDynamic)
+                .Select(a => a.GetName().Name!)
+                .OrderBy(n => n)
+                .ToArray();
+
+            bool HasAsm(params string[] names) =>
+                loaded.Any(n => names.Any(x => n.Equals(x, StringComparison.OrdinalIgnoreCase)));
+
+            var crawlerAsmName = HasAsm("Crawler") ? "Crawler"
+                               : HasAsm("VWare.Services.Crawler") ? "VWare.Services.Crawler"
+                               : null;
+
+            var asm = crawlerAsmName is null ? null : TryLoad(crawlerAsmName);
+
+            string? FirstExistingType(params string[] fullNames)
+                => fullNames.FirstOrDefault(fn => asm?.GetType(fn) is not null);
+
+            var shopCreatorTypeName = asm?.GetTypes()
+                                          .FirstOrDefault(t => t.IsAbstract && t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase))
+                                          ?.FullName ?? "(missing)";
+
+            var iShopFactoryTypeName = FirstExistingType("Crawler.Interfaces.IShopFactory", "VWare.Services.Crawler.Interfaces.IShopFactory");
+
+            return new
+            {
+                assemblies = loaded,
+                crawlerAssemblyDetected = crawlerAsmName ?? "(none)",
+                types = new { shopCreator = shopCreatorTypeName, iShopFactory = iShopFactoryTypeName ?? "(missing)" }
+            };
+        }
     }
 }

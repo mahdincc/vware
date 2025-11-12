@@ -39,6 +39,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Domains\Domains\Domains.csproj" />
 		<ProjectReference Include="..\..\Domains\Persistence\Persistence.csproj" />
+		<ProjectReference Include="..\..\Services\Crawler\Crawler.csproj" />
 		<ProjectReference Include="..\..\Services\SnappShopAdmin\SnappShopAdmin.csproj" />
 	</ItemGroup>
 
