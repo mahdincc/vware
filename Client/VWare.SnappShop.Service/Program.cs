@@ -100,16 +100,81 @@ namespace VWare.SnappShop.Service
                 }
             });
 
-            // Step 2: Crawl a single product URL via provider (reflection-based)
+            // Step 1B: List all concrete *Provider types (handles loader errors)
+            app.MapGet("/debug/crawler/list-providers", () =>
+            {
+                var asm = TryLoad("Crawler") ?? TryLoad("VWare.Services.Crawler");
+                if (asm is null) return Results.Json(new { error = "Crawler assembly not found" }, statusCode: 501);
+
+                try
+                {
+                    var providers = asm.GetTypes()
+                        .Where(t => t.IsClass && !t.IsAbstract && (t.Namespace?.EndsWith(".Providers") ?? false) && t.Name.EndsWith("Provider"))
+                        .Select(t => t.FullName)
+                        .OrderBy(n => n)
+                        .ToArray();
+
+                    return Results.Json(new { providers });
+                }
+                catch (ReflectionTypeLoadException rtle)
+                {
+                    var loaded = rtle.Types?.Where(t => t != null)?.Select(t => t!.FullName)?.ToArray() ?? Array.Empty<string>();
+                    var errors = rtle.LoaderExceptions?.Select(e => e.Message)?.Distinct()?.ToArray() ?? Array.Empty<string>();
+                    return Results.Json(new { providers = loaded, loaderErrors = errors }, statusCode: 206);
+                }
+            });
+
+            // Step 1C: List public instance methods on providers (filter by ?provider=Digikala)
+            app.MapGet("/debug/crawler/provider-methods", ([FromQuery] string? provider) =>
+            {
+                var asm = TryLoad("Crawler") ?? TryLoad("VWare.Services.Crawler");
+                if (asm is null) return Results.Json(new { error = "Crawler assembly not found" }, statusCode: 501);
+
+                IEnumerable<Type> q;
+                try
+                {
+                    q = asm.GetTypes().Where(t => t.IsClass && !t.IsAbstract && (t.Namespace?.EndsWith(".Providers") ?? false) && t.Name.EndsWith("Provider"));
+                }
+                catch (ReflectionTypeLoadException rtle)
+                {
+                    q = (rtle.Types ?? Array.Empty<Type>()).Where(t => t != null && t.IsClass && !t.IsAbstract && (t!.Namespace?.EndsWith(".Providers") ?? false) && t!.Name.EndsWith("Provider"))!;
+                }
+
+                if (!string.IsNullOrWhiteSpace(provider))
+                    q = q.Where(t => t.Name.Equals(provider + "Provider", StringComparison.OrdinalIgnoreCase));
+
+                var data = q.Select(t => new
+                {
+                    type = t.FullName,
+                    methods = t.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                               .Select(m => new
+                               {
+                                   m.Name,
+                                   returnType = m.ReturnType.FullName,
+                                   @params = m.GetParameters().Select(p => new { p.Name, type = p.ParameterType.FullName })
+                               })
+                               .OrderBy(m => m.Name)
+                });
+
+                return Results.Json(new { providers = data });
+            });
+
+            // Step 2: Crawl a single product URL via provider (reflection-based) — normalized JSON envelope
             app.MapGet("/debug/crawl/product", async ([FromQuery] string url) =>
             {
                 if (string.IsNullOrWhiteSpace(url))
-                    return Results.BadRequest(new { error = "url is required" });
+                    return Results.Json(new { ok = false, statusCode = 400, message = "url is required" }, statusCode: 400);
 
-                var result = await CrawlSingleProduct(url);
-                return result.ok
-                    ? Results.Json(result.payload)
-                    : Results.Json(new { error = result.message, tried = result.tried }, statusCode: result.statusCode);
+                var r = await CrawlSingleProduct(url);
+                var envelope = new
+                {
+                    ok = r.ok,
+                    statusCode = r.statusCode,
+                    message = r.message,
+                    tried = r.tried,
+                    payload = r.payload ?? new { note = "null/void return from provider" }
+                };
+                return Results.Json(envelope, statusCode: r.ok ? 200 : r.statusCode);
             });
 
             // Snappshop debug
@@ -480,11 +545,72 @@ namespace VWare.SnappShop.Service
                         new { providerType = providerType.FullName });
             }
 
+            // Prepare options/locators if provider supports them
+            var triedSteps = new List<string>();
+            object? driver = null;
+            Type? optionsType = asm.GetType("Domains.Models.Crawler.CrawlerOptions");
+            Type? locatorsType = asm.GetType("Crawler.Models.Domains.CrawlerLocators");
+
+            // Set IsActive=true if property exists
+            var isActiveProp = providerType.GetProperty("IsActive", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (isActiveProp?.CanWrite == true)
+            {
+                try { isActiveProp.SetValue(provider, true); triedSteps.Add("IsActive=true"); } catch { /* ignore */ }
+            }
+
+            // Create and set Options if present
+            object? options = null;
+            var optionsProp = providerType.GetProperty("Options", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (optionsProp != null && optionsType != null)
+            {
+                try
+                {
+                    options = Activator.CreateInstance(optionsType);
+                    optionsProp.SetValue(provider, options);
+                    triedSteps.Add("Options=set default CrawlerOptions");
+                }
+                catch { /* ignore */ }
+            }
+
+            // Try to InitializeCrawler(url, options, locators) if exists
+            try
+            {
+                var init = providerType.GetMethod("InitializeCrawler",
+                    BindingFlags.Instance | BindingFlags.Public,
+                    binder: null,
+                    types: options != null && locatorsType != null
+                        ? new[] { typeof(string), optionsType, locatorsType }
+                        : new[] { typeof(string), typeof(object), typeof(object) }, // defensive
+                    modifiers: null);
+
+                if (init != null)
+                {
+                    object? locators = null;
+                    if (locatorsType != null)
+                    {
+                        try { locators = Activator.CreateInstance(locatorsType); } catch { /* ignore */ }
+                    }
+
+                    driver = init.Invoke(provider, new object?[] { url, options, locators });
+                    triedSteps.Add("InitializeCrawler called");
+                }
+            }
+            catch (TargetInvocationException tie)
+            {
+                triedSteps.Add($"InitializeCrawler threw: {tie.InnerException?.Message ?? tie.Message}");
+            }
+            catch (Exception ex)
+            {
+                triedSteps.Add($"InitializeCrawler failed: {ex.Message}");
+            }
+
+            // Choose the best method to fetch product
             var candidates = new[]
             {
                 "GetProductAsync","FetchProductAsync","ExtractProductAsync","ParseProductAsync",
                 "GetAsync","FetchAsync","ExtractAsync","ParseAsync",
-                "Get","Fetch","Extract","Parse"
+                "Get","Fetch","Extract","Parse",
+                "GetDataAsync" // observed on DigikalaProvider
             };
 
             var methodsTried = new List<string>();
@@ -507,8 +633,12 @@ namespace VWare.SnappShop.Service
                                 });
 
                 if (m is null)
+                {
+                    // dispose driver if we created one
+                    (driver as IDisposable)?.Dispose();
                     return (false, null, $"No suitable method found on provider '{providerType.FullName}'", 501,
-                            new { searched = candidates, anyStringParam = true });
+                            new { searched = candidates, anyStringParam = true, steps = triedSteps });
+                }
 
                 methodsTried.Add($"<fallback> {m.Name}(string)");
             }
@@ -531,17 +661,21 @@ namespace VWare.SnappShop.Service
             }
             catch (TargetInvocationException tie)
             {
+                (driver as IDisposable)?.Dispose();
                 return (false, null, $"Provider '{providerType.Name}.{m.Name}' threw: {tie.InnerException?.Message ?? tie.Message}", 500,
-                        new { provider = providerType.FullName, method = m.Name });
+                        new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
             catch (Exception ex)
             {
+                (driver as IDisposable)?.Dispose();
                 return (false, null, $"Reflection invoke failed: {ex.Message}", 500,
-                        new { provider = providerType.FullName, method = m.Name });
+                        new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
 
+            (driver as IDisposable)?.Dispose();
+
             return (true, ret ?? new { note = "Method returned null/void" }, "ok", 200,
-                    new { provider = providerType.FullName, method = m.Name, tried = methodsTried });
+                    new { provider = providerType.FullName, method = m.Name, tried = methodsTried, steps = triedSteps });
         }
 
         private static object DiagnosticsSafe(IServiceProvider sp)
