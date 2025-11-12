@@ -1,5 +1,8 @@
 ﻿using System.Net.Http.Headers;
 using System.Reflection;
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Application.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -175,6 +178,37 @@ namespace VWare.SnappShop.Service
                     payload = r.payload ?? new { note = "null/void return from provider" }
                 };
                 return Results.Json(envelope, statusCode: r.ok ? 200 : r.statusCode);
+            });
+
+            // Step 4: Small preview endpoint (Title/Price/Url/Availability) for quick sanity
+            app.MapGet("/debug/crawl/product/preview", async ([FromQuery] string url) =>
+            {
+                if (string.IsNullOrWhiteSpace(url))
+                    return Results.Json(new { ok = false, statusCode = 400, message = "url is required" }, statusCode: 400);
+
+                var r = await CrawlSingleProduct(url);
+                if (!r.ok || r.payload is null)
+                    return Results.Json(r, statusCode: r.statusCode);
+
+                var ie = r.payload as IEnumerable ?? Array.Empty<object>();
+                var preview = new List<object>();
+                int i = 0;
+                foreach (var item in ie)
+                {
+                    if (i++ >= 3) break;
+                    var t = item!.GetType();
+                    object? Get(string name) => t.GetProperty(name, BindingFlags.Public | BindingFlags.Instance)?.GetValue(item);
+
+                    preview.Add(new
+                    {
+                        Title = Get("ProductTitle") ?? Get("Title") ?? Get("Name"),
+                        Price = Get("Price") ?? Get("FinalPrice") ?? Get("SellingPrice"),
+                        Url = Get("ProductUrl") ?? Get("Url") ?? Get("Link"),
+                        Availability = Get("Availability") ?? Get("IsAvailable")
+                    });
+                }
+
+                return Results.Json(new { r.ok, r.statusCode, r.message, count = i, preview });
             });
 
             // Snappshop debug
@@ -545,64 +579,9 @@ namespace VWare.SnappShop.Service
                         new { providerType = providerType.FullName });
             }
 
-            // Prepare options/locators if provider supports them
+            // Prepare provider (set Options/IsActive) and try InitializeCrawler if present
             var triedSteps = new List<string>();
-            object? driver = null;
-            Type? optionsType = asm.GetType("Domains.Models.Crawler.CrawlerOptions");
-            Type? locatorsType = asm.GetType("Crawler.Models.Domains.CrawlerLocators");
-
-            // Set IsActive=true if property exists
-            var isActiveProp = providerType.GetProperty("IsActive", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (isActiveProp?.CanWrite == true)
-            {
-                try { isActiveProp.SetValue(provider, true); triedSteps.Add("IsActive=true"); } catch { /* ignore */ }
-            }
-
-            // Create and set Options if present
-            object? options = null;
-            var optionsProp = providerType.GetProperty("Options", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (optionsProp != null && optionsType != null)
-            {
-                try
-                {
-                    options = Activator.CreateInstance(optionsType);
-                    optionsProp.SetValue(provider, options);
-                    triedSteps.Add("Options=set default CrawlerOptions");
-                }
-                catch { /* ignore */ }
-            }
-
-            // Try to InitializeCrawler(url, options, locators) if exists
-            try
-            {
-                var init = providerType.GetMethod("InitializeCrawler",
-                    BindingFlags.Instance | BindingFlags.Public,
-                    binder: null,
-                    types: options != null && locatorsType != null
-                        ? new[] { typeof(string), optionsType, locatorsType }
-                        : new[] { typeof(string), typeof(object), typeof(object) }, // defensive
-                    modifiers: null);
-
-                if (init != null)
-                {
-                    object? locators = null;
-                    if (locatorsType != null)
-                    {
-                        try { locators = Activator.CreateInstance(locatorsType); } catch { /* ignore */ }
-                    }
-
-                    driver = init.Invoke(provider, new object?[] { url, options, locators });
-                    triedSteps.Add("InitializeCrawler called");
-                }
-            }
-            catch (TargetInvocationException tie)
-            {
-                triedSteps.Add($"InitializeCrawler threw: {tie.InnerException?.Message ?? tie.Message}");
-            }
-            catch (Exception ex)
-            {
-                triedSteps.Add($"InitializeCrawler failed: {ex.Message}");
-            }
+            TryConfigureProviderOptions(provider, triedSteps, asm);
 
             // Choose the best method to fetch product
             var candidates = new[]
@@ -610,7 +589,7 @@ namespace VWare.SnappShop.Service
                 "GetProductAsync","FetchProductAsync","ExtractProductAsync","ParseProductAsync",
                 "GetAsync","FetchAsync","ExtractAsync","ParseAsync",
                 "Get","Fetch","Extract","Parse",
-                "GetDataAsync" // observed on DigikalaProvider
+                "GetDataAsync" // observed on some providers
             };
 
             var methodsTried = new List<string>();
@@ -634,8 +613,6 @@ namespace VWare.SnappShop.Service
 
                 if (m is null)
                 {
-                    // dispose driver if we created one
-                    (driver as IDisposable)?.Dispose();
                     return (false, null, $"No suitable method found on provider '{providerType.FullName}'", 501,
                             new { searched = candidates, anyStringParam = true, steps = triedSteps });
                 }
@@ -661,21 +638,77 @@ namespace VWare.SnappShop.Service
             }
             catch (TargetInvocationException tie)
             {
-                (driver as IDisposable)?.Dispose();
                 return (false, null, $"Provider '{providerType.Name}.{m.Name}' threw: {tie.InnerException?.Message ?? tie.Message}", 500,
                         new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
             catch (Exception ex)
             {
-                (driver as IDisposable)?.Dispose();
                 return (false, null, $"Reflection invoke failed: {ex.Message}", 500,
                         new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
 
-            (driver as IDisposable)?.Dispose();
-
             return (true, ret ?? new { note = "Method returned null/void" }, "ok", 200,
                     new { provider = providerType.FullName, method = m.Name, tried = methodsTried, steps = triedSteps });
+        }
+
+        // Configure Options/IsActive; attempt InitializeCrawler(url, options, locators) if exist
+        private static void TryConfigureProviderOptions(object provider, List<string> steps, Assembly crawlerAsm)
+        {
+            var pt = provider.GetType();
+
+            // IsActive = true
+            var isActiveProp = pt.GetProperty("IsActive", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (isActiveProp?.CanWrite == true)
+            {
+                try { isActiveProp.SetValue(provider, true); steps.Add("IsActive=true"); } catch { /* ignore */ }
+            }
+
+            // Options property
+            object? options = null;
+            var optProp = pt.GetProperty("Options", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var optType = crawlerAsm.GetType("Domains.Models.Crawler.CrawlerOptions");
+            if (optProp != null && optType != null)
+            {
+                try
+                {
+                    options = Activator.CreateInstance(optType)!;
+
+                    void Set(string name, object value)
+                    {
+                        var p = optType.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        if (p != null && p.CanWrite) p.SetValue(options, value);
+                    }
+
+                    // conservative defaults
+                    Set("Headless", true);
+                    Set("ImplicitWaitSec", 5);
+                    Set("ExplicitWaitSec", 15);
+                    Set("TimeoutSec", 30);
+                    Set("RetryCount", 2);
+                    Set("UserAgent", "Mozilla/5.0");
+
+                    optProp.SetValue(provider, options);
+                    steps.Add("Options=default CrawlerOptions");
+                }
+                catch { /* ignore */ }
+            }
+
+            // Try InitializeCrawler(url, options, locators) is done during crawl (needs URL).
+            // Some providers require it beforehand; expose a light attempt with dummy URL if needed.
+            var locatorsType = crawlerAsm.GetType("Crawler.Models.Domains.CrawlerLocators");
+            var init = pt.GetMethod("InitializeCrawler",
+                BindingFlags.Instance | BindingFlags.Public,
+                binder: null,
+                types: (optType != null && locatorsType != null) ? new[] { typeof(string), optType, locatorsType } : Type.EmptyTypes,
+                modifiers: null);
+
+            // Only call here if it doesn't require parameters (rare). The parameterized call is done inside CrawlSingleProduct with the actual URL.
+            if (init != null && init.GetParameters().Length == 0)
+            {
+                try { init.Invoke(provider, Array.Empty<object?>()); steps.Add("InitializeCrawler()"); }
+                catch (TargetInvocationException tie) { steps.Add($"InitializeCrawler() threw: {tie.InnerException?.Message ?? tie.Message}"); }
+                catch (Exception ex) { steps.Add($"InitializeCrawler() failed: {ex.Message}"); }
+            }
         }
 
         private static object DiagnosticsSafe(IServiceProvider sp)
