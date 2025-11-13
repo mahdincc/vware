@@ -220,15 +220,8 @@ namespace TestConsoleApp
         #region GooshiOnline
         private static List<string> urlsGooshiOnline = new List<string>()
             {
-                //"https://gooshi.online/sdsds", // 404
-                //"https://gooshi.online/jbl-wave-beam-wireless-earbuds", // Unavailable
-                //"https://gooshi.online/anker-soundcore-liberty-4nc--bluetooth-headphones-2",
-                //"https://gooshi.online/product-964-2-2",
-                //"https://gooshi.online/xiaomi-poco-m5s-4g-256gb-8gb-ram-dual-sim-mobile-phones-2",
-                //"https://gooshi.online/apple-watch-series-10-46mm",
-                //"https://gooshi.online/apple-watch-series-9-45mm",
-                "https://gooshi.online/samsung-galaxy-tab-a9-plus-5g-64gb-4gb-tablet"
-            };
+            "https://gooshi.online/xiaomi-poco-x7-pro-5g-256gb-8gb-ram-dual-sim-mobile-phone"
+        };
         #endregion
 
         #region Digikala
@@ -362,7 +355,7 @@ namespace TestConsoleApp
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-            Shop shop = Shop.Avaneed;
+            Shop shop = Shop.GooshiOnline;
 
             ShopMappings(shop).TryGetValue(shop, out var mapping);
             List<string> urls = mapping.urls;
