@@ -3,6 +3,7 @@ using Crawler.Creators;
 using Domains.Enums;
 using Domains.Models.Crawler;
 using Domains.ViewModels;
+using System.Text.RegularExpressions;
 
 namespace TestConsoleApp
 {
@@ -128,13 +129,13 @@ namespace TestConsoleApp
         #region Digikala
         private static List<string> urlsDigikala = new List<string>()
         {
-            "https://www.digikala.com/product/dkp-13981188/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a25-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85/",
-            "https://www.digikala.com/product/dkp-17464492/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a16-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85/",
-            "https://www.digikala.com/product/dkp-16552106/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a06-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-128-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-6-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/",
-            "https://www.digikala.com/product/dkp-16132015/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a35-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D8%A8%D9%87-%D9%87%D9%85%D8%B1%D8%A7%D9%87-%D8%B4%D8%A7%D8%B1%DA%98%D8%B1-25%D9%88%D8%A7%D8%AA-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85/",
-            "https://www.digikala.com/product/dkp-16552147/گوشی-موبایل-سامسونگ-مدل-galaxy-a06-دو-سیم-کارت-ظرفیت-128-گیگابایت-و-رم-4-گیگابایت/ ",
+            "https://www.digikala.com/product/dkp-13981188/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a25-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85/",
+            "https://www.digikala.com/product/dkp-17464492/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a16-4g-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8A%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%DB%8C%D8%AA-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85/",
+            "https://www.digikala.com/product/dkp-16552106/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8A%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a06-%D8%AF%D9%88-%D8%B3%DB%8A%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8A%D8%AA-128-%DA%AF%DB%8A%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA-%D9%88-%D8%B1%D9%85-6-%DA%AF%DB%8A%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA/",
+            "https://www.digikala.com/product/dkp-16132015/%DA%AF%D9%88%D8%B4%DB%8A-%D9%85%D9%88%D8%A8%D8%A7%D9%8A%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%85%D8%AF%D9%84-galaxy-a35-%D8%AF%D9%88-%D8%B3%D9%8A%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8A%D8%AA-256-%DA%AF%DB%8A%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA-%D8%B1%D9%85-8-%DA%AF%DB%8A%DA%AF%D8%A7%D8%A8%D8%A7%DB%8A%D8%AA-%D8%A8%D9%87-%D9%87%D9%85%D8%B1%D8%A7%D9%87-%D8%B4%D8%A7%D8%B1%DA%98%D8%B1-25%D9%88%D8%A7%D8%AA-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-%D9%88%D9%8A%D8%AA%D9%86%D8%A7%D9%85/",
+            "https://www.digikala.com/product/dkp-16552147/گوشی-موبایل-سامسونگ-مدل-galaxy-a06-دو-سیم-کارت-ظرفیت-128-گیگابایت-و-رم-4-گیگابایت/",
             "https://www.digikala.com/product/dkp-13981188/گوشی-موبایل-سامسونگ-مدل-galaxy-a25-دو-سیم-کارت-ظرفیت-256-گیگابایت-و-رم-8-گیگابایت-ویتنام/",
-            "https://www.digikala.com/product/dkp-8123707/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C-%D9%85%D8%AF%D9%84-poco-x4-pro-5g-2201116pg-%D8%AF%D9%88-%D8%B3%DB%8C%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA/"
+            "https://www.digikala.com/product/dkp-8123707/%DA%AF%D9%88%D8%B4%DB%8ی-%D9%85%D9%88%D8%A8%D8%A7%DB%8ی%D9%84-%D8%B4%DB%8ی%D8%A7%D8%A6%D9%88%D9%85%DB%8ی-%D9%85%D8%AF%D9%84-poco-x4-pro-5g-2201116pg-%D8%AF%D9%88-%D8%B3%DB%8ی%D9%85-%DA%A9%D8%A7%D8%B1%D8%AA-%D8%B8%D8%B1%D9%81%DB%8ی%D8%AA-256-%DA%AF%DB%8ی%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8ی%DA%AF%D8%A7%D8%A8%D8%A7%DB%8ی%D8%AA/"
         };
         #endregion
 
@@ -202,37 +203,36 @@ namespace TestConsoleApp
         {
             return new Dictionary<Shop, (List<string> urls, ShopCreator creator)>
             {
-                { Shop.SnappShop, (urlsSnappShop, new SnappShopCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.Mobile140, (urlsMobile140, new Mobile140Creator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
-                { Shop.GooshiShop, (urlsGooshiShop, new GooshiShopCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Lipak, (urlsLipak, new LipakCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
-                { Shop.TechnoLife, (urlsTechnoLife, new TechnoLifeCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.HamrahTel, (urlsHamrahTel, new HamrahTelCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.Farnaa, (urlsFarnaa, new FarnaaCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Avaneed, (urlsAvaneed, new AvaneedCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Barsam, (urlsBarsam, new BarsamCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Ctelecom, (urlsCtelecom, new CtelecomCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                {
-                    Shop.GooshiOnline,
-                    (urlsGooshiOnline,
-                        new GooshiOnlineCreator
+                // ONLY ACTIVE SHOPS FOR NOW
+                { Shop.SnappShop, (urlsSnappShop, new SnappShopCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.TechnoLife,(urlsTechnoLife,new TechnoLifeCreator { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.HamrahTel, (urlsHamrahTel, new HamrahTelCreator  { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.Farnaa,    (urlsFarnaa,    new FarnaaCreator     { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Ctelecom,  (urlsCtelecom,  new CtelecomCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Digikala,  (urlsDigikala,  new DigikalaCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.Kalamik,   (urlsKalamik,   new KalamikCreator    { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+
+                // INACTIVE / BROKEN SHOPS (SKIPPED IN MAIN)
+                { Shop.Mobile140,    (urlsMobile140,   new Mobile140Creator   { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
+                { Shop.GooshiShop,   (urlsGooshiShop,  new GooshiShopCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Lipak,        (urlsLipak,       new LipakCreator       { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
+                { Shop.Avaneed,      (urlsAvaneed,     new AvaneedCreator     { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Barsam,       (urlsBarsam,      new BarsamCreator      { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.GooshiOnline, (urlsGooshiOnline,new GooshiOnlineCreator
+                    {
+                        IsActive = false,
+                        Options = new CrawlerOptions
                         {
-                            IsActive = true,
-                            Options = new CrawlerOptions
-                            {
-                                Method = CrawlerMethod.Selenium,
-                                ShowChrome = true
-                            }
+                            Method = CrawlerMethod.Selenium,
+                            ShowChrome = true
                         }
-                    )
+                    })
                 },
-                { Shop.Digikala, (urlsDigikala, new DigikalaCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.GooshiPlaza, (urlsGooshiPlaza, new GooshiPlazaCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.TellStar, (urlsTellStar, new TellStarCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.HamrahSeeb, (urlsHamrahSeeb, new HamrahSeebCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.PershiaMobile, (urlsPershiaMobile, new PershiaMobileCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.SanaHamrah, (urlsSanaHamrah, new SanaHamrahCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Kalamik, (urlsKalamik, new KalamikCreator { IsActive = true, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.GooshiPlaza,  (urlsGooshiPlaza, new GooshiPlazaCreator { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.TellStar,     (urlsTellStar,    new TellStarCreator    { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.HamrahSeeb,   (urlsHamrahSeeb,  new HamrahSeebCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.PershiaMobile,(urlsPershiaMobile,new PershiaMobileCreator { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.SanaHamrah,   (urlsSanaHamrah,  new SanaHamrahCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
             };
         }
 
@@ -253,6 +253,15 @@ namespace TestConsoleApp
                 var shop = kvp.Key;
                 var urls = kvp.Value.urls;
                 var creator = kvp.Value.creator;
+
+                if (!creator.IsActive)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine("============================================================");
+                    Console.WriteLine($"SKIP (INACTIVE) => Shop: {shop}");
+                    Console.WriteLine("============================================================");
+                    continue;
+                }
 
                 Console.WriteLine();
                 Console.WriteLine("============================================================");
@@ -408,7 +417,6 @@ namespace TestConsoleApp
             if (string.IsNullOrWhiteSpace(input))
                 return string.Empty;
 
-            // اصلاح حروف و تمیز کردن
             return input
                 .Replace("گ", "ک")
                 .Trim();
