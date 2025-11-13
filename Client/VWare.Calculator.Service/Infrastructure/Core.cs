@@ -18,6 +18,9 @@ using SnappShopAdmin.Enums;
 using Application.Persistence;
 using Domains.ViewModels.TapsiShop;
 using System.Dynamic;
+using System.IO;
+using System.Text;
+using System.Linq;
 
 namespace VWare.Calculator.Service.Infrastructure;
 
@@ -77,7 +80,7 @@ public class Core : BaseClass
             {
                 _settings = FinalSetting(_settings, GetExcelSettings(excelList));
             }
-        }  
+        }
 
         //Console.WriteLine(_settings.LastMonthDay);
         //await Task.Delay(10000);
@@ -88,8 +91,29 @@ public class Core : BaseClass
             //_cache.LoadCacheFromFile<List<ProductShopViewModel>>("D:\\MyProjects\\Viravin\\Client\\VWare.Calculator.Service\\bin\\Debug\\net9.0\\cache-files\\cache_1403-12-04_13-24-04.json");
             //var s = await SaveDataToDbAsync();
 
-            List<List<object>>? dataList = await _googleSheet.GetGoogleSheetDataAsync(_settings.GoogleSheet.Name, _settings.GoogleSheet.ColumnRange, _settings.GoogleSheet.SpreadId);
+            // === OLD: فقط از گوگل شیت می‌خواند (نگه‌داشته شده برای رفرنس) ===
+            //List<List<object>>? dataList = await _googleSheet.GetGoogleSheetDataAsync(_settings.GoogleSheet.Name, _settings.GoogleSheet.ColumnRange, _settings.GoogleSheet.SpreadId);
             //filteredList = filteredList.Take(20).ToList();
+
+            // === NEW: اول از CSV (اگر فعال باشد)، در غیر این صورت از Google Sheet ===
+            List<List<object>>? dataList = null;
+
+            if (_settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath))
+            {
+                _logger.Information("{Method}: Loading data from CSV file. Path: {Path}", GetThis(), _settings.GoogleSheet.CsvPath);
+                dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+            }
+            else
+            {
+                _logger.Information("{Method}: Loading data from Google Sheet. Sheet: {Sheet}, SpreadId: {SpreadId}",
+                    GetThis(), _settings.GoogleSheet.Name, _settings.GoogleSheet.SpreadId);
+
+                dataList = await _googleSheet.GetGoogleSheetDataAsync(
+                    _settings.GoogleSheet.Name,
+                    _settings.GoogleSheet.ColumnRange,
+                    _settings.GoogleSheet.SpreadId
+                );
+            }
 
             if (dataList != null && dataList.Count > 0)
             {
@@ -100,7 +124,7 @@ public class Core : BaseClass
                 var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
 
                 List<List<object>> filteredValues = new();
-                
+
                 if (_settings.Calculator.Type == CalculatorType.SnappShopAdmin)
                 {
                     List<string> productLinkList = new List<string>();
@@ -111,7 +135,7 @@ public class Core : BaseClass
 
                     if (!_settings.Calculator.SnappShop.UseTokenApi)
                     {
-                        
+
                         // Get All Data From Snapp Shop API
 
                         InformationService informationService = new InformationService();
@@ -502,6 +526,55 @@ public class Core : BaseClass
     #endregion
 
     #region Methods
+
+    // NEW: خواندن دیتا از CSV (ساده، با Split(','))
+    private List<List<object>> LoadValuesFromCsv(string path)
+    {
+        var result = new List<List<object>>();
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                _logger.Error("{Method}: CsvPath is null or empty.", GetThis());
+                return result;
+            }
+
+            if (!File.Exists(path))
+            {
+                _logger.Error("{Method}: CSV file not found at path: {Path}", GetThis(), path);
+                return result;
+            }
+
+            var lines = File.ReadAllLines(path, Encoding.UTF8);
+
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                // اگر بعداً ستون‌ها کاما داخل خودشان داشتند، این‌جا باید CSV Parser جدی وصل شود
+                var columns = line.Split(',');
+
+                var row = columns.Cast<object>().ToList();
+                result.Add(row);
+            }
+
+            _logger.Information("{Method}: Loaded {RowCount} rows from CSV file: {Path}", GetThis(), result.Count, path);
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            _logger.Error("{Method}: Error while reading CSV. {Message}", GetThis(), msg);
+        }
+
+        return result;
+    }
+
     private async Task<bool> RunCalculatorAsync(List<List<object>> filteredValues)
     {
         DateTime StartDate = DateTime.Now;
@@ -1741,7 +1814,7 @@ public class Core : BaseClass
                 await dbContext.SaveChangesAsync();
 
                 ProductsUpdateList = ProductsUpdateList.DistinctBy(p => p.Id).ToList();
-               
+
                 token = _settings.Calculator.SnappShop.TokenApi;
                 SnappShopAdmin.Services.Automation.ProductService pService = new();
 
@@ -1754,7 +1827,7 @@ public class Core : BaseClass
                     var puList = ProductsUpdateList.Skip(index).Take(batchSize).ToList();
                     productLst.Products = puList;
                     //productLst.Products = ProductsUpdateList;
-                    var resultUpdate = await pService.ProductUpdateAsync(token, shopCode, productLst,_settings.Calculator.SnappShop.UserAgent);
+                    var resultUpdate = await pService.ProductUpdateAsync(token, shopCode, productLst, _settings.Calculator.SnappShop.UserAgent);
                     if (resultUpdate != null && resultUpdate.IsSuccess)
                     {
                         indxUpdate++;
@@ -2085,7 +2158,7 @@ public class Core : BaseClass
             //{ "HomeGamingConsoles", new { Id = "ngywqR", FaName = "کنسول خانگی", EnName = "Home Gaming Consoles" } }
         };
 
-        
+
         Result<ProductListModel> pList;
 
         try
@@ -2193,7 +2266,7 @@ public class Core : BaseClass
                 dbContext.Dispose();
             }
         }
-        if (errorList.Count > 0) 
+        if (errorList.Count > 0)
         {
             string fileName = $"{DateTime.Now.ToString("yyyyMMdd-HHmmss")}-errors.txt";
             File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
