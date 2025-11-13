@@ -336,35 +336,69 @@ public class Core : BaseClass
     {
         _cache.ClearAll();
         bool result = false;
+
         DateTime StartDate = DateTime.Now;
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
+
         Console.WriteLine();
-        Console.WriteLine($"Start of Finding All Data at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+        Console.WriteLine($"Start of Finding All Data at {StartDate.ToFa("yyyy-MM-dd")} {StartDate:HH:mm:ss}");
         Console.WriteLine();
+
         try
         {
+            // روی همه‌ی شاپ‌ها (Shop enum) لوپ بزن
             foreach (Domains.Enums.Shop shop in Enum.GetValues<Domains.Enums.Shop>().OrderByDescending(s => (int)s))
             {
                 Console.WriteLine();
-                Console.WriteLine("Start Shop: " + shop.ToString());
+                Console.WriteLine("Start Shop: " + shop);
                 Console.WriteLine();
-                if (ShopMappings(_settings).TryGetValue(shop, out var mapping))
+
+                // مپ مربوط به این شاپ را از ShopMappings بگیر
+                if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
+                    continue;
+
+                ShopCreator? shopCreator = mapping.shopCreator;
+                int columnLinkIndex = mapping.linkIndex;
+
+                // اگر شاپ غیرفعال است، رد شو
+                if (shopCreator == null || !shopCreator.IsActive)
+                    continue;
+
+                // جلوگیری از IndexOutOfRange:
+                // فقط ردیف‌هایی که تعداد ستون‌شان از اندیس لینک بیشتر است
+                var safeRows = filteredValues
+                    .Where(row => row != null && row.Count > columnLinkIndex)
+                    .ToList();
+
+                if (safeRows.Count == 0)
                 {
-                    ShopCreator? shopCreator = mapping.shopCreator;
-                    if (shopCreator != null && shopCreator.IsActive)
-                    {
-                        int columnLinkIndex = mapping.linkIndex;
-                        List<object> links = filteredValues.Select(row => row[columnLinkIndex]).Distinct().ToList();
-                        if (links.Count > 0)
-                        {
-                            await ShopFillCacheAsync(shop, shopCreator, links);
-                        }
-                    }
+                    _logger.Warning(
+                        "{Method}: No valid rows with column index {Index} for shop {Shop}. Skipping.",
+                        GetThis(), columnLinkIndex, shop);
+
+                    continue;
                 }
+
+                // لینک‌ها را از ستون مربوطه بردار (Distinct و بدون خالی‌ها)
+                List<object> links = safeRows
+                    .Select(row => row[columnLinkIndex])
+                    .Where(v => v != null && !string.IsNullOrWhiteSpace(v.ToString()))
+                    .Distinct()
+                    .ToList();
+
+                if (links.Count == 0)
+                {
+                    _logger.Information(
+                        "{Method}: No links found for shop {Shop} in column {Index}.",
+                        GetThis(), shop, columnLinkIndex);
+
+                    continue;
+                }
+
+                // پر کردن کش برای این شاپ
+                await ShopFillCacheAsync(shop, shopCreator, links);
             }
 
-            // Save To DB
+            // در نهایت، ذخیره‌ی دیتا در DB
             result = await SaveDataToDbAsync();
         }
         catch (Exception ex)
@@ -374,26 +408,32 @@ public class Core : BaseClass
             {
                 msg += $", Inner: {ex.InnerException.Message}";
             }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
-
-            EndDate = DateTime.Now;
-            taskDuration = EndDate - StartDate;
         }
 
-        string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd").ToString()}_{EndDate.ToString("HH-mm-ss")}.json";
+        // محاسبه‌ی زمان اجرا
+        DateTime EndDate = DateTime.Now;
+        var taskDuration = EndDate - StartDate;
+
+        // ذخیره‌ی کش در فایل
+        string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd")}_{EndDate:HH-mm-ss}.json";
         _cache.SaveCacheToFile(cacheFile);
 
-        EndDate = DateTime.Now;
-        taskDuration = EndDate - StartDate;
-        _logger.Warning($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+        _logger.Warning(
+            "End of Finding All Data at {Date} {Time} (Duration: {Duration})",
+            EndDate.ToFa("yyyy-MM-dd").ToString(),
+            EndDate.ToString("HH:mm:ss"),
+            taskDuration);
 
         Console.WriteLine();
-        Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+        Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
         Console.WriteLine();
+
         return result;
     }
+
 
     private async Task<bool> ShopFillCacheAsync(Domains.Enums.Shop shop, ShopCreator shopCreator, List<object> links)
     {

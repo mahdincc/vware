@@ -53,7 +53,7 @@ public class ApplicationDbContext : DbContext
         if (optionsBuilder.IsConfigured == false)
         {
             var connectionString =
-                "Server=.;User ID=sa;Password=vWa@1314!Sht;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+                "Server=localhost;User ID=sa;Password=A1234a1@1;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
 
             if (!_connectionString.IsNullOrEmpty())
             {
