@@ -29,6 +29,8 @@ namespace Domains.Models.Calculator
         public required string QaName { get; set; }
         public required string ColumnRange { get; set; }
         public required int StartIndex { get; set; }
+        public bool UseCsv { get; set; } = false;
+        public string? CsvPath { get; set; }
 
         public required GoogleSheetColumnsIndexModel ColumnIndex { get; set; }
     }
