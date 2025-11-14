@@ -19,7 +19,7 @@ public class ApplicationDbContext : DbContext
         _connectionString = connectionString;
     }
 
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options: options)
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
     {
         //Database.Migrate();
         //Database.EnsureCreated();
@@ -45,25 +45,26 @@ public class ApplicationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(assembly: typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        if (optionsBuilder.IsConfigured == false)
+        if (!optionsBuilder.IsConfigured)
         {
+            // Default connection string (Windows Authentication)
             var connectionString =
-                "Server=localhost;User ID=sa;Password=A1234a1@1;Database=VWareDB;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+                "Server=localhost;Database=VWareDB;Trusted_Connection=True;TrustServerCertificate=True;";
 
+            // If a custom connection string was passed via constructor, override the default
             if (!_connectionString.IsNullOrEmpty())
             {
-                connectionString = _connectionString; ;
+                connectionString = _connectionString;
             }
 
             optionsBuilder
                 .UseLazyLoadingProxies()
-                .UseSqlServer(connectionString: connectionString)
-                ;
+                .UseSqlServer(connectionString);
         }
     }
 }
