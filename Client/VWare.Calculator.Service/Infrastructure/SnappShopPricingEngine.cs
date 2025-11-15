@@ -3,39 +3,43 @@ using Domains.Models.Calculator;
 
 namespace VWare.Calculator.Service.Infrastructure
 {
-    /// <summary>
-    /// موتور محاسبه قیمت پیشنهادی برای محصولات اسنپ‌شاپ.
-    /// ورودی: SnappShopPricingInput
-    /// خروجی: SnappShopPricingResult
-    /// </summary>
-    public sealed class SnappShopPricingEngine
+    public class SnappShopPricingEngine
     {
         /// <summary>
-        /// محاسبه قیمت پیشنهادی برای یک محصول اسنپ‌شاپ.
+        /// محاسبه قیمت پیشنهادی برای یک محصول اسنپ‌شاپ
+        /// این نسخه وابستگی مستقیم به تایپ SnappShopPricingInput ندارد
+        /// فقط انتظار دارد input این پراپرتی‌ها را داشته باشد:
+        ///   ProductNumber, PurchaseCost, MinMarginPercent,
+        ///   MinPrice, MaxPrice, CurrentMarketplacePrice
         /// </summary>
-        /// <param name="input">ورودی موتور قیمت‌گذاری</param>
-        /// <param name="commissionPercent">درصد کمیسیون مارکت‌پلیس (۰–۱۰۰)</param>
-        /// <param name="paymentFeePercent">درصد کارمزد پرداخت (۰–۱۰۰)</param>
-        /// <param name="deliveryCost">هزینه ارسال (تومان)</param>
         public SnappShopPricingResult Calculate(
-            SnappShopPricingInput input,
+            dynamic input,
             decimal commissionPercent,
             decimal paymentFeePercent,
             decimal deliveryCost)
         {
-            if (input is null)
+            if (input == null)
                 throw new ArgumentNullException(nameof(input));
 
-            if (input.PurchaseCost <= 0m)
+            decimal purchaseCost = (decimal)input.PurchaseCost;
+            if (purchaseCost <= 0)
             {
                 return new SnappShopPricingResult(
-                    ProductNumber: input.ProductNumber,
+                    ProductNumber: (long)input.ProductNumber,
                     RecommendedPrice: 0m,
                     ShouldUpdate: false,
                     Reason: "PurchaseCost is zero or negative.",
                     DeltaPercent: 0m
                 );
             }
+
+            decimal minMarginPercent = (decimal)input.MinMarginPercent;
+            decimal? minPrice = HasProperty(input, "MinPrice") ? (decimal?)input.MinPrice : null;
+            decimal? maxPrice = HasProperty(input, "MaxPrice") ? (decimal?)input.MaxPrice : null;
+            decimal currentMarketplacePrice =
+                HasProperty(input, "CurrentMarketplacePrice")
+                    ? (decimal)input.CurrentMarketplacePrice
+                    : 0m;
 
             // نرخ‌ها (۰ تا ۱)
             var commissionRate = commissionPercent / 100m;
@@ -44,9 +48,8 @@ namespace VWare.Calculator.Service.Infrastructure
 
             if (totalRate >= 1m)
             {
-                // یعنی عملاً کل مبلغ (یا بیشتر) کمیسیون می‌شود؛ محاسبه منطقی نیست
                 return new SnappShopPricingResult(
-                    ProductNumber: input.ProductNumber,
+                    ProductNumber: (long)input.ProductNumber,
                     RecommendedPrice: 0m,
                     ShouldUpdate: false,
                     Reason: "Invalid commission/payment rates (>= 100%).",
@@ -55,32 +58,29 @@ namespace VWare.Calculator.Service.Infrastructure
             }
 
             // قیمت پایه با حداقل مارژین
-            var basePrice = input.PurchaseCost * (1m + input.MinMarginPercent / 100m);
+            var basePrice = purchaseCost * (1m + minMarginPercent / 100m);
             var withDelivery = basePrice + deliveryCost;
 
-            // قیمت پیشنهادی قبل از محدودیت‌ها
             var recommended = withDelivery / (1m - totalRate);
 
-            // احترام به MinPrice / MaxPrice اگر در کانفیگ تنظیم شده باشند
-            if (input.MinPrice is not null && recommended < input.MinPrice.Value)
-                recommended = input.MinPrice.Value;
+            // احترام به MinPrice / MaxPrice
+            if (minPrice.HasValue && recommended < minPrice.Value)
+                recommended = minPrice.Value;
 
-            if (input.MaxPrice is not null && recommended > input.MaxPrice.Value)
-                recommended = input.MaxPrice.Value;
+            if (maxPrice.HasValue && recommended > maxPrice.Value)
+                recommended = maxPrice.Value;
 
             // رُند کردن به نزدیک‌ترین 100 تومان
             var roundedRecommended = RoundToNearest(recommended, 100m);
 
-            // انحراف نسبت به قیمت فعلی مارکت
             decimal deltaPercent = 0m;
-            if (input.CurrentMarketplacePrice > 0m)
+            if (currentMarketplacePrice > 0m)
             {
                 deltaPercent =
-                    (roundedRecommended - input.CurrentMarketplacePrice)
-                    / input.CurrentMarketplacePrice * 100m;
+                    (roundedRecommended - currentMarketplacePrice)
+                    / currentMarketplacePrice * 100m;
             }
 
-            // TODO: این آستانه را بعداً می‌توانی از تنظیمات بخوانی
             const decimal thresholdPercent = 2.5m;
             var shouldUpdate = Math.Abs(deltaPercent) > thresholdPercent;
 
@@ -89,7 +89,7 @@ namespace VWare.Calculator.Service.Infrastructure
                 : $"Deviation {deltaPercent:F2}% within threshold {thresholdPercent}%.";
 
             return new SnappShopPricingResult(
-                ProductNumber: input.ProductNumber,
+                ProductNumber: (long)input.ProductNumber,
                 RecommendedPrice: roundedRecommended,
                 ShouldUpdate: shouldUpdate,
                 Reason: reason,
@@ -98,7 +98,7 @@ namespace VWare.Calculator.Service.Infrastructure
         }
 
         /// <summary>
-        /// رُند کردن مقدار به نزدیک‌ترین مضربِ step (مثلاً 100، 1000 و ...).
+        /// رُند کردن مقدار به نزدیک‌ترین مضربِ step (مثلاً 100، 1000 و ...)
         /// </summary>
         private static decimal RoundToNearest(decimal value, decimal step)
         {
@@ -108,6 +108,14 @@ namespace VWare.Calculator.Service.Infrastructure
             var ratio = value / step;
             var roundedRatio = Math.Round(ratio, 0, MidpointRounding.AwayFromZero);
             return roundedRatio * step;
+        }
+
+        /// <summary>
+        /// چک می‌کند آیا پراپرتی مورد نظر روی آبجکت وجود دارد یا نه
+        /// </summary>
+        private static bool HasProperty(object obj, string propertyName)
+        {
+            return obj.GetType().GetProperty(propertyName) != null;
         }
     }
 }
