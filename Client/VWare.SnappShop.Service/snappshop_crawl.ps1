@@ -1,4 +1,4 @@
-param(
+﻿param(
   [Parameter(Mandatory=$false)]
   [ValidateNotNullOrEmpty()]
   [string]$ShopCode = "q7eWZN",
@@ -40,8 +40,8 @@ function Rotate-OldFiles {
     ForEach-Object { Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue }
 }
 $keepDays = 14
-Rotate-OldFiles -dir (Join-Path $__root "logs")         -days $keepDays
-Rotate-OldFiles -dir (Join-Path $__root "snappshop_out")-days $keepDays
+Rotate-OldFiles -dir (Join-Path $__root "logs")          -days $keepDays
+Rotate-OldFiles -dir (Join-Path $__root "snappshop_out") -days $keepDays
 
 # --- Config ---
 $BASE_URL = "http://localhost:1360"
@@ -71,45 +71,86 @@ $headers = @{
 }
 
 # --- Helpers ---
+
 function Invoke-WithBackoff {
-  param([Parameter(Mandatory)][string]$Url)
-  $try=0; $maxTry=7; $delay=$BaseDelayMs
+  param(
+    [Parameter(Mandatory)][string]$Url
+  )
+
+  $try    = 0
+  $maxTry = 7
+  $delay  = $BaseDelayMs
+
   while ($true) {
+    $status = $null
     try {
-      $resp = Invoke-RestMethod -Uri $Url -Headers $headers -Method GET -TimeoutSec 60
-      # If API returns 'ok'/'statusCode' fields, honor them; otherwise treat 200 as success
-      if (($resp | Get-Member -Name ok -MemberType NoteProperty) -and ($resp | Get-Member -Name statusCode -MemberType NoteProperty)) {
-        if ($resp.ok -and $resp.statusCode -eq 200) { return $resp }
-        $status = $resp.statusCode
-      } else {
-        return $resp
+      # استفاده از Invoke-WebRequest برای کنترل دقیق status code
+      $resp = Invoke-WebRequest -Uri $Url -Headers $headers -Method GET -TimeoutSec 60
+      $status = [int]$resp.StatusCode
+
+      if ($status -eq 429 -and $try -lt $maxTry) {
+        $sleepMs = [Math]::Min(45000, [int]($delay * [Math]::Pow(1.8, $try)) + (Get-Random -Min 120 -Max 600))
+        "[WARN] 429 at $Url, sleeping ${sleepMs}ms (try=$try)" | Add-Content $log
+        Start-Sleep -Milliseconds $sleepMs
+        $try++
+        continue
       }
-    } catch {
-      $status = -1
+
+      if ($status -lt 200 -or $status -ge 300) {
+        throw "HTTP $status"
+      }
+
+      if ([string]::IsNullOrWhiteSpace($resp.Content)) {
+        return $null
+      }
+
+      # تبدیل JSON به object
+      return $resp.Content | ConvertFrom-Json
     }
-    if ($status -eq 429 -and $try -lt $maxTry) {
-      $sleepMs = [Math]::Min(45000, [int]($delay * [Math]::Pow(1.8, $try)) + (Get-Random -Min 120 -Max 600))
-      Start-Sleep -Milliseconds $sleepMs
-      $try++; continue
+    catch {
+      $ex = $_.Exception
+
+      # اگر Response داریم، status واقعی را از آن دربیاور
+      if ($null -eq $status -and $ex -and $ex.Response) {
+        try { $status = [int]$ex.Response.StatusCode } catch { $status = -1 }
+      }
+      if ($null -eq $status) { $status = -1 }
+
+      # اگر ۴۲۹ و هنوز تلاش باقی مانده، دوباره امتحان کن
+      if ($status -eq 429 -and $try -lt $maxTry) {
+        $sleepMs = [Math]::Min(45000, [int]($delay * [Math]::Pow(1.8, $try)) + (Get-Random -Min 120 -Max 600))
+        "[WARN] 429 (exception) at $Url, sleeping ${sleepMs}ms (try=$try)" | Add-Content $log
+        Start-Sleep -Milliseconds $sleepMs
+        $try++
+        continue
+      }
+
+      # لاگ واضح و بعد throw
+      $msg = "Fetch failed ($Url) status=$status message=$($ex.Message)"
+      "[ERR] $msg" | Add-Content $log
+      throw [System.Exception]::new($msg, $ex)
     }
-    throw "Fetch failed ($Url) status=$status"
   }
 }
 
 function Flatten-Items {
   param($payload, [int]$page)
-  # Some endpoints return parsed JSON (object), others a wrapper with .body
+
+  # اگر payload از نوع wrapper با property body بود، JSON داخلی را parse کن
   $json = $null
-  if ($payload -and ($payload | Get-Member -Name body -MemberType NoteProperty)) {
+  if ($payload -and ($payload | Get-Member -Name body -MemberType NoteProperty -ErrorAction SilentlyContinue)) {
     try { $json = $payload.body | ConvertFrom-Json } catch { $json = $null }
   } else {
     $json = $payload
   }
+
   if (-not $json -or -not $json.data) { return @() }
 
   $rows = @()
   foreach ($it in $json.data) {
-    $dt = $null; try { $dt = Get-Date $it.created_at } catch { $dt = $null }
+    $dt = $null
+    try { $dt = Get-Date $it.created_at } catch { $dt = $null }
+
     $rows += [pscustomobject]@{
       page                  = $page
       id                    = $it.id
@@ -145,7 +186,7 @@ while ($page -le $MaxPages) {
   try {
     $r = Invoke-WithBackoff -Url $url
   } catch {
-    "[ERR] $($_.Exception.Message)" | Add-Content $log
+    # اینجا الان پیام کامل (با status واقعی و متن خطا) لاگ شده
     break
   }
 
