@@ -3,21 +3,30 @@ using Domains.Models.Calculator;
 
 namespace VWare.Calculator.Service.Infrastructure
 {
-    public class SnappShopPricingEngine
+    /// <summary>
+    /// موتور محاسبه قیمت پیشنهادی برای محصولات اسنپ‌شاپ.
+    /// ورودی: SnappShopPricingInput
+    /// خروجی: SnappShopPricingResult
+    /// </summary>
+    public sealed class SnappShopPricingEngine
     {
         /// <summary>
-        /// محاسبه قیمت پیشنهادی برای یک محصول اسنپ‌شاپ
+        /// محاسبه قیمت پیشنهادی برای یک محصول اسنپ‌شاپ.
         /// </summary>
+        /// <param name="input">ورودی موتور قیمت‌گذاری</param>
+        /// <param name="commissionPercent">درصد کمیسیون مارکت‌پلیس (۰–۱۰۰)</param>
+        /// <param name="paymentFeePercent">درصد کارمزد پرداخت (۰–۱۰۰)</param>
+        /// <param name="deliveryCost">هزینه ارسال (تومان)</param>
         public SnappShopPricingResult Calculate(
             SnappShopPricingInput input,
             decimal commissionPercent,
             decimal paymentFeePercent,
             decimal deliveryCost)
         {
-            if (input == null)
+            if (input is null)
                 throw new ArgumentNullException(nameof(input));
 
-            if (input.PurchaseCost <= 0)
+            if (input.PurchaseCost <= 0m)
             {
                 return new SnappShopPricingResult(
                     ProductNumber: input.ProductNumber,
@@ -31,11 +40,11 @@ namespace VWare.Calculator.Service.Infrastructure
             // نرخ‌ها (۰ تا ۱)
             var commissionRate = commissionPercent / 100m;
             var paymentRate = paymentFeePercent / 100m;
-
             var totalRate = commissionRate + paymentRate;
+
             if (totalRate >= 1m)
             {
-                // یعنی عملاً کل مبلغ یا بیشترش کمیسیون می‌شود؛ محاسبه منطقی نیست
+                // یعنی عملاً کل مبلغ (یا بیشتر) کمیسیون می‌شود؛ محاسبه منطقی نیست
                 return new SnappShopPricingResult(
                     ProductNumber: input.ProductNumber,
                     RecommendedPrice: 0m,
@@ -49,13 +58,14 @@ namespace VWare.Calculator.Service.Infrastructure
             var basePrice = input.PurchaseCost * (1m + input.MinMarginPercent / 100m);
             var withDelivery = basePrice + deliveryCost;
 
+            // قیمت پیشنهادی قبل از محدودیت‌ها
             var recommended = withDelivery / (1m - totalRate);
 
             // احترام به MinPrice / MaxPrice اگر در کانفیگ تنظیم شده باشند
-            if (input.MinPrice.HasValue && recommended < input.MinPrice.Value)
+            if (input.MinPrice is not null && recommended < input.MinPrice.Value)
                 recommended = input.MinPrice.Value;
 
-            if (input.MaxPrice.HasValue && recommended > input.MaxPrice.Value)
+            if (input.MaxPrice is not null && recommended > input.MaxPrice.Value)
                 recommended = input.MaxPrice.Value;
 
             // رُند کردن به نزدیک‌ترین 100 تومان
@@ -88,7 +98,7 @@ namespace VWare.Calculator.Service.Infrastructure
         }
 
         /// <summary>
-        /// رُند کردن مقدار به نزدیک‌ترین مضربِ step (مثلاً 100، 1000 و ...)
+        /// رُند کردن مقدار به نزدیک‌ترین مضربِ step (مثلاً 100، 1000 و ...).
         /// </summary>
         private static decimal RoundToNearest(decimal value, decimal step)
         {
