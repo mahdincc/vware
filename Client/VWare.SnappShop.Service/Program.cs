@@ -1,5 +1,6 @@
 ﻿using System.Net.Http.Headers;
 using System.Reflection;
+using System.Text;
 using Application.Persistence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -60,7 +61,8 @@ namespace VWare.SnappShop.Service
             builder.Services.AddHttpClient("Snappshop", (sp, client) =>
             {
                 var cfg = sp.GetRequiredService<IConfiguration>();
-                var baseUrl = (cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir/automation/v1").TrimEnd('/') + "/";
+                var baseUrl = (cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir/automation/v1")
+                    .TrimEnd('/') + "/";
                 client.BaseAddress = new Uri(baseUrl);
 
                 var ua = cfg["Snappshop:UserAgent"];
@@ -120,8 +122,10 @@ namespace VWare.SnappShop.Service
                 }
                 catch (ReflectionTypeLoadException rtle)
                 {
-                    var loaded = rtle.Types?.Where(t => t != null)?.Select(t => t!.FullName)?.ToArray() ?? Array.Empty<string>();
-                    var errors = rtle.LoaderExceptions?.Select(e => e.Message)?.Distinct()?.ToArray() ?? Array.Empty<string>();
+                    var loaded = rtle.Types?.Where(t => t != null)?.Select(t => t!.FullName)?.ToArray()
+                                 ?? Array.Empty<string>();
+                    var errors = rtle.LoaderExceptions?.Select(e => e.Message)?.Distinct()?.ToArray()
+                                 ?? Array.Empty<string>();
                     return Results.Json(new { providers = loaded, loaderErrors = errors }, statusCode: 206);
                 }
             });
@@ -135,11 +139,17 @@ namespace VWare.SnappShop.Service
                 IEnumerable<Type> q;
                 try
                 {
-                    q = asm.GetTypes().Where(t => t.IsClass && !t.IsAbstract && (t.Namespace?.EndsWith(".Providers") ?? false) && t.Name.EndsWith("Provider"));
+                    q = asm.GetTypes()
+                           .Where(t => t.IsClass && !t.IsAbstract &&
+                                       (t.Namespace?.EndsWith(".Providers") ?? false) &&
+                                       t.Name.EndsWith("Provider"));
                 }
                 catch (ReflectionTypeLoadException rtle)
                 {
-                    q = (rtle.Types ?? Array.Empty<Type>()).Where(t => t != null && t.IsClass && !t.IsAbstract && (t!.Namespace?.EndsWith(".Providers") ?? false) && t!.Name.EndsWith("Provider"))!;
+                    q = (rtle.Types ?? Array.Empty<Type>())
+                        .Where(t => t != null && t.IsClass && !t.IsAbstract &&
+                                    (t!.Namespace?.EndsWith(".Providers") ?? false) &&
+                                    t!.Name.EndsWith("Provider"))!;
                 }
 
                 if (!string.IsNullOrWhiteSpace(provider))
@@ -153,7 +163,8 @@ namespace VWare.SnappShop.Service
                                {
                                    m.Name,
                                    returnType = m.ReturnType.FullName,
-                                   @params = m.GetParameters().Select(p => new { p.Name, type = p.ParameterType.FullName })
+                                   @params = m.GetParameters()
+                                              .Select(p => new { p.Name, type = p.ParameterType.FullName })
                                })
                                .OrderBy(m => m.Name)
                 });
@@ -362,14 +373,18 @@ namespace VWare.SnappShop.Service
             app.MapGet("/debug/snappshop/products/{shopCode}", DebugProductsQuery);
             app.MapGet("/debug/snappshop/products/{shopCode}/{page:int}", DebugProductsPath);
 
-            // --- Production API
+            // --- Production API group ---
             var api = app.MapGroup("/api/snappshop");
+
+            // GET vendors (debug-style)
             api.MapGet("/vendors", DebugVendors);
+
+            // GET products برای crawler / PS script
             api.MapGet("/products/{shopCode}", DebugProductsQuery);
             api.MapGet("/products/{shopCode}/{page:int}", DebugProductsPath);
 
-            // Bulk crawl with 429 backoff
-            api.MapPost("/products/list-all", ListAllProducts);
+            // هیچ MapPost برای /products/list یا /products/list-all اینجا ثبت نمی‌کنیم.
+            // آن‌ها را ProductController هندل می‌کند.
 
             app.Run();
         }
@@ -393,7 +408,13 @@ namespace VWare.SnappShop.Service
 
             var resp = await client.SendAsync(req, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
-            return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body });
+
+            return Results.Json(new
+            {
+                ok = resp.IsSuccessStatusCode,
+                statusCode = (int)resp.StatusCode,
+                body
+            });
         }
 
         private static async Task<IResult> DebugProductsQuery(
@@ -405,11 +426,13 @@ namespace VWare.SnappShop.Service
             [FromQuery] int page = 1)
         {
             page = Math.Max(1, page);
+
             var client = hcf.CreateClient("Snappshop");
             var (token, ua) = ResolveAuth(cfg, http);
 
             var url = $"vendors/{shopCode}/products?page={page}";
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
+
             if (!string.IsNullOrWhiteSpace(token))
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -417,7 +440,9 @@ namespace VWare.SnappShop.Service
 
             var resp = await client.SendAsync(req, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
-            return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body, url });
+
+            // Pure reverse proxy: همان JSON Snappshop + status code اصلی
+            return Results.Content(body, "application/json", Encoding.UTF8, (int)resp.StatusCode);
         }
 
         private static async Task<IResult> DebugProductsPath(
@@ -429,11 +454,13 @@ namespace VWare.SnappShop.Service
             CancellationToken ct)
         {
             page = Math.Max(1, page);
+
             var client = hcf.CreateClient("Snappshop");
             var (token, ua) = ResolveAuth(cfg, http);
 
             var url = $"vendors/{shopCode}/products?page={page}";
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
+
             if (!string.IsNullOrWhiteSpace(token))
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -441,80 +468,11 @@ namespace VWare.SnappShop.Service
 
             var resp = await client.SendAsync(req, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
-            return Results.Json(new { ok = resp.IsSuccessStatusCode, statusCode = (int)resp.StatusCode, body, url });
+
+            return Results.Content(body, "application/json", Encoding.UTF8, (int)resp.StatusCode);
         }
 
-        private static async Task<IResult> ListAllProducts(
-            [FromServices] IHttpClientFactory hcf,
-            [FromServices] IConfiguration cfg,
-            HttpRequest http,
-            [FromBody] ListAllRequest body,
-            CancellationToken ct)
-        {
-            if (string.IsNullOrWhiteSpace(body?.shopCode))
-                return Results.BadRequest(FailEnvelope("shopCode is required"));
-
-            var token = ExtractBearerToken(http, cfg);
-            if (string.IsNullOrWhiteSpace(token))
-                return Results.BadRequest(FailEnvelope("token missing (Authorization header or Snappshop:Token in config)"));
-
-            var ua = ResolveUA(http, cfg, body.userAgent);
-            var startPage = Math.Max(1, body.model.startPage);
-            var maxPages = Math.Max(1, body.model.maxPages);
-            var baseDelay = Math.Max(100, body.model.delayMs);
-
-            var client = hcf.CreateClient("Snappshop");
-            var pages = new List<object>();
-            var fetched = 0;
-            var page = startPage;
-
-            while (fetched < maxPages)
-            {
-                var url = $"vendors/{body.shopCode}/products?page={page}";
-                using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                SetUA(req, ua);
-
-                HttpResponseMessage resp;
-                try
-                {
-                    resp = await client.SendAsync(req, ct);
-                }
-                catch (Exception ex)
-                {
-                    return Results.Ok(FailEnvelope($"request failed at page={page}: {ex.Message}"));
-                }
-
-                var payload = await resp.Content.ReadAsStringAsync(ct);
-
-                if ((int)resp.StatusCode == 429)
-                {
-                    var attempt = Math.Min(fetched, 7);
-                    var sleepMs = Math.Min(30_000, (int)(baseDelay * Math.Pow(1.7, attempt)) + Random.Shared.Next(120, 420));
-                    await Task.Delay(sleepMs, ct);
-                    continue;
-                }
-
-                if (!resp.IsSuccessStatusCode)
-                    return Results.Ok(FailEnvelope($"snappshop {(int)resp.StatusCode}", $"page={page}", payload));
-
-                pages.Add(new { page, payload });
-
-                var small = payload.Length < 2000 || payload.Contains(@"""data"":[]");
-                fetched++;
-                page++;
-
-                await Task.Delay(baseDelay + Random.Shared.Next(120, 420), ct);
-                if (small) break;
-            }
-
-            return Results.Ok(OkEnvelope(new { startPage, fetched, pages }));
-        }
-
-        // ========================= Models / Helpers =========================
-
-        public sealed record ListAllModel(int startPage, int maxPages, int delayMs = 600);
-        public sealed record ListAllRequest(string shopCode, string? userAgent, ListAllModel model);
+        // ========================= Helpers =========================
 
         private static (string? token, string? ua) ResolveAuth(IConfiguration cfg, HttpRequest http)
         {
@@ -529,24 +487,18 @@ namespace VWare.SnappShop.Service
         {
             var auth = http.Headers.Authorization.ToString();
             string? token = null;
+
             if (!string.IsNullOrWhiteSpace(auth))
             {
                 token = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
                     ? auth.Substring("Bearer ".Length).Trim()
                     : auth.Trim();
             }
+
             if (string.IsNullOrWhiteSpace(token))
                 token = cfg["Snappshop:Token"];
-            return token;
-        }
 
-        private static string ResolveUA(HttpRequest http, IConfiguration cfg, string? bodyUa)
-        {
-            if (!string.IsNullOrWhiteSpace(http.Headers.UserAgent.ToString()))
-                return http.Headers.UserAgent.ToString();
-            if (!string.IsNullOrWhiteSpace(bodyUa))
-                return bodyUa;
-            return cfg["Snappshop:UserAgent"] ?? "Mozilla/5.0";
+            return token;
         }
 
         private static void SetUA(HttpRequestMessage req, string? ua)
@@ -555,24 +507,6 @@ namespace VWare.SnappShop.Service
             if (!string.IsNullOrWhiteSpace(ua))
                 req.Headers.UserAgent.ParseAdd(ua);
         }
-
-        private static object OkEnvelope(object? value) => new
-        {
-            value,
-            isFailed = false,
-            isSuccess = true,
-            errors = Array.Empty<string>(),
-            successes = Array.Empty<string>()
-        };
-
-        private static object FailEnvelope(params string[] errors) => new
-        {
-            value = (object?)null,
-            isFailed = true,
-            isSuccess = false,
-            errors = errors ?? Array.Empty<string>(),
-            successes = Array.Empty<string>()
-        };
 
         // ========================= Reflection / DI helpers =========================
 
@@ -603,7 +537,8 @@ namespace VWare.SnappShop.Service
             try
             {
                 return AppDomain.CurrentDomain.GetAssemblies()
-                    .FirstOrDefault(a => !a.IsDynamic && string.Equals(a.GetName().Name, assemblyName, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault(a => !a.IsDynamic &&
+                                         string.Equals(a.GetName().Name, assemblyName, StringComparison.OrdinalIgnoreCase))
                     ?? Assembly.Load(new AssemblyName(assemblyName));
             }
             catch
@@ -628,7 +563,9 @@ namespace VWare.SnappShop.Service
 
         private static object? GetProp(object obj, string prop)
         {
-            return obj.GetType().GetProperty(prop, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(obj);
+            return obj.GetType()
+                      .GetProperty(prop, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                      ?.GetValue(obj);
         }
 
         // Step 1: resolve provider name
@@ -640,7 +577,8 @@ namespace VWare.SnappShop.Service
                 return (false, null, "Crawler.dll not found in AppDomain.", 501);
 
             var shopCreatorType = asm.GetTypes()
-                                     .FirstOrDefault(t => t.IsAbstract && t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase));
+                                     .FirstOrDefault(t => t.IsAbstract &&
+                                                          t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase));
 
             if (shopCreatorType is not null)
             {
@@ -649,8 +587,7 @@ namespace VWare.SnappShop.Service
                     BindingFlags.Public | BindingFlags.Static,
                     binder: null,
                     types: new[] { typeof(string) },
-                    modifiers: null
-                );
+                    modifiers: null);
 
                 if (create is not null)
                 {
@@ -678,7 +615,7 @@ namespace VWare.SnappShop.Service
                 var host = new Uri(url).Host;
                 var parts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
                 var label = parts.Length >= 2 ? parts[^2] : parts[0];
-                var nameStem = char.ToUpperInvariant(label[0]) + label.Substring(1).ToLowerInvariant();
+                var nameStem = char.ToUpperInvariant(label[0]) + label[1..].ToLowerInvariant();
 
                 var provider = asm.GetTypes()
                                   .FirstOrDefault(t =>
@@ -711,7 +648,7 @@ namespace VWare.SnappShop.Service
 
             var parts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
             var label = parts.Length >= 2 ? parts[^2] : parts[0];
-            var nameStem = char.ToUpperInvariant(label[0]) + label.Substring(1).ToLowerInvariant();
+            var nameStem = char.ToUpperInvariant(label[0]) + label[1..].ToLowerInvariant();
 
             var providerType = asm.GetTypes()
                                   .FirstOrDefault(t =>
@@ -720,7 +657,8 @@ namespace VWare.SnappShop.Service
                                       t.Name.Equals($"{nameStem}Provider", StringComparison.OrdinalIgnoreCase));
 
             if (providerType is null)
-                return (false, null, $"No provider type matched for host '{host}'", 404, new { host, guessed = $"{nameStem}Provider" });
+                return (false, null, $"No provider type matched for host '{host}'", 404,
+                    new { host, guessed = $"{nameStem}Provider" });
 
             object provider;
             try { provider = Activator.CreateInstance(providerType)!; }
@@ -733,10 +671,16 @@ namespace VWare.SnappShop.Service
             var triedSteps = new List<string>();
 
             // Set IsActive=true if exists
-            var isActiveProp = providerType.GetProperty("IsActive", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var isActiveProp = providerType.GetProperty("IsActive",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (isActiveProp?.CanWrite == true)
             {
-                try { isActiveProp.SetValue(provider, true); triedSteps.Add("IsActive=true"); } catch { }
+                try
+                {
+                    isActiveProp.SetValue(provider, true);
+                    triedSteps.Add("IsActive=true");
+                }
+                catch { }
             }
 
             // Prepare options/locators like production
@@ -751,11 +695,13 @@ namespace VWare.SnappShop.Service
                 {
                     optionsInstance = Activator.CreateInstance(optionsType);
 
-                    var headlessProp = optionsType.GetProperty("Headless", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    var headlessProp = optionsType.GetProperty("Headless",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                     if (headlessProp?.CanWrite == true)
                         try { headlessProp.SetValue(optionsInstance, true); } catch { }
 
-                    var optionsProp = providerType.GetProperty("Options", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    var optionsProp = providerType.GetProperty("Options",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                     if (optionsProp?.CanWrite == true)
                         try { optionsProp.SetValue(provider, optionsInstance); } catch { }
 
@@ -804,7 +750,7 @@ namespace VWare.SnappShop.Service
                 "GetProductAsync","FetchProductAsync","ExtractProductAsync","ParseProductAsync",
                 "GetAsync","FetchAsync","ExtractAsync","ParseAsync",
                 "Get","Fetch","Extract","Parse",
-                "GetDataAsync" // actual method we've seen
+                "GetDataAsync"
             };
 
             var methodsTried = new List<string>();
@@ -812,7 +758,11 @@ namespace VWare.SnappShop.Service
 
             foreach (var name in candidates)
             {
-                m = providerType.GetMethod(name, BindingFlags.Instance | BindingFlags.Public, binder: null, types: new[] { typeof(string) }, modifiers: null);
+                m = providerType.GetMethod(name,
+                    BindingFlags.Instance | BindingFlags.Public,
+                    binder: null,
+                    types: new[] { typeof(string) },
+                    modifiers: null);
                 if (m != null) break;
                 methodsTried.Add(name + "(string)");
             }
@@ -828,7 +778,7 @@ namespace VWare.SnappShop.Service
 
                 if (m is null)
                     return (false, null, $"No suitable method found on provider '{providerType.FullName}'", 501,
-                            new { searched = candidates, anyStringParam = true, steps = triedSteps });
+                        new { searched = candidates, anyStringParam = true, steps = triedSteps });
 
                 methodsTried.Add($"<fallback> {m.Name}(string)");
             }
@@ -851,20 +801,22 @@ namespace VWare.SnappShop.Service
             }
             catch (TargetInvocationException tie)
             {
-                return (false, null, $"Provider '{providerType.Name}.{m.Name}' threw: {tie.InnerException?.Message ?? tie.Message}", 500,
-                        new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
+                return (false, null,
+                    $"Provider '{providerType.Name}.{m.Name}' threw: {tie.InnerException?.Message ?? tie.Message}",
+                    500,
+                    new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
             catch (Exception ex)
             {
                 return (false, null, $"Reflection invoke failed: {ex.Message}", 500,
-                        new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
+                    new { provider = providerType.FullName, method = m.Name, steps = triedSteps });
             }
 
             return (true,
-                    retFinal ?? new { note = "Method returned null/void" },
-                    "ok",
-                    200,
-                    new { provider = providerType.FullName, method = m.Name, tried = methodsTried, steps = triedSteps });
+                retFinal ?? new { note = "Method returned null/void" },
+                "ok",
+                200,
+                new { provider = providerType.FullName, method = m.Name, tried = methodsTried, steps = triedSteps });
         }
 
         // Shared bootstrap for diagnostics endpoints
@@ -881,7 +833,7 @@ namespace VWare.SnappShop.Service
 
             var parts = host.Split('.', StringSplitOptions.RemoveEmptyEntries);
             var label = parts.Length >= 2 ? parts[^2] : parts[0];
-            var nameStem = char.ToUpperInvariant(label[0]) + label.Substring(1).ToLowerInvariant();
+            var nameStem = char.ToUpperInvariant(label[0]) + label[1..].ToLowerInvariant();
 
             var providerType = asm.GetTypes()
                                   .FirstOrDefault(t =>
@@ -899,7 +851,8 @@ namespace VWare.SnappShop.Service
                 return (500, new { ok = false, statusCode = 500, message = $"Cannot instantiate provider: {ex.Message}" });
             }
 
-            var isActiveProp = providerType.GetProperty("IsActive", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var isActiveProp = providerType.GetProperty("IsActive",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (isActiveProp?.CanWrite == true)
                 try { isActiveProp.SetValue(provider, true); } catch { }
 
@@ -915,11 +868,13 @@ namespace VWare.SnappShop.Service
                 if (optionsType != null)
                 {
                     options = Activator.CreateInstance(optionsType);
-                    var headlessProp = optionsType.GetProperty("Headless", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    var headlessProp = optionsType.GetProperty("Headless",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                     if (headlessProp?.CanWrite == true)
                         try { headlessProp.SetValue(options, headless); } catch { }
 
-                    var optionsProp = providerType.GetProperty("Options", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    var optionsProp = providerType.GetProperty("Options",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                     if (optionsProp?.CanWrite == true)
                         try { optionsProp.SetValue(provider, options); } catch { }
                 }
@@ -957,10 +912,10 @@ namespace VWare.SnappShop.Service
                         }
                     }
 
-                    // اگر متد چیزی برنگردوند، سعی کن Driver رو از پراپرتی بخونی
                     if (driver == null)
                     {
-                        var drvProp = providerType.GetProperty("Driver", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        var drvProp = providerType.GetProperty("Driver",
+                            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                         if (drvProp != null)
                             driver = drvProp.GetValue(provider);
                     }
@@ -1009,10 +964,12 @@ namespace VWare.SnappShop.Service
                 => fullNames.FirstOrDefault(fn => asm?.GetType(fn) is not null);
 
             var shopCreatorTypeName = asm?.GetTypes()
-                                          .FirstOrDefault(t => t.IsAbstract && t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase))
+                                          .FirstOrDefault(t => t.IsAbstract &&
+                                                               t.Name.Equals("ShopCreator", StringComparison.OrdinalIgnoreCase))
                                           ?.FullName ?? "(missing)";
 
-            var iShopFactoryTypeName = FirstExistingType("Crawler.Interfaces.IShopFactory", "VWare.Services.Crawler.Interfaces.IShopFactory");
+            var iShopFactoryTypeName = FirstExistingType("Crawler.Interfaces.IShopFactory",
+                "VWare.Services.Crawler.Interfaces.IShopFactory");
 
             return new
             {
