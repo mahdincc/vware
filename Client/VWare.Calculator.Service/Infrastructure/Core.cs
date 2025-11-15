@@ -21,23 +21,20 @@ using System.Dynamic;
 using System.IO;
 using System.Text;
 using System.Linq;
+using SnappShopAdmin.Services.Automation;
+
 
 namespace VWare.Calculator.Service.Infrastructure;
 
 public class Core : BaseClass
 {
     #region Fields and Variables
-    private static readonly Serilog.ILogger _logger = Log.ForContext<Worker>();
-    //private SettingsModel _settings => _settingsMonitor.CurrentValue;
-    private SettingsModel _settings
-    {
-        get
-        {
-            return _settingsMonitor.CurrentValue;
-        }
-        set;
-    }
+    private static readonly Serilog.ILogger _logger = Log.ForContext<Core>();
+
+    // فیلد واقعی
+    private SettingsModel _settings;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
+
     private readonly GoogleSheet _googleSheet;
     private readonly Price _price;
     private readonly CacheService _cache;
@@ -46,8 +43,17 @@ public class Core : BaseClass
     #endregion
 
     #region Constructor
-    public Core(IOptionsMonitor<SettingsModel> settingsMonitor, GoogleSheet googleSheet, Price price, CacheService cache, Excel excel, DbService dbService)
+    public Core(
+        IOptionsMonitor<SettingsModel> settingsMonitor,
+        GoogleSheet googleSheet,
+        Price price,
+        CacheService cache,
+        Excel excel,
+        DbService dbService)
+
     {
+        _settings = _settingsMonitor.CurrentValue;   // مقدار اولیه
+
         _googleSheet = googleSheet;
         _settingsMonitor = settingsMonitor;
         _price = price;
@@ -75,12 +81,19 @@ public class Core : BaseClass
 
         if (_settings.UseGoogleSheetSettings)
         {
-            var excelList = await _googleSheet.GetGoogleSheetDataAsync("Settings", "", _settings.Calculator.SnappShop.SpreadId);
+            var excelList = await _googleSheet.GetGoogleSheetDataAsync(
+                "Settings",
+                "",
+                _settings.Calculator.SnappShop.SpreadId);
+
             if (excelList != null)
             {
-                _settings = FinalSetting(_settings, GetExcelSettings(excelList));
+                var baseSettings = _settingsMonitor.CurrentValue ?? _settings;
+                var sheetOverrides = GetExcelSettings(excelList);
+                _settings = FinalSetting(baseSettings, sheetOverrides);
             }
         }
+
 
         //Console.WriteLine(_settings.LastMonthDay);
         //await Task.Delay(10000);

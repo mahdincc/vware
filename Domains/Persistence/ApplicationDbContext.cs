@@ -1,11 +1,12 @@
 ﻿using Domains;
+using Domains.Models.Calculator;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Persistence;
 
 public class ApplicationDbContext : DbContext
 {
-    // Make it nullable – sometimes it's not set (CLI, DI without param)
+    // Nullable – برای سناریوهایی که کانکشن‌استرینگ مستقیم پاس می‌دیم
     private readonly string? _connectionString;
 
     public ApplicationDbContext()
@@ -22,7 +23,7 @@ public class ApplicationDbContext : DbContext
     {
     }
 
-    #region Table
+    #region Tables
     public DbSet<Product> Products { get; set; }
     public DbSet<Crawler> Crawlers { get; set; }
     public DbSet<Shop> Shops { get; set; }
@@ -31,26 +32,33 @@ public class ApplicationDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<SnappShopProduct> SnappShopProducts { get; set; }
+    // برای SnappShopPricingInput نیازی به DbSet پراپرتی نیست؛ با کانفیگ در OnModelCreating مپ می‌شود
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
+        // تمام IEntityTypeConfiguration<...> ها (مثل SnappShopPricingInputConfiguration)
+        // را به‌طور خودکار از همین اسمبلی لود می‌کند
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        // Always ensure there is a valid connection string, even if DI already configured options.
+        // اگر قبلاً کانفیگ شده (مثلاً توی HostBuilder) دوباره اوررایت نکن
+        if (optionsBuilder.IsConfigured)
+            return;
+
         var connectionString = _connectionString;
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            // Default local connection for ALL callers (CLI + services)
+            // دیفالت لوکال برای همه‌ی کالرها
             connectionString =
                 "Server=localhost;Database=VWareDB;Trusted_Connection=True;TrustServerCertificate=True;";
         }
 
-        // Force EF to use this connection string
         optionsBuilder
             .UseLazyLoadingProxies()
             .UseSqlServer(connectionString);
