@@ -5,10 +5,10 @@ param(
   [Parameter(Mandatory)]
   [string]$ShopCode,
 
-  [Parameter(Mandatory=$false)]
-  [string]$SqlInstance = "localhost",
+  [Parameter(Mandatory = $false)]
+  [string]$SqlInstance = "MAHD",      # سرور لوکال شما
 
-  [Parameter(Mandatory=$false)]
+  [Parameter(Mandatory = $false)]
   [string]$Database = "VWareDB"
 )
 
@@ -74,9 +74,19 @@ foreach ($r in $csv) {
     try {
       $row.CreatedAtParsed = [datetime]$r.created_at_dt
     } catch {
-      $fmt = @("yyyy-MM-dd HH:mm:ss","yyyy-MM-ddTHH:mm:ss","yyyy/MM/dd HH:mm:ss","MM/dd/yyyy HH:mm:ss")
+      $fmt = @(
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-ddTHH:mm:ss",
+        "yyyy/MM/dd HH:mm:ss",
+        "MM/dd/yyyy HH:mm:ss"
+      )
       try {
-        $row.CreatedAtParsed = [datetime]::ParseExact($r.created_at_dt, $fmt, $null, [System.Globalization.DateTimeStyles]::AssumeLocal)
+        $row.CreatedAtParsed = [datetime]::ParseExact(
+          $r.created_at_dt,
+          $fmt,
+          $null,
+          [System.Globalization.DateTimeStyles]::AssumeLocal
+        )
       } catch {
         $row.CreatedAtParsed = [DBNull]::Value
       }
@@ -93,10 +103,11 @@ $cs = "Server=$SqlInstance;Database=$Database;Integrated Security=True;TrustServ
 $bulk = New-Object Data.SqlClient.SqlBulkCopy($cs)
 $bulk.DestinationTableName = "[stg].[SnappShopProducts_Load]"
 
-# Explicit 1:1 mappings (column names match)
-foreach ($c in $dt.Columns.ColumnName) { $null = $bulk.ColumnMappings.Add($c, $c) }
+foreach ($c in $dt.Columns.ColumnName) {
+  $null = $bulk.ColumnMappings.Add($c, $c)
+}
 
-# Optional: show destination columns to catch mismatches fast
+# Optional: show destination columns
 $cn = New-Object Data.SqlClient.SqlConnection $cs
 $cn.Open()
 $cmd = $cn.CreateCommand()
@@ -118,24 +129,19 @@ try {
 }
 
 # ---------- Upsert call ----------
-$procCandidates = @(
-  "stg.usp_SnappshopProducts_Upsert",
-  "stg.SnappShop_UpsertBatch"
-)
+# اینجا فقط پروسیجر واقعی خودمان را صدا می‌زنیم، با یک پارامتر
+$procName = "stg.usp_SnappshopProducts_Upsert"
+$q = @"
+IF OBJECT_ID(N'$procName', N'P') IS NOT NULL
+    EXEC $procName @BatchId = N'$batchId';
+ELSE
+    RAISERROR('Procedure $procName not found in $Database', 16, 1);
+"@
 
-$invoked = $false
-foreach ($p in $procCandidates) {
-  $q = "IF OBJECT_ID(N'$p', N'P') IS NOT NULL EXEC $p @BatchId = N'$batchId', @ShopCode = N'$ShopCode';"
-  try {
-    Invoke-Sqlcmd -ServerInstance $SqlInstance -Database $Database -Query $q -ErrorAction Stop | Out-Null
-    Write-Host "Called: $p"
-    $invoked = $true
-    break
-  } catch { }
-}
-
-if (-not $invoked) {
-  Write-Warning "No known upsert proc found. Staging is loaded; create one of: $($procCandidates -join ', ')"
-} else {
+try {
+  Invoke-Sqlcmd -ServerInstance $SqlInstance -Database $Database -Query $q -ErrorAction Stop | Out-Null
+  Write-Host "Called: $procName"
   Write-Host "Upsert complete for $ShopCode"
+} catch {
+  Write-Error "Upsert failed: $($_.Exception.Message)"
 }
