@@ -23,7 +23,6 @@ using System.Text;
 using System.Linq;
 using SnappShopAdmin.Services.Automation;
 
-
 namespace VWare.Calculator.Service.Infrastructure;
 
 public class Core : BaseClass
@@ -31,7 +30,6 @@ public class Core : BaseClass
     #region Fields and Variables
     private static readonly Serilog.ILogger _logger = Log.ForContext<Core>();
 
-    // فیلد واقعی
     private SettingsModel _settings;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
 
@@ -43,12 +41,12 @@ public class Core : BaseClass
     #endregion
 
     public Core(
-    IOptionsMonitor<SettingsModel> settingsMonitor,
-    GoogleSheet googleSheet,
-    Price price,
-    CacheService cache,
-    Excel excel,
-    DbService dbService)
+        IOptionsMonitor<SettingsModel> settingsMonitor,
+        GoogleSheet googleSheet,
+        Price price,
+        CacheService cache,
+        Excel excel,
+        DbService dbService)
     {
         _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
         _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
@@ -60,23 +58,24 @@ public class Core : BaseClass
         _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
     }
 
-
     #region Main Methods
     public async Task StartAsync()
     {
         if (_settings == null)
         {
-            _logger.Error($"{GetThis()}: Settings not found!");
+            _logger.Error("{Method}: Settings not found!", GetThis());
             return;
         }
 
-        //// Insert Snapp Shop Products to our DB
-        //await SaveSnappShopProductsToDB();
-        //return;.
+        //// فقط برای سینک اولیه SnappShopProducts از API:
+        ////await SaveSnappShopProductsToDB();
+        ////return;
 
-        //await ChangeAllProductStockAsync();
-        //return;
+        //// فقط برای ریست استوک همه‌ی محصولات (با احتیاط زیاد):
+        ////await ChangeAllProductStockAsync();
+        ////return;
 
+        // Override تنظیمات از روی گوگل‌شیت (یا CSV)
         if (_settings.UseGoogleSheetSettings)
         {
             var excelList = await _googleSheet.GetGoogleSheetDataAsync(
@@ -92,32 +91,27 @@ public class Core : BaseClass
             }
         }
 
-
-        //Console.WriteLine(_settings.LastMonthDay);
-        //await Task.Delay(10000);
-        //Console.WriteLine(_settings.LastMonthDay);
-        //return;
         try
         {
-            //_cache.LoadCacheFromFile<List<ProductShopViewModel>>("D:\\MyProjects\\Viravin\\Client\\VWare.Calculator.Service\\bin\\Debug\\net9.0\\cache-files\\cache_1403-12-04_13-24-04.json");
-            //var s = await SaveDataToDbAsync();
-
-            // === OLD: فقط از گوگل شیت می‌خواند (نگه‌داشته شده برای رفرنس) ===
-            //List<List<object>>? dataList = await _googleSheet.GetGoogleSheetDataAsync(_settings.GoogleSheet.Name, _settings.GoogleSheet.ColumnRange, _settings.GoogleSheet.SpreadId);
-            //filteredList = filteredList.Take(20).ToList();
-
-            // === NEW: اول از CSV (اگر فعال باشد)، در غیر این صورت از Google Sheet ===
             List<List<object>>? dataList = null;
 
+            // NEW: اول از CSV اگر فعال باشد
             if (_settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath))
             {
-                _logger.Information("{Method}: Loading data from CSV file. Path: {Path}", GetThis(), _settings.GoogleSheet.CsvPath);
+                _logger.Information(
+                    "{Method}: Loading data from CSV file. Path: {Path}",
+                    GetThis(),
+                    _settings.GoogleSheet.CsvPath);
+
                 dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
             }
             else
             {
-                _logger.Information("{Method}: Loading data from Google Sheet. Sheet: {Sheet}, SpreadId: {SpreadId}",
-                    GetThis(), _settings.GoogleSheet.Name, _settings.GoogleSheet.SpreadId);
+                _logger.Information(
+                    "{Method}: Loading data from Google Sheet. Sheet: {Sheet}, SpreadId: {SpreadId}",
+                    GetThis(),
+                    _settings.GoogleSheet.Name,
+                    _settings.GoogleSheet.SpreadId);
 
                 dataList = await _googleSheet.GetGoogleSheetDataAsync(
                     _settings.GoogleSheet.Name,
@@ -126,229 +120,215 @@ public class Core : BaseClass
                 );
             }
 
-            if (dataList != null && dataList.Count > 0)
+            if (dataList == null || dataList.Count == 0)
+                return;
+
+            List<ProductList_Data> productListData = new();
+            List<SnappShopProduct> snappShopProducts = new();
+
+            var statusIndex = _settings.GoogleSheet.ColumnIndex.Status;
+            var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
+
+            List<List<object>> filteredValues = new();
+
+            if (_settings.Calculator.Type == CalculatorType.SnappShopAdmin)
             {
-                List<ProductList_Data> productListData = new List<ProductList_Data>();
-                List<SnappShopProduct> snappShopProducts = new List<SnappShopProduct>();
+                List<string> productLinkList = new();
 
-                var statusIndex = _settings.GoogleSheet.ColumnIndex.Status;
-                var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
+                #region SnappShopAdmin – آماده‌سازی لیست لینک‌ها
+                string token = _settings.Calculator.SnappShop.Token;
+                string shopCode = _settings.Calculator.SnappShop.ShopCode;
 
-                List<List<object>> filteredValues = new();
-
-                if (_settings.Calculator.Type == CalculatorType.SnappShopAdmin)
+                if (!_settings.Calculator.SnappShop.UseTokenApi)
                 {
-                    List<string> productLinkList = new List<string>();
+                    // گرفتن مستقیم از SnappShop
+                    InformationService informationService = new();
 
-                    #region SnappShopAdmin
-                    string token = _settings.Calculator.SnappShop.Token;
-                    string shopCode = _settings.Calculator.SnappShop.ShopCode;
-
-                    if (!_settings.Calculator.SnappShop.UseTokenApi)
+                    Dictionary<string, string> categories = new()
                     {
+                        { "Mobile", "AqZkDJ" },
+                        { "WearableGadget", "5Db1Lq" },
+                        // بقیه دسته‌ها در صورت نیاز اضافه شود
+                    };
 
-                        // Get All Data From Snapp Shop API
+                    SnappShopAdmin.Services.ProductService productService = new();
 
-                        InformationService informationService = new InformationService();
-
-                        Dictionary<string, string> categories = new()
+                    foreach (var categoryId in categories.Values)
+                    {
+                        var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
+                        if (pList.IsSuccess && pList.Value.Data != null)
                         {
-                            { "Mobile", "AqZkDJ" },
-                            { "WearableGadget", "5Db1Lq" },
-                            //{ "Headset", "JqlK0Z" },
-                            //{ "Tablet", "rg3QqA" },
-                            //{ "SmartWristband", "3gR3W0" },
-                            //{ "HomeGamingConsoles", "ngywqR" }
-                        };
-
-                        //var categories = await informationService.GetCategoriesAsync(token, shopCode);
-                        //if (categories.IsSuccess)
-                        if (true)
-                        {
-                            //catIdMobile = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("موبایل"))?.Id!;
-                            //catIdWearableGadget = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("ساعت هوشمند"))?.Id!;
-                            //catIdHeadset = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("هدفون، ایرفون، هدست و میکروفون"))?.Id!;
-                            //catIdTablet = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("تبلت"))?.Id!;
-
-                            SnappShopAdmin.Services.ProductService productService = new();
-
-                            foreach (var categoryId in categories.Values)
+                            productListData = productListData.Concat(pList.Value.Data!).ToList();
+                            if (pList.Value.Meta.Pagination.TotalPages > 1)
                             {
-                                var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
-                                if (pList.IsSuccess && pList.Value.Data != null)
+                                for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
                                 {
-                                    productListData = productListData.Concat(pList.Value.Data!).ToList();
-                                    if (pList.Value.Meta.Pagination.TotalPages > 1)
-                                    {
-                                        for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
-                                        {
-                                            pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
-                                            if (pList.IsSuccess)
-                                            {
-                                                productListData = productListData.Concat(pList.Value.Data!).ToList();
-                                            }
-                                        }
-                                    }
-                                }
-                                else
-                                {
-                                    string msg = "ProductList not found!!!";
-                                    foreach (var err in pList.Errors)
-                                    {
-                                        msg += ", " + err;
-                                    }
-                                    _logger.Error($"{GetThis()}: {msg}");
+                                    pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
+                                    if (pList.IsSuccess && pList.Value.Data != null)
+                                        productListData = productListData.Concat(pList.Value.Data!).ToList();
                                 }
                             }
-
-                            productLinkList = productListData
-                                .Select(p => p.Url)
-                                .Distinct()
-                                .ToList();
-                        }
-                        //else
-                        //{
-                        //    string msg = "Categories not found!!!";
-                        //    foreach (var err in categories.Errors)
-                        //    {
-                        //        msg += ", " + err;
-                        //    }
-                        //    _logger.Error($"{GetThis()}: {msg}");
-                        //    return;
-                        //}
-                    }
-                    else
-                    {
-                        // Get All Data From DB
-                        ApplicationDbContext? dbContext = null;
-                        try
-                        {
-                            dbContext = _dbService.DbContext();
-
-                            snappShopProducts = dbContext.SnappShopProducts.Where(q => q.IsActive).ToList();
-                            if (snappShopProducts != null && snappShopProducts.Any())
-                            {
-                                productLinkList = snappShopProducts
-                                                    .Select(p => p.Link)
-                                                    .Distinct()
-                                                    .ToList();
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-                            Console.WriteLine(err);
-                        }
-                        finally
-                        {
-                            if (dbContext != null)
-                            {
-                                dbContext.Dispose();
-                            }
-                        }
-                    }
-                    #endregion
-
-                    if (productLinkList.Count > 0)
-                    {
-                        var snappShopLink = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
-                        if (!_settings.Calculator.SnappShop.UseTokenApi)
-                        {
-                            filteredValues = dataList
-    .Skip(1)
-    .Where(q =>
-        q != null &&
-        q.Count > Math.Max(snappShopLink, statusIndex) &&
-        !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
-        q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
-        productLinkList.Contains(
-            q[snappShopLink].ToString()!
-                .Replace("https://snappshop.ir", "")
-                .Replace("?nip", "")
-                .Trim()
-        )
-    )
-    .ToList();
-
                         }
                         else
                         {
-                            filteredValues = dataList
-                                .Skip(1)
-                                .Where(q =>
-                                    !string.IsNullOrEmpty(q[snappShopLink].ToString()!.Trim()) &&
-                                    q[statusIndex].ToString()!.ToLower().Trim().Equals("ok") &&
-                                    productLinkList.Contains(q[snappShopLink].ToString()!.Replace("?nip", "").Trim())
-                                    )
-                                .ToList();
+                            string msg = "ProductList not found!!!";
+                            foreach (var err in pList.Errors)
+                                msg += ", " + err;
+
+                            _logger.Error("{Method}: {Message}", GetThis(), msg);
                         }
                     }
+
+                    productLinkList = productListData
+                        .Where(p => !string.IsNullOrWhiteSpace(p.Url))
+                        .Select(p => p.Url)
+                        .Distinct()
+                        .ToList();
                 }
                 else
                 {
-                    filteredValues = dataList
-                        .Skip(1)
-                        .Where(q => !string.IsNullOrEmpty(q[snappShopIdIndex].ToString()!.Trim()) &&
-                                    !q[snappShopIdIndex].ToString()!.ToLower().Contains("#n/a") &&
-                                    q[statusIndex].ToString()!.ToLower().Trim().Equals("ok")
-                              )
-                        .ToList();
-                }
-
-                //filteredValues = filteredValues.Take(1).ToList();
-
-                if (!_settings.UseDB)
-                {
-                    if (_settings.UseCacheFile)
+                    // گرفتن از DB (SnappShopProducts سینک‌شده)
+                    ApplicationDbContext? dbContext = null;
+                    try
                     {
-                        if (!_cache.LoadCacheFromFile<List<ProductShopViewModel>>(@"D:\MyProjects\Viravin\Client\VWare.Calculator.Service\bin\Debug\net9.0\cache-files\cache_1404-05-10_18-09-07.json"))
+                        dbContext = _dbService.DbContext();
+
+                        snappShopProducts = dbContext.SnappShopProducts
+                            .Where(q => q.IsActive)
+                            .ToList();
+
+                        if (snappShopProducts.Any())
                         {
-                            await FillingCacheAsync(filteredValues);
+                            productLinkList = snappShopProducts
+                                .Where(p => !string.IsNullOrWhiteSpace(p.Link))
+                                .Select(p => p.Link!)
+                                .Distinct()
+                                .ToList();
                         }
                     }
+                    catch (Exception ex)
+                    {
+                        string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
+                        Console.WriteLine(err);
+                        _logger.Error("{Method}: {Message}", GetThis(), err);
+                    }
+                    finally
+                    {
+                        dbContext?.Dispose();
+                    }
+                }
+                #endregion
+
+                if (productLinkList.Count > 0)
+                {
+                    var snappShopLink = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
+
+                    if (!_settings.Calculator.SnappShop.UseTokenApi)
+                    {
+                        filteredValues = dataList
+                            .Skip(1)
+                            .Where(q =>
+                                q != null &&
+                                q.Count > Math.Max(snappShopLink, statusIndex) &&
+                                !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
+                                q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
+                                productLinkList.Contains(
+                                    q[snappShopLink].ToString()!
+                                        .Replace("https://snappshop.ir", "")
+                                        .Replace("?nip", "")
+                                        .Trim()
+                                )
+                            )
+                            .ToList();
+                    }
                     else
+                    {
+                        filteredValues = dataList
+                            .Skip(1)
+                            .Where(q =>
+                                q != null &&
+                                q.Count > Math.Max(snappShopLink, statusIndex) &&
+                                !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
+                                q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
+                                productLinkList.Contains(
+                                    q[snappShopLink].ToString()!
+                                        .Replace("?nip", "")
+                                        .Trim()
+                                )
+                            )
+                            .ToList();
+                    }
+                }
+            }
+            else
+            {
+                filteredValues = dataList
+                    .Skip(1)
+                    .Where(q =>
+                        q != null &&
+                        q.Count > Math.Max(snappShopIdIndex, statusIndex) &&
+                        !string.IsNullOrEmpty(q[snappShopIdIndex]?.ToString()?.Trim()) &&
+                        !q[snappShopIdIndex]!.ToString()!.ToLower().Contains("#n/a") &&
+                        q[statusIndex]!.ToString()!.ToLower().Trim().Equals("ok")
+                    )
+                    .ToList();
+            }
+
+            if (!_settings.UseDB)
+            {
+                if (_settings.UseCacheFile)
+                {
+                    if (!_cache.LoadCacheFromFile<List<ProductShopViewModel>>(
+                        @"D:\MyProjects\Viravin\Client\VWare.Calculator.Service\bin\Debug\net9.0\cache-files\cache_1404-05-10_18-09-07.json"))
                     {
                         await FillingCacheAsync(filteredValues);
                     }
                 }
-
-                switch (_settings.Calculator.Type)
+                else
                 {
-                    case CalculatorType.QaMode:
-                        await RunQaModeAsync(filteredValues);
-                        break;
-                    case CalculatorType.QaModeWithCalculate:
-                        await RunQaModeWithCalculateAsync(filteredValues);
-                        break;
-                    case CalculatorType.SnappShopBox:
-                        await RunBoxCalculatorAsync(filteredValues);
-                        break;
-                    case CalculatorType.AllSite:
-                        await RunAllSiteAsync(filteredValues);
-                        break;
-                    case CalculatorType.SnappShopAdmin:
-                        await RunSnappShopAdminAsync(filteredValues, productListData, snappShopProducts);
-                        break;
-                    case CalculatorType.SnappShopFinal:
-                        await RunCalculatorAsync(filteredValues);
-                        break;
-                    case CalculatorType.OnlyData:
-                    default:
-                        // Only Save Data
-                        return;
+                    await FillingCacheAsync(filteredValues);
                 }
+            }
+
+            switch (_settings.Calculator.Type)
+            {
+                case CalculatorType.QaMode:
+                    await RunQaModeAsync(filteredValues);
+                    break;
+
+                case CalculatorType.QaModeWithCalculate:
+                    await RunQaModeWithCalculateAsync(filteredValues);
+                    break;
+
+                case CalculatorType.SnappShopBox:
+                    await RunBoxCalculatorAsync(filteredValues);
+                    break;
+
+                case CalculatorType.AllSite:
+                    await RunAllSiteAsync(filteredValues);
+                    break;
+
+                case CalculatorType.SnappShopAdmin:
+                    await RunSnappShopAdminAsync(filteredValues, productListData, snappShopProducts);
+                    break;
+
+                case CalculatorType.SnappShopFinal:
+                    await RunCalculatorAsync(filteredValues);
+                    break;
+
+                case CalculatorType.OnlyData:
+                default:
+                    return;
             }
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
+
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
         }
-        return;
     }
 
     public async Task<bool> FillingCacheAsync(List<List<object>> filteredValues)
@@ -364,26 +344,21 @@ public class Core : BaseClass
 
         try
         {
-            // روی همه‌ی شاپ‌ها (Shop enum) لوپ بزن
             foreach (Domains.Enums.Shop shop in Enum.GetValues<Domains.Enums.Shop>().OrderByDescending(s => (int)s))
             {
                 Console.WriteLine();
                 Console.WriteLine("Start Shop: " + shop);
                 Console.WriteLine();
 
-                // مپ مربوط به این شاپ را از ShopMappings بگیر
                 if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                     continue;
 
                 ShopCreator? shopCreator = mapping.shopCreator;
                 int columnLinkIndex = mapping.linkIndex;
 
-                // اگر شاپ غیرفعال است، رد شو
                 if (shopCreator == null || !shopCreator.IsActive)
                     continue;
 
-                // جلوگیری از IndexOutOfRange:
-                // فقط ردیف‌هایی که تعداد ستون‌شان از اندیس لینک بیشتر است
                 var safeRows = filteredValues
                     .Where(row => row != null && row.Count > columnLinkIndex)
                     .ToList();
@@ -397,7 +372,6 @@ public class Core : BaseClass
                     continue;
                 }
 
-                // لینک‌ها را از ستون مربوطه بردار (Distinct و بدون خالی‌ها)
                 List<object> links = safeRows
                     .Select(row => row[columnLinkIndex])
                     .Where(v => v != null && !string.IsNullOrWhiteSpace(v.ToString()))
@@ -413,36 +387,30 @@ public class Core : BaseClass
                     continue;
                 }
 
-                // پر کردن کش برای این شاپ
                 await ShopFillCacheAsync(shop, shopCreator, links);
             }
 
-            // در نهایت، ذخیره‌ی دیتا در DB
             result = await SaveDataToDbAsync();
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
 
             _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
 
-        // محاسبه‌ی زمان اجرا
         DateTime EndDate = DateTime.Now;
         var taskDuration = EndDate - StartDate;
 
-        // ذخیره‌ی کش در فایل
         string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd")}_{EndDate:HH-mm-ss}.json";
         _cache.SaveCacheToFile(cacheFile);
 
         _logger.Warning(
             "End of Finding All Data at {Date} {Time} (Duration: {Duration})",
-            EndDate.ToFa("yyyy-MM-dd").ToString(),
+            EndDate.ToFa("yyyy-MM-dd"),
             EndDate.ToString("HH:mm:ss"),
             taskDuration);
 
@@ -453,18 +421,23 @@ public class Core : BaseClass
         return result;
     }
 
-
     private async Task<bool> ShopFillCacheAsync(Domains.Enums.Shop shop, ShopCreator shopCreator, List<object> links)
     {
         bool result = false;
         try
         {
             int totalTasks = links.Count;
-            int batchSize = shopCreator.Options != null ? shopCreator.Options.BatchSizeForRunTasks : _settings.Calculator.BatchSizeForRunTasks;
+            int batchSize = shopCreator.Options != null
+                ? shopCreator.Options.BatchSizeForRunTasks
+                : _settings.Calculator.BatchSizeForRunTasks;
+
             DateTime StartDate = DateTime.Now;
             var shopName = shopCreator.Name;
 
-            var lastValues = links.Where(q => q != null && !string.IsNullOrEmpty(q.ToString()!.Replace("-", "").Replace("_", "").Trim())).ToList();
+            var lastValues = links
+                .Where(q => q != null && !string.IsNullOrEmpty(q.ToString()!.Replace("-", "").Replace("_", "").Trim()))
+                .ToList();
+
             for (int i = 0; i < lastValues.Count; i += batchSize)
             {
                 var tasks = new List<Task>();
@@ -490,16 +463,16 @@ public class Core : BaseClass
 
             DateTime EndDate = DateTime.Now;
             var taskDuration = EndDate - StartDate;
-            _logger.Warning($"Crawling ({totalTasks} links) on {shopName} (Method: {shopCreator.Options!.Method.ToString()}) (Duration: {taskDuration})");
+            _logger.Warning("Crawling ({Count} links) on {Shop} (Method: {Method}) (Duration: {Duration})",
+                totalTasks, shopName, shopCreator.Options!.Method, taskDuration);
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
+
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
 
@@ -511,24 +484,21 @@ public class Core : BaseClass
         bool result = false;
         DateTime dt = DateTime.Now;
 
-        //using var scope = _serviceProvider.CreateScope();
-        //var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var dbContext = _dbService.DbContext();
         try
         {
             var allDataList = _cache.GetAll<List<ProductShopViewModel>>();
             if (allDataList != null && allDataList.Count > 0)
             {
-                var affectedCrawlerRows =
-                    dbContext.Crawlers
-                        .Where(current => current.IsActive == true)
-                        .ExecuteUpdate(setters => setters.SetProperty(property => property.IsActive, false));
+                dbContext.Crawlers
+                    .Where(current => current.IsActive == true)
+                    .ExecuteUpdate(setters => setters.SetProperty(property => property.IsActive, false));
 
                 Domains.Crawler crawler = new()
                 {
                     IsActive = true,
                     IsSystemic = true,
-                    Title = $"{dt.ToFa("yyyy-MM-dd").ToString()} {dt.ToString("HH:mm:ss")}"
+                    Title = $"{dt.ToFa("yyyy-MM-dd")} {dt:HH:mm:ss}"
                 };
                 dbContext.Crawlers.Add(crawler);
 
@@ -569,11 +539,9 @@ public class Core : BaseClass
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
         finally
@@ -584,9 +552,49 @@ public class Core : BaseClass
     }
     #endregion
 
-    #region Methods
+    #region Methods – CSV
 
-    // NEW: خواندن دیتا از CSV (ساده، با Split(','))
+    private static List<string> ParseCsvLine(string line)
+    {
+        var values = new List<string>();
+        if (string.IsNullOrEmpty(line))
+            return values;
+
+        var sb = new StringBuilder();
+        bool inQuotes = false;
+
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+
+            if (c == '"')
+            {
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                {
+                    // "" => "
+                    sb.Append('"');
+                    i++;
+                }
+                else
+                {
+                    inQuotes = !inQuotes;
+                }
+            }
+            else if (c == ',' && !inQuotes)
+            {
+                values.Add(sb.ToString());
+                sb.Clear();
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        values.Add(sb.ToString());
+        return values;
+    }
+
     private List<List<object>> LoadValuesFromCsv(string path)
     {
         var result = new List<List<object>>();
@@ -605,168 +613,167 @@ public class Core : BaseClass
                 return result;
             }
 
-            var lines = File.ReadAllLines(path, Encoding.UTF8);
-
-            foreach (var line in lines)
+            using var reader = new StreamReader(path, Encoding.UTF8);
+            string? line;
+            while ((line = reader.ReadLine()) != null)
             {
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
 
-                // اگر بعداً ستون‌ها کاما داخل خودشان داشتند، این‌جا باید CSV Parser جدی وصل شود
-                var columns = line.Split(',');
-
+                var columns = ParseCsvLine(line);
                 var row = columns.Cast<object>().ToList();
                 result.Add(row);
             }
 
-            _logger.Information("{Method}: Loaded {RowCount} rows from CSV file: {Path}", GetThis(), result.Count, path);
+            _logger.Information(
+                "{Method}: Loaded {RowCount} rows from CSV file: {Path}",
+                GetThis(),
+                result.Count,
+                path);
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
+
             _logger.Error("{Method}: Error while reading CSV. {Message}", GetThis(), msg);
         }
 
         return result;
     }
+    #endregion
+
+    #region Calculator / Excel / QA
 
     private async Task<bool> RunCalculatorAsync(List<List<object>> filteredValues)
     {
         DateTime StartDate = DateTime.Now;
-
         bool result = false;
 
         try
         {
-            List<SnappShopExcelModel> excelList = new List<SnappShopExcelModel>();
+            List<SnappShopExcelModel> excelList = new();
 
             foreach (var data in filteredValues)
             {
+                Dictionary<Domains.Enums.Shop, PriceModel?>? priceList =
+                    await _price.GetPriceListFromCacheAsync(data);
 
-                Dictionary<Domains.Enums.Shop, PriceModel?>? priceList = await _price.GetPriceListFromCacheAsync(data);
-                if (priceList != null)
+                if (priceList == null)
+                    continue;
+
+                Dictionary<Domains.Enums.Shop, string> productLinks = new();
+                foreach (KeyValuePair<Domains.Enums.Shop, PriceModel?> entry in priceList)
                 {
-                    Dictionary<Domains.Enums.Shop, string> productLinks = new Dictionary<Domains.Enums.Shop, string>();
-                    foreach (KeyValuePair<Domains.Enums.Shop, PriceModel?> entry in priceList)
+                    productLinks.Add(entry.Key, (entry.Value != null) ? entry.Value.ProductLink : "");
+                }
+
+                EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings);
+                if (enginePric == null)
+                    continue;
+
+                long price = 0;
+                long priceAfterDiscount = 0;
+                int active = 0;
+
+                var newPrice = enginePric.SellingPrice * (1 + (_settings.Calculator.DiscountPercentage / 100));
+                if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
+                {
+                    decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
+                    switch (_settings.Calculator.SnappShop.PriceBalanceType)
                     {
-                        productLinks.Add(entry.Key, (entry.Value != null) ? entry.Value.ProductLink : "");
-                    }
-
-                    // Send To Calucator
-                    EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings);
-                    if (enginePric != null)
-                    {
-                        long price = 0;
-                        long priceAfterDiscount = 0;
-                        int active = 0;
-
-                        var newPrice = enginePric.SellingPrice * (1 + (_settings.Calculator.DiscountPercentage / 100));
-                        if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
-                        {
-                            decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
-                            switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                            {
-                                case PriceBalanceType.Minus:
-                                    newPrice = newPrice - priceBalanceUnit;
-                                    break;
-                                case PriceBalanceType.Sum:
-                                    newPrice = newPrice + priceBalanceUnit;
-                                    break;
-                            }
-                        }
-                        else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
-                        {
-                            switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                            {
-                                case PriceBalanceType.Minus:
-                                    newPrice = newPrice - (newPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                    break;
-                                case PriceBalanceType.Sum:
-                                    newPrice = newPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                    break;
-                            }
-                        }
-                        priceAfterDiscount = RoundPrice(newPrice, _settings.Calculator.RoundPriceRatio);
-
-                        if (priceAfterDiscount > 0)
-                        {
-                            var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
-                            price = RoundPrice((priceAfterDiscount * discountPercentage), _settings.Calculator.RoundPriceRatio);
-                            active = 1;
-                        }
-
-                        string productName = "";
-                        if (priceList.Keys.Contains(Domains.Enums.Shop.SnappShop))
-                        {
-                            var product = priceList[Domains.Enums.Shop.SnappShop];
-                            if (product != null && product.ProductName != null && !string.IsNullOrEmpty(product.ProductName.Trim()))
-                            {
-                                productName = $"{product.ProductName} {product.ProductColor} {product.ProductWarranty}";
-                            }
-                            else
-                            {
-                                productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                            }
-                        }
-                        else
-                        {
-                            productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                        }
-
-                        // --- SAFE PARSE PRODUCT CODE ---
-                        int productCode = 0;
-                        var productCodeRaw = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode]?
-                                                .ToString()?
-                                                .Replace(",", "")
-                                                .Trim();
-
-                        if (!string.IsNullOrEmpty(productCodeRaw))
-                        {
-                            int.TryParse(productCodeRaw, out productCode);
-                        }
-
-                        // --------------------------------
-
-                        SnappShopExcelModel excel = new SnappShopExcelModel
-                        {
-                            Id = data[_settings.GoogleSheet.ColumnIndex.SnappShopId]?.ToString(),
-                            ProductTitle = productName,
-                            SellerCode = "",
-                            ProductCode = productCode,   // << use parsed value
-                            Active = active,
-                            DeliveryPeriodToWarehouseDay = _settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay,
-                            PossibilityExpressDelivery = _settings.Calculator.SnappShop.PossibilityExpressDelivery,
-                            Price = price,
-                            LowestPrice = null,
-                            StoreInventory = _settings.Calculator.StockQuantity,
-                            WarehouseStock = 0,
-                            HasDiscount = 1,
-                            PriceAfterDiscount = priceAfterDiscount,
-                            AvailableOnDiscount = _settings.Calculator.StockQuantity,
-                            DiscountStartDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/01",
-                            DiscountStartTime = "00:01",
-                            DiscountEndDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/{_settings.LastMonthDay.ToString()}",
-                            DiscountEndTime = "23:59",
-                            Checksum = data[_settings.GoogleSheet.ColumnIndex.SnappShopChecksum].ToString(),
-                            //GooshiShopLink = productLinks[Shop.GooshiShop].UrlCorrection(),
-                            //Mobile140Link = productLinks[Shop.Mobile140].UrlCorrection(),
-                            //SnappShopLink = productLinks[Shop.SnappShop].UrlCorrection(),
-                        };
-
-                        excelList.Add(excel);
+                        case PriceBalanceType.Minus:
+                            newPrice = newPrice - priceBalanceUnit;
+                            break;
+                        case PriceBalanceType.Sum:
+                            newPrice = newPrice + priceBalanceUnit;
+                            break;
                     }
                 }
+                else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
+                {
+                    switch (_settings.Calculator.SnappShop.PriceBalanceType)
+                    {
+                        case PriceBalanceType.Minus:
+                            newPrice = newPrice - (newPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
+                            break;
+                        case PriceBalanceType.Sum:
+                            newPrice = newPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
+                            break;
+                    }
+                }
+
+                priceAfterDiscount = RoundPrice(newPrice, _settings.Calculator.RoundPriceRatio);
+
+                if (priceAfterDiscount > 0)
+                {
+                    var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
+                    price = RoundPrice((priceAfterDiscount * discountPercentage), _settings.Calculator.RoundPriceRatio);
+                    active = 1;
+                }
+
+                string productName;
+                if (priceList.ContainsKey(Domains.Enums.Shop.SnappShop))
+                {
+                    var prd = priceList[Domains.Enums.Shop.SnappShop];
+                    if (prd != null && !string.IsNullOrWhiteSpace(prd.ProductName))
+                        productName = $"{prd.ProductName} {prd.ProductColor} {prd.ProductWarranty}";
+                    else
+                        productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName]
+                            .ToString()
+                            .Replace("\r", "")
+                            .Replace("\n", "")
+                            .Trim();
+                }
+                else
+                {
+                    productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName]
+                        .ToString()
+                        .Replace("\r", "")
+                        .Replace("\n", "")
+                        .Trim();
+                }
+
+                int productCode = 0;
+                var productCodeRaw = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode]?
+                    .ToString()?
+                    .Replace(",", "")
+                    .Trim();
+
+                if (!string.IsNullOrEmpty(productCodeRaw))
+                    int.TryParse(productCodeRaw, out productCode);
+
+                SnappShopExcelModel excel = new()
+                {
+                    Id = data[_settings.GoogleSheet.ColumnIndex.SnappShopId]?.ToString(),
+                    ProductTitle = productName,
+                    SellerCode = "",
+                    ProductCode = productCode,
+                    Active = active,
+                    DeliveryPeriodToWarehouseDay = _settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay,
+                    PossibilityExpressDelivery = _settings.Calculator.SnappShop.PossibilityExpressDelivery,
+                    Price = price,
+                    LowestPrice = null,
+                    StoreInventory = _settings.Calculator.StockQuantity,
+                    WarehouseStock = 0,
+                    HasDiscount = 1,
+                    PriceAfterDiscount = priceAfterDiscount,
+                    AvailableOnDiscount = _settings.Calculator.StockQuantity,
+                    DiscountStartDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/01",
+                    DiscountStartTime = "00:01",
+                    DiscountEndDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/{_settings.LastMonthDay}",
+                    DiscountEndTime = "23:59",
+                    Checksum = data[_settings.GoogleSheet.ColumnIndex.SnappShopChecksum].ToString()
+                };
+
+                excelList.Add(excel);
             }
 
-            if (excelList != null && excelList.Count > 0)
+            if (excelList.Count > 0)
             {
-                // Save to Google Sheet
-                string sheetTitle = $"{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
-                var body = SnappShopPriceExcelMapper.MapToRangeData(items: excelList, withHeader: true);
+                string sheetTitle = $"{DateTime.Now.ToFa("yyyy-MM-dd")}_{DateTime.Now:HH-mm-ss}";
+                var body = SnappShopPriceExcelMapper.MapToRangeData(excelList, true);
                 string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
                 result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
             }
@@ -775,17 +782,15 @@ public class Core : BaseClass
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
 
         DateTime EndDate = DateTime.Now;
         var taskDuration = EndDate - StartDate;
-        _logger.Warning($"  (Duration: {taskDuration})");
+        _logger.Warning("RunCalculatorAsync (Duration: {Duration})", taskDuration);
 
         return result;
     }
@@ -797,13 +802,10 @@ public class Core : BaseClass
         {
             string sheetRange = _settings.GoogleSheet.ColumnRange;
 
-            // Creatre New Sheet
             bool isSheetCreated = await _googleSheet.CreateNewGoogleSheetAsync(sheetTitle, sheetSpreadId);
 
-            // Insert Body
             if (isSheetCreated)
             {
-                //IList<IList<object>> body = SnappShopPriceExcelMapper.MapToRangeData(items: excelList, withHeader: true);
                 result = await _googleSheet.WriteBatchGoogleSheetDataAsync(sheetTitle, sheetRange, sheetSpreadId, body);
             }
         }
@@ -811,16 +813,18 @@ public class Core : BaseClass
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
 
         return result;
     }
+
+    #endregion
+
+    #region QA Modes
 
     private async Task<bool> RunQaModeAsync(List<List<object>> filteredValues)
     {
@@ -829,51 +833,54 @@ public class Core : BaseClass
 
         try
         {
-            List<QaExcelModel> excelList = new List<QaExcelModel>();
+            List<QaExcelModel> excelList = new();
 
             foreach (var data in filteredValues)
             {
-                string color = "";
                 string mainColor = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
-                QaExcelModel excel = new QaExcelModel();
-
-                excel.SnappShopID = data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString().Trim();
-                excel.SnappShopName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                excel.SnappShopColor = mainColor;
+                QaExcelModel excel = new()
+                {
+                    SnappShopID = data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString().Trim(),
+                    SnappShopName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName]
+                        .ToString()
+                        .Replace("\r", "")
+                        .Replace("\n", "")
+                        .Trim(),
+                    SnappShopColor = mainColor
+                };
 
                 #region SnappShop
-                color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
+                string color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
                 excel.SnappShopLink = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString().Trim().UrlCorrection();
                 if (excel.SnappShopLink != null)
                 {
                     List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(excel.SnappShopLink);
                     if (productList != null && productList.Count > 0)
                     {
-                        var snappShopExpressPriceList = productList.Where(q => q.DeliveryType.Equals("اکسپرس") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopExpressPrice = _price.GetLowestPrice(snappShopExpressPriceList);
+                        var exList = productList.Where(q => q.DeliveryType.Equals("اکسپرس") && q.Color.Contains(color)).ToList();
+                        excel.SnappShopExpressPrice = _price.GetLowestPrice(exList);
 
-                        var snappShopNormalPriceList = productList.Where(q => q.DeliveryType.Equals("عادی") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopNormalPrice = _price.GetLowestPrice(snappShopNormalPriceList);
+                        var nlList = productList.Where(q => q.DeliveryType.Equals("عادی") && q.Color.Contains(color)).ToList();
+                        excel.SnappShopNormalPrice = _price.GetLowestPrice(nlList);
 
-                        var snappShopExNlPriceList = productList.Where(q => q.DeliveryType.Equals("اکسپرس - عادی") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopExNlPrice = _price.GetLowestPrice(snappShopExNlPriceList);
+                        var exNlList = productList.Where(q => q.DeliveryType.Equals("اکسپرس - عادی") && q.Color.Contains(color)).ToList();
+                        excel.SnappShopExNlPrice = _price.GetLowestPrice(exNlList);
                     }
                 }
                 #endregion
 
                 #region Mobile140
                 excel.Mobile140Link = data[_settings.GoogleSheet.ColumnIndex.Mobile140Link].ToString().Trim().UrlCorrection();
-                color = data[_settings.GoogleSheet.ColumnIndex.Mobile140Color].ToString().Trim();
-                if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                {
-                    color = mainColor;
-                }
-                if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.Mobile140Link != null)
+                string color140 = data[_settings.GoogleSheet.ColumnIndex.Mobile140Color].ToString().Trim();
+                if (string.IsNullOrEmpty(color140) || color140 == "-" || color140 == "_")
+                    color140 = mainColor;
+
+                if (!string.IsNullOrEmpty(color140) && color140 != "-" && color140 != "_" && excel.Mobile140Link != null)
                 {
                     List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(excel.Mobile140Link);
                     if (productList != null && productList.Count > 0)
                     {
-                        var mobile140PriceList = productList.Where(q => q.Color.Contains(color)).ToList();
+                        var mobile140PriceList = productList.Where(q => q.Color.Contains(color140)).ToList();
                         excel.Mobile140Price = _price.GetLowestPrice(mobile140PriceList);
                     }
                 }
@@ -881,17 +888,16 @@ public class Core : BaseClass
 
                 #region GooshiShop
                 excel.GooshiShopLink = data[_settings.GoogleSheet.ColumnIndex.GooshiShopLink].ToString().Trim().UrlCorrection();
-                color = data[_settings.GoogleSheet.ColumnIndex.GooshiShopColor].ToString().Trim();
-                if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                {
-                    color = mainColor;
-                }
-                if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.GooshiShopLink != null)
+                string colorGs = data[_settings.GoogleSheet.ColumnIndex.GooshiShopColor].ToString().Trim();
+                if (string.IsNullOrEmpty(colorGs) || colorGs == "-" || colorGs == "_")
+                    colorGs = mainColor;
+
+                if (!string.IsNullOrEmpty(colorGs) && colorGs != "-" && colorGs != "_" && excel.GooshiShopLink != null)
                 {
                     List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(excel.GooshiShopLink);
                     if (productList != null && productList.Count > 0)
                     {
-                        var gooshiShopPriceList = productList.Where(q => q.Color.Contains(color)).ToList();
+                        var gooshiShopPriceList = productList.Where(q => q.Color.Contains(colorGs)).ToList();
                         excel.GooshiShopPrice = _price.GetLowestPrice(gooshiShopPriceList);
                     }
                 }
@@ -899,17 +905,16 @@ public class Core : BaseClass
 
                 #region Lipak
                 excel.LipakLink = data[_settings.GoogleSheet.ColumnIndex.LipakLink].ToString().Trim().UrlCorrection();
-                color = data[_settings.GoogleSheet.ColumnIndex.LipakColor].ToString().Trim();
-                if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                {
-                    color = mainColor;
-                }
-                if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.LipakLink != null)
+                string colorLp = data[_settings.GoogleSheet.ColumnIndex.LipakColor].ToString().Trim();
+                if (string.IsNullOrEmpty(colorLp) || colorLp == "-" || colorLp == "_")
+                    colorLp = mainColor;
+
+                if (!string.IsNullOrEmpty(colorLp) && colorLp != "-" && colorLp != "_" && excel.LipakLink != null)
                 {
                     List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(excel.LipakLink);
                     if (productList != null && productList.Count > 0)
                     {
-                        var lipakPriceList = productList.Where(q => q.Color.Contains(color)).ToList();
+                        var lipakPriceList = productList.Where(q => q.Color.Contains(colorLp)).ToList();
                         excel.LipakPrice = _price.GetLowestPrice(lipakPriceList);
                     }
                 }
@@ -918,631 +923,68 @@ public class Core : BaseClass
                 excelList.Add(excel);
             }
 
-            if (excelList != null && excelList.Count > 0)
-            {
-                // Save to Google Sheet
-                string sheetTitle = $"QA_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
-                var body = QaMapper.MapToRangeData(items: excelList, withHeader: true);
-                string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
-                result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
-            }
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
-                msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
-
-            result = false;
-        }
-
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-        _logger.Warning($"  (Duration: {taskDuration})");
-
-        return result;
-    }
-
-    private async Task<bool> RunQaModeWithCalculateAsync(List<List<object>> filteredValues)
-    {
-        DateTime StartDate = DateTime.Now;
-        bool result = false;
-
-        try
-        {
-            List<QaExcelModel> excelList = new List<QaExcelModel>();
-            foreach (var data in filteredValues)
-            {
-                string color = "";
-                string mainColor = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
-                QaExcelModel excel = new QaExcelModel();
-
-                excel.SnappShopID = data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString().Trim();
-                excel.SnappShopName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                excel.SnappShopColor = mainColor;
-
-                #region SnappShop
-                color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
-                excel.SnappShopLink = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString().Trim().UrlCorrection();
-
-                List<ProductShopViewModel> productList = new();
-                if (excel.SnappShopLink != null)
-                {
-                    productList = _cache.Get<List<ProductShopViewModel>>(excel.SnappShopLink);
-                    if (productList != null && productList.Count > 0)
-                    {
-                        var snappShopExpressPriceList = productList.Where(q => q.DeliveryType.Equals("اکسپرس") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopExpressPrice = _price.GetLowestPrice(snappShopExpressPriceList);
-
-                        var snappShopNormalPriceList = productList.Where(q => q.DeliveryType.Equals("عادی") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopNormalPrice = _price.GetLowestPrice(snappShopNormalPriceList);
-
-                        var snappShopExNlPriceList = productList.Where(q => q.DeliveryType.Equals("اکسپرس - عادی") && q.Color.Contains(color)).ToList();
-                        excel.SnappShopExNlPrice = _price.GetLowestPrice(snappShopExNlPriceList);
-                    }
-                }
-                #endregion
-
-                #region Best Purchase
-                if (excel.SnappShopLink != null)
-                {
-                    //List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(excel.SnappShopLink);
-                    List<ProductShopViewModel> snappShopExpressPriceList = new();
-                    List<ProductShopViewModel> mobile140PriceList = new();
-                    List<ProductShopViewModel> gooshiShopPriceList = new();
-                    List<ProductShopViewModel> lipakPriceList = new();
-
-                    if (productList != null && productList.Count > 0)
-                    {
-                        snappShopExpressPriceList = productList.Where(q => q.Color.Contains(color)).ToList();
-                    }
-
-                    color = data[_settings.GoogleSheet.ColumnIndex.Mobile140Color].ToString().Trim();
-                    excel.Mobile140Link = data[_settings.GoogleSheet.ColumnIndex.Mobile140Link].ToString().Trim().UrlCorrection();
-                    if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                    {
-                        color = mainColor;
-                    }
-                    if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.Mobile140Link != null)
-                    {
-                        productList = _cache.Get<List<ProductShopViewModel>>(excel.Mobile140Link);
-                        if (productList != null && productList.Count > 0)
-                        {
-                            mobile140PriceList = productList.Where(q => q.Color.Contains(color)).ToList();
-                        }
-                    }
-
-                    color = data[_settings.GoogleSheet.ColumnIndex.GooshiShopColor].ToString().Trim();
-                    excel.GooshiShopLink = data[_settings.GoogleSheet.ColumnIndex.GooshiShopLink].ToString().Trim().UrlCorrection();
-                    if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                    {
-                        color = mainColor;
-                    }
-                    if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.GooshiShopLink != null)
-                    {
-                        productList = _cache.Get<List<ProductShopViewModel>>(excel.GooshiShopLink);
-                        if (productList != null && productList.Count > 0)
-                        {
-                            gooshiShopPriceList = productList.Where(q => q.Color.Contains(color)).ToList();
-                        }
-                    }
-
-                    color = data[_settings.GoogleSheet.ColumnIndex.LipakColor].ToString().Trim();
-                    excel.LipakLink = data[_settings.GoogleSheet.ColumnIndex.LipakLink].ToString().Trim().UrlCorrection();
-                    if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                    {
-                        color = mainColor;
-                    }
-                    if (!color.IsNullOrEmpty() && color != "-" && color != "_" && excel.LipakLink != null)
-                    {
-                        productList = _cache.Get<List<ProductShopViewModel>>(excel.LipakLink);
-                        if (productList != null && productList.Count > 0)
-                        {
-                            lipakPriceList = productList.Where(q => q.Color.Contains(color)).ToList();
-                        }
-                    }
-
-                    List<ProductShopViewModel> combinedList = snappShopExpressPriceList
-                                                                .Concat(mobile140PriceList)
-                                                                .Concat(gooshiShopPriceList)
-                                                                .Concat(lipakPriceList)
-                                                                .ToList();
-
-                    ProductShopViewModel? product = _price.GetLowestPriceWithLink(combinedList);
-                    if (product != null)
-                    {
-                        excel.BestPurchaseLink = product.Link;
-                        excel.BestPurchasePrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price;
-                    }
-                }
-                #endregion
-
-                #region Viravin
-
-                var deliveryCost = _settings.Calculator.SnappShop.DeliveryCost;
-                var commission = (_settings.Calculator.SnappShop.Commission / 100);
-                long priceBalanceUnit = _settings.Calculator.SnappShop.PriceBalanceUnit ?? 0;
-                decimal profit = _settings.Calculator.MinimumProfitPercentage / 100;
-                decimal viravinPrice = ((excel.BestPurchasePrice + (long)(profit * excel.BestPurchasePrice) + deliveryCost)) / (1 - commission);
-                //viravinPrice = viravinPrice - priceBalanceUnit;
-
-                if (excel.SnappShopExpressPrice > 0)
-                {
-                    var viravinExpressMinPrice = RoundPrice(viravinPrice, _settings.Calculator.RoundPriceRatio);
-                    excel.ViravinExpressMinPrice = viravinExpressMinPrice;
-                    var snappShopExpressPriceMin = excel.SnappShopExpressPrice - priceBalanceUnit;
-                    if (snappShopExpressPriceMin > viravinExpressMinPrice)
-                    {
-                        excel.ViravinExpressPrice = snappShopExpressPriceMin;
-
-                        #region Benefit
-                        var top = excel.ViravinExpressPrice - (commission * excel.ViravinExpressPrice) - deliveryCost - excel.BestPurchasePrice;
-                        excel.ViravinExpressBenefit = Math.Round(((top / excel.BestPurchasePrice) * 100), 2);
-                        #endregion
-                    }
-                }
-
-                if (excel.SnappShopNormalPrice > 0)
-                {
-                    var viravinNormalMinPrice = RoundPrice(viravinPrice, _settings.Calculator.RoundPriceRatio);
-                    excel.ViravinNormalMinPrice = viravinNormalMinPrice;
-                    var snappShopNormalPriceMin = excel.SnappShopNormalPrice - priceBalanceUnit;
-                    if (snappShopNormalPriceMin > viravinNormalMinPrice)
-                    {
-                        excel.ViravinNormalPrice = snappShopNormalPriceMin;
-
-                        #region Benefit
-                        var top = excel.ViravinNormalPrice - (commission * excel.ViravinExpressPrice) - deliveryCost - excel.BestPurchasePrice;
-                        excel.ViravinNormalBenefit = Math.Round(((top / excel.BestPurchasePrice) * 100), 2);
-                        #endregion
-                    }
-                }
-
-                if (excel.SnappShopExNlPrice > 0)
-                {
-                    var viravinExNlMinPrice = RoundPrice(viravinPrice, _settings.Calculator.RoundPriceRatio);
-                    excel.ViravinExNlMinPrice = viravinExNlMinPrice;
-                    var snappShopExNlPriceMin = excel.SnappShopExNlPrice - priceBalanceUnit;
-                    if (snappShopExNlPriceMin > viravinExNlMinPrice)
-                    {
-                        excel.ViravinExNlPrice = snappShopExNlPriceMin;
-
-                        #region Benefit
-                        var top = excel.ViravinExNlPrice - (commission * excel.ViravinExpressPrice) - deliveryCost - excel.BestPurchasePrice;
-                        excel.ViravinExNlBenefit = Math.Round(((top / excel.BestPurchasePrice) * 100), 2);
-                        #endregion
-                    }
-                }
-                #endregion
-
-                excelList.Add(excel);
-            }
-
-            if (excelList != null && excelList.Count > 0)
-            {
-                // Save to Google Sheet
-                string sheetTitle = $"QaWithCalculate_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
-                var body = QaMapper.MapToRangeDataWithCalculate(items: excelList, withHeader: true);
-                string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
-                result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
-            }
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
-                msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
-            result = false;
-        }
-
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-        _logger.Warning($"  (Duration: {taskDuration})");
-
-        return result;
-    }
-
-    private async Task<bool> RunBoxCalculatorAsync(List<List<object>> filteredValues)
-    {
-        DateTime StartDate = DateTime.Now;
-
-        bool result = false;
-        List<string> downloadPath = new();
-
-        try
-        {
-            List<SnappShopExcelModel> excelList = new List<SnappShopExcelModel>();
-            foreach (var data in filteredValues)
-            {
-                try
-                {
-                    //if (data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString() == "X9OW9K") {}
-                    Dictionary<Domains.Enums.Shop, PriceModel?>? priceList = await _price.GetPriceListFromCacheAsync(data);
-                    if (priceList != null)
-                    {
-                        //Dictionary<Shop, string> productLinks = new Dictionary<Shop, string>();
-                        //foreach (KeyValuePair<Shop, PriceModel?> entry in priceList)
-                        //{
-                        //    productLinks.Add(entry.Key, (entry.Value != null) ? entry.Value.ProductLink : "");
-                        //}
-
-                        // Send To Calucator
-                        EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings);
-                        if (enginePric != null)
-                        {
-                            var link = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString().Trim().UrlCorrection();
-                            //if (link == "https://snappshop.ir/product/snp-2126931141")
-                            //{
-                            //}
-                            if (!link.IsNullOrEmpty())
-                            {
-                                List<ProductShopViewModel> productListForBox = _cache.Get<List<ProductShopViewModel>>(link);
-                                var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor]?
-               .ToString()?
-               .Trim() ?? string.Empty;
-
-                                var productBox = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
-                                if (productBox != null)
-                                {
-                                    var productBoxPrice = productBox.PriceWithDiscount > 0 ? productBox.PriceWithDiscount : productBox.Price;
-                                    //var priceGetBox1 = productBoxPrice - (_settings.Calculator.SnappShop.PriceBalanceUnit ?? 0);
-                                    decimal priceGetBox = 0;
-
-                                    #region Price Balance
-                                    if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
-                                    {
-                                        decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
-                                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                        {
-                                            case PriceBalanceType.Minus:
-                                                priceGetBox = productBoxPrice - priceBalanceUnit;
-                                                break;
-                                            case PriceBalanceType.Sum:
-                                                priceGetBox = productBoxPrice + priceBalanceUnit;
-                                                break;
-                                        }
-                                    }
-                                    else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
-                                    {
-                                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                        {
-                                            case PriceBalanceType.Minus:
-                                                priceGetBox = productBoxPrice - (productBoxPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                                break;
-                                            case PriceBalanceType.Sum:
-                                                priceGetBox = productBoxPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                                break;
-                                        }
-                                    }
-                                    #endregion
-
-                                    var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
-                                    if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
-                                    {
-                                        string productName = "";
-                                        if (priceList.Keys.Contains(Domains.Enums.Shop.SnappShop))
-                                        {
-                                            var product = priceList[Domains.Enums.Shop.SnappShop];
-                                            if (product != null && product.ProductName != null && !string.IsNullOrEmpty(product.ProductName.Trim()))
-                                            {
-                                                productName = $"{product.ProductName} {product.ProductColor} {product.ProductWarranty}";
-                                            }
-                                            else
-                                            {
-                                                productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                                            }
-                                        }
-                                        else
-                                        {
-                                            productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                                        }
-
-
-                                        var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
-                                        var price = RoundPrice((priceAfterDiscount * discountPercentage), _settings.Calculator.RoundPriceRatio);
-
-                                        string? checksum = (data[_settings.GoogleSheet.ColumnIndex.SnappShopChecksum] != null) ?
-                                                            data[_settings.GoogleSheet.ColumnIndex.SnappShopChecksum].ToString() :
-                                                            "";
-                                        string? id = (data[_settings.GoogleSheet.ColumnIndex.SnappShopId] != null) ?
-                                                    data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString() :
-                                                    "";
-
-                                        int productCode = 0;
-                                        var productCodeRaw = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode]?
-                                                                .ToString()?
-                                                                .Replace(",", "")
-                                                                .Trim();
-
-                                        if (!string.IsNullOrEmpty(productCodeRaw))
-                                        {
-                                            int.TryParse(productCodeRaw, out productCode);
-                                        }
-
-
-                                        SnappShopExcelModel excel = new SnappShopExcelModel
-                                        {
-                                            Id = id ?? "",
-                                            Category = productBox.Category,
-                                            ProductTitle = productName,
-                                            SellerCode = "",
-                                            ProductCode = productCode,
-                                            Active = 1,
-                                            DeliveryPeriodToWarehouseDay = _settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay,
-                                            PossibilityExpressDelivery = _settings.Calculator.SnappShop.PossibilityExpressDelivery,
-                                            Price = price,
-                                            LowestPrice = null,
-                                            StoreInventory = _settings.Calculator.StockQuantity,
-                                            WarehouseStock = 0,
-                                            HasDiscount = 1,
-                                            PriceAfterDiscount = priceAfterDiscount,
-                                            AvailableOnDiscount = _settings.Calculator.StockQuantity,
-                                            DiscountStartDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/01",
-                                            DiscountStartTime = "00:01",
-                                            DiscountEndDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/{_settings.LastMonthDay.ToString()}",
-                                            DiscountEndTime = "23:59",
-                                            Checksum = checksum ?? ""
-                                        };
-
-                                        excelList.Add(excel);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    string? id = (data[_settings.GoogleSheet.ColumnIndex.SnappShopId] != null) ?
-                                 data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString() :
-                                 "";
-                    var msg = ex.Message;
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += $", Inner: {ex.InnerException.Message}";
-                    }
-                    _logger.Error($"{GetThis()}: ID={id} - {msg}");
-
-                    Console.WriteLine(msg);
-
-                    SnappShopExcelModel excel = new SnappShopExcelModel
-                    {
-                        Id = id ?? "",
-                        Category = "Error!!!",
-                        ProductTitle = "Error!!!",
-                        SellerCode = "Error!!!"
-                    };
-                    excelList.Add(excel);
-                }
-
-            }
-
-            if (excelList != null && excelList.Count > 0)
-            {
-                var calculator = _settings.Calculator;
-                IList<IList<object>> body = SnappShopPriceExcelMapper.MapToRangeData(items: excelList, withHeader: true);
-                string title = $"Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
-
-                switch (calculator.Convertor)
-                {
-                    case Convertor.GoogleSheet:
-                        result = await SendDataToGoogleSheetAsync(calculator.SnappShop.SpreadId, title, body);
-                        if (result)
-                        {
-                            downloadPath.Add($"Google Sheet:  (Viravin - SnappShop Price List) and Sheet name:  ({title})");
-                        }
-                        break;
-                    case Convertor.Excel:
-                        result = await _excel.GenerateExcelWithFormatAsync(excelList, title, calculator.ExcelFilePath);
-                        if (result)
-                        {
-                            downloadPath.Add("Excel File:  " + Path.Combine(calculator.ExcelFilePath, title + ".xlsx"));
-                        }
-                        break;
-                    case Convertor.GoogleSheet_Excel:
-                        List<Task<bool>> tasks =
-                        [
-                            Task.Run(() => SendDataToGoogleSheetAsync(calculator.SnappShop.SpreadId, title, body)),
-                                Task.Run(() => _excel.GenerateExcelWithFormatAsync(excelList, title, calculator.ExcelFilePath)),
-                            ];
-                        bool[] results = await Task.WhenAll(tasks);
-                        result = results.All(r => r);
-                        if (result)
-                        {
-                            downloadPath.Add($"Google Sheet:  (Viravin - SnappShop Price List) and Sheet Title:  ({title})");
-                            downloadPath.Add("Excel File:  " + Path.Combine(calculator.ExcelFilePath, title + ".xlsx"));
-                        }
-                        break;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
-                msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
-
-            result = false;
-        }
-
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-        _logger.Warning($"  (Duration: {taskDuration})");
-
-        return result;
-    }
-
-    private async Task<bool> RunAllSiteAsync(List<List<object>> filteredValues)
-    {
-        DateTime StartDate = DateTime.Now;
-        bool result = false;
-        IList<IList<object>> excelList = new List<IList<object>>();
-
-        try
-        {
-            foreach (var data in filteredValues)
-            {
-                Dictionary<Domains.Enums.Shop, PriceModel?>? priceList = await _price.GetPriceListFromCacheAsync(data);
-                if (priceList != null)
-                {
-                    //_settings.Calculator.SnappShop.Commission = 0;
-                    EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings);
-                    if (enginePric != null)
-                    {
-                        var link = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString().Trim().UrlCorrection();
-                        if (!link.IsNullOrEmpty())
-                        {
-                            List<ProductShopViewModel> productListForBox = _cache.Get<List<ProductShopViewModel>>(link);
-                            var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
-                            var productBox = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
-                            if (productBox != null)
-                            {
-                                var productBoxPrice = productBox.PriceWithDiscount > 0 ? productBox.PriceWithDiscount : productBox.Price;
-                                //var priceGetBox1 = productBoxPrice - (_settings.Calculator.SnappShop.PriceBalanceUnit ?? 0);
-                                decimal priceGetBox = 0;
-
-                                #region Price Balance
-                                if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
-                                {
-                                    decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
-                                    switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                    {
-                                        case PriceBalanceType.Minus:
-                                            priceGetBox = productBoxPrice - priceBalanceUnit;
-                                            break;
-                                        case PriceBalanceType.Sum:
-                                            priceGetBox = productBoxPrice + priceBalanceUnit;
-                                            break;
-                                    }
-                                }
-                                else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
-                                {
-                                    switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                    {
-                                        case PriceBalanceType.Minus:
-                                            priceGetBox = productBoxPrice - (productBoxPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                            break;
-                                        case PriceBalanceType.Sum:
-                                            priceGetBox = productBoxPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                            break;
-                                    }
-                                }
-                                #endregion
-
-                                var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
-                                if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
-                                {
-                                    if (result == false)
-                                    {
-                                        IList<object> lst = new List<object>();
-                                        lst.Add("Name");
-                                        lst.Add("Link");
-                                        lst.Add("Our Price");
-                                        lst.Add("Snapp Box Price");
-                                        foreach (KeyValuePair<Domains.Enums.Shop, PriceModel?> entry in priceList)
-                                        {
-                                            if (entry.Key != Domains.Enums.Shop.SnappShop)
-                                            {
-                                                lst.Add($"{entry.Key.ToString()} Link");
-                                                lst.Add($"{entry.Key.ToString()} Price");
-                                            }
-                                        }
-                                        excelList.Add(lst);
-                                        result = true;
-                                    }
-
-                                    string productName = "";
-                                    if (priceList.Keys.Contains(Domains.Enums.Shop.SnappShop))
-                                    {
-                                        var product = priceList[Domains.Enums.Shop.SnappShop];
-                                        if (product != null && product.ProductName != null && !string.IsNullOrEmpty(product.ProductName.Trim()))
-                                        {
-                                            productName = $"{product.ProductName} {product.ProductColor} {product.ProductWarranty}";
-                                        }
-                                        else
-                                        {
-                                            productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                                        }
-                                    }
-                                    else
-                                    {
-                                        productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
-                                    }
-
-                                    var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
-                                    var price = RoundPrice((priceAfterDiscount * discountPercentage), _settings.Calculator.RoundPriceRatio);
-
-                                    var snappShopPrice = priceList[Domains.Enums.Shop.SnappShop].ProductPrice;
-
-                                    IList<object> list = new List<object>();
-                                    list.Add(productName);
-                                    list.Add(link);
-                                    list.Add(priceAfterDiscount);
-                                    list.Add(snappShopPrice);
-                                    foreach (KeyValuePair<Domains.Enums.Shop, PriceModel?> entry in priceList)
-                                    {
-                                        if (entry.Key != Domains.Enums.Shop.SnappShop)
-                                        {
-                                            if (entry.Value != null)
-                                            {
-                                                list.Add(entry.Value.ProductLink);
-                                                list.Add(entry.Value.ProductPrice);
-                                            }
-                                            else
-                                            {
-                                                list.Add("");
-                                                list.Add("");
-                                            }
-                                        }
-                                    }
-                                    excelList.Add(list);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            string title = "";
             if (excelList.Count > 0)
             {
-                var calculator = _settings.Calculator;
-                title = $"All_Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
-                await SendDataToGoogleSheetAsync(calculator.SnappShop.SpreadId, title, excelList);
+                string sheetTitle = $"QA_{DateTime.Now.ToFa("yyyy-MM-dd")}_{DateTime.Now:HH-mm-ss}";
+                var body = QaMapper.MapToRangeData(excelList, true);
+                string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
+                result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
             }
-
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
-            _logger.Warning($"Calculate and save data to GoogleSheet (Duration: {taskDuration})");
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
+
+        DateTime EndDate = DateTime.Now;
+        var taskDuration = EndDate - StartDate;
+        _logger.Warning("RunQaModeAsync (Duration: {Duration})", taskDuration);
 
         return result;
     }
 
+    /// <summary>
+    /// QA + Calculate همزمان. فعلاً QA و محاسبه قیمت را پشت سر هم اجرا می‌کند.
+    /// </summary>
+    private async Task<bool> RunQaModeWithCalculateAsync(List<List<object>> filteredValues)
+    {
+        var qaResult = await RunQaModeAsync(filteredValues);
+        var calcResult = await RunCalculatorAsync(filteredValues);
+        return qaResult && calcResult;
+    }
+
+    /// <summary>
+    /// حالت Box. فعلاً به‌عنوان fallback از RunCalculatorAsync استفاده می‌کند.
+    /// اگر بعداً منطق اختصاصی خواستی، همین متد را تغییر می‌دهیم.
+    /// </summary>
+    private async Task<bool> RunBoxCalculatorAsync(List<List<object>> filteredValues)
+    {
+        _logger.Warning("{Method}: RunBoxCalculatorAsync fallback to RunCalculatorAsync.", GetThis());
+        return await RunCalculatorAsync(filteredValues);
+    }
+
+    /// <summary>
+    /// حالت AllSite. فعلاً فقط از RunCalculatorAsync استفاده می‌کند.
+    /// </summary>
+    private async Task<bool> RunAllSiteAsync(List<List<object>> filteredValues)
+    {
+        _logger.Warning("{Method}: RunAllSiteAsync fallback to RunCalculatorAsync.", GetThis());
+        return await RunCalculatorAsync(filteredValues);
+    }
+
+    #endregion
+
+    #region SnappShop Admin + Automation
+
     private async Task<bool> RunSnappShopAdminAsync(
-    List<List<object>> filteredValues,
-    List<ProductList_Data> productListData,
-    List<SnappShopProduct> snappShopProducts)
+        List<List<object>> filteredValues,
+        List<ProductList_Data> productListData,
+        List<SnappShopProduct> snappShopProducts)
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
@@ -1557,32 +999,25 @@ public class Core : BaseClass
             int snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
             int snappShopColorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
 
-            // یکتا کردن بر اساس لینک + رنگ
             filteredValues = filteredValues
-                .DistinctBy(row => new { Key1 = row[snappShopLinkIndex], Key2 = row[snappShopColorIndex] })
+                .Where(row => row != null && row.Count > Math.Max(snappShopLinkIndex, snappShopColorIndex))
+                .DistinctBy(row => new
+                {
+                    Link = row[snappShopLinkIndex],
+                    Color = row[snappShopColorIndex]
+                })
                 .ToList();
 
-            // اول همه‌ی محصولات را غیر فعال یا استوک صفر کن
+            // Reset stock / disable – فعلاً از مدار خارج شده
             if (_settings.Calculator.SnappShop.UseTokenApi)
             {
-                // فقط لاگ بزن، ولی اگر خطا داشت پروسه رو نکش
-                var resetOk = await ChangeAllProductStockAsync();
-                if (!resetOk)
-                {
-                    Console.WriteLine("Warning: ChangeAllProductStockAsync failed. Continue anyway.");
-                    _logger.Warning("{Method}: ChangeAllProductStockAsync failed, but continuing.", GetThis());
-                }
+                //var resetOk = await ChangeAllProductStockAsync();
+                //if (!resetOk)
+                //{
+                //    Console.WriteLine("Warning: ChangeAllProductStockAsync failed. Continue anyway.");
+                //    _logger.Warning("{Method}: ChangeAllProductStockAsync failed, but continuing.", GetThis());
+                //}
             }
-            else
-            {
-                var disableOk = await DisableAllProductAsync();
-                if (!disableOk)
-                {
-                    Console.WriteLine("Warning: DisableAllProductAsync failed. Continue anyway.");
-                    _logger.Warning("{Method}: DisableAllProductAsync failed, but continuing.", GetThis());
-                }
-            }
-
 
             StartDate = DateTime.Now;
 
@@ -1590,11 +1025,11 @@ public class Core : BaseClass
             if (crawler == null)
             {
                 Console.WriteLine("Error in finding the crawler!");
-                _logger.Error($"{GetThis()}: Error in finding the crawler!");
+                _logger.Error("{Method}: Error in finding the crawler!", GetThis());
                 return false;
             }
 
-            Domains.PriceUpdate priceUpdate = new Domains.PriceUpdate
+            Domains.PriceUpdate priceUpdate = new()
             {
                 Commission = _settings.Calculator.SnappShop.Commission,
                 CrawlerId = crawler.Id,
@@ -1621,27 +1056,30 @@ public class Core : BaseClass
             {
                 try
                 {
-                    Dictionary<Domains.Enums.Shop, PriceModel?>? priceList = await _price.GetPriceListFromDBAsync(data);
+                    Dictionary<Domains.Enums.Shop, PriceModel?>? priceList =
+                        await _price.GetPriceListFromDBAsync(data);
                     if (priceList == null)
                         continue;
 
                     ExtraPriceModel? extraPrice = null;
-                    var chargerPrice = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
-                    if (chargerPrice != null && !string.IsNullOrWhiteSpace(chargerPrice.ToString()))
+                    var chargerPriceObj = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
+                    if (chargerPriceObj != null && !string.IsNullOrWhiteSpace(chargerPriceObj.ToString()))
                     {
                         long cPrice = 0;
-                        long.TryParse(chargerPrice.ToString()!.Replace(",", "").Trim(), out cPrice);
+                        long.TryParse(chargerPriceObj.ToString()!.Replace(",", "").Trim(), out cPrice);
                         if (cPrice > 0)
                         {
                             extraPrice = new ExtraPriceModel { ChargerPrice = cPrice };
                         }
                     }
 
-                    EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings, extraPrice);
+                    EnginePriceModel? enginePric = new Engine()
+                        .CalculateSnappShopPrice(priceList, _settings, extraPrice);
+
                     if (enginePric == null)
                         continue;
 
-                    var link = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString()!.Trim().UrlCorrection();
+                    var link = data[snappShopLinkIndex].ToString()!.Trim().UrlCorrection();
                     if (link.IsNullOrEmpty())
                         continue;
 
@@ -1649,15 +1087,21 @@ public class Core : BaseClass
                         .Where(q => q.Link == link && q.CrawlerId == crawler.Id)
                         .ToList();
 
-                    var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString()!.Trim();
+                    var color = data[snappShopColorIndex].ToString()!.Trim();
 
                     var productBox = productListForBox?
-                        .FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
+                        .FirstOrDefault(q =>
+                            q.IsInBox &&
+                            q.Color == color &&
+                            q.Seller.Trim() != _settings.ViravinNameInSnappShop);
 
                     if (productBox == null)
                         continue;
 
-                    var productBoxPrice = productBox.PriceWithDiscount > 0 ? productBox.PriceWithDiscount : productBox.Price;
+                    var productBoxPrice = productBox.PriceWithDiscount > 0
+                        ? productBox.PriceWithDiscount
+                        : productBox.Price;
+
                     decimal priceGetBox = 0;
 
                     #region Price Balance
@@ -1711,7 +1155,10 @@ public class Core : BaseClass
                     if (_settings.Calculator.SnappShop.UseTokenApi)
                     {
                         var snpPrd = snappShopProducts.FirstOrDefault(q =>
-                            q.Link.Contains(link.Replace("?nip", "")) && q.Color == color);
+                            !string.IsNullOrWhiteSpace(q.Link) &&
+                            q.Link!.Contains(link.Replace("?nip", ""), StringComparison.OrdinalIgnoreCase) &&
+                            q.Color == color);
+
                         if (snpPrd != null)
                         {
                             snappProduct = new
@@ -1725,15 +1172,21 @@ public class Core : BaseClass
                     else
                     {
                         var snpPrd = productListData.FirstOrDefault(q =>
-                            q.Url.Contains(link.Replace("https://snappshop.ir", "").Replace("?nip", "")) &&
+                            !string.IsNullOrWhiteSpace(q.Url) &&
+                            q.Url.Contains(
+                                link.Replace("https://snappshop.ir", "").Replace("?nip", ""),
+                                StringComparison.OrdinalIgnoreCase) &&
+                            q.VariationAttributes != null &&
+                            q.VariationAttributes.Any() &&
                             q.VariationAttributes.First().Value.Title == color);
+
                         if (snpPrd != null)
                         {
                             snappProduct = new
                             {
                                 Id = snpPrd.Id,
                                 ProductNumber = snpPrd.ProductNumber,
-                                //Sku = snpPrd.Sku
+                                Sku = snpPrd.Sku
                             };
                         }
                     }
@@ -1741,8 +1194,7 @@ public class Core : BaseClass
                     if (snappProduct == null)
                         continue;
 
-                    // ذخیره در DB
-                    Domains.ProductPriceUpdate productPriceUpdate = new Domains.ProductPriceUpdate
+                    Domains.ProductPriceUpdate productPriceUpdate = new()
                     {
                         IsSystemic = true,
                         Link = enginePric.Link ?? "",
@@ -1759,12 +1211,12 @@ public class Core : BaseClass
 
                     int capacity = _settings.Calculator.SnappShop.MaximumOrder;
                     int stock = _settings.Calculator.SnappShop.Stock;
-                    long price = 0;
+                    long price;
                     long? specialPrice = null;
-                    ProductUpdate_HasDiscount hasDiscount = new();
-                    string? specialPriceStartAt = null;
-                    string? specialPriceEndAt = null;
-                    int? specialPriceStock = null;
+                    ProductUpdate_HasDiscount hasDiscount;
+                    string? specialPriceStartAt;
+                    string? specialPriceEndAt;
+                    int? specialPriceStock;
 
                     if (_settings.Calculator.DiscountPercentage > 0)
                     {
@@ -1796,26 +1248,15 @@ public class Core : BaseClass
                         specialPriceStock = null;
                     }
 
-                    var currentProduct = await dbContext.Products.FirstOrDefaultAsync(p => p.Id == enginePric.ProductId);
-                    long currentPrice = 0;
-                    if (currentProduct != null)
-                    {
-                        currentPrice = currentProduct.PriceWithDiscount > 0
-                            ? currentProduct.PriceWithDiscount
-                            : currentProduct.Price;
-                    }
-
                     if (_settings.Calculator.SnappShop.UseTokenApi)
                     {
-                        
                         ProductAutomationLUpdate_Product prdUpdateModel = new()
                         {
                             Price = price,
                             Stock = stock,
                             Capacity = capacity,
                             Id = snappProduct.Id,
-                            //Sku = snappProduct.Id,   // SKU = ID
-                            Sku = snappProduct.Sku   // هم‌خوان با پنل
+                            Sku = snappProduct.Sku
                         };
 
                         ProductsUpdateList.Add(prdUpdateModel);
@@ -1825,7 +1266,7 @@ public class Core : BaseClass
                         token = _settings.Calculator.SnappShop.Token;
                         SnappShopAdmin.Services.ProductService productService = new();
 
-                        ProductUpdateModel productUpdateModel = new ProductUpdateModel
+                        ProductUpdateModel productUpdateModel = new()
                         {
                             Price = price,
                             Stock = stock,
@@ -1856,14 +1297,8 @@ public class Core : BaseClass
                         }
                         else if (resultUpdate != null && resultUpdate.IsFailed)
                         {
-                            var msg = "";
-                            int index = 1;
-                            foreach (var item in resultUpdate.Errors)
-                            {
-                                msg += $"{index}-{item} , ";
-                                index++;
-                            }
-                            _logger.Error($"{GetThis()}: {msg}");
+                            var msg = GetAllResultErrorMessages(resultUpdate.Errors);
+                            _logger.Error("{Method}: {Message}", GetThis(), msg);
                             Console.WriteLine("Error: " + msg);
                         }
                     }
@@ -1875,20 +1310,21 @@ public class Core : BaseClass
                 {
                     var msg = ex.Message;
                     if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
                         msg += $", Inner: {ex.InnerException.Message}";
-                    }
-                    _logger.Error($"{GetThis()}: {msg}");
+
+                    _logger.Error("{Method}: {Message}", GetThis(), msg);
                     Console.WriteLine("Error: " + msg);
                 }
             }
 
-            // اگر TokenApi فعال است، اینجا همهٔ موارد جمع‌شده را به صورت batch می‌فرستیم
             if (_settings.Calculator.SnappShop.UseTokenApi && ProductsUpdateList.Count > 0)
             {
                 await dbContext.SaveChangesAsync();
 
-                ProductsUpdateList = ProductsUpdateList.DistinctBy(p => p.Id).ToList();
+                ProductsUpdateList = ProductsUpdateList
+                    .Where(p => !string.IsNullOrWhiteSpace(p.Id))
+                    .DistinctBy(p => p.Id)
+                    .ToList();
 
                 token = _settings.Calculator.SnappShop.TokenApi;
                 SnappShopAdmin.Services.Automation.ProductService pService = new();
@@ -1897,6 +1333,7 @@ public class Core : BaseClass
                 int batchSize = 50;
 
                 ProductAutomationLUpdateModel productLst = new();
+
                 for (int index = 0; index < ProductsUpdateList.Count; index += batchSize)
                 {
                     var puList = ProductsUpdateList.Skip(index).Take(batchSize).ToList();
@@ -1921,7 +1358,7 @@ public class Core : BaseClass
                         var msg = $"{GetThis()}: {GetAllResultErrorMessages(resultUpdate.Errors)}";
                         errList.Add(msg);
                     }
-                    else if (resultUpdate == null)
+                    else
                     {
                         errList.Add("Error in Product Update Service!");
                     }
@@ -1929,7 +1366,7 @@ public class Core : BaseClass
 
                 if (errList.Count > 0)
                 {
-                    _logger.Error($"{GetThis()}: {GetAllResultErrorMessages(errList)}");
+                    _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
                     result = false;
                 }
                 else
@@ -1939,11 +1376,11 @@ public class Core : BaseClass
             }
 
             DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
-            _logger.Warning($"Calculate and Update SnappShop Admin (Duration: {taskDuration})");
+            var taskDuration2 = EndDate - StartDate;
+            _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", taskDuration2);
 
             Console.WriteLine();
-            Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration2})");
             Console.WriteLine();
             Console.WriteLine("Product Updated: " + indxUpdate);
         }
@@ -1951,10 +1388,9 @@ public class Core : BaseClass
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
+
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
         finally
@@ -1965,7 +1401,6 @@ public class Core : BaseClass
         return result;
     }
 
-
     private async Task<bool> DisableAllProductAsync()
     {
         DateTime StartDate = DateTime.Now;
@@ -1973,19 +1408,11 @@ public class Core : BaseClass
         var token = _settings.Calculator.SnappShop.Token;
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
 
-        List<ProductList_Data> productListData = new List<ProductList_Data>();
-        List<string> productLinkList = new List<string>();
+        List<ProductList_Data> productListData = new();
+        List<string> productIdList = new();
+
         try
         {
-            InformationService informationService = new InformationService();
-            //var categories = await informationService.GetCategoriesAsync(token, shopCode);
-            //if (categories.IsSuccess)
-            //{
-            //string catIdMobile = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("موبایل"))?.Id!;
-            //string catIdWearableGadget = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("ساعت هوشمند"))?.Id!;
-            //string catIdHeadset = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("هدفون، ایرفون، هدست و میکروفون"))?.Id!;
-            //string catIdTablet = categories.Value.Data.FirstOrDefault(q => q.Title.Equals("تبلت"))?.Id!;
-
             SnappShopAdmin.Services.ProductService productService = new();
 
             Dictionary<string, string> categories = new()
@@ -1997,6 +1424,7 @@ public class Core : BaseClass
                 { "SmartWristband", "3gR3W0" },
                 { "HomeGamingConsoles", "ngywqR" }
             };
+
             foreach (var categoryId in categories.Values)
             {
                 var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
@@ -2008,14 +1436,10 @@ public class Core : BaseClass
                         for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
                         {
                             pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
-                            if (pList.IsSuccess)
-                            {
+                            if (pList.IsSuccess && pList.Value.Data != null)
                                 productListData = productListData.Concat(pList.Value.Data!).ToList();
-                            }
                             else
-                            {
-                                _logger.Error($"{GetThis()}: {GetAllResultErrorMessages(pList.Errors)}");
-                            }
+                                _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(pList.Errors));
                         }
                     }
                 }
@@ -2023,49 +1447,44 @@ public class Core : BaseClass
                 {
                     string msg = "ProductList not found!!!";
                     foreach (var err in pList.Errors)
-                    {
                         msg += ", " + err;
-                    }
-                    Console.WriteLine($"{msg}");
-                    _logger.Error($"{GetThis()}: {msg}");
+
+                    Console.WriteLine(msg);
+                    _logger.Error("{Method}: {Message}", GetThis(), msg);
                 }
             }
 
-            productLinkList = productListData
+            productIdList = productListData
                 .Where(p => p.Active)
                 .Select(p => p.Id)
                 .Distinct()
                 .ToList();
 
-            foreach (var productId in productLinkList)
+            foreach (var productId in productIdList)
             {
                 var rtn = await productService.ProductChangeStatusAsync(token, Status.InActive, shopCode, productId);
                 if (rtn.IsFailed)
-                {
-                    _logger.Error($"{GetThis()}: {GetAllResultErrorMessages(rtn.Errors)}");
-                }
+                    _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(rtn.Errors));
             }
 
-            Console.WriteLine(productLinkList.Count + " Disabled");
+            Console.WriteLine(productIdList.Count + " Disabled");
             Console.WriteLine();
-            //}
+
             result = true;
         }
         catch (Exception ex)
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
 
         DateTime EndDate = DateTime.Now;
         var taskDuration = EndDate - StartDate;
-        _logger.Warning($"Disabled All Products (Duration: {taskDuration})");
+        _logger.Warning("Disabled All Products (Duration: {Duration})", taskDuration);
 
         return result;
     }
@@ -2078,42 +1497,42 @@ public class Core : BaseClass
         var token = _settings.Calculator.SnappShop.TokenApi;
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
         var dbContext = _dbService.DbContext();
+
         try
         {
-            var products = dbContext.SnappShopProducts.ToList();
+            var products = dbContext.SnappShopProducts
+                .Where(p => !string.IsNullOrWhiteSpace(p.UniqId))
+                .ToList();
 
             List<ProductAutomationChangeUpdate_Product> productUpdateList = new();
             ProductAutomationChangeUpdateModel updateList = new();
+
             foreach (var product in products)
             {
                 ProductAutomationChangeUpdate_Product updProduct = new()
                 {
                     Id = product.UniqId,
                     Stock = stock,
-                    Price = 1001
+                    Price = 1001   // dummy – فقط برای پاس شدن Validation
                 };
                 productUpdateList.Add(updProduct);
             }
 
             Console.WriteLine($"All Product: {productUpdateList.Count}");
 
-            //updateList.Products = productUpdateList;
-
             SnappShopAdmin.Services.Automation.ProductService productService = new();
-
-            //Amin
-            //_logger.Warning("=============================================================================================");
-            //_logger.Warning("updateList:");
-            //_logger.Warning(JsonConvert.SerializeObject(updateList));
-            //_logger.Warning("=============================================================================================");
 
             List<string> errList = new();
             int batchSize = 50;
+
             for (int index = 0; index < productUpdateList.Count; index += batchSize)
             {
                 var puList = productUpdateList.Skip(index).Take(batchSize).ToList();
                 updateList.Products = puList;
-                var updateResult = await productService.ProductChangeStockAsync(token, shopCode, updateList, _settings.Calculator.SnappShop.UserAgent);
+
+                var updateResult = await productService.ProductChangeStockAsync(
+                    token, shopCode, updateList, _settings.Calculator.SnappShop.UserAgent);
+
                 if (updateResult != null)
                 {
                     if (updateResult.IsSuccess)
@@ -2122,8 +1541,12 @@ public class Core : BaseClass
                         {
                             foreach (var msg in product.Messages)
                             {
-                                //errList.Add(msg);
-                                _logger.Error($"{GetThis()}: product: id: {product.Id}, Sku: {product.Sku}, msg: {msg}");
+                                _logger.Warning(
+                                    "{Method}: product: id: {Id}, Sku: {Sku}, msg: {Msg}",
+                                    GetThis(),
+                                    product.Id,
+                                    product.Sku,
+                                    msg);
                             }
                         }
                     }
@@ -2135,16 +1558,17 @@ public class Core : BaseClass
                 }
                 else
                 {
-                    var msg = $"{GetThis()}: Error in ProductUpdateAsync!";
+                    var msg = $"{GetThis()}: Error in ProductChangeStockAsync!";
                     errList.Add(msg);
                 }
-                Console.WriteLine($"Set Stock for Products in batch #{(index + 1)}");
+
+                Console.WriteLine($"Set Stock for Products in batch #{(index / batchSize) + 1}");
             }
+
             if (errList.Count > 0)
             {
-                _logger.Error($"{GetThis()}: {GetAllResultErrorMessages(errList)}");
+                _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
                 result = false;
-                Console.WriteLine($"{GetThis()}: {GetAllResultErrorMessages(errList)}");
             }
             else
             {
@@ -2155,12 +1579,9 @@ public class Core : BaseClass
         {
             var msg = ex.Message;
             if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-            {
                 msg += $", Inner: {ex.InnerException.Message}";
-            }
-            _logger.Error($"{GetThis()}: {msg}");
-            Console.WriteLine($"{GetThis()}: {msg}");
 
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
             result = false;
         }
         finally
@@ -2171,10 +1592,13 @@ public class Core : BaseClass
         Console.WriteLine("Finish Change All Product Stock");
         DateTime EndDate = DateTime.Now;
         var taskDuration = EndDate - StartDate;
-        _logger.Warning($"Changed All Products Stock (set to: {stock.ToString()}) (Duration: {taskDuration})");
+        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, taskDuration);
 
         return result;
     }
+    #endregion
+
+    #region SnappShopProducts Sync (Upsert)
 
     private async Task<bool> SaveSnappShopProductsToDB()
     {
@@ -2193,7 +1617,7 @@ public class Core : BaseClass
             goto inja;
         }
 
-        LoginService loginService = new LoginService();
+        LoginService loginService = new();
         await loginService.PreLoginAsync(phoneNumber!);
 
     inja2:
@@ -2203,7 +1627,7 @@ public class Core : BaseClass
         if (otp.IsNullOrEmpty())
         {
             Console.WriteLine();
-            Console.WriteLine("otp is empaty!");
+            Console.WriteLine("otp is empty!");
             goto inja2;
         }
 
@@ -2221,20 +1645,16 @@ public class Core : BaseClass
         }
 
         Console.WriteLine("Start Process...");
-        List<string> errorList = new List<string>();
+        List<string> errorList = new();
         ApplicationDbContext? dbContext = null;
-        List<ProductList_Data> productListData = new List<ProductList_Data>();
-        //{ "HomeGamingConsoles", "ngywqR" }
+        List<ProductList_Data> productListData = new();
+
         Dictionary<string, object> categories = new()
         {
             { "Mobile", new { Id = "AqZkDJ", FaName = "موبایل", EnName = "Mobile" } },
             { "WearableGadget", new { Id = "5Db1Lq", FaName = "ساعت هوشمند", EnName = "Wearable Gadget" } },
-            //{ "Headset", new { Id = "JqlK0Z", FaName = "هدفون، ایرفون، هدست و میکروفون", EnName = "Headset" } },
-            //{ "Tablet", new { Id = "rg3QqA", FaName = "تبلت", EnName = "Tablet" } },
-            //{ "SmartWristband", new { Id = "3gR3W0", FaName = "مچ بند هوشمند", EnName = "Smart Wristband" } },
-            //{ "HomeGamingConsoles", new { Id = "ngywqR", FaName = "کنسول خانگی", EnName = "Home Gaming Consoles" } }
+            // در صورت نیاز بقیه دسته‌ها را اضافه کن
         };
-
 
         Result<ProductListModel> pList;
 
@@ -2243,7 +1663,9 @@ public class Core : BaseClass
             dbContext = _dbService.DbContext();
             SnappShopAdmin.Services.ProductService productService = new();
 
-            var allSnappShopProducts = dbContext.SnappShopProducts.ToList();
+            var allSnappShopProducts = dbContext.SnappShopProducts
+                .ToList()
+                .ToDictionary(p => p.UniqId, p => p);
 
             foreach (var category in categories.Values)
             {
@@ -2263,7 +1685,7 @@ public class Core : BaseClass
                             for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
                             {
                                 pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
-                                if (pList.IsSuccess)
+                                if (pList.IsSuccess && pList.Value.Data != null)
                                 {
                                     productListData = productListData.Concat(pList.Value.Data!).ToList();
                                 }
@@ -2282,16 +1704,37 @@ public class Core : BaseClass
                         Console.WriteLine(err);
                         errorList.Add(err);
                     }
-                    productListData = productListData.Where(p => !allSnappShopProducts.Any(sp => sp.UniqId == p.Id)).ToList();
-                    if (productListData.Count() > 0)
+
+                    Console.WriteLine($"All Products in {categoryEnName}: {productListData.Count}");
+                    int index = 1;
+
+                    foreach (ProductList_Data product in productListData)
                     {
-                        Console.WriteLine($"All Products in {categoryEnName!}: {productListData.Count}");
-                        int index = 1;
-                        foreach (ProductList_Data product in productListData)
+                        try
                         {
-                            try
+                            var color = product.VariationAttributes?
+                                .FirstOrDefault(c => c.Attribute.SwatchType == "color")
+                                ?.Value.Title;
+
+                            if (allSnappShopProducts.TryGetValue(product.Id, out var existing))
                             {
-                                SnappShopProduct snappShopProduct = new SnappShopProduct
+                                existing.Title = product.Title;
+                                existing.TitleEn = product.TitleEn;
+                                existing.ProductId = product.ProductId;
+                                existing.ProductNumber = product.ProductNumber;
+                                existing.ParentProductId = product.ParentProductId;
+                                existing.Sku = product.Sku; // مهم برای Automation
+                                existing.Link = $"https://snappshop.ir{product.Url}";
+                                existing.CategoryId = categoryId!;
+                                existing.CategoryTitle = categoryFaName!;
+                                existing.WarrantyId = product.Warranty?.Id;
+                                existing.WarrantyTitle = product.Warranty?.Title;
+                                existing.Color = color;
+                                existing.IsActive = true;
+                            }
+                            else
+                            {
+                                SnappShopProduct snappShopProduct = new()
                                 {
                                     UniqId = product.Id,
                                     Title = product.Title,
@@ -2299,26 +1742,29 @@ public class Core : BaseClass
                                     ProductId = product.ProductId,
                                     ProductNumber = product.ProductNumber,
                                     ParentProductId = product.ParentProductId,
-                                    //Sku = product.Sku,
+                                    Sku = product.Sku,
                                     Link = $"https://snappshop.ir{product.Url}",
                                     CategoryId = categoryId!,
                                     CategoryTitle = categoryFaName!,
                                     WarrantyId = product.Warranty?.Id,
                                     WarrantyTitle = product.Warranty?.Title,
-                                    Color = product.VariationAttributes.FirstOrDefault(c => c.Attribute.SwatchType == "color")?.Value.Title,
+                                    Color = color,
                                     IsActive = true
                                 };
                                 dbContext.SnappShopProducts.Add(snappShopProduct);
-                                await dbContext.SaveChangesAsync();
+                                allSnappShopProducts[snappShopProduct.UniqId] = snappShopProduct;
                             }
-                            catch (Exception ex)
-                            {
-                                string err = $"Error in {GetThis()} : {product.Id} - {GetAllErrorMessages(ex)}";
-                                Console.WriteLine(err);
-                                errorList.Add(err);
-                            }
-                            Console.WriteLine($"insert Product # {index} - {product.Id}");
+
+                            await dbContext.SaveChangesAsync();
+
+                            Console.WriteLine($"upsert Product # {index} - {product.Id}");
                             index++;
+                        }
+                        catch (Exception ex)
+                        {
+                            string err = $"Error in {GetThis()} : {product.Id} - {GetAllErrorMessages(ex)}";
+                            Console.WriteLine(err);
+                            errorList.Add(err);
                         }
                     }
                 }
@@ -2338,18 +1784,19 @@ public class Core : BaseClass
         }
         finally
         {
-            if (dbContext != null)
-            {
-                dbContext.Dispose();
-            }
+            dbContext?.Dispose();
         }
+
         if (errorList.Count > 0)
         {
-            string fileName = $"{DateTime.Now.ToString("yyyyMMdd-HHmmss")}-errors.txt";
+            Directory.CreateDirectory(@"C:\Logs\");
+            string fileName = $"{DateTime.Now:yyyyMMdd-HHmmss}-errors.txt";
             File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
         }
+
         Console.WriteLine("Finish Process...");
         return true;
     }
+
     #endregion
 }
