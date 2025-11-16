@@ -24,7 +24,7 @@ public class ProductList_Data
     public string Id { get; set; }
 
     [JsonProperty("vendor_product_info_id")]
-    public int VendorProductInfoId { get; set; }
+    public string? VendorProductInfoId { get; set; }
 
     [JsonProperty("product_id")]
     public string ProductId { get; set; }
@@ -195,7 +195,7 @@ public class ProductList_Pagination
     public int CurrentPage { get; set; }
 
     [JsonProperty("total_pages")]
-    public int TotalPages { get; set; }
+    public int? TotalPages { get; set; }
 
     [JsonProperty("links")]
     public ProductList_Pagination_Links Links { get; set; }
@@ -386,7 +386,7 @@ public class ProductInfoModel_Data
     public string Id { get; set; }
 
     [JsonProperty("vendor_product_info_id")]
-    public int VendorProductInfoId { get; set; }
+    public string? VendorProductInfoId { get; set; }
 
     [JsonProperty("product_id")]
     public string ProductId { get; set; }

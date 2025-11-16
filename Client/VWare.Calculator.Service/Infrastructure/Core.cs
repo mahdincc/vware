@@ -68,8 +68,8 @@ public class Core : BaseClass
         }
 
         //// فقط برای سینک اولیه SnappShopProducts از API:
-        ////await SaveSnappShopProductsToDB();
-        ////return;
+        await SaveSnappShopProductsToDB();
+        return;
 
         //// فقط برای ریست استوک همه‌ی محصولات (با احتیاط زیاد):
         ////await ChangeAllProductStockAsync();
@@ -135,7 +135,7 @@ public class Core : BaseClass
             {
                 List<string> productLinkList = new();
 
-                #region SnappShopAdmin – آماده‌سازی لیست لینک‌ها
+                #region SnappShopAdmin – آماده‌سازی لیست لینک‌ها / محصولات
                 string token = _settings.Calculator.SnappShop.Token;
                 string shopCode = _settings.Calculator.SnappShop.ShopCode;
 
@@ -159,13 +159,26 @@ public class Core : BaseClass
                         if (pList.IsSuccess && pList.Value.Data != null)
                         {
                             productListData = productListData.Concat(pList.Value.Data!).ToList();
-                            if (pList.Value.Meta.Pagination.TotalPages > 1)
+
+                            // امن: TotalPages ممکن است null باشد
+                            var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
+                            if (totalPages > 1)
                             {
-                                for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
+                                for (int i = 2; i <= totalPages; i++)
                                 {
                                     pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
                                     if (pList.IsSuccess && pList.Value.Data != null)
+                                    {
                                         productListData = productListData.Concat(pList.Value.Data!).ToList();
+                                    }
+                                    else
+                                    {
+                                        string msg = "ProductList not found!!!";
+                                        foreach (var err in pList.Errors)
+                                            msg += ", " + err;
+
+                                        _logger.Error("{Method}: {Message}", GetThis(), msg);
+                                    }
                                 }
                             }
                         }
@@ -178,50 +191,41 @@ public class Core : BaseClass
                             _logger.Error("{Method}: {Message}", GetThis(), msg);
                         }
                     }
-
-                    productLinkList = productListData
-                        .Where(p => !string.IsNullOrWhiteSpace(p.Url))
-                        .Select(p => NormalizeSnappShopLink(p.Url))
-                        .Where(s => !string.IsNullOrEmpty(s))
-                        .Distinct()
-                        .ToList();
                 }
-                else
+
+                // گرفتن از DB (SnappShopProducts سینک‌شده)
+                ApplicationDbContext? dbContext = null;
+                try
                 {
-                    // گرفتن از DB (SnappShopProducts سینک‌شده)
-                    ApplicationDbContext? dbContext = null;
-                    try
-                    {
-                        dbContext = _dbService.DbContext();
+                    dbContext = _dbService.DbContext();
 
-                        snappShopProducts = dbContext.SnappShopProducts
-                            .Where(q => q.IsActive)
+                    snappShopProducts = dbContext.SnappShopProducts
+                        .Where(q => q.IsActive)
+                        .ToList();
+
+                    _logger.Warning("{Method}: SnappShopProducts Count: {Count}", GetThis(), snappShopProducts.Count);
+
+                    if (snappShopProducts.Any())
+                    {
+                        productLinkList = snappShopProducts
+                            .Where(p => !string.IsNullOrWhiteSpace(p.Link))
+                            .Select(p => NormalizeSnappShopLink(p.Link!))
+                            .Where(s => !string.IsNullOrEmpty(s))
+                            .Distinct()
                             .ToList();
-
-                        _logger.Warning("{Method}: SnappShopProducts Count: {Count}", GetThis(), snappShopProducts.Count);
-
-                        if (snappShopProducts.Any())
-                        {
-                            productLinkList = snappShopProducts
-                                .Where(p => !string.IsNullOrWhiteSpace(p.Link))
-                                .Select(p => NormalizeSnappShopLink(p.Link!))
-                                .Where(s => !string.IsNullOrEmpty(s))
-                                .Distinct()
-                                .ToList();
-                        }
-
-                        _logger.Warning("{Method}: productLinkList Count (normalized): {Count}", GetThis(), productLinkList.Count);
                     }
-                    catch (Exception ex)
-                    {
-                        string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-                        Console.WriteLine(err);
-                        _logger.Error("{Method}: {Message}", GetThis(), err);
-                    }
-                    finally
-                    {
-                        dbContext?.Dispose();
-                    }
+
+                    _logger.Warning("{Method}: productLinkList Count (normalized): {Count}", GetThis(), productLinkList.Count);
+                }
+                catch (Exception ex)
+                {
+                    string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
+                    Console.WriteLine(err);
+                    _logger.Error("{Method}: {Message}", GetThis(), err);
+                }
+                finally
+                {
+                    dbContext?.Dispose();
                 }
                 #endregion
 
@@ -263,6 +267,7 @@ public class Core : BaseClass
             }
             else
             {
+                // سناریوهای دیگر غیر SnappShopAdmin
                 filteredValues = dataList
                     .Skip(1)
                     .Where(q =>
@@ -1000,8 +1005,15 @@ public class Core : BaseClass
             int snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
             int snappShopColorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
 
+            // ایمنی اضافه: فقط ردیف‌هایی که تعداد ستون کافی دارند برن برای SnappShopAdmin.
+            // الان شیت تو ۸۰ تا ستون داره (۰ تا ۷۹). اگر بعداً ستون جدید اضافه شد، این عدد را بالا ببر.
+            const int MinColumnsForSnappShopAdmin = 80;
+
             filteredValues = filteredValues
-                .Where(row => row != null && row.Count > Math.Max(snappShopLinkIndex, snappShopColorIndex))
+                .Where(row =>
+                    row != null &&
+                    row.Count >= MinColumnsForSnappShopAdmin &&                      // ردیف‌هایی که ستون کم دارند حذف می‌شوند
+                    row.Count > Math.Max(snappShopLinkIndex, snappShopColorIndex))   // همچنان چک قبلی هم می‌ماند
                 .DistinctBy(row => new
                 {
                     Link = row[snappShopLinkIndex],
@@ -1432,9 +1444,11 @@ public class Core : BaseClass
                 if (pList.IsSuccess && pList.Value.Data != null)
                 {
                     productListData = productListData.Concat(pList.Value.Data!).ToList();
-                    if (pList.Value.Meta.Pagination.TotalPages > 1)
+
+                    var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
+                    if (totalPages > 1)
                     {
-                        for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
+                        for (int i = 2; i <= totalPages; i++)
                         {
                             pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
                             if (pList.IsSuccess && pList.Value.Data != null)
@@ -1654,7 +1668,10 @@ public class Core : BaseClass
         {
             { "Mobile", new { Id = "AqZkDJ", FaName = "موبایل", EnName = "Mobile" } },
             { "WearableGadget", new { Id = "5Db1Lq", FaName = "ساعت هوشمند", EnName = "Wearable Gadget" } },
-            // در صورت نیاز بقیه دسته‌ها را اضافه کن
+            { "Headset", new { Id = "JqlK0Z", FaName = "هدفون/هندزفری", EnName = "Headset" } },
+            { "Tablet", new { Id = "rg3QqA", FaName = "تبلت", EnName = "Tablet" } },
+            { "SmartWristband", new { Id = "3gR3W0", FaName = "مچ‌بند هوشمند", EnName = "Smart Wristband" } },
+            { "HomeGamingConsoles", new { Id = "ngywqR", FaName = "کنسول خانگی", EnName = "Home Gaming Consoles" } }
         };
 
         Result<ProductListModel> pList;
@@ -1681,9 +1698,11 @@ public class Core : BaseClass
                     if (pList.IsSuccess && pList.Value.Data != null)
                     {
                         productListData = productListData.Concat(pList.Value.Data!).ToList();
-                        if (pList.Value.Meta.Pagination.TotalPages > 1)
+
+                        var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
+                        if (totalPages > 1)
                         {
-                            for (int i = 2; i <= pList.Value.Meta.Pagination.TotalPages; i++)
+                            for (int i = 2; i <= totalPages; i++)
                             {
                                 pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
                                 if (pList.IsSuccess && pList.Value.Data != null)
