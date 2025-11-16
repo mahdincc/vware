@@ -95,7 +95,7 @@ public class Core : BaseClass
         {
             List<List<object>>? dataList = null;
 
-            // NEW: اول از CSV اگر فعال باشد
+            // اول از CSV اگر فعال باشد
             if (_settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath))
             {
                 _logger.Information(
@@ -181,7 +181,8 @@ public class Core : BaseClass
 
                     productLinkList = productListData
                         .Where(p => !string.IsNullOrWhiteSpace(p.Url))
-                        .Select(p => p.Url)
+                        .Select(p => NormalizeSnappShopLink(p.Url))
+                        .Where(s => !string.IsNullOrEmpty(s))
                         .Distinct()
                         .ToList();
                 }
@@ -197,14 +198,19 @@ public class Core : BaseClass
                             .Where(q => q.IsActive)
                             .ToList();
 
+                        _logger.Warning("{Method}: SnappShopProducts Count: {Count}", GetThis(), snappShopProducts.Count);
+
                         if (snappShopProducts.Any())
                         {
                             productLinkList = snappShopProducts
                                 .Where(p => !string.IsNullOrWhiteSpace(p.Link))
-                                .Select(p => p.Link!)
+                                .Select(p => NormalizeSnappShopLink(p.Link!))
+                                .Where(s => !string.IsNullOrEmpty(s))
                                 .Distinct()
                                 .ToList();
                         }
+
+                        _logger.Warning("{Method}: productLinkList Count (normalized): {Count}", GetThis(), productLinkList.Count);
                     }
                     catch (Exception ex)
                     {
@@ -219,46 +225,41 @@ public class Core : BaseClass
                 }
                 #endregion
 
-                if (productLinkList.Count > 0)
-                {
-                    var snappShopLink = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
+                var snappShopLink = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
 
-                    if (!_settings.Calculator.SnappShop.UseTokenApi)
-                    {
-                        filteredValues = dataList
-                            .Skip(1)
-                            .Where(q =>
-                                q != null &&
-                                q.Count > Math.Max(snappShopLink, statusIndex) &&
-                                !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
-                                q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
-                                productLinkList.Contains(
-                                    q[snappShopLink].ToString()!
-                                        .Replace("https://snappshop.ir", "")
-                                        .Replace("?nip", "")
-                                        .Trim()
-                                )
+                if (!_settings.Calculator.SnappShop.UseTokenApi)
+                {
+                    // وقتی از API خود SnappShop می‌گیریم، لینک CSV باید با URLهای لیست محصولات مچ شود
+                    filteredValues = dataList
+                        .Skip(1)
+                        .Where(q =>
+                            q != null &&
+                            q.Count > Math.Max(snappShopLink, statusIndex) &&
+                            !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
+                            q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
+                            productLinkList.Contains(
+                                NormalizeSnappShopLink(q[snappShopLink]?.ToString())
                             )
-                            .ToList();
-                    }
-                    else
-                    {
-                        filteredValues = dataList
-                            .Skip(1)
-                            .Where(q =>
-                                q != null &&
-                                q.Count > Math.Max(snappShopLink, statusIndex) &&
-                                !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
-                                q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
-                                productLinkList.Contains(
-                                    q[snappShopLink].ToString()!
-                                        .Replace("?nip", "")
-                                        .Trim()
-                                )
-                            )
-                            .ToList();
-                    }
+                        )
+                        .ToList();
                 }
+                else
+                {
+                    // در حالت UseTokenApi لینک CSV را با DB در اینجا فیلتر نمی‌کنیم
+                    // فیلتر کامل داخل RunSnappShopAdminAsync انجام می‌شود
+                    filteredValues = dataList
+                        .Skip(1)
+                        .Where(q =>
+                            q != null &&
+                            q.Count > Math.Max(snappShopLink, statusIndex) &&
+                            !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
+                            q[statusIndex]?.ToString()?.Trim().ToLower() == "ok"
+                        )
+                        .ToList();
+                }
+
+                _logger.Warning("{Method}: filteredValues Count after SnappShopAdmin filter: {Count}",
+                    GetThis(), filteredValues.Count);
             }
             else
             {
@@ -1796,6 +1797,33 @@ public class Core : BaseClass
 
         Console.WriteLine("Finish Process...");
         return true;
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static string NormalizeSnappShopLink(string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+            return string.Empty;
+
+        var url = link.Trim();
+
+        // حذف query string
+        int qIndex = url.IndexOf('?', StringComparison.Ordinal);
+        if (qIndex >= 0)
+            url = url[..qIndex];
+
+        // حذف دامین
+        url = url
+            .Replace("https://snappshop.ir", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("http://snappshop.ir", "", StringComparison.OrdinalIgnoreCase);
+
+        // حذف اسلش انتهایی
+        url = url.Trim().TrimEnd('/');
+
+        return url;
     }
 
     #endregion
