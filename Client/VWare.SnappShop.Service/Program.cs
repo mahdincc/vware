@@ -27,19 +27,37 @@ namespace VWare.SnappShop.Service
             // --- Config & Services
             builder.Host
                 .UseSerilog()
-                .ConfigureAppConfiguration((_, config) =>
+                .ConfigureAppConfiguration((ctx, config) =>
                 {
+                    var env = ctx.HostingEnvironment;
+
                     config.SetBasePath(AppContext.BaseDirectory)
                           .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                          .AddJsonFile($"appsettings.{env.EnvironmentName}.json", optional: true, reloadOnChange: true)
                           .AddEnvironmentVariables();
                 })
                 .ConfigureServices((context, services) =>
                 {
+                    // ---------- DbContext: VWareDB on localhost ----------
                     services.AddDbContext<ApplicationDbContext>(options =>
                     {
+                        // Try DefaultConnection first, then VWareDB as fallback
                         var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                        if (string.IsNullOrWhiteSpace(cs))
+                            cs = context.Configuration.GetConnectionString("VWareDB");
+
+                        if (string.IsNullOrWhiteSpace(cs))
+                        {
+                            throw new InvalidOperationException(
+                                "Connection string 'DefaultConnection' or 'VWareDB' is not configured. " +
+                                "Check appsettings.json / appsettings.{Environment}.json.");
+                        }
+
                         options.UseLazyLoadingProxies()
-                               .UseSqlServer(cs, sql => sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null));
+                               .UseSqlServer(cs, sql => sql.EnableRetryOnFailure(
+                                   maxRetryCount: 5,
+                                   maxRetryDelay: TimeSpan.FromSeconds(10),
+                                   errorNumbersToAdd: null));
                     });
 
                     services.Configure<Models.SettingsModel>(context.Configuration.GetSection("Settings"));
