@@ -1539,39 +1539,50 @@ public class Core : BaseClass
         return result;
     }
 
-    private async Task<bool> RunSnappShopAdminAsync(List<List<object>> filteredValues, List<ProductList_Data> productListData, List<SnappShopProduct> snappShopProducts)
+    private async Task<bool> RunSnappShopAdminAsync(
+    List<List<object>> filteredValues,
+    List<ProductList_Data> productListData,
+    List<SnappShopProduct> snappShopProducts)
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
         var dbContext = _dbService.DbContext();
+
         Console.WriteLine();
-        Console.WriteLine($"Start of Run SnappShop Admin at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+        Console.WriteLine($"Start of Run SnappShop Admin at {StartDate.ToFa("yyyy-MM-dd")} {StartDate:HH:mm:ss}");
         Console.WriteLine();
 
         try
         {
             int snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
             int snappShopColorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
-            filteredValues = filteredValues.DistinctBy(row => new { Key1 = row[snappShopLinkIndex], Key2 = row[snappShopColorIndex] }).ToList();
 
+            // یکتا کردن بر اساس لینک + رنگ
+            filteredValues = filteredValues
+                .DistinctBy(row => new { Key1 = row[snappShopLinkIndex], Key2 = row[snappShopColorIndex] })
+                .ToList();
+
+            // اول همه‌ی محصولات را غیر فعال یا استوک صفر کن
             if (_settings.Calculator.SnappShop.UseTokenApi)
             {
-                if (!await ChangeAllProductStockAsync())
+                // فقط لاگ بزن، ولی اگر خطا داشت پروسه رو نکش
+                var resetOk = await ChangeAllProductStockAsync();
+                if (!resetOk)
                 {
-                    Console.WriteLine("Error in Disable All Product!");
-                    _logger.Error($"{GetThis()}: Error in Disable All Product!");
-                    return false;
+                    Console.WriteLine("Warning: ChangeAllProductStockAsync failed. Continue anyway.");
+                    _logger.Warning("{Method}: ChangeAllProductStockAsync failed, but continuing.", GetThis());
                 }
             }
             else
             {
-                if (!await DisableAllProductAsync())
+                var disableOk = await DisableAllProductAsync();
+                if (!disableOk)
                 {
-                    Console.WriteLine("Error in Disable All Product!");
-                    _logger.Error($"{GetThis()}: Error in Disable All Product!");
-                    return false;
+                    Console.WriteLine("Warning: DisableAllProductAsync failed. Continue anyway.");
+                    _logger.Warning("{Method}: DisableAllProductAsync failed, but continuing.", GetThis());
                 }
             }
+
 
             StartDate = DateTime.Now;
 
@@ -1611,272 +1622,254 @@ public class Core : BaseClass
                 try
                 {
                     Dictionary<Domains.Enums.Shop, PriceModel?>? priceList = await _price.GetPriceListFromDBAsync(data);
-                    //if (priceList != null && data[12] != null && data[12].ToString() == "https://snappshop.ir/product/snp-1835247791")
-                    if (priceList != null)
+                    if (priceList == null)
+                        continue;
+
+                    ExtraPriceModel? extraPrice = null;
+                    var chargerPrice = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
+                    if (chargerPrice != null && !string.IsNullOrWhiteSpace(chargerPrice.ToString()))
                     {
-                        ExtraPriceModel? extraPrice = null;
-                        var chargerPrice = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
-                        if (chargerPrice != null && chargerPrice.ToString()!.Trim() != "")
+                        long cPrice = 0;
+                        long.TryParse(chargerPrice.ToString()!.Replace(",", "").Trim(), out cPrice);
+                        if (cPrice > 0)
                         {
-                            long cPrice = 0;
-                            long.TryParse(chargerPrice.ToString()!.Replace(",", "").Trim(), out cPrice);
-                            if (cPrice > 0)
-                            {
-                                extraPrice = new ExtraPriceModel { ChargerPrice = cPrice };
-                            }
-                        }
-                        EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings, extraPrice);
-                        if (enginePric != null)
-                        {
-                            var link = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString()!.Trim().UrlCorrection();
-                            if (!link.IsNullOrEmpty())
-                            {
-                                List<Domains.Product> productListForBox = dbContext.Products.Where(q => q.Link == link && q.CrawlerId == crawler.Id).ToList();
-                                //List<ProductShopViewModel> productListForBox = _cache.Get<List<ProductShopViewModel>>(link);
-                                var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString()!.Trim();
-                                var productBox = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
-                                if (productBox != null)
-                                {
-                                    var productBoxPrice = productBox.PriceWithDiscount > 0 ? productBox.PriceWithDiscount : productBox.Price;
-                                    //var priceGetBox1 = productBoxPrice - (_settings.Calculator.SnappShop.PriceBalanceUnit ?? 0);
-                                    decimal priceGetBox = 0;
-
-                                    #region Price Balance
-                                    if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
-                                    {
-                                        decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
-                                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                        {
-                                            case PriceBalanceType.Minus:
-                                                priceGetBox = productBoxPrice - priceBalanceUnit;
-                                                break;
-                                            case PriceBalanceType.Sum:
-                                                priceGetBox = productBoxPrice + priceBalanceUnit;
-                                                break;
-                                        }
-                                    }
-                                    else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
-                                    {
-                                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
-                                        {
-                                            case PriceBalanceType.Minus:
-                                                priceGetBox = productBoxPrice - (productBoxPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                                break;
-                                            case PriceBalanceType.Sum:
-                                                priceGetBox = productBoxPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
-                                                break;
-                                        }
-                                    }
-                                    #endregion
-
-                                    long mainPrice = 0;
-                                    bool canGetBox = false;
-                                    var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
-                                    if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
-                                    {
-                                        mainPrice = priceAfterDiscount;
-                                        canGetBox = true;
-                                    }
-                                    else if (!_settings.Calculator.SnappShop.OnlyBoxMode && enginePric.SellingPrice > 0)
-                                    {
-                                        mainPrice = enginePric.SellingPrice;
-                                        canGetBox = false;
-                                    }
-
-                                    if (mainPrice > 0)
-                                    {
-                                        dynamic? snappProduct = null;
-
-                                        if (_settings.Calculator.SnappShop.UseTokenApi)
-                                        {
-                                            var snpPrd = snappShopProducts.FirstOrDefault(q => q.Link.Contains(link.Replace("?nip", "")) && q.Color == color);
-                                            if (snpPrd != null)
-                                            {
-                                                snappProduct = new
-                                                {
-                                                    Id = snpPrd.UniqId,
-                                                    ProductNumber = snpPrd.ProductNumber,
-                                                    Sku = snpPrd.Sku
-                                                };
-                                            }
-                                        }
-                                        else
-                                        {
-                                            var snpPrd = productListData.FirstOrDefault(q => q.Url.Contains(link.Replace("https://snappshop.ir", "").Replace("?nip", "")) && q.VariationAttributes.First().Value.Title == color);
-                                            if (snpPrd != null)
-                                            {
-                                                snappProduct = new
-                                                {
-                                                    Id = snpPrd.Id,
-                                                    ProductNumber = snpPrd.ProductNumber,
-                                                    Sku = snpPrd.Sku
-                                                };
-                                            }
-                                        }
-
-                                        if (snappProduct != null)
-                                        {
-                                            // save 2 DB
-                                            Domains.ProductPriceUpdate productPriceUpdate = new Domains.ProductPriceUpdate
-                                            {
-                                                IsSystemic = true,
-                                                Link = enginePric.Link ?? "",
-                                                Shop = enginePric.Shop,
-                                                PriceUpdateId = priceUpdate.Id,
-                                                ProductId = enginePric.ProductId,
-                                                Price = mainPrice,
-                                                ProductCode = snappProduct.Id,
-                                                ProductNumber = snappProduct.ProductNumber,
-                                                CanGetBox = canGetBox
-                                            };
-
-                                            await dbContext.ProductsPriceUpdate.AddAsync(productPriceUpdate);
-
-                                            int capacity = _settings.Calculator.SnappShop.MaximumOrder; //سقف سفارش
-                                            int stock = _settings.Calculator.SnappShop.Stock;  //موجودی فروشگاه
-                                            long price = 0;
-                                            long? specialPrice = null;
-                                            ProductUpdate_HasDiscount hasDiscount = new();
-                                            string? specialPriceStartAt = null;
-                                            string? specialPriceEndAt = null;
-                                            int? specialPriceStock = null;
-
-                                            if (_settings.Calculator.DiscountPercentage > 0)
-                                            {
-                                                var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
-                                                price = RoundPrice((mainPrice * discountPercentage), _settings.Calculator.RoundPriceRatio);
-                                                specialPrice = mainPrice;
-                                                hasDiscount = new ProductUpdate_HasDiscount
-                                                {
-                                                    Id = "yes",
-                                                    Label = "تخفیف دارد",
-                                                    Value = "yes"
-                                                };
-                                                specialPriceStartAt = DateTime.Now.ToString("yyyy-MM-dd 00:00:00");
-                                                specialPriceEndAt = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd 23:59:00");
-                                                specialPriceStock = capacity;
-                                            }
-                                            else
-                                            {
-                                                price = mainPrice;
-                                                specialPrice = null;
-                                                hasDiscount = new ProductUpdate_HasDiscount
-                                                {
-                                                    Id = "no",
-                                                    Label = "تخفیف ندارد",
-                                                    Value = "no"
-                                                };
-                                                specialPriceStartAt = null;
-                                                specialPriceEndAt = null;
-                                                specialPriceStock = null;
-                                            }
-
-                                            // update product on admin
-
-                                            var currentProduct = await dbContext.Products.FirstOrDefaultAsync(p => p.Id == enginePric.ProductId);
-                                            long currentPrice = 0;
-                                            if (currentProduct != null)
-                                            {
-                                                currentPrice = currentProduct.PriceWithDiscount > 0 ? currentProduct.PriceWithDiscount : currentProduct.Price;
-                                            }
-
-                                            if (_settings.Calculator.SnappShop.UseTokenApi)
-                                            {
-                                                ProductAutomationLUpdate_Product prdUpdateModel = new()
-                                                {
-                                                    Price = price,
-                                                    Stock = stock,
-                                                    Capacity = capacity,
-                                                    //HasDiscount = hasDiscount,
-                                                    //SpecialPrice = specialPrice != null ? specialPrice : 0,
-                                                    //SpecialPriceStartAt = specialPriceStartAt != null ? specialPriceStartAt : "",
-                                                    //SpecialPriceEndAt = specialPriceEndAt != null ? specialPriceEndAt : "",
-                                                    //SpecialPriceStock = specialPriceStock != null ? specialPriceStock : 0,
-                                                    Id = snappProduct.Id,
-                                                    //Sku = $"{productPriceUpdate.Id.ToString()}|{productPriceUpdate.Shop.ToString()}" + (currentPrice > 0 ? $"|{currentPrice}" : "")
-                                                    Sku = $"{productPriceUpdate.Id.ToString()}"
-                                                };
-                                                ProductsUpdateList.Add(prdUpdateModel);
-
-                                                //token = _settings.Calculator.SnappShop.TokenApi;
-                                                //SnappShopAdmin.Services.Automation.ProductService pService = new();
-                                                //ProductAutomationLUpdateModel productLst = new();
-                                                //productLst.Products.Add(prdUpdateModel);
-                                                //Result<List<ProductAutomationLUpdateResponseModel>> resultUpdate = await pService.ProductUpdateAsync(token, shopCode, productLst);
-
-                                                //if (resultUpdate != null && resultUpdate.IsSuccess)
-                                                //{
-                                                //    await dbContext.SaveChangesAsync();
-                                                //    Console.WriteLine("Insert: " + productPriceUpdate.Id.ToString());
-                                                //    indxUpdate++;
-                                                //}
-                                                //else if (resultUpdate != null && resultUpdate.IsFailed)
-                                                //{
-                                                //    var msg = "";
-                                                //    int index = 1;
-                                                //    foreach (var item in resultUpdate.Errors)
-                                                //    {
-                                                //        msg += $"{index}-{item} , ";
-                                                //        index++;
-                                                //    }
-                                                //    _logger.Error($"{GetThis()}: {msg}");
-                                                //    Console.WriteLine("Error: " + msg);
-                                                //}
-                                            }
-                                            else
-                                            {
-                                                token = _settings.Calculator.SnappShop.Token;
-                                                SnappShopAdmin.Services.ProductService productService = new();
-
-                                                ProductUpdateModel productUpdateModel = new ProductUpdateModel
-                                                {
-                                                    Price = price,
-                                                    Stock = stock,
-                                                    //Sku = snappProduct.Sku ?? "",
-                                                    //Sku = $"{productPriceUpdate.Id.ToString()}|{productPriceUpdate.Shop.ToString()}" + (currentPrice > 0 ? $"|{currentPrice}" : ""),
-                                                    Sku = $"{productPriceUpdate.Id.ToString()}",
-                                                    Capacity = capacity,
-                                                    LeadTime = _settings.Calculator.SnappShop.LeadTime,
-                                                    HasDiscount = hasDiscount,
-                                                    HasExpressDelivery = _settings.Calculator.SnappShop.HasExpressDelivery,
-                                                    WarehouseStock = "0",
-                                                    SpecialPrice = specialPrice,
-                                                    SpecialPriceStartAt = specialPriceStartAt,
-                                                    SpecialPriceEndAt = specialPriceEndAt,
-                                                    SpecialPriceStock = specialPriceStock,
-                                                    Active = true,
-                                                    PackagingHeight = 30,
-                                                    PackagingWidth = 30,
-                                                    PackagingWeight = 300,
-                                                    PackagingLength = 30,
-                                                };
-
-                                                Result<bool> resultUpdate = await productService.ProductUpdateAsync(token, shopCode, snappProduct.Id, productUpdateModel);
-                                                if (resultUpdate != null && resultUpdate.IsSuccess)
-                                                {
-                                                    await dbContext.SaveChangesAsync();
-                                                    Console.WriteLine("Insert: " + productPriceUpdate.Id.ToString());
-                                                    indxUpdate++;
-                                                }
-                                                else if (resultUpdate != null && resultUpdate.IsFailed)
-                                                {
-                                                    var msg = "";
-                                                    int index = 1;
-                                                    foreach (var item in resultUpdate.Errors)
-                                                    {
-                                                        msg += $"{index}-{item} , ";
-                                                        index++;
-                                                    }
-                                                    _logger.Error($"{GetThis()}: {msg}");
-                                                    Console.WriteLine("Error: " + msg);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            extraPrice = new ExtraPriceModel { ChargerPrice = cPrice };
                         }
                     }
+
+                    EnginePriceModel? enginePric = new Engine().CalculateSnappShopPrice(priceList, _settings, extraPrice);
+                    if (enginePric == null)
+                        continue;
+
+                    var link = data[_settings.GoogleSheet.ColumnIndex.SnappShopLink].ToString()!.Trim().UrlCorrection();
+                    if (link.IsNullOrEmpty())
+                        continue;
+
+                    List<Domains.Product> productListForBox = dbContext.Products
+                        .Where(q => q.Link == link && q.CrawlerId == crawler.Id)
+                        .ToList();
+
+                    var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString()!.Trim();
+
+                    var productBox = productListForBox?
+                        .FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
+
+                    if (productBox == null)
+                        continue;
+
+                    var productBoxPrice = productBox.PriceWithDiscount > 0 ? productBox.PriceWithDiscount : productBox.Price;
+                    decimal priceGetBox = 0;
+
+                    #region Price Balance
+                    if (_settings.Calculator.SnappShop.PriceBalanceUnit != null)
+                    {
+                        decimal priceBalanceUnit = (decimal)_settings.Calculator.SnappShop.PriceBalanceUnit;
+                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
+                        {
+                            case PriceBalanceType.Minus:
+                                priceGetBox = productBoxPrice - priceBalanceUnit;
+                                break;
+                            case PriceBalanceType.Sum:
+                                priceGetBox = productBoxPrice + priceBalanceUnit;
+                                break;
+                        }
+                    }
+                    else if (_settings.Calculator.SnappShop.PriceBalancePercentage > 0)
+                    {
+                        switch (_settings.Calculator.SnappShop.PriceBalanceType)
+                        {
+                            case PriceBalanceType.Minus:
+                                priceGetBox = productBoxPrice - (productBoxPrice * (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
+                                break;
+                            case PriceBalanceType.Sum:
+                                priceGetBox = productBoxPrice * (1 + (_settings.Calculator.SnappShop.PriceBalancePercentage / 100));
+                                break;
+                        }
+                    }
+                    #endregion
+
+                    long mainPrice = 0;
+                    bool canGetBox = false;
+                    var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
+
+                    if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
+                    {
+                        mainPrice = priceAfterDiscount;
+                        canGetBox = true;
+                    }
+                    else if (!_settings.Calculator.SnappShop.OnlyBoxMode && enginePric.SellingPrice > 0)
+                    {
+                        mainPrice = enginePric.SellingPrice;
+                        canGetBox = false;
+                    }
+
+                    if (mainPrice <= 0)
+                        continue;
+
+                    dynamic? snappProduct = null;
+
+                    if (_settings.Calculator.SnappShop.UseTokenApi)
+                    {
+                        var snpPrd = snappShopProducts.FirstOrDefault(q =>
+                            q.Link.Contains(link.Replace("?nip", "")) && q.Color == color);
+                        if (snpPrd != null)
+                        {
+                            snappProduct = new
+                            {
+                                Id = snpPrd.UniqId,
+                                ProductNumber = snpPrd.ProductNumber,
+                                Sku = snpPrd.Sku
+                            };
+                        }
+                    }
+                    else
+                    {
+                        var snpPrd = productListData.FirstOrDefault(q =>
+                            q.Url.Contains(link.Replace("https://snappshop.ir", "").Replace("?nip", "")) &&
+                            q.VariationAttributes.First().Value.Title == color);
+                        if (snpPrd != null)
+                        {
+                            snappProduct = new
+                            {
+                                Id = snpPrd.Id,
+                                ProductNumber = snpPrd.ProductNumber,
+                                //Sku = snpPrd.Sku
+                            };
+                        }
+                    }
+
+                    if (snappProduct == null)
+                        continue;
+
+                    // ذخیره در DB
+                    Domains.ProductPriceUpdate productPriceUpdate = new Domains.ProductPriceUpdate
+                    {
+                        IsSystemic = true,
+                        Link = enginePric.Link ?? "",
+                        Shop = enginePric.Shop,
+                        PriceUpdateId = priceUpdate.Id,
+                        ProductId = enginePric.ProductId,
+                        Price = mainPrice,
+                        ProductCode = snappProduct.Id,
+                        ProductNumber = snappProduct.ProductNumber,
+                        CanGetBox = canGetBox
+                    };
+
+                    await dbContext.ProductsPriceUpdate.AddAsync(productPriceUpdate);
+
+                    int capacity = _settings.Calculator.SnappShop.MaximumOrder;
+                    int stock = _settings.Calculator.SnappShop.Stock;
+                    long price = 0;
+                    long? specialPrice = null;
+                    ProductUpdate_HasDiscount hasDiscount = new();
+                    string? specialPriceStartAt = null;
+                    string? specialPriceEndAt = null;
+                    int? specialPriceStock = null;
+
+                    if (_settings.Calculator.DiscountPercentage > 0)
+                    {
+                        var discountPercentage = 1 + (_settings.Calculator.DiscountPercentage / 100);
+                        price = RoundPrice((mainPrice * discountPercentage), _settings.Calculator.RoundPriceRatio);
+                        specialPrice = mainPrice;
+                        hasDiscount = new ProductUpdate_HasDiscount
+                        {
+                            Id = "yes",
+                            Label = "تخفیف دارد",
+                            Value = "yes"
+                        };
+                        specialPriceStartAt = DateTime.Now.ToString("yyyy-MM-dd 00:00:00");
+                        specialPriceEndAt = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd 23:59:00");
+                        specialPriceStock = capacity;
+                    }
+                    else
+                    {
+                        price = mainPrice;
+                        specialPrice = null;
+                        hasDiscount = new ProductUpdate_HasDiscount
+                        {
+                            Id = "no",
+                            Label = "تخفیف ندارد",
+                            Value = "no"
+                        };
+                        specialPriceStartAt = null;
+                        specialPriceEndAt = null;
+                        specialPriceStock = null;
+                    }
+
+                    var currentProduct = await dbContext.Products.FirstOrDefaultAsync(p => p.Id == enginePric.ProductId);
+                    long currentPrice = 0;
+                    if (currentProduct != null)
+                    {
+                        currentPrice = currentProduct.PriceWithDiscount > 0
+                            ? currentProduct.PriceWithDiscount
+                            : currentProduct.Price;
+                    }
+
+                    if (_settings.Calculator.SnappShop.UseTokenApi)
+                    {
+                        
+                        ProductAutomationLUpdate_Product prdUpdateModel = new()
+                        {
+                            Price = price,
+                            Stock = stock,
+                            Capacity = capacity,
+                            Id = snappProduct.Id,
+                            //Sku = snappProduct.Id,   // SKU = ID
+                            Sku = snappProduct.Sku   // هم‌خوان با پنل
+                        };
+
+                        ProductsUpdateList.Add(prdUpdateModel);
+                    }
+                    else
+                    {
+                        token = _settings.Calculator.SnappShop.Token;
+                        SnappShopAdmin.Services.ProductService productService = new();
+
+                        ProductUpdateModel productUpdateModel = new ProductUpdateModel
+                        {
+                            Price = price,
+                            Stock = stock,
+                            Capacity = capacity,
+                            LeadTime = _settings.Calculator.SnappShop.LeadTime,
+                            HasDiscount = hasDiscount,
+                            HasExpressDelivery = _settings.Calculator.SnappShop.HasExpressDelivery,
+                            WarehouseStock = "0",
+                            SpecialPrice = specialPrice,
+                            SpecialPriceStartAt = specialPriceStartAt,
+                            SpecialPriceEndAt = specialPriceEndAt,
+                            SpecialPriceStock = specialPriceStock,
+                            Active = true,
+                            PackagingHeight = 30,
+                            PackagingWidth = 30,
+                            PackagingWeight = 300,
+                            PackagingLength = 30,
+                        };
+
+                        Result<bool> resultUpdate = await productService.ProductUpdateAsync(
+                            token, shopCode, snappProduct.Id, productUpdateModel);
+
+                        if (resultUpdate != null && resultUpdate.IsSuccess)
+                        {
+                            await dbContext.SaveChangesAsync();
+                            Console.WriteLine("Insert: " + productPriceUpdate.Id);
+                            indxUpdate++;
+                        }
+                        else if (resultUpdate != null && resultUpdate.IsFailed)
+                        {
+                            var msg = "";
+                            int index = 1;
+                            foreach (var item in resultUpdate.Errors)
+                            {
+                                msg += $"{index}-{item} , ";
+                                index++;
+                            }
+                            _logger.Error($"{GetThis()}: {msg}");
+                            Console.WriteLine("Error: " + msg);
+                        }
+                    }
+
+                    Console.WriteLine("Finish Task: " + indx);
+                    indx++;
                 }
                 catch (Exception ex)
                 {
@@ -1888,12 +1881,10 @@ public class Core : BaseClass
                     _logger.Error($"{GetThis()}: {msg}");
                     Console.WriteLine("Error: " + msg);
                 }
-
-                Console.WriteLine("Finish Task: " + indx);
-                indx++;
             }
 
-            if (ProductsUpdateList.Count > 0)
+            // اگر TokenApi فعال است، اینجا همهٔ موارد جمع‌شده را به صورت batch می‌فرستیم
+            if (_settings.Calculator.SnappShop.UseTokenApi && ProductsUpdateList.Count > 0)
             {
                 await dbContext.SaveChangesAsync();
 
@@ -1910,8 +1901,10 @@ public class Core : BaseClass
                 {
                     var puList = ProductsUpdateList.Skip(index).Take(batchSize).ToList();
                     productLst.Products = puList;
-                    //productLst.Products = ProductsUpdateList;
-                    var resultUpdate = await pService.ProductUpdateAsync(token, shopCode, productLst, _settings.Calculator.SnappShop.UserAgent);
+
+                    var resultUpdate = await pService.ProductUpdateAsync(
+                        token, shopCode, productLst, _settings.Calculator.SnappShop.UserAgent);
+
                     if (resultUpdate != null && resultUpdate.IsSuccess)
                     {
                         indxUpdate++;
@@ -1926,7 +1919,6 @@ public class Core : BaseClass
                     else if (resultUpdate != null && resultUpdate.IsFailed)
                     {
                         var msg = $"{GetThis()}: {GetAllResultErrorMessages(resultUpdate.Errors)}";
-                        //_logger.Error($"{msg}");
                         errList.Add(msg);
                     }
                     else if (resultUpdate == null)
@@ -1934,6 +1926,7 @@ public class Core : BaseClass
                         errList.Add("Error in Product Update Service!");
                     }
                 }
+
                 if (errList.Count > 0)
                 {
                     _logger.Error($"{GetThis()}: {GetAllResultErrorMessages(errList)}");
@@ -1950,7 +1943,7 @@ public class Core : BaseClass
             _logger.Warning($"Calculate and Update SnappShop Admin (Duration: {taskDuration})");
 
             Console.WriteLine();
-            Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
             Console.WriteLine();
             Console.WriteLine("Product Updated: " + indxUpdate);
         }
@@ -1962,7 +1955,6 @@ public class Core : BaseClass
                 msg += $", Inner: {ex.InnerException.Message}";
             }
             _logger.Error($"{GetThis()}: {msg}");
-
             result = false;
         }
         finally
@@ -1972,6 +1964,7 @@ public class Core : BaseClass
 
         return result;
     }
+
 
     private async Task<bool> DisableAllProductAsync()
     {
@@ -2306,7 +2299,7 @@ public class Core : BaseClass
                                     ProductId = product.ProductId,
                                     ProductNumber = product.ProductNumber,
                                     ParentProductId = product.ParentProductId,
-                                    Sku = product.Sku,
+                                    //Sku = product.Sku,
                                     Link = $"https://snappshop.ir{product.Url}",
                                     CategoryId = categoryId!,
                                     CategoryTitle = categoryFaName!,
