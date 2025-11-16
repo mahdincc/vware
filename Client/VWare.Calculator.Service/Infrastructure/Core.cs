@@ -42,26 +42,24 @@ public class Core : BaseClass
     private readonly DbService _dbService;
     #endregion
 
-    #region Constructor
     public Core(
-        IOptionsMonitor<SettingsModel> settingsMonitor,
-        GoogleSheet googleSheet,
-        Price price,
-        CacheService cache,
-        Excel excel,
-        DbService dbService)
-
+    IOptionsMonitor<SettingsModel> settingsMonitor,
+    GoogleSheet googleSheet,
+    Price price,
+    CacheService cache,
+    Excel excel,
+    DbService dbService)
     {
-        _settings = _settingsMonitor.CurrentValue;   // مقدار اولیه
+        _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
+        _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
 
-        _googleSheet = googleSheet;
-        _settingsMonitor = settingsMonitor;
-        _price = price;
-        _cache = cache;
-        _excel = excel;
-        _dbService = dbService;
+        _googleSheet = googleSheet ?? throw new ArgumentNullException(nameof(googleSheet));
+        _price = price ?? throw new ArgumentNullException(nameof(price));
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+        _excel = excel ?? throw new ArgumentNullException(nameof(excel));
+        _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
     }
-    #endregion
+
 
     #region Main Methods
     public async Task StartAsync()
@@ -257,13 +255,21 @@ public class Core : BaseClass
                         if (!_settings.Calculator.SnappShop.UseTokenApi)
                         {
                             filteredValues = dataList
-                                .Skip(1)
-                                .Where(q =>
-                                    !string.IsNullOrEmpty(q[snappShopLink].ToString()!.Trim()) &&
-                                    q[statusIndex].ToString()!.ToLower().Trim().Equals("ok") &&
-                                    productLinkList.Contains(q[snappShopLink].ToString()!.Replace("https://snappshop.ir", "").Replace("?nip", "").Trim())
-                                    )
-                                .ToList();
+    .Skip(1)
+    .Where(q =>
+        q != null &&
+        q.Count > Math.Max(snappShopLink, statusIndex) &&
+        !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
+        q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
+        productLinkList.Contains(
+            q[snappShopLink].ToString()!
+                .Replace("https://snappshop.ir", "")
+                .Replace("?nip", "")
+                .Trim()
+        )
+    )
+    .ToList();
+
                         }
                         else
                         {
@@ -711,12 +717,26 @@ public class Core : BaseClass
                             productName = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductName].ToString().Replace("\r", "").Replace("\n", "").Trim();
                         }
 
+                        // --- SAFE PARSE PRODUCT CODE ---
+                        int productCode = 0;
+                        var productCodeRaw = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode]?
+                                                .ToString()?
+                                                .Replace(",", "")
+                                                .Trim();
+
+                        if (!string.IsNullOrEmpty(productCodeRaw))
+                        {
+                            int.TryParse(productCodeRaw, out productCode);
+                        }
+
+                        // --------------------------------
+
                         SnappShopExcelModel excel = new SnappShopExcelModel
                         {
-                            Id = data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString(),
+                            Id = data[_settings.GoogleSheet.ColumnIndex.SnappShopId]?.ToString(),
                             ProductTitle = productName,
                             SellerCode = "",
-                            ProductCode = int.Parse(data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode].ToString()),
+                            ProductCode = productCode,   // << use parsed value
                             Active = active,
                             DeliveryPeriodToWarehouseDay = _settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay,
                             PossibilityExpressDelivery = _settings.Calculator.SnappShop.PossibilityExpressDelivery,
@@ -1163,7 +1183,10 @@ public class Core : BaseClass
                             if (!link.IsNullOrEmpty())
                             {
                                 List<ProductShopViewModel> productListForBox = _cache.Get<List<ProductShopViewModel>>(link);
-                                var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString().Trim();
+                                var color = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor]?
+               .ToString()?
+               .Trim() ?? string.Empty;
+
                                 var productBox = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() != _settings.ViravinNameInSnappShop);
                                 if (productBox != null)
                                 {
@@ -1231,9 +1254,17 @@ public class Core : BaseClass
                                                     data[_settings.GoogleSheet.ColumnIndex.SnappShopId].ToString() :
                                                     "";
 
-                                        int productCode = (data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode] != null) ?
-                                                             int.Parse(data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode].ToString()) :
-                                                             0;
+                                        int productCode = 0;
+                                        var productCodeRaw = data[_settings.GoogleSheet.ColumnIndex.SnappShopProductCode]?
+                                                                .ToString()?
+                                                                .Replace(",", "")
+                                                                .Trim();
+
+                                        if (!string.IsNullOrEmpty(productCodeRaw))
+                                        {
+                                            int.TryParse(productCodeRaw, out productCode);
+                                        }
+
 
                                         SnappShopExcelModel excel = new SnappShopExcelModel
                                         {
