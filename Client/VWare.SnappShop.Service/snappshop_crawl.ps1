@@ -207,16 +207,22 @@ while ($page -le $MaxPages) {
 "[INFO] total_items=$($all.Count)" | Add-Content $log
 
 # --- Clean / Dedupe ---
-$active = $all | Where-Object { $_.active }
+# قبلاً فقط روی active=true فیلتر می‌کردیم و چون Snappshop برای اغلب آیتم‌ها active=false می‌فرستد،
+# عملاً همه‌ی ردیف‌ها حذف می‌شد.
+# برای تحلیل و قیمت‌گذاری، فعلاً همه‌ی ردیف‌ها را نگه می‌داریم.
+$active = $all  # اگر بعداً نیاز شد می‌توانیم شرط هوشمندانه‌تری اضافه کنیم (مثلاً بر اساس stock/price)
+
 $dedup = $active |
   Group-Object product_number |
   ForEach-Object {
     $_.Group |
-      Sort-Object @{e={ $_.created_at_dt }; desc=$true},
-                   @{e={ $_.buy_box       }; desc=$true} |
+      Sort-Object @{ e = { $_.created_at_dt }; Descending = $true },
+                   @{ e = { $_.buy_box       }; Descending = $true } |
       Select-Object -First 1
   }
+
 $clean = $dedup | Sort-Object parent_product_number, product_number
+
 
 # --- Exports ---
 $csvMain   = Join-Path $outDir "products_clean_${ShopCode}_$ts.csv"

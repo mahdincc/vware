@@ -23,6 +23,8 @@ namespace VWare.SnappShop.Service
                 .CreateBootstrapLogger();
 
             var builder = WebApplication.CreateBuilder(args);
+            builder.WebHost.UseUrls("http://localhost:1360");
+
 
             // --- Config & Services
             builder.Host
