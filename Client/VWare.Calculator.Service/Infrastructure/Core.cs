@@ -23,6 +23,7 @@ using System.Text;
 using System.Linq;
 using SnappShopAdmin.Services.Automation;
 
+
 namespace VWare.Calculator.Service.Infrastructure;
 
 public class Core : BaseClass
