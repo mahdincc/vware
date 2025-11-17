@@ -1414,18 +1414,27 @@ public class Core : BaseClass
                 int batchSize = 50;
 
                 ProductAutomationLUpdateModel productLst = new();
-
+                
                 for (int index = 0; index < ProductsUpdateList.Count; index += batchSize)
                 {
-                    var puList = ProductsUpdateList.Skip(index).Take(batchSize).ToList();
+                    var puList = ProductsUpdateList
+                        .Skip(index)
+                        .Take(batchSize)
+                        .ToList();
+
                     productLst.Products = puList;
 
                     var resultUpdate = await pService.ProductUpdateAsync(
-                        token, shopCode, productLst, _settings.Calculator.SnappShop.UserAgent);
+                        token,
+                        shopCode,
+                        productLst,
+                        _settings.Calculator.SnappShop.UserAgent);
 
                     if (resultUpdate != null && resultUpdate.IsSuccess)
                     {
                         indxUpdate++;
+
+                        // لاگ‌های قبلی SnappShop (خروجی خود Automation)
                         foreach (var product in resultUpdate.Value)
                         {
                             foreach (var msg in product.Messages)
@@ -1433,6 +1442,37 @@ public class Core : BaseClass
                                 errList.Add($"id: {product.Id} - {msg}");
                             }
                         }
+
+                        // ───────── فعال کردن کالاهایی که قیمت و موجودی معتبر دارند ─────────
+                        var candidates = puList
+                            .Where(p =>
+                                p.Stock > 0 &&          // Stock نوع int است، نیازی به ?? نیست
+                                p.Price > 0 &&          // Price نوع long است، نیازی به ?? نیست
+                                !string.IsNullOrWhiteSpace(p.Id))
+                            .ToList();
+
+                        if (candidates.Count > 0)
+                        {
+                            // برای status endpoint باید از Token (vendor) استفاده کنیم، نه TokenApi
+                            var vendorToken = _settings.Calculator.SnappShop.Token;
+                            var statusService = new SnappShopAdmin.Services.ProductService();
+
+                            foreach (var candidate in candidates)
+                            {
+                                var statusResult = await statusService.ProductChangeStatusAsync(
+                                    vendorToken,
+                                    Status.Active,
+                                    shopCode,
+                                    candidate.Id);
+
+                                if (statusResult != null && statusResult.IsFailed)
+                                {
+                                    var msg = $"{GetThis()}: Failed to activate product {candidate.Id}: {GetAllResultErrorMessages(statusResult.Errors)}";
+                                    errList.Add(msg);
+                                }
+                            }
+                        }
+                        // ─────────────────────────────────────────────────────────────────────
                     }
                     else if (resultUpdate != null && resultUpdate.IsFailed)
                     {
@@ -1444,6 +1484,7 @@ public class Core : BaseClass
                         errList.Add("Error in Product Update Service!");
                     }
                 }
+
 
                 if (errList.Count > 0)
                 {
