@@ -73,8 +73,8 @@ public class Core : BaseClass
         //return;
 
         //// فقط برای ریست استوک همه‌ی محصولات (با احتیاط زیاد):
-        ////await ChangeAllProductStockAsync();
-        ////return;
+        await ChangeAllProductStockAsync();
+        return;
 
         // Override تنظیمات از روی گوگل‌شیت (یا CSV)
         if (_settings.UseGoogleSheetSettings)
