@@ -58,8 +58,20 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<Excel>();
                         services.AddSingleton<DbService>();
                     })
-                    .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
-                        .ReadFrom.Configuration(hostingContext.Configuration))
+                    .UseSerilog((hostingContext, services, loggerConfiguration) =>
+                    {
+                        loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration) // ÇÑ Serilog Êæ appsettings ÈæÏ¡ ÇÒÔ ÈÎæÇä
+                            .Enrich.FromLogContext()
+                            .WriteTo.Console()
+                            .WriteTo.File(
+                                Path.Combine(AppContext.BaseDirectory, "logs", "calculator-.log"),
+                                rollingInterval: RollingInterval.Day,
+                                retainedFileCountLimit: 14,
+                                shared: true
+                            );
+                    })
+
                      .UseWindowsService(config =>
                      {
                          config.ServiceName = "V-Ware Calculator Service";
