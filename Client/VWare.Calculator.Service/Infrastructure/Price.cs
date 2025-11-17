@@ -243,11 +243,30 @@ public class Price : BaseClass
         var dbContext = _dbService.DbContext();
         try
         {
-            string mainColor = data[_settings.GoogleSheet.ColumnIndex.SnappShopColor].ToString()!.Trim();
+            var colorCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopColor);
+            var mainColor = colorCell?.ToString()?.Trim();
+
+            if (string.IsNullOrWhiteSpace(mainColor))
+            {
+                _logger.Warning("{Method}: Missing SnappShop color for row. Skipping.", GetThis());
+                return null;
+            }
+
+            var crawler = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                dbContext.Crawlers,
+                q => q.IsActive,
+                System.Threading.CancellationToken.None);
+
+            if (crawler == null)
+            {
+                _logger.Error("{Method}: No active crawler found in DB.", GetThis());
+                return null;
+            }
+
             foreach (var shop in Enum.GetValues<Shop>())
             {
-                string link = "";
-                string color = "";
+                string? linkValue = null;
+                string? colorValue = null;
 
                 if (ShopMappings(_settings).TryGetValue(shop, out var mapping))
                 {
@@ -257,52 +276,58 @@ public class Price : BaseClass
                         allProce.Add(shop, null);
                         continue;
                     }
-                    link = data[mapping.linkIndex].ToString()!.Trim();
-                    color = data[mapping.colorIndex].ToString()!.Trim();
-                }
 
-                if (link.IsNullOrEmpty() || link == "-" || link == "_")
-                {
-                    //allProce.Add(shop, new PriceModel { shop = shop });
-                    allProce.Add(shop, null);
-                    continue;
+                    linkValue = data.ElementAtOrDefault(mapping.linkIndex)?.ToString();
+                    colorValue = data.ElementAtOrDefault(mapping.colorIndex)?.ToString();
                 }
-                if (color.IsNullOrEmpty() || color == "-" || color == "_")
+                else
                 {
-                    color = mainColor;
-                }
-                if (color.IsNullOrEmpty() || color == "-" || color == "_")
-                {
-                    //allProce.Add(shop, new PriceModel { shop = shop });
                     allProce.Add(shop, null);
                     continue;
                 }
 
-                link = link.UrlCorrection();
-
-                var crawler = dbContext.Crawlers.First(q => q.IsActive);
-                List<Domains.Product> productList = dbContext.Products.Where(q => q.Link == link && q.CrawlerId == crawler.Id).ToList();
-                //List<ProductShopViewModel> productList = _cache.Get<List<ProductShopViewModel>>(link);
-                if (productList != null && productList.Count > 0)
+                if (string.IsNullOrWhiteSpace(linkValue))
                 {
-                    var product = productList.FirstOrDefault(x => x.Color.Contains(color) && x.IsInBox);
+                    _logger.Information("{Method}: No link for {Shop}. Row skipped.", GetThis(), shop);
+                    allProce.Add(shop, null);
+                    continue;
+                }
+
+                var color = string.IsNullOrWhiteSpace(colorValue) ? mainColor : colorValue.Trim();
+                if (string.IsNullOrWhiteSpace(color))
+                {
+                    _logger.Warning("{Method}: No usable color for {Shop}. Row skipped.", GetThis(), shop);
+                    allProce.Add(shop, null);
+                    continue;
+                }
+
+                var normalizedLink = linkValue.Trim().UrlCorrection();
+
+                List<Domains.Product> productList = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                    dbContext.Products.Where(q => q.Link == normalizedLink && q.CrawlerId == crawler.Id),
+                    System.Threading.CancellationToken.None);
+
+                if (productList.Count > 0)
+                {
+                    var product = productList.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.Color) && x.Color.Contains(color) && x.IsInBox);
                     if (product == null)
                     {
-                        //allProce.Add(shop, new PriceModel { shop = shop });
                         allProce.Add(shop, null);
                         continue;
                     }
-                    bool isViravin = product.Seller.Trim() == _settings.ViravinNameInSnappShop;
+
+                    var sellerName = product.Seller?.Trim() ?? string.Empty;
+                    bool isViravin = sellerName == _settings.ViravinNameInSnappShop;
                     bool isNoCompetitor = (isViravin && productList.Count == 1);
 
                     PriceModel priceModel = new PriceModel
                     {
                         shop = shop,
                         ProductColor = product.Color,
-                        ProductName = product.Name,
-                        ProductSeller = product.Seller,
-                        ProductWarranty = product.Warranty ?? "",
-                        ProductDeliveryType = product.DeliveryType ?? "",
+                        ProductName = product.Name ?? string.Empty,
+                        ProductSeller = sellerName,
+                        ProductWarranty = product.Warranty ?? string.Empty,
+                        ProductDeliveryType = product.DeliveryType ?? string.Empty,
                         IsViravin = isViravin,
                         IsNoCompetitor = isNoCompetitor,
                         ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
@@ -313,7 +338,6 @@ public class Price : BaseClass
                 }
                 else
                 {
-                    //allProce.Add(shop, new PriceModel { shop = shop });
                     allProce.Add(shop, null);
                 }
             }

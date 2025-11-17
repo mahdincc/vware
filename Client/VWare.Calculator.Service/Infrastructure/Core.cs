@@ -349,6 +349,27 @@ public class Core : BaseClass
         Console.WriteLine($"Start of Finding All Data at {StartDate.ToFa("yyyy-MM-dd")} {StartDate:HH:mm:ss}");
         Console.WriteLine();
 
+        async Task<bool> CompleteAndReturnAsync(bool value)
+        {
+            DateTime EndDate = DateTime.Now;
+            var taskDuration = EndDate - StartDate;
+
+            string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd")}_{EndDate:HH-mm-ss}.json";
+            _cache.SaveCacheToFile(cacheFile);
+
+            _logger.Warning(
+                "End of Finding All Data at {Date} {Time} (Duration: {Duration})",
+                EndDate.ToFa("yyyy-MM-dd"),
+                EndDate.ToString("HH:mm:ss"),
+                taskDuration);
+
+            Console.WriteLine();
+            Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
+            Console.WriteLine();
+
+            return value;
+        }
+
         try
         {
             foreach (Domains.Enums.Shop shop in Enum.GetValues<Domains.Enums.Shop>().OrderByDescending(s => (int)s))
@@ -397,7 +418,69 @@ public class Core : BaseClass
                 await ShopFillCacheAsync(shop, shopCreator, links);
             }
 
-            result = await SaveDataToDbAsync();
+            var allDataList = _cache.GetAll<List<ProductShopViewModel>>();
+            if (allDataList == null || allDataList.Count == 0)
+            {
+                _logger.Warning("{Method}: Cache is empty after crawling. Skip DB sync.", GetThis());
+                return await CompleteAndReturnAsync(false);
+            }
+
+            var nonEmptyLists = allDataList
+                .Where(list => list != null && list.Count > 0)
+                .ToList();
+
+            if (nonEmptyLists.Count == 0)
+            {
+                _logger.Warning("{Method}: All cache entries were null/empty. Skip DB sync.", GetThis());
+                return await CompleteAndReturnAsync(false);
+            }
+
+            var dbContext = _dbService.DbContext();
+            DateTime dt = DateTime.Now;
+
+            dbContext.Crawlers
+                .Where(current => current.IsActive)
+                .ExecuteUpdate(setters => setters.SetProperty(property => property.IsActive, false));
+
+            Domains.Crawler crawler = new()
+            {
+                IsActive = true,
+                IsSystemic = true,
+                Title = $"{dt.ToFa("yyyy-MM-dd")} {dt:HH:mm:ss}"
+            };
+            dbContext.Crawlers.Add(crawler);
+
+            foreach (var allData in nonEmptyLists)
+            {
+                foreach (var data in allData.Where(item => item != null))
+                {
+                    Domains.Product product = new()
+                    {
+                        Brand = data!.Brand,
+                        Category = data.Category,
+                        Color = data.Color ?? string.Empty,
+                        DeliveryType = data.DeliveryType,
+                        EnName = data.EnName,
+                        Name = data.Name ?? string.Empty,
+                        IsInBox = data.IsInBox,
+                        Link = data.Link ?? string.Empty,
+                        Price = data.Price,
+                        PriceDiscountPercent = data.PriceDiscountPercent,
+                        PriceWithDiscount = data.PriceWithDiscount,
+                        PriceUnit = data.PriceUnit,
+                        Seller = data.Seller ?? string.Empty,
+                        SellerLink = data.SellerLink,
+                        Warranty = data.Warranty,
+                        IsSystemic = true,
+                        Crawler = crawler
+                    };
+
+                    dbContext.Products.Add(product);
+                }
+            }
+
+            await dbContext.SaveChangesAsync();
+            result = true;
         }
         catch (Exception ex)
         {
@@ -409,23 +492,7 @@ public class Core : BaseClass
             result = false;
         }
 
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-
-        string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd")}_{EndDate:HH-mm-ss}.json";
-        _cache.SaveCacheToFile(cacheFile);
-
-        _logger.Warning(
-            "End of Finding All Data at {Date} {Time} (Duration: {Duration})",
-            EndDate.ToFa("yyyy-MM-dd"),
-            EndDate.ToString("HH:mm:ss"),
-            taskDuration);
-
-        Console.WriteLine();
-        Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
-        Console.WriteLine();
-
-        return result;
+        return await CompleteAndReturnAsync(result);
     }
 
     private async Task<bool> ShopFillCacheAsync(Domains.Enums.Shop shop, ShopCreator shopCreator, List<object> links)
