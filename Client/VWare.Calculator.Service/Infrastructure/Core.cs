@@ -68,8 +68,8 @@ public class Core : BaseClass
         }
 
         //// فقط برای سینک اولیه SnappShopProducts از API:
-        await SaveSnappShopProductsToDB();
-        return;
+        //await SaveSnappShopProductsToDB();
+        //return;
 
         //// فقط برای ریست استوک همه‌ی محصولات (با احتیاط زیاد):
         ////await ChangeAllProductStockAsync();
