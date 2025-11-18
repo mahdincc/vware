@@ -1446,15 +1446,15 @@ public class Core : BaseClass
                         // ───────── فعال کردن کالاهایی که قیمت و موجودی معتبر دارند ─────────
                         var candidates = puList
                             .Where(p =>
-                                p.Stock > 0 &&          // Stock نوع int است، نیازی به ?? نیست
-                                p.Price > 0 &&          // Price نوع long است، نیازی به ?? نیست
+                                p.Stock > 0 &&          // Stock نوع int است
+                                p.Price > 0 &&          // Price نوع long است
                                 !string.IsNullOrWhiteSpace(p.Id))
                             .ToList();
 
                         if (candidates.Count > 0)
                         {
-                            // برای status endpoint باید از Token (vendor) استفاده کنیم، نه TokenApi
-                            var vendorToken = _settings.Calculator.SnappShop.Token;
+                            // همین توکنی که قبلاً هم در همین سرویس برای SnappShop استفاده می‌کردی
+                            var vendorToken = _settings.Calculator.SnappShop.TokenApi;
                             var statusService = new SnappShopAdmin.Services.ProductService();
 
                             foreach (var candidate in candidates)
@@ -1472,6 +1472,7 @@ public class Core : BaseClass
                                 }
                             }
                         }
+
                         // ─────────────────────────────────────────────────────────────────────
                     }
                     else if (resultUpdate != null && resultUpdate.IsFailed)
