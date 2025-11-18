@@ -1447,8 +1447,8 @@ public class Core : BaseClass
                         // ───────── فعال کردن کالاهایی که قیمت و موجودی معتبر دارند ─────────
                         var candidates = puList
                             .Where(p =>
-                                p.Stock > 0 &&          // Stock نوع int است، نیازی به ?? نیست
-                                p.Price > 0 &&          // Price نوع long است، نیازی به ?? نیست
+                                p.Stock > 0 &&          // Stock نوع int است
+                                p.Price > 0 &&          // Price نوع long است
                                 !string.IsNullOrWhiteSpace(p.Id))
                             .ToList();
 
@@ -1471,6 +1471,7 @@ public class Core : BaseClass
                                 }
                             }
                         }
+
                         // ─────────────────────────────────────────────────────────────────────
                     }
                     else if (resultUpdate != null && resultUpdate.IsFailed)

@@ -19,6 +19,8 @@
   [Parameter(Mandatory=$false)]
   [string]$Token
 )
+Write-Host "STOPPED: این اسکریپت موقتاً غیرفعال شده."
+return
 
 # --- Resolve script root (Scheduler-safe) ---
 $__root = $PSScriptRoot
