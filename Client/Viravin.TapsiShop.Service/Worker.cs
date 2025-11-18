@@ -152,32 +152,32 @@ namespace Viravin.TapsiShop.Service
         }
 
         private (decimal PriceRial, decimal SpecialPriceRial)? CalculateIndependentTapsiPrice(
-            decimal basePriceToman,
+            decimal basePriceRial,
             string sku,
             int rowIndex)
         {
             var options = _independentOptions.Value;
 
-            var margin = basePriceToman * options.DefaultMarginPercent / 100m;
-            var commission = basePriceToman * options.CommissionPercent / 100m;
+            var margin = basePriceRial * options.DefaultMarginPercent / 100m;
+            var commission = basePriceRial * options.CommissionPercent / 100m;
 
-            var subtotal = basePriceToman + margin + commission + options.ShippingCostToman;
+            var subtotal = basePriceRial + margin + commission + options.ShippingCostRial;
 
-            decimal step = options.RoundingStepToman <= 0 ? 1 : options.RoundingStepToman;
-            var roundedToman = Math.Ceiling(subtotal / step) * step;
+            decimal step = options.RoundingStepRial <= 0 ? 1 : options.RoundingStepRial;
+            var roundedRial = Math.Ceiling(subtotal / step) * step;
 
-            var specialPriceRial = roundedToman * 10m;
+            var specialPriceRial = roundedRial;
             var priceRial = specialPriceRial;
 
             _logger.Information(
-                "Tapsi independent pricing: SKU {Sku}, Row {Row}, BaseToman {BaseToman}, MarginPercent {MarginPercent}, CommissionPercent {CommissionPercent}, ShippingToman {ShippingToman}, RoundedToman {RoundedToman}, PriceRial {PriceRial}, SpecialPriceRial {SpecialPriceRial}",
+                "Tapsi independent pricing: SKU {Sku}, Row {Row}, BaseRial {BaseRial}, MarginPercent {MarginPercent}, CommissionPercent {CommissionPercent}, ShippingRial {ShippingRial}, RoundedRial {RoundedRial}, PriceRial {PriceRial}, SpecialPriceRial {SpecialPriceRial}",
                 sku,
                 rowIndex,
-                basePriceToman,
+                basePriceRial,
                 options.DefaultMarginPercent,
                 options.CommissionPercent,
-                options.ShippingCostToman,
-                roundedToman,
+                options.ShippingCostRial,
+                roundedRial,
                 priceRial,
                 specialPriceRial);
 
@@ -285,7 +285,7 @@ namespace Viravin.TapsiShop.Service
                                 }
 
                                 var basePriceValue = row[basePriceColumnIndex.Value]?.ToString();
-                                if (!TryParseDecimalValue(basePriceValue, out var basePriceToman))
+                                if (!TryParseDecimalValue(basePriceValue, out var basePriceRial))
                                 {
                                     _logger.Warning(
                                         "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
@@ -295,7 +295,7 @@ namespace Viravin.TapsiShop.Service
                                     continue;
                                 }
 
-                                var priceResult = CalculateIndependentTapsiPrice(basePriceToman, tapsiSku, rowIndexValue);
+                                var priceResult = CalculateIndependentTapsiPrice(basePriceRial, tapsiSku, rowIndexValue);
                                 if (priceResult == null)
                                 {
                                     skippedRows++;
