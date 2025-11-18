@@ -1,6 +1,9 @@
 ﻿using Domains.ViewModels.TapsiShop;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Viravin.TapsiShop.Service.Cache;
+using Viravin.TapsiShop.Service.Core;
+using Viravin.TapsiShop.Service.Data;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
@@ -250,6 +253,19 @@ namespace Viravin.TapsiShop.Service
                         services.AddSingleton(typeof(GoogleSheetsHelper));
                         services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
                         services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                        services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                        services.AddHttpClient();
+
+                        var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
+                            ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
+
+                        services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
+                        {
+                            options.UseSqlServer(connectionString);
+                        });
+
+                        services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                        services.AddSingleton<TapsiTokenManager>();
                         services.AddSingleton<Worker>();
                         //services.AddSingleton(
                         //    new CommandLineArgs
