@@ -1525,7 +1525,8 @@ public class Core : BaseClass
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
-        var token = _settings.Calculator.SnappShop.Token;
+        var panelToken = _settings.Calculator.SnappShop.Token;
+        var automationToken = await GetSnappShopAutomationTokenAsync();
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
 
         List<ProductList_Data> productListData = new();
@@ -1547,7 +1548,7 @@ public class Core : BaseClass
 
             foreach (var categoryId in categories.Values)
             {
-                var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
+                var pList = await productService.ProductListAsync(panelToken, shopCode, 1, categoryId: categoryId);
                 if (pList.IsSuccess && pList.Value.Data != null)
                 {
                     productListData = productListData.Concat(pList.Value.Data!).ToList();
@@ -1557,7 +1558,7 @@ public class Core : BaseClass
                     {
                         for (int i = 2; i <= totalPages; i++)
                         {
-                            pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
+                            pList = await productService.ProductListAsync(panelToken, shopCode, i, categoryId: categoryId);
                             if (pList.IsSuccess && pList.Value.Data != null)
                                 productListData = productListData.Concat(pList.Value.Data!).ToList();
                             else
@@ -1584,7 +1585,11 @@ public class Core : BaseClass
 
             foreach (var productId in productIdList)
             {
-                var rtn = await productService.ProductChangeStatusAsync(token, Status.InActive, shopCode, productId);
+                var rtn = await productService.ProductChangeStatusAsync(
+                    automationToken,
+                    Status.InActive,
+                    shopCode,
+                    productId);
                 if (rtn.IsFailed)
                     _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(rtn.Errors));
             }
