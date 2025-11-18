@@ -3,6 +3,7 @@ using Serilog;
 using Viravin.TapsiShop.Service.Cache;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
+using Viravin.TapsiShop.Service.Options;
 
 
 namespace Viravin.TapsiShop.Service
@@ -248,6 +249,7 @@ namespace Viravin.TapsiShop.Service
                         services.AddSingleton<CacheService>();
                         services.AddSingleton(typeof(GoogleSheetsHelper));
                         services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                        services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
                         services.AddSingleton<Worker>();
                         //services.AddSingleton(
                         //    new CommandLineArgs
