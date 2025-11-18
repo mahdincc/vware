@@ -137,7 +137,7 @@ public class Core : BaseClass
                 List<string> productLinkList = new();
 
                 #region SnappShopAdmin – آماده‌سازی لیست لینک‌ها / محصولات
-                string token = _settings.Calculator.SnappShop.Token;
+                string token = await GetSnappShopPanelTokenAsync();
                 string shopCode = _settings.Calculator.SnappShop.ShopCode;
 
                 if (!_settings.Calculator.SnappShop.UseTokenApi)
@@ -1132,6 +1132,7 @@ public class Core : BaseClass
             List<ProductAutomationLUpdate_Product> ProductsUpdateList = new();
             var shopCode = _settings.Calculator.SnappShop.ShopCode;
             string token = "";
+            var panelToken = await GetSnappShopPanelTokenAsync();
 
             foreach (var data in filteredValues)
             {
@@ -1344,7 +1345,7 @@ public class Core : BaseClass
                     }
                     else
                     {
-                        token = _settings.Calculator.SnappShop.Token;
+                        token = panelToken;
                         SnappShopAdmin.Services.ProductService productService = new();
 
                         ProductUpdateModel productUpdateModel = new()
@@ -1407,7 +1408,7 @@ public class Core : BaseClass
                     .DistinctBy(p => p.Id)
                     .ToList();
 
-                token = _settings.Calculator.SnappShop.TokenApi;
+                var automationToken = await GetSnappShopAutomationTokenAsync();
                 SnappShopAdmin.Services.Automation.ProductService pService = new();
 
                 List<string> errList = new();
@@ -1425,7 +1426,7 @@ public class Core : BaseClass
                     productLst.Products = puList;
 
                     var resultUpdate = await pService.ProductUpdateAsync(
-                        token,
+                        automationToken,
                         shopCode,
                         productLst,
                         _settings.Calculator.SnappShop.UserAgent);
@@ -1453,14 +1454,12 @@ public class Core : BaseClass
 
                         if (candidates.Count > 0)
                         {
-                            // همین توکنی که قبلاً هم در همین سرویس برای SnappShop استفاده می‌کردی
-                            var vendorToken = _settings.Calculator.SnappShop.TokenApi;
                             var statusService = new SnappShopAdmin.Services.ProductService();
 
                             foreach (var candidate in candidates)
                             {
                                 var statusResult = await statusService.ProductChangeStatusAsync(
-                                    vendorToken,
+                                    automationToken,
                                     Status.Active,
                                     shopCode,
                                     candidate.Id);
@@ -1528,7 +1527,8 @@ public class Core : BaseClass
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
-        var token = _settings.Calculator.SnappShop.Token;
+        var panelToken = await GetSnappShopPanelTokenAsync();
+        var automationToken = await GetSnappShopAutomationTokenAsync();
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
 
         List<ProductList_Data> productListData = new();
@@ -1550,7 +1550,7 @@ public class Core : BaseClass
 
             foreach (var categoryId in categories.Values)
             {
-                var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
+                var pList = await productService.ProductListAsync(panelToken, shopCode, 1, categoryId: categoryId);
                 if (pList.IsSuccess && pList.Value.Data != null)
                 {
                     productListData = productListData.Concat(pList.Value.Data!).ToList();
@@ -1560,7 +1560,7 @@ public class Core : BaseClass
                     {
                         for (int i = 2; i <= totalPages; i++)
                         {
-                            pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
+                            pList = await productService.ProductListAsync(panelToken, shopCode, i, categoryId: categoryId);
                             if (pList.IsSuccess && pList.Value.Data != null)
                                 productListData = productListData.Concat(pList.Value.Data!).ToList();
                             else
@@ -1587,7 +1587,11 @@ public class Core : BaseClass
 
             foreach (var productId in productIdList)
             {
-                var rtn = await productService.ProductChangeStatusAsync(token, Status.InActive, shopCode, productId);
+                var rtn = await productService.ProductChangeStatusAsync(
+                    automationToken,
+                    Status.InActive,
+                    shopCode,
+                    productId);
                 if (rtn.IsFailed)
                     _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(rtn.Errors));
             }
@@ -1619,7 +1623,7 @@ public class Core : BaseClass
         DateTime StartDate = DateTime.Now;
         Console.WriteLine("Start Change All Product Stock");
         bool result = false;
-        var token = _settings.Calculator.SnappShop.TokenApi;
+        var token = await GetSnappShopAutomationTokenAsync();
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
         var dbContext = _dbService.DbContext();
 
@@ -1727,7 +1731,7 @@ public class Core : BaseClass
 
     private async Task<bool> SaveSnappShopProductsToDB()
     {
-        string token = _settings.Calculator.SnappShop.Token;
+        string token = await GetSnappShopPanelTokenAsync();
         string shopCode = _settings.Calculator.SnappShop.ShopCode;
 
     inja:
@@ -1931,6 +1935,20 @@ public class Core : BaseClass
     #endregion
 
     #region Helpers
+
+    private Task<string> GetSnappShopPanelTokenAsync()
+    {
+        // Centralized hook to fetch the panel token (currently static in settings).
+        // If OTP login ever becomes mandatory again, we can wire it up here.
+        return Task.FromResult(_settings.Calculator.SnappShop.Token);
+    }
+
+    private Task<string> GetSnappShopAutomationTokenAsync()
+    {
+        // Centralized place to fetch automation token in case we later switch to a
+        // refreshable secret or login flow.
+        return Task.FromResult(_settings.Calculator.SnappShop.TokenApi);
+    }
 
     private static string NormalizeSnappShopLink(string? link)
     {
