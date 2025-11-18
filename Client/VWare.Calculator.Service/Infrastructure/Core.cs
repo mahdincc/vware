@@ -1407,7 +1407,7 @@ public class Core : BaseClass
                     .DistinctBy(p => p.Id)
                     .ToList();
 
-                token = _settings.Calculator.SnappShop.TokenApi;
+                var automationToken = await GetSnappShopAutomationTokenAsync();
                 SnappShopAdmin.Services.Automation.ProductService pService = new();
 
                 List<string> errList = new();
@@ -1425,7 +1425,7 @@ public class Core : BaseClass
                     productLst.Products = puList;
 
                     var resultUpdate = await pService.ProductUpdateAsync(
-                        token,
+                        automationToken,
                         shopCode,
                         productLst,
                         _settings.Calculator.SnappShop.UserAgent);
@@ -1453,14 +1453,12 @@ public class Core : BaseClass
 
                         if (candidates.Count > 0)
                         {
-                            // برای status endpoint باید از Token (vendor) استفاده کنیم، نه TokenApi
-                            var vendorToken = _settings.Calculator.SnappShop.Token;
                             var statusService = new SnappShopAdmin.Services.ProductService();
 
                             foreach (var candidate in candidates)
                             {
                                 var statusResult = await statusService.ProductChangeStatusAsync(
-                                    vendorToken,
+                                    automationToken,
                                     Status.Active,
                                     shopCode,
                                     candidate.Id);
@@ -1618,7 +1616,7 @@ public class Core : BaseClass
         DateTime StartDate = DateTime.Now;
         Console.WriteLine("Start Change All Product Stock");
         bool result = false;
-        var token = _settings.Calculator.SnappShop.TokenApi;
+        var token = await GetSnappShopAutomationTokenAsync();
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
         var dbContext = _dbService.DbContext();
 
@@ -1930,6 +1928,13 @@ public class Core : BaseClass
     #endregion
 
     #region Helpers
+
+    private Task<string> GetSnappShopAutomationTokenAsync()
+    {
+        // Centralized place to fetch automation token in case we later switch to a
+        // refreshable secret or login flow.
+        return Task.FromResult(_settings.Calculator.SnappShop.TokenApi);
+    }
 
     private static string NormalizeSnappShopLink(string? link)
     {
