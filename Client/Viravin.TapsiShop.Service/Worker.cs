@@ -961,13 +961,15 @@ namespace Viravin.TapsiShop.Service
 
         private async Task GetAllShopDataAsync(ShopCreator shopCreator, string link)
         {
-            link = link.UrlCorrection();
+            // لینک در مرحله قبل (ShopFillCacheAsync) اصلاح شده،
+            // اینجا فقط اگر در کش نبود می‌رویم از شاپ می‌خوانیم و کش می‌کنیم.
             if (_cache.Get<List<ProductShopViewModel>>(link) == null)
             {
                 List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
                 _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
             }
         }
+
         #endregion
     }
 }
