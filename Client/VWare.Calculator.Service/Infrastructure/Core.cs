@@ -1415,7 +1415,7 @@ public class Core : BaseClass
                 int batchSize = 50;
 
                 ProductAutomationLUpdateModel productLst = new();
-                
+
                 for (int index = 0; index < ProductsUpdateList.Count; index += batchSize)
                 {
                     var puList = ProductsUpdateList
@@ -1435,7 +1435,7 @@ public class Core : BaseClass
                     {
                         indxUpdate++;
 
-                        // لاگ‌های قبلی SnappShop (خروجی خود Automation)
+                        // لاگ پیام‌های SnappShop Automation
                         foreach (var product in resultUpdate.Value)
                         {
                             foreach (var msg in product.Messages)
@@ -1443,36 +1443,6 @@ public class Core : BaseClass
                                 errList.Add($"id: {product.Id} - {msg}");
                             }
                         }
-
-                        // ───────── فعال کردن کالاهایی که قیمت و موجودی معتبر دارند ─────────
-                        var candidates = puList
-                            .Where(p =>
-                                p.Stock > 0 &&          // Stock نوع int است
-                                p.Price > 0 &&          // Price نوع long است
-                                !string.IsNullOrWhiteSpace(p.Id))
-                            .ToList();
-
-                        if (candidates.Count > 0)
-                        {
-                            var statusService = new SnappShopAdmin.Services.ProductService();
-
-                            foreach (var candidate in candidates)
-                            {
-                                var statusResult = await statusService.ProductChangeStatusAsync(
-                                    automationToken,
-                                    Status.Active,
-                                    shopCode,
-                                    candidate.Id);
-
-                                if (statusResult != null && statusResult.IsFailed)
-                                {
-                                    var msg = $"{GetThis()}: Failed to activate product {candidate.Id}: {GetAllResultErrorMessages(statusResult.Errors)}";
-                                    errList.Add(msg);
-                                }
-                            }
-                        }
-
-                        // ─────────────────────────────────────────────────────────────────────
                     }
                     else if (resultUpdate != null && resultUpdate.IsFailed)
                     {
@@ -1485,7 +1455,6 @@ public class Core : BaseClass
                     }
                 }
 
-
                 if (errList.Count > 0)
                 {
                     _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
@@ -1495,17 +1464,19 @@ public class Core : BaseClass
                 {
                     result = true;
                 }
+
+                DateTime EndDate = DateTime.Now;
+                var taskDuration2 = EndDate - StartDate;
+                _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", taskDuration2);
+
+                Console.WriteLine();
+                Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration2})");
+                Console.WriteLine();
+                Console.WriteLine("Product Updated: " + indxUpdate);
             }
 
-            DateTime EndDate = DateTime.Now;
-            var taskDuration2 = EndDate - StartDate;
-            _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", taskDuration2);
-
-            Console.WriteLine();
-            Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration2})");
-            Console.WriteLine();
-            Console.WriteLine("Product Updated: " + indxUpdate);
         }
+
         catch (Exception ex)
         {
             var msg = ex.Message;
