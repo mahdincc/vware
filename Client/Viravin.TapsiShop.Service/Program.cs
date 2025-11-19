@@ -276,35 +276,29 @@ namespace Viravin.TapsiShop.Service
                         configHost.AddCommandLine(args);
                     })
                     .ConfigureServices((context, services) =>
-                    {
-                        //services.AddHostedService<Worker>();
-                        services.AddSingleton<CacheService>();
-                        services.AddSingleton(typeof(GoogleSheetsHelper));
-                        services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
-                        services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
-                        services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
-                        services.AddHttpClient();
+                      {
+                          services.AddSingleton<CacheService>();
+                          services.AddSingleton(typeof(GoogleSheetsHelper));
+                          services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                          services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                          services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                          services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                          services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                          services.AddHttpClient();
 
-                        var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
-                            ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
+                          var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
+                              ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
 
-                        services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
-                        {
-                            options.UseSqlServer(connectionString);
-                        });
+                          services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
+                          {
+                              options.UseSqlServer(connectionString);
+                          });
 
-                        services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
-                        services.AddSingleton<TapsiTokenManager>();
-                        services.AddSingleton<TapsiPriceVerificationService>();
-                        services.AddSingleton<Worker>();
-                        //services.AddSingleton(
-                        //    new CommandLineArgs
-                        //    {
-                        //        Count = data.Count,
-                        //        Type = data.Type
-                        //    }
-                        //);
-                    })
+                          services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                          services.AddSingleton<TapsiTokenManager>();
+                          services.AddSingleton<TapsiPriceVerificationService>();
+                          services.AddSingleton<Worker>();
+                      })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
                          .ReadFrom.Configuration(hostingContext.Configuration))
                     .UseWindowsService(config =>
@@ -367,28 +361,30 @@ namespace Viravin.TapsiShop.Service
                             configHost.AddEnvironmentVariables(prefix: "PREFIX_");
                             configHost.AddCommandLine(args);
                         })
-                        .ConfigureServices((context, services) =>
-                        {
-                            services.AddSingleton<CacheService>();
-                            services.AddSingleton(typeof(GoogleSheetsHelper));
-                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
-                            services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
-                            services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
-                            services.AddHttpClient();
+                     .ConfigureServices((context, services) =>
+                          {
+                              services.AddSingleton<CacheService>();
+                              services.AddSingleton(typeof(GoogleSheetsHelper));
+                              services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                              services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                              services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                              services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                              services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                              services.AddHttpClient();
 
-                            var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
-                                ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
+                              var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
+                                  ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
 
-                            services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
-                            {
-                                options.UseSqlServer(connectionString);
-                            });
+                              services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
+                              {
+                                  options.UseSqlServer(connectionString);
+                              });
 
-                            services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
-                            services.AddSingleton<TapsiTokenManager>();
-                            services.AddSingleton<TapsiPriceVerificationService>();
-                            services.AddSingleton<Worker>();
-                        })
+                              services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                              services.AddSingleton<TapsiTokenManager>();
+                              services.AddSingleton<TapsiPriceVerificationService>();
+                              services.AddSingleton<Worker>();
+                          })
                         .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
                             .ReadFrom.Configuration(hostingContext.Configuration))
                         .UseWindowsService(config =>

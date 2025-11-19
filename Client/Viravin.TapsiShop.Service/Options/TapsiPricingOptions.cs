@@ -13,5 +13,7 @@ namespace Viravin.TapsiShop.Service.Options
         public decimal RoundingStepRial { get; set; } = 10m;
 
         public string TokenName { get; set; } = "5";
+
+        public bool RequireSupplierPriceFromDb { get; set; } = false;
     }
 }

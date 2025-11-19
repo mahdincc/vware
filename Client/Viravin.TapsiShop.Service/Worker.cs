@@ -34,6 +34,8 @@ namespace Viravin.TapsiShop.Service
         private readonly IOptions<TapsiIndependentPriceOptions> _independentOptions;
         private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
+        private readonly IOptions<GoogleSheetOptions> _googleSheetOptions;
+        private readonly IOptions<TapsiApiOptions> _tapsiApiOptions;
 
         private ChromeDriver Driver
         {
@@ -75,7 +77,9 @@ namespace Viravin.TapsiShop.Service
             CacheService cache,
             IOptions<TapsiIndependentPriceOptions> independentOptions,
             ITapsiSupplierPriceProvider supplierPriceProvider,
-            IOptions<TapsiPricingOptions> pricingOptions)
+            IOptions<TapsiPricingOptions> pricingOptions,
+            IOptions<GoogleSheetOptions> googleSheetOptions,
+            IOptions<TapsiApiOptions> tapsiApiOptions)
         {
             //, CommandLineArgs commandLineArgs
             //IHostApplicationLifetime hostApplicationLifetime,
@@ -87,6 +91,8 @@ namespace Viravin.TapsiShop.Service
             _independentOptions = independentOptions;
             _supplierPriceProvider = supplierPriceProvider;
             _pricingOptions = pricingOptions;
+            _googleSheetOptions = googleSheetOptions;
+            _tapsiApiOptions = tapsiApiOptions;
         }
         #endregion
 
@@ -261,7 +267,10 @@ namespace Viravin.TapsiShop.Service
             List<List<object>>? dataList = await GetGoogleSheetDataAsync();
             if (dataList == null)
             {
-                _logger.Warning("Tapsi Worker: Google Sheet returned no data (null).");
+                _logger.Error("Tapsi Worker: No product data available after Google Sheet / CSV fallback. Aborting price update run.");
+                progress.Dispose();
+                await ReturnMenuQuit();
+                return;
             }
             else
             {
@@ -640,47 +649,67 @@ namespace Viravin.TapsiShop.Service
 
             try
             {
-                var range = $"{_settings.SheetName}{_settings.SheetColumnRange}";
-                _logger.Information(
-                    "Tapsi Worker: Reading Google Sheet. SpreadSheetId={Id}, SheetName={SheetName}, Range={Range}",
-                    _settings.GoogleSpreadSheetID,
-                    _settings.SheetName,
-                    range);
-                var request = _googleSheetValues.Get(_settings.GoogleSpreadSheetID, range);
-                request.ValueRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.ValueRenderOptionEnum.UNFORMATTEDVALUE;
-                request.DateTimeRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.DateTimeRenderOptionEnum.FORMATTEDSTRING;
-                request.MajorDimension = SpreadsheetsResource.ValuesResource.GetRequest.MajorDimensionEnum.DIMENSIONUNSPECIFIED;
-                var response = await request.ExecuteAsync();
-                IList<IList<object>> values = response.Values;
-
-                if (values != null && values.Count > 0)
+                if (_googleSheetOptions.Value.Enabled)
                 {
-                    int maxColumns = values.Max(row => row.Count);
+                    var range = $"{_settings.SheetName}{_settings.SheetColumnRange}";
+                    _logger.Information(
+                        "Tapsi Worker: Reading Google Sheet. SpreadSheetId={Id}, SheetName={SheetName}, Range={Range}",
+                        _settings.GoogleSpreadSheetID,
+                        _settings.SheetName,
+                        range);
+                    var request = _googleSheetValues.Get(_settings.GoogleSpreadSheetID, range);
+                    request.ValueRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.ValueRenderOptionEnum.UNFORMATTEDVALUE;
+                    request.DateTimeRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.DateTimeRenderOptionEnum.FORMATTEDSTRING;
+                    request.MajorDimension = SpreadsheetsResource.ValuesResource.GetRequest.MajorDimensionEnum.DIMENSIONUNSPECIFIED;
+                    var response = await request.ExecuteAsync();
+                    IList<IList<object>> values = response.Values;
 
-                    var filteredValues = values.Select(row =>
+                    if (values != null && values.Count > 0)
                     {
-                        var filledRow = row.ToList();
-                        while (filledRow.Count < maxColumns)
-                        {
-                            filledRow.Add(string.Empty);
-                        }
-                        return filledRow;
-                    }).ToList();
+                        int maxColumns = values.Max(row => row.Count);
 
-                    lists = filteredValues
-                        .Where(q => !string.IsNullOrEmpty(q[_settings.TapsiShopHsinColumn].ToString().Trim()))
-                        .ToList();
+                        var filteredValues = values.Select(row =>
+                        {
+                            var filledRow = row.ToList();
+                            while (filledRow.Count < maxColumns)
+                            {
+                                filledRow.Add(string.Empty);
+                            }
+                            return filledRow;
+                        }).ToList();
+
+                        lists = filteredValues
+                            .Where(q => !string.IsNullOrEmpty(q[_settings.TapsiShopHsinColumn].ToString().Trim()))
+                            .ToList();
+                    }
+                }
+                else
+                {
+                    _logger.Information("GoogleSheet: Disabled via configuration. Using CSV-only mode.");
                 }
             }
             catch (Exception ex)
             {
                 lists = null;
-                _logger.Error(ex, "Tapsi Worker: GetGoogleSheetDataAsync failed.");
+
+                if (ex is Google.Apis.Auth.OAuth2.Responses.TokenResponseException tokenEx &&
+                    tokenEx.Error != null &&
+                    !string.IsNullOrEmpty(tokenEx.Error.ErrorDescription) &&
+                    tokenEx.Error.ErrorDescription.Contains("invalid_grant", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.Warning(
+                        "GoogleSheet: OAuth failed (invalid_grant). Running in CSV-only mode. Check service account JSON if you want Sheets. Details: {Message}",
+                        tokenEx.Error.ErrorDescription);
+                }
+                else
+                {
+                    _logger.Error(ex, "Tapsi Worker: GetGoogleSheetDataAsync failed.");
+                }
             }
 
             if (lists == null || lists.Count == 0)
             {
-                var csvPath = @"D:\Games\V Ware\codex\VWare\Data\Vware-Robot-DataModel.csv";
+                var csvPath = _googleSheetOptions.Value.CsvPath;
                 _logger.Warning(
                     "Tapsi Worker: Google Sheet read FAILED or returned no rows. Falling back to CSV at {Path}.",
                     csvPath);
@@ -712,7 +741,8 @@ namespace Viravin.TapsiShop.Service
                 }
                 else
                 {
-                    _logger.Warning("Tapsi Worker: CSV fallback returned no rows.");
+                    _logger.Error("Tapsi Worker: CSV fallback returned no rows. Aborting run due to missing data.");
+                    return null;
                 }
             }
 
@@ -874,10 +904,72 @@ namespace Viravin.TapsiShop.Service
             Dictionary<ReturnType, List<string>> messageList = new Dictionary<ReturnType, List<string>>();
             List<string> errorMessageList = new List<string>();
             List<string> successMessageList = new List<string>();
+
             try
             {
                 var productCount = tapsiProduct.products?.Count ?? 0;
-                _logger.Information("Tapsi Worker: Sending Tapsi product update. Endpoint={Endpoint}, ProductCount={Count}", "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products", productCount);
+                var tapsiApiOptions = _tapsiApiOptions.Value;
+
+                if (!tapsiApiOptions.Enabled)
+                {
+                    _logger.Information(
+                        "Tapsi Worker: Tapsi API is disabled via configuration. Dry-run: would send {ProductCount} products in this batch.",
+                        productCount);
+
+                    if (tapsiProduct.products != null)
+                    {
+                        foreach (var p in tapsiProduct.products)
+                        {
+                            successMessageList.Add(string.Format(
+                                "{0,-20} | {1,-16} | {2,-16} | {3}",
+                                p.id,
+                                p.specialprice.ToString("#,##0"),
+                                p.specialprice.ToString("#,##0"),
+                                p.stock.ToString("#,##0")));
+                        }
+                    }
+
+                    messageList.Add(ReturnType.Failure, errorMessageList);
+                    messageList.Add(ReturnType.Success, successMessageList);
+                    return messageList;
+                }
+
+                if (tapsiApiOptions.DryRun)
+                {
+                    _logger.Information(
+                        "Tapsi Worker: Tapsi API dry-run mode enabled. Logging {ProductCount} products without sending HTTP request.",
+                        productCount);
+
+                    if (tapsiProduct.products != null)
+                    {
+                        foreach (var p in tapsiProduct.products)
+                        {
+                            _logger.Information(
+                                "Tapsi Worker Dry-Run: SKU={Sku}, Price={Price}, SpecialPrice={SpecialPrice}, Stock={Stock}",
+                                p.id,
+                                p.price,
+                                p.specialprice,
+                                p.stock);
+
+                            successMessageList.Add(string.Format(
+                                "{0,-20} | {1,-16} | {2,-16} | {3}",
+                                p.id,
+                                p.specialprice.ToString("#,##0"),
+                                p.specialprice.ToString("#,##0"),
+                                p.stock.ToString("#,##0")));
+                        }
+                    }
+
+                    messageList.Add(ReturnType.Failure, errorMessageList);
+                    messageList.Add(ReturnType.Success, successMessageList);
+                    return messageList;
+                }
+
+                _logger.Information(
+                    "Tapsi Worker: Sending Tapsi product update. Endpoint={Endpoint}, ProductCount={Count}",
+                    "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products",
+                    productCount);
+
                 var client = new HttpClient();
                 var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
                 request.Headers.Add("accept", "text/plain");
@@ -889,8 +981,10 @@ namespace Viravin.TapsiShop.Service
                 {
                     Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
                 };
+
                 var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
                 request.Content = content;
+
                 var response = await client.SendAsync(request);
                 _logger.Information("Tapsi Worker: Tapsi API responded with StatusCode={StatusCode}", response.StatusCode);
                 response.EnsureSuccessStatusCode();
@@ -898,47 +992,56 @@ namespace Viravin.TapsiShop.Service
                 var body = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<TapsiResultViewModel>(body);
 
-                if (result != null && result.Data != null)
+                if (result != null && result.Data != null && result.Data.Data != null)
                 {
-                    if (result.Data.Data != null)
+                    var errorList = result.Data.Data.Where(item => item.Status == false).ToList();
+                    foreach (var error in errorList)
                     {
-                        var errorList = result.Data.Data.Where(item => item.Status == false).ToList();
-                        foreach (var error in errorList)
+                        foreach (var msg in error.Messages)
                         {
-                            foreach (var msg in error.Messages)
+                            var ps = tapsiProduct.products?.FirstOrDefault(p => p.id == error.Sku);
+                            if (msg != null)
                             {
-                                var ps = tapsiProduct.products.FirstOrDefault(p => p.id == error.Sku);
-                                if (msg != null)
-                                {
-                                    var messageText = msg?.ToString() ?? string.Empty;
-                                    var chars = messageText.ToCharArray();
-                                    Array.Reverse(chars);
-                                    var reversedMessage = new string(chars);
+                                var messageText = msg.ToString() ?? string.Empty;
+                                var chars = messageText.ToCharArray();
+                                Array.Reverse(chars);
+                                var reversedMessage = new string(chars);
 
-                                    errorMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}",
-                                        error.Sku,
-                                        error.CurrentFinalPrice?.ToString("#,##0"),
-                                        ps == null ? "-" : ps.specialprice.ToString("#,##0"),
-                                        reversedMessage));
+                                errorMessageList.Add(string.Format(
+                                    "{0,-20} | {1,-16} | {2,-16} | {3}",
+                                    error.Sku,
+                                    error.CurrentFinalPrice?.ToString("#,##0"),
+                                    ps == null ? "-" : ps.specialprice.ToString("#,##0"),
+                                    reversedMessage));
 
-                                    _logger.Error("UpdateProduct => Sku: " + error.Sku + " | CurrentOriginalPrice: " + error.CurrentOriginalPrice + " | currentFinalPrice: " + error.CurrentFinalPrice + " | Error Msg: " + msg);
-                                }
+                                _logger.Error(
+                                    "UpdateProduct => Sku: {Sku} | CurrentOriginalPrice: {CurrentOriginalPrice} | currentFinalPrice: {CurrentFinalPrice} | Error Msg: {Message}",
+                                    error.Sku,
+                                    error.CurrentOriginalPrice,
+                                    error.CurrentFinalPrice,
+                                    msg);
                             }
                         }
+                    }
 
-                        var successList = result.Data.Data.Where(item => item.Status == true).ToList();
+                    var successList = result.Data.Data.Where(item => item.Status == true).ToList();
 
-                        _logger.Information(
-                            "Tapsi Worker: Tapsi API batch result. SuccessCount={SuccessCount}, FailureCount={FailureCount}",
-                            successList.Count,
-                            errorList.Count);
-                        foreach (var success in successList)
+                    _logger.Information(
+                        "Tapsi Worker: Tapsi API batch result. SuccessCount={SuccessCount}, FailureCount={FailureCount}",
+                        successList.Count,
+                        errorList.Count);
+
+                    foreach (var success in successList)
+                    {
+                        var ps = tapsiProduct.products?.FirstOrDefault(p => p.id == success.Sku);
+                        if (ps != null)
                         {
-                            var ps = tapsiProduct.products.FirstOrDefault(p => p.id == success.Sku);
-                            if (ps != null)
-                            {
-                                successMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}", success.Sku, success.CurrentFinalPrice?.ToString("#,##0"), ps.specialprice.ToString("#,##0"), ps.stock.ToString("#,##0")));
-                            }
+                            successMessageList.Add(string.Format(
+                                "{0,-20} | {1,-16} | {2,-16} | {3}",
+                                success.Sku,
+                                success.CurrentFinalPrice?.ToString("#,##0"),
+                                ps.specialprice.ToString("#,##0"),
+                                ps.stock.ToString("#,##0")));
                         }
                     }
                 }
@@ -949,8 +1052,8 @@ namespace Viravin.TapsiShop.Service
 
                 errorMessageList = new List<string>();
                 successMessageList = new List<string>();
-
             }
+
             messageList.Add(ReturnType.Failure, errorMessageList);
             messageList.Add(ReturnType.Success, successMessageList);
             return messageList;
