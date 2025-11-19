@@ -13,6 +13,8 @@ namespace Viravin.TapsiShop.Service
 {
     public class Program
     {
+        public static bool IsAutoUpdate { get; private set; }
+
         public static async Task Main(string[] args)
         {
             Log.Logger = new LoggerConfiguration()
@@ -20,6 +22,22 @@ namespace Viravin.TapsiShop.Service
                 .CreateBootstrapLogger();
             Log.Information("TapsiShop service starting. Args: {Args}", args);
             Console.OutputEncoding = System.Text.Encoding.Unicode;
+
+            var autoUpdateFlag = args.Any(a => string.Equals(a, "--tapsi-auto-update", StringComparison.OrdinalIgnoreCase));
+            if (autoUpdateFlag)
+            {
+                IsAutoUpdate = true;
+                Log.Information("Tapsi Auto-Update mode started (non-interactive).");
+                var data = new CommandLineArgs
+                {
+                    Count = -1,
+                    Type = Domain.Type.UpdatePrice
+                };
+
+                var exitCode = await RunAutoUpdateAsync(args, data);
+                Environment.ExitCode = exitCode;
+                return;
+            }
 
             ConsoleKey input;
             do
@@ -42,7 +60,7 @@ namespace Viravin.TapsiShop.Service
                 Console.WriteLine("Please select an option (choose 1, 2, or 0): ");
 
                 input = Console.ReadKey().Key;
-            } while (input != ConsoleKey.NumPad1 && input != ConsoleKey.NumPad2 && 
+            } while (input != ConsoleKey.NumPad1 && input != ConsoleKey.NumPad2 &&
                      input != ConsoleKey.NumPad0 && input != ConsoleKey.D0 &&
                      input != ConsoleKey.D1 && input != ConsoleKey.D2);
 
@@ -277,6 +295,7 @@ namespace Viravin.TapsiShop.Service
 
                         services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                         services.AddSingleton<TapsiTokenManager>();
+                        services.AddSingleton<TapsiPriceVerificationService>();
                         services.AddSingleton<Worker>();
                         //services.AddSingleton(
                         //    new CommandLineArgs
@@ -324,19 +343,111 @@ namespace Viravin.TapsiShop.Service
             {
                 Log.CloseAndFlush();
             }
+        }
 
-            //var builder = Host.CreateApplicationBuilder(args);
-            //builder.Services.AddHostedService<Worker>();
+        private static async Task<int> RunAutoUpdateAsync(string[] args, CommandLineArgs data)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
 
-            //var host = builder.Build();
-            //host.Run();
-            //Console.WriteLine();
-            //Console.WriteLine();
-            //Console.WriteLine("Press any key to close this window . . .");
-            //Console.ReadKey();
-            //Console.ResetColor();
-            //Console.Clear();
-            //await Main(args);
+            try
+            {
+                Log.Information("TapsiShop host building (auto-update).");
+
+                IHost app =
+                    Host.CreateDefaultBuilder(args)
+                        .ConfigureAppConfiguration((context, config) =>
+                        {
+                            config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                            config.AddCommandLine(args);
+                        })
+                        .ConfigureHostConfiguration(configHost =>
+                        {
+                            configHost.SetBasePath(Directory.GetCurrentDirectory());
+                            configHost.AddJsonFile("hostsettings.json", optional: true);
+                            configHost.AddEnvironmentVariables(prefix: "PREFIX_");
+                            configHost.AddCommandLine(args);
+                        })
+                        .ConfigureServices((context, services) =>
+                        {
+                            services.AddSingleton<CacheService>();
+                            services.AddSingleton(typeof(GoogleSheetsHelper));
+                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                            services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                            services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                            services.AddHttpClient();
+
+                            var connectionString = context.Configuration.GetConnectionString("DefaultConnection")
+                                ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is missing.");
+
+                            services.AddDbContextFactory<TapsiCalculatorDbContext>(options =>
+                            {
+                                options.UseSqlServer(connectionString);
+                            });
+
+                            services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                            services.AddSingleton<TapsiTokenManager>();
+                            services.AddSingleton<TapsiPriceVerificationService>();
+                            services.AddSingleton<Worker>();
+                        })
+                        .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration))
+                        .UseWindowsService(config =>
+                        {
+                            config.ServiceName = "Viravin TapsiShop Service";
+                        })
+                        .Build();
+
+                Log.Information("TapsiShop host built (auto-update). Resolving Worker.");
+
+                var worker = app.Services.GetRequiredService<Worker>();
+                var verifier = app.Services.GetRequiredService<TapsiPriceVerificationService>();
+
+                try
+                {
+                    Log.Information("TapsiShop Worker.StartAsync starting (auto-update).");
+                    await worker.StartAsync(data);
+                    Log.Information("TapsiShop Worker.StartAsync completed (auto-update).");
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "TapsiShop service crashed in Worker.StartAsync (auto-update).");
+                    return 1;
+                }
+
+                try
+                {
+                    Log.Information("Tapsi verification starting (auto-update).");
+                    var summary = await verifier.VerifyAsync();
+                    Log.Information(
+                        "Tapsi verification summary: Checked={CheckedSkuCount}, Ok={VerifiedOkCount}, Mismatch={MismatchCount}, MissingDbPrice={MissingDbPriceCount}, MissingTapsi={MissingTapsiProductCount}",
+                        summary.CheckedSkuCount,
+                        summary.VerifiedOkCount,
+                        summary.MismatchCount,
+                        summary.MissingDbPriceCount,
+                        summary.MissingTapsiProductCount);
+
+                    if (summary.MismatchCount > 0)
+                    {
+                        return 1;
+                    }
+
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "Tapsi verification failed (auto-update).");
+                    return 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "An unhandled exception occured during auto-update bootstrapping");
+                return 1;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
         }
     }
 }

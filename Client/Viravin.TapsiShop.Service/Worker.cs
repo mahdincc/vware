@@ -580,6 +580,12 @@ namespace Viravin.TapsiShop.Service
 
         public async Task ReturnMenuQuit()
         {
+            if (Program.IsAutoUpdate)
+            {
+                _logger.Information("Tapsi Worker: ReturnMenuQuit skipped in auto-update mode.");
+                return;
+            }
+
             ConsoleKey input;
             do
             {
