@@ -90,7 +90,11 @@ namespace Viravin.TapsiShop.Service.Core
                     return;
                 }
 
-                _logger.Information("Tapsi token refresh requested.");
+                _logger.Information("Tapsi token refresh requested. Endpoint={Endpoint}, Name={Name}, RevokeCurrentToken={RevokeCurrentToken}, ExpiredAt={ExpiredAt}",
+                    RefreshEndpoint,
+                    _pricingOptions.Value.TokenName,
+                    false,
+                    DateTimeOffset.UtcNow.AddMonths(1).UtcDateTime);
 
                 var requestBody = new RefreshTokenRequest
                 {
@@ -106,14 +110,34 @@ namespace Viravin.TapsiShop.Service.Core
                     Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json")
                 };
 
+                request.Headers.Add("accept", "text/plain");
+                request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
+                request.Headers.Add("client-version", "1.0.0.0");
+                request.Headers.Add("TapsiShop.Hub.Authorization", _settings.Value.TapsiShopAuthorization);
+
                 var response = await client.SendAsync(request, cancellationToken);
+                var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                _logger.Information("Tapsi token refresh HTTP response. StatusCode={StatusCode}, Body={Body}", response.StatusCode, responseBody);
+
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    _logger.Error("Refresh token request unauthorized. Using fallback token from settings.");
+                    _logger.Error("Refresh token request unauthorized (401). Using fallback token from settings.");
+                    return;
                 }
-                response.EnsureSuccessStatusCode();
 
-                var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    _logger.Error("Tapsi refresh-token failed with 400 Bad Request. ResponseBody={Body}", responseBody);
+                    return;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.Error("Tapsi refresh-token failed. StatusCode={StatusCode}. ResponseBody={Body}", response.StatusCode, responseBody);
+                    return;
+                }
+
                 var result = JsonSerializer.Deserialize<RefreshTokenResponse>(responseBody, new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true
@@ -121,7 +145,8 @@ namespace Viravin.TapsiShop.Service.Core
 
                 if (result?.Success != true || result.Data?.Token == null)
                 {
-                    throw new InvalidOperationException("Failed to refresh Tapsi token: missing token in response.");
+                    _logger.Error("Failed to refresh Tapsi token: missing token in response. RawBody={Body}", responseBody);
+                    return;
                 }
 
                 _currentToken = result.Data.Token;
@@ -132,7 +157,6 @@ namespace Viravin.TapsiShop.Service.Core
             catch (Exception ex)
             {
                 _logger.Error(ex, "Tapsi token refresh failed.");
-                throw;
             }
             finally
             {

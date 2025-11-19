@@ -678,6 +678,44 @@ namespace Viravin.TapsiShop.Service
                 _logger.Error(ex, "Tapsi Worker: GetGoogleSheetDataAsync failed.");
             }
 
+            if (lists == null || lists.Count == 0)
+            {
+                var csvPath = @"D:\Games\V Ware\codex\VWare\Data\Vware-Robot-DataModel.csv";
+                _logger.Warning(
+                    "Tapsi Worker: Google Sheet read FAILED or returned no rows. Falling back to CSV at {Path}.",
+                    csvPath);
+
+                var csvRows = RobotDataModelCsvLoader.LoadFromCsv(csvPath);
+                if (csvRows.Count > 0)
+                {
+                    int maxColumns = csvRows.Max(row => row.Count);
+                    var normalized = csvRows.Select(row =>
+                    {
+                        var filledRow = row.ToList();
+                        while (filledRow.Count < maxColumns)
+                        {
+                            filledRow.Add(string.Empty);
+                        }
+                        return filledRow;
+                    }).ToList();
+
+                    lists = normalized
+                        .Skip(1)
+                        .Where(q => _settings.TapsiShopHsinColumn >= 0 &&
+                                    _settings.TapsiShopHsinColumn < q.Count &&
+                                    !string.IsNullOrEmpty(q[_settings.TapsiShopHsinColumn].ToString().Trim()))
+                        .ToList();
+
+                    _logger.Information(
+                        "Tapsi Worker: Loaded {RowCount} rows from CSV after filtering by HSIN.",
+                        lists.Count);
+                }
+                else
+                {
+                    _logger.Warning("Tapsi Worker: CSV fallback returned no rows.");
+                }
+            }
+
             return lists;
         }
 

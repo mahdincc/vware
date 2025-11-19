@@ -153,7 +153,8 @@ namespace Viravin.TapsiShop.Service.Core
 
                 if (values == null || values.Count == 0)
                 {
-                    return result;
+                    _logger.Warning("Tapsi verification: Google Sheet returned no rows. Will attempt CSV fallback.");
+                    return await LoadExpectedSkusFromCsvAsync(result, cancellationToken);
                 }
 
                 var maxColumns = values.Max(row => row.Count);
@@ -189,10 +190,67 @@ namespace Viravin.TapsiShop.Service.Core
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Tapsi verification: failed to read expected SKUs from Google Sheet.");
+                _logger.Error(ex, "Tapsi verification: failed to read expected SKUs from Google Sheet. Falling back to CSV.");
+                return await LoadExpectedSkusFromCsvAsync(result, cancellationToken);
             }
 
             return result;
+        }
+
+        private Task<List<string>> LoadExpectedSkusFromCsvAsync(List<string> seed, CancellationToken cancellationToken)
+        {
+            var result = new List<string>(seed);
+
+            try
+            {
+                var csvPath = @"D:\Games\V Ware\codex\VWare\Data\Vware-Robot-DataModel.csv";
+                _logger.Warning("Tapsi verification: Google Sheet read FAILED. Falling back to CSV at {Path}.", csvPath);
+
+                var csvRows = RobotDataModelCsvLoader.LoadFromCsv(csvPath);
+                if (csvRows.Count == 0)
+                {
+                    _logger.Warning("Tapsi verification: CSV fallback returned no rows.");
+                    return Task.FromResult(result);
+                }
+
+                var maxColumns = csvRows.Max(row => row.Count);
+                var normalized = csvRows.Select(row =>
+                {
+                    var filledRow = row.ToList();
+                    while (filledRow.Count < maxColumns)
+                    {
+                        filledRow.Add(string.Empty);
+                    }
+                    return filledRow;
+                }).ToList();
+
+                var skuIndex = _settings.TapsiShopSkuColumn;
+
+                foreach (var (row, rowIndex) in normalized.Select((row, idx) => (row, idx + 1)).Skip(1))
+                {
+                    if (skuIndex < 0 || skuIndex >= row.Count)
+                    {
+                        continue;
+                    }
+
+                    var sku = row[skuIndex]?.ToString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(sku) || sku.Equals("#N/A", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    result.Add(sku);
+                }
+
+                result = result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                _logger.Information("Tapsi verification: Loaded {Count} SKUs from CSV fallback.", result.Count);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi verification: failed to read expected SKUs from CSV fallback.");
+            }
+
+            return Task.FromResult(result);
         }
 
         private async Task<Dictionary<string, Item>> LoadTapsiProductsAsync(CancellationToken cancellationToken)
@@ -322,4 +380,3 @@ namespace Viravin.TapsiShop.Service.Core
         }
     }
 }
-
