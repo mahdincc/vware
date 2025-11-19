@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Viravin.TapsiShop.Service.Options;
+using ILogger = Serilog.ILogger;
 
 namespace Viravin.TapsiShop.Service.Core
 {

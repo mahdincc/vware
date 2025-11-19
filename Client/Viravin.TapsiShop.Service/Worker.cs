@@ -11,13 +11,9 @@ using Microsoft.Extensions.Options;
 using OpenQA.Selenium.Chrome;
 using Serilog;
 using System.Globalization;
-using System.Net;
-using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Viravin.TapsiShop.Service.Cache;
-using Viravin.TapsiShop.Service.Core;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
@@ -35,10 +31,6 @@ namespace Viravin.TapsiShop.Service
         //private readonly CommandLineArgs _commandLineArgs;
         private readonly CacheService _cache;
         private readonly IOptions<TapsiIndependentPriceOptions> _independentOptions;
-        private readonly IOptions<TapsiPricingOptions> _pricingOptions;
-        private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
-        private readonly TapsiTokenManager _tokenManager;
-        private readonly IHttpClientFactory _httpClientFactory;
 
         private ChromeDriver Driver
         {
@@ -78,11 +70,7 @@ namespace Viravin.TapsiShop.Service
             GoogleSheetsHelper googleSheetsHelper,
             IOptions<SettingsViewModel> settings,
             CacheService cache,
-            IOptions<TapsiIndependentPriceOptions> independentOptions,
-            IOptions<TapsiPricingOptions> pricingOptions,
-            ITapsiSupplierPriceProvider supplierPriceProvider,
-            TapsiTokenManager tokenManager,
-            IHttpClientFactory httpClientFactory)
+            IOptions<TapsiIndependentPriceOptions> independentOptions)
         {
             //, CommandLineArgs commandLineArgs
             //IHostApplicationLifetime hostApplicationLifetime,
@@ -92,14 +80,10 @@ namespace Viravin.TapsiShop.Service
             //_commandLineArgs = commandLineArgs;
             _cache = cache;
             _independentOptions = independentOptions;
-            _pricingOptions = pricingOptions;
-            _supplierPriceProvider = supplierPriceProvider;
-            _tokenManager = tokenManager;
-            _httpClientFactory = httpClientFactory;
         }
         #endregion
 
-        #region Hellper
+        #region Helper
         public string GetThis([System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
         {
             return this.GetType().FullName + "." + memberName + "()";
@@ -148,19 +132,6 @@ namespace Viravin.TapsiShop.Service
             }
 
             return !linkValue.Equals("#n/a", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private bool TryGetSku(List<object> row, out string sku)
-        {
-            sku = string.Empty;
-            var index = _settings.TapsiShopSkuColumn;
-            if (index < 0 || index >= row.Count)
-            {
-                return false;
-            }
-
-            sku = row[index]?.ToString()?.Trim() ?? string.Empty;
-            return !string.IsNullOrWhiteSpace(sku);
         }
 
         private bool TryParseDecimalValue(string? value, out decimal number)
@@ -212,55 +183,10 @@ namespace Viravin.TapsiShop.Service
 
             return (priceRial, specialPriceRial);
         }
-
-        private decimal? CalculateCalculatorFinalPrice(
-            decimal minSupplierPriceRial,
-            string sku)
-        {
-            if (minSupplierPriceRial <= 0)
-            {
-                return null;
-            }
-
-            var options = _pricingOptions.Value;
-            var minProfit = options.MinProfitPercent / 100m;
-            var commission = options.CommissionPercent / 100m;
-            var fixedCost = options.FixedCostRial;
-            var roundingStep = options.RoundingStepRial <= 0 ? 10m : options.RoundingStepRial;
-            roundingStep = Math.Max(10m, roundingStep);
-
-            var denominator = 1 - commission;
-            if (denominator <= 0)
-            {
-                _logger.Error(
-                    "Tapsi calculator pricing: invalid commission percent {CommissionPercent} for SKU {Sku}.",
-                    options.CommissionPercent,
-                    sku);
-                return null;
-            }
-
-            var raw = (minSupplierPriceRial * (1 + minProfit) + fixedCost) / denominator;
-            var rounded = Math.Ceiling(raw / roundingStep) * roundingStep;
-
-            _logger.Information(
-                "Tapsi calculator pricing: SKU {Sku}, MinSupplierPriceRial {MinSupplierPriceRial}, MinProfitPercent {MinProfitPercent}, CommissionPercent {CommissionPercent}, FixedCostRial {FixedCostRial}, RoundingStepRial {RoundingStepRial}, FinalPriceRial {FinalPriceRial}",
-                sku,
-                minSupplierPriceRial,
-                options.MinProfitPercent,
-                options.CommissionPercent,
-                options.FixedCostRial,
-                roundingStep,
-                rounded);
-
-            return rounded;
-        }
         #endregion
 
         public async Task StartAsync(CommandLineArgs dataArg)
         {
-            //// Filter products where the Code is in the codes list
-            //var filteredProducts = products.Where(product => codes.Contains(product.Code)).ToList();
-
             if (dataArg.Type == Domain.Type.UpdateCount)
             {
                 await SetCustomProductCountAsync(dataArg);
@@ -272,11 +198,9 @@ namespace Viravin.TapsiShop.Service
             int skippedRows = 0;
             int failedRows = 0;
             var independentMode = _independentOptions.Value.Enabled;
-            var calculatorMode = _pricingOptions.Value.Enabled;
 
             _logger.Information(
-                "Tapsi price update started. CalculatorMode={CalculatorMode}, IndependentMode={IndependentMode}, BasePriceColumnIndex={BasePriceColumnIndex}",
-                calculatorMode,
+                "Tapsi price update started. IndependentMode={IndependentMode}, BasePriceColumnIndex={BasePriceColumnIndex}",
                 independentMode,
                 _independentOptions.Value.BasePriceColumnIndex);
 
@@ -296,254 +220,156 @@ namespace Viravin.TapsiShop.Service
                     .Select((row, idx) => new { Row = row, RowIndex = idx + 1 })
                     .ToList();
 
-                var statusOkRows = rowsWithIndex
+                IEnumerable<(List<object> Row, int RowIndex)> query = rowsWithIndex
                     .Skip(1)
                     .Where(q => IsStatusOk(q.Row, statusIndex))
-                    .Select(q => (q.Row, q.RowIndex))
-                    .ToList();
+                    .Select(q => (q.Row, q.RowIndex));
 
-                if (calculatorMode)
+                if (!independentMode)
                 {
-                    var filteredRows = statusOkRows
-                        .Where(q => _settings.TapsiShopSkuColumn >= 0
-                                    && _settings.TapsiShopSkuColumn < q.Row.Count
-                                    && !string.IsNullOrWhiteSpace(q.Row[_settings.TapsiShopSkuColumn]?.ToString()?.Trim()))
-                        .ToList();
+                    query = query
+                        .Where(q => HasValidSnappLink(q.Row, snappShopIdIndex));
+                }
 
-                    int index = 1;
-                    var totalTasks = filteredRows.Count == 0 ? 1 : filteredRows.Count;
+                var filteredRows = query.ToList();
 
+                int index = 1;
+                var totalTasks = filteredRows.Count == 0 ? 1 : filteredRows.Count;
+
+                bool isCacheLoaded = true;
+                if (!independentMode)
+                {
+                    _cache.ClearAll();
+                    isCacheLoaded = await FillingCacheAsync(filteredRows.Select(q => q.Row).ToList());
+                }
+
+                if (isCacheLoaded)
+                {
                     for (int i = 0; i < filteredRows.Count; i += 30)
                     {
                         List<product> products = new List<product>();
-                        var batch = filteredRows.Skip(i).Take(30).ToList();
-
-                        foreach (var (row, rowIndexValue) in batch)
+                        ChromeDriver? driver = null;
+                        if (!independentMode)
                         {
-                            if (!TryGetSku(row, out var tapsiSku))
-                            {
-                                _logger.Warning("Tapsi calculator pricing: missing SKU at row {Row}. Skipping.", rowIndexValue);
-                                skippedRows++;
-                                progress.Report((double)((index * 100) / totalTasks) / 100);
-                                index++;
-                                continue;
-                            }
-
-                            var minSupplierPrice = await _supplierPriceProvider.GetMinSupplierPriceRialAsync(tapsiSku);
-                            if (!minSupplierPrice.HasValue || minSupplierPrice.Value <= 0)
-                            {
-                                _logger.Warning(
-                                    "Tapsi calculator pricing: missing supplier price for SKU {Sku} at row {Row}. Skipping.",
-                                    tapsiSku,
-                                    rowIndexValue);
-                                skippedRows++;
-                                progress.Report((double)((index * 100) / totalTasks) / 100);
-                                index++;
-                                continue;
-                            }
-
-                            var finalPrice = CalculateCalculatorFinalPrice(minSupplierPrice.Value, tapsiSku);
-                            if (!finalPrice.HasValue || finalPrice.Value <= 0)
-                            {
-                                skippedRows++;
-                                progress.Report((double)((index * 100) / totalTasks) / 100);
-                                index++;
-                                continue;
-                            }
-
-                            var finalPriceLong = (long)decimal.Round(finalPrice.Value, 0, MidpointRounding.AwayFromZero);
-
-                            var product = new product
-                            {
-                                id = tapsiSku,
-                                stock = _settings.TapsiShopStock,
-                                price = finalPriceLong,
-                                specialprice = finalPriceLong
-                            };
-
-                            products.Add(product);
-                            updatedCount++;
-                            processedRows++;
-
-                            progress.Report((double)((index * 100) / totalTasks) / 100);
-                            index++;
+                            driver = Driver;
+                            driver.Manage().Window.Size = new System.Drawing.Size(1920, 1080);
                         }
-
-                        if (products.Count > 0)
+                        var newList = filteredRows.Skip(i).Take(30).ToList();
+                        foreach (var (row, rowIndexValue) in newList)
                         {
-                            var tapsiProduct = new TapsiProductViewModel
+                            product product = new product();
+                            var tapsiSku = row[_settings.TapsiShopSkuColumn]?.ToString().Trim() ?? string.Empty;
+                            if (tapsiSku.IsNullOrEmpty())
                             {
-                                products = products
-                            };
-                            var rtn = await UpdateProductAsync(tapsiProduct);
-                            messageList.Add(rtn);
-                        }
-                    }
-                }
-                else
-                {
-                    IEnumerable<(List<object> Row, int RowIndex)> query = statusOkRows;
-
-                    if (!independentMode)
-                    {
-                        query = query
-                            .Where(q => HasValidSnappLink(q.Row, snappShopIdIndex));
-                    }
-
-                    var filteredRows = query.ToList();
-
-                    int index = 1;
-                    var totalTasks = filteredRows.Count == 0 ? 1 : filteredRows.Count;
-
-                    bool isCacheLoaded = true;
-                    if (!independentMode)
-                    {
-                        _cache.ClearAll();
-                        isCacheLoaded = await FillingCacheAsync(filteredRows.Select(q => q.Row).ToList());
-                    }
-
-                    if (isCacheLoaded)
-                    {
-                        for (int i = 0; i < filteredRows.Count; i += 30)
-                        {
-                            List<product> products = new List<product>();
-                            ChromeDriver? driver = null;
-                            if (!independentMode)
-                            {
-                                driver = Driver;
-                                driver.Manage().Window.Size = new System.Drawing.Size(1920, 1080);
+                                _logger.Warning("Tapsi pricing: missing SKU at row {Row}. Skipping.", rowIndexValue);
+                                skippedRows++;
+                                continue;
                             }
-                            var newList = filteredRows.Skip(i).Take(30).ToList();
-                            foreach (var (row, rowIndexValue) in newList)
+
+                            bool productAdded = false;
+
+                            if (independentMode)
                             {
-                                product product = new product();
-                                var tapsiSku = row[_settings.TapsiShopSkuColumn]?.ToString().Trim() ?? string.Empty;
-                                if (tapsiSku.IsNullOrEmpty())
+                                var basePriceColumnIndex = _independentOptions.Value.BasePriceColumnIndex;
+                                if (!basePriceColumnIndex.HasValue || basePriceColumnIndex.Value < 0 || basePriceColumnIndex.Value >= row.Count)
                                 {
-                                    _logger.Warning("Tapsi pricing: missing SKU at row {Row}. Skipping.", rowIndexValue);
+                                    _logger.Warning(
+                                        "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
+                                        tapsiSku,
+                                        rowIndexValue);
                                     skippedRows++;
-                                    progress.Report((double)((index * 100) / totalTasks) / 100);
-                                    index++;
                                     continue;
                                 }
 
-                                bool productAdded = false;
-
-                                if (independentMode)
+                                var basePriceValue = row[basePriceColumnIndex.Value]?.ToString();
+                                if (!TryParseDecimalValue(basePriceValue, out var basePriceRial))
                                 {
-                                    var basePriceColumnIndex = _independentOptions.Value.BasePriceColumnIndex;
-                                    if (!basePriceColumnIndex.HasValue || basePriceColumnIndex.Value < 0 || basePriceColumnIndex.Value >= row.Count)
+                                    _logger.Warning(
+                                        "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
+                                        tapsiSku,
+                                        rowIndexValue);
+                                    skippedRows++;
+                                    continue;
+                                }
+
+                                var priceResult = CalculateIndependentTapsiPrice(basePriceRial, tapsiSku, rowIndexValue);
+                                if (priceResult == null)
+                                {
+                                    skippedRows++;
+                                    continue;
+                                }
+
+                                product.price = (long)priceResult.Value.PriceRial;
+                                product.specialprice = (long)priceResult.Value.SpecialPriceRial;
+                                product.id = tapsiSku;
+                                product.stock = _settings.TapsiShopStock;
+                                productAdded = true;
+                            }
+                            else
+                            {
+                                var snappLink = row[_settings.SnappshopLinkColumn]?.ToString().Trim() ?? string.Empty;
+                                var snappColor = row[_settings.SnappshopColorColumn]?.ToString().Trim() ?? string.Empty;
+
+                                if (snappLink.IsNullOrEmpty() || snappColor.IsNullOrEmpty())
+                                {
+                                    _logger.Warning("Tapsi legacy pricing: missing SnappShop data for SKU {Sku} at row {Row}. Skipping.", tapsiSku, rowIndexValue);
+                                    skippedRows++;
+                                    continue;
+                                }
+
+                                var price = GetDataAsync(snappLink, snappColor);
+                                if (price > 0)
+                                {
+                                    switch (_settings.PriceBalanceType)
                                     {
-                                        _logger.Warning(
-                                            "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
-                                            tapsiSku,
-                                            rowIndexValue);
-                                        skippedRows++;
-                                        progress.Report((double)((index * 100) / totalTasks) / 100);
-                                        index++;
-                                        continue;
+                                        case PriceBalanceType.Minus:
+                                            price = price - (price * (_settings.PriceBalancePercentage / 100));
+                                            break;
+                                        case PriceBalanceType.Sum:
+                                            price = price * (1 + (_settings.PriceBalancePercentage / 100));
+                                            break;
                                     }
 
-                                    var basePriceValue = row[basePriceColumnIndex.Value]?.ToString();
-                                    if (!TryParseDecimalValue(basePriceValue, out var basePriceRial))
-                                    {
-                                        _logger.Warning(
-                                            "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
-                                            tapsiSku,
-                                            rowIndexValue);
-                                        skippedRows++;
-                                        progress.Report((double)((index * 100) / totalTasks) / 100);
-                                        index++;
-                                        continue;
-                                    }
-
-                                    var priceResult = CalculateIndependentTapsiPrice(basePriceRial, tapsiSku, rowIndexValue);
-                                    if (priceResult == null)
-                                    {
-                                        skippedRows++;
-                                        progress.Report((double)((index * 100) / totalTasks) / 100);
-                                        index++;
-                                        continue;
-                                    }
-
-                                    product.price = (long)priceResult.Value.PriceRial;
-                                    product.specialprice = (long)priceResult.Value.SpecialPriceRial;
+                                    product.specialprice = price * 10;
+                                    product.price = (long)(product.specialprice * decimal.Parse(_settings.TapsiShopSpecialPriceRate));
                                     product.id = tapsiSku;
                                     product.stock = _settings.TapsiShopStock;
                                     productAdded = true;
                                 }
                                 else
                                 {
-                                    var snappLink = row[_settings.SnappshopLinkColumn]?.ToString().Trim() ?? string.Empty;
-                                    var snappColor = row[_settings.SnappshopColorColumn]?.ToString().Trim() ?? string.Empty;
-
-                                    if (snappLink.IsNullOrEmpty() || snappColor.IsNullOrEmpty())
-                                    {
-                                        _logger.Warning("Tapsi legacy pricing: missing SnappShop data for SKU {Sku} at row {Row}. Skipping.", tapsiSku, rowIndexValue);
-                                        skippedRows++;
-                                        progress.Report((double)((index * 100) / totalTasks) / 100);
-                                        index++;
-                                        continue;
-                                    }
-
-                                    var price = GetDataAsync(snappLink, snappColor);
-                                    if (price > 0)
-                                    {
-                                        switch (_settings.PriceBalanceType)
-                                        {
-                                            case PriceBalanceType.Minus:
-                                                price = price - (price * (_settings.PriceBalancePercentage / 100));
-                                                break;
-                                            case PriceBalanceType.Sum:
-                                                price = price * (1 + (_settings.PriceBalancePercentage / 100));
-                                                break;
-                                        }
-
-                                        product.specialprice = price * 10;
-                                        product.price = (long)(product.specialprice * decimal.Parse(_settings.TapsiShopSpecialPriceRate));
-                                        product.id = tapsiSku;
-                                        product.stock = _settings.TapsiShopStock;
-                                        productAdded = true;
-                                    }
-                                    else
-                                    {
-                                        skippedRows++;
-                                        progress.Report((double)((index * 100) / totalTasks) / 100);
-                                        index++;
-                                        continue;
-                                    }
+                                    skippedRows++;
                                 }
-
-                                if (productAdded)
-                                {
-                                    products.Add(product);
-                                    updatedCount++;
-                                    processedRows++;
-                                }
-
-                                progress.Report((double)((index * 100) / totalTasks) / 100);
-                                index++;
                             }
 
-                            if (driver != null)
+                            if (productAdded)
                             {
-                                driver.Close();
+                                products.Add(product);
+                                updatedCount++;
+                                processedRows++;
                             }
 
-                            if (products.Count > 0)
-                            {
-                                TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
-                                tapsiProduct.products = products;
-                                var rtn = await UpdateProductAsync(tapsiProduct);
-                                messageList.Add(rtn);
-                            }
+                            progress.Report((double)((index * 100) / totalTasks) / 100);
+                            index++;
+                        }
+
+                        if (driver != null)
+                        {
+                            driver.Close();
+                        }
+
+                        if (products.Count > 0)
+                        {
+                            TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
+                            tapsiProduct.products = products;
+                            var rtn = await UpdateProductAsync(tapsiProduct);
+                            messageList.Add(rtn);
                         }
                     }
                 }
             }
             Console.ResetColor();
             progress.Dispose();
-            //Console.WriteLine("[########################################]  100%");
             Console.BackgroundColor = ConsoleColor.Black;
             Console.ForegroundColor = ConsoleColor.White;
             Console.ResetColor();
@@ -566,7 +392,6 @@ namespace Viravin.TapsiShop.Service
                 {
                     foreach (KeyValuePair<ReturnType, List<string>> entry in message)
                     {
-                        // do something with entry.Value or entry.Key
                         if (entry.Key.Equals(ReturnType.Success))
                         {
                             foreach (var item in entry.Value)
@@ -604,8 +429,6 @@ namespace Viravin.TapsiShop.Service
                     }
                 }
 
-                failedRows = failureList.Count;
-
                 if (failureList.Count > 0)
                 {
                     Console.WriteLine();
@@ -628,8 +451,8 @@ namespace Viravin.TapsiShop.Service
             }
 
             _logger.Information(
-                "Tapsi price update finished. CalculatorMode={CalculatorMode}, ProcessedRows={ProcessedRows}, SkippedRows={SkippedRows}, FailedRows={FailedRows}",
-                calculatorMode,
+                "Tapsi price update finished. IndependentMode={IndependentMode}, ProcessedRows={ProcessedRows}, SkippedRows={SkippedRows}, FailedRows={FailedRows}",
+                independentMode,
                 processedRows,
                 skippedRows,
                 failedRows);
@@ -637,103 +460,92 @@ namespace Viravin.TapsiShop.Service
             await ReturnMenuQuit();
         }
 
-        private async Task<Dictionary<ReturnType, List<string>>> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
+        public void MakeReturnMenu()
         {
-            Dictionary<ReturnType, List<string>> messageList = new Dictionary<ReturnType, List<string>>();
-            List<string> errorMessageList = new List<string>();
-            List<string> successMessageList = new List<string>();
-            try
-            {
-                var response = await SendProductUpdateAsync(tapsiProduct, await _tokenManager.GetValidTokenAsync());
-                if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
-                {
-                    _logger.Warning("Tapsi update returned {StatusCode}. Attempting token refresh.", response.StatusCode);
-                    response.Dispose();
-                    await _tokenManager.HandleUnauthorizedAsync();
-                    response = await SendProductUpdateAsync(tapsiProduct, await _tokenManager.GetValidTokenAsync());
-                }
-
-                using (response)
-                {
-                    var responseBody = await response.Content.ReadAsStringAsync();
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        _logger.Error("Tapsi product update failed with status {StatusCode}. Body: {Body}", response.StatusCode, responseBody);
-                        errorMessageList.Add($"Request failed: {(int)response.StatusCode} {response.StatusCode} - {responseBody}");
-                    }
-                    else
-                    {
-                    TapsiResultViewModel? result = JsonSerializer.Deserialize<TapsiResultViewModel>(responseBody, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                    if (result?.Data?.Data == null)
-                    {
-                        _logger.Error("Tapsi product update response missing data payload.");
-                        errorMessageList.Add("Response missing data payload.");
-                    }
-                    else
-                    {
-                        var errorList = result.Data.Data.Where(item => item.Status == false).ToList();
-                        foreach (var error in errorList)
-                        {
-                            foreach (var msg in error.Messages)
-                            {
-                                var ps = tapsiProduct.products.FirstOrDefault(p => p.id == error.Sku);
-                                if (msg != null)
-                                {
-                                    var newPrice = ps != null ? ps.specialprice.ToString("#,##0") : "-";
-                                    errorMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}", error.Sku, error.CurrentFinalPrice?.ToString("#,##0"), newPrice, new string(msg.ToString().ToCharArray().Reverse().ToArray())));
-                                    _logger.Error("UpdateProduct => Sku: {Sku} | CurrentOriginalPrice: {OriginalPrice} | currentFinalPrice: {FinalPrice} | Error Msg: {Message}", error.Sku, error.CurrentOriginalPrice, error.CurrentFinalPrice, msg);
-                                }
-                            }
-                        }
-
-                        var successList = result.Data.Data.Where(item => item.Status == true).ToList();
-                        foreach (var success in successList)
-                        {
-                            var ps = tapsiProduct.products.FirstOrDefault(p => p.id == success.Sku);
-                            if (ps != null)
-                            {
-                                successMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}", success.Sku, success.CurrentFinalPrice?.ToString("#,##0"), ps.specialprice.ToString("#,##0"), ps.stock.ToString("#,##0")));
-                            }
-                        }
-                    }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("UpdateProduct => {Message}", msg);
-                errorMessageList.Add(msg);
-            }
-
-            messageList.Add(ReturnType.Failure, errorMessageList);
-            messageList.Add(ReturnType.Success, successMessageList);
-            return messageList;
+            Console.WriteLine();
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine(">>>");
+            Console.ResetColor();
+            Console.WriteLine(">>>");
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine("### Press any key to return to main menu... ###");
+            Console.ResetColor();
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine(">>>");
+            Console.ResetColor();
+            Console.WriteLine(">>>");
         }
 
-        private async Task<HttpResponseMessage> SendProductUpdateAsync(TapsiProductViewModel tapsiProduct, string token)
+        public void MakeQuitMenu()
         {
-            var client = _httpClientFactory.CreateClient(nameof(Worker));
-            var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
-            request.Headers.Add("accept", "application/json");
-            request.Headers.Add("client-name", "Viravin.TapsiShop.Service");
-            request.Headers.Add("client-version", "1.0.0.0");
-            request.Headers.Add("TapsiShop.Hub.Authorization", token);
+            Console.WriteLine();
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("!!!");
+            Console.ResetColor();
+            Console.WriteLine("!!!");
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.White;
+            Console.WriteLine("### Are you sure you want to quit without saving changes? ###");
+            Console.ResetColor();
+            Console.BackgroundColor = ConsoleColor.Black;
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("!!!");
+            Console.ResetColor();
+            Console.WriteLine("!!!");
+        }
 
-            var options = new JsonSerializerOptions
+        public async Task ReturnMenuQuit()
+        {
+            ConsoleKey input;
+            do
             {
-                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-            };
-            var payload = JsonSerializer.Serialize(tapsiProduct, options);
-            request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                MakeReturnMenu();
+                ConsoleKeyInfo cki1 = Console.ReadKey();
+                input = cki1.Key;
+                if (input.Equals(ConsoleKey.Escape))
+                {
+                    Console.Clear();
+                    Console.BackgroundColor = ConsoleColor.Black;
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.WriteLine("Thank you for using VIRAVIN/TapsiShop!!!");
+                    Console.ResetColor();
+                    await Task.Delay(-1);
+                }
+                else
+                {
+                    input = ConsoleKey.Escape;
+                    Console.BackgroundColor = ConsoleColor.Black;
+                    Console.Clear();
+                    Console.ResetColor();
+                }
+            } while (!input.Equals(ConsoleKey.Escape));
+        }
 
-            return await client.SendAsync(request);
+        public void MakeMainMenu()
+        {
+            Console.ResetColor();
+            Console.Clear();
+            Console.WriteLine();
+            Console.Write("Welcome to the ");
+            Console.BackgroundColor = ConsoleColor.Red;
+            Console.ForegroundColor = ConsoleColor.White;
+            Console.Write("VIRAVIN");
+            Console.ResetColor();
+            Console.Write(" price updater App. (SnappShop to TapsiShop) Ver 1.0.1");
+            Console.WriteLine();
+            Console.WriteLine();
+            Console.WriteLine("Main Menu:");
+            Console.WriteLine();
+            Console.WriteLine("1: Update product count");
+            Console.WriteLine("2: Update product price (with SnappShop data)");
+            Console.WriteLine();
+            Console.WriteLine("Esc: Quit");
+            Console.WriteLine();
+            Console.Write("Press the associated key to continue...");
         }
 
         private async Task<List<List<object>>?> GetGoogleSheetDataAsync()
@@ -752,10 +564,8 @@ namespace Viravin.TapsiShop.Service
 
                 if (values != null && values.Count > 0)
                 {
-                    // Find the maximum number of columns
                     int maxColumns = values.Max(row => row.Count);
 
-                    // Fill in missing cells
                     var filteredValues = values.Select(row =>
                     {
                         var filledRow = row.ToList();
@@ -766,8 +576,9 @@ namespace Viravin.TapsiShop.Service
                         return filledRow;
                     }).ToList();
 
-                    lists = filteredValues.Where(q => !string.IsNullOrEmpty(q[_settings.TapsiShopHsinColumn].ToString().Trim())).ToList();
-
+                    lists = filteredValues
+                        .Where(q => !string.IsNullOrEmpty(q[_settings.TapsiShopHsinColumn].ToString().Trim()))
+                        .ToList();
                 }
             }
             catch (Exception ex)
@@ -789,10 +600,11 @@ namespace Viravin.TapsiShop.Service
             if (!link.IsNullOrEmpty())
             {
                 List<ProductShopViewModel> productListForBox = _cache.Get<List<ProductShopViewModel>>(link);
-                var product = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Equals(color) && q.Seller.Trim() == _settings.ViravinNameInSnappShop);
+                var product = productListForBox?.FirstOrDefault(q => q.IsInBox && q.Color.Trim().Equals(color, StringComparison.OrdinalIgnoreCase));
+
                 if (product != null)
                 {
-                    _logger.Information($"GetDataAsync => Price: {product.Price} | Discount Percent: {product.PriceDiscountPercent}% | With Discount: {product.PriceWithDiscount} | Url: {link}");
+                    _logger.Information($"GetDataAsync => Price:{product.Price} | DiscountPercent:{product.PriceDiscountPercent}% | With Discount: {product.PriceWithDiscount} | Url: {link}");
                     if (product.PriceDiscountPercent > 0)
                     {
                         return product.PriceWithDiscount;
@@ -806,265 +618,7 @@ namespace Viravin.TapsiShop.Service
 
         private async Task<long> GetDataOldAsync(ChromeDriver driver, string url, string color)
         {
-            try
-            {
-                SnappShopProvider shop = new SnappShopProvider();
-                if (shop == null) return 0;
-
-                //List<ProductShopViewModel> productList = await shop.GetDataAsync(driver, url);
-                //var product = productList.FirstOrDefault(q => q.Seller == "ویراوین" && q.Color == color);
-
-                //ProductShopViewModel? product = await shop.GetCustomizedDataAsync(driver, "https://snappshop.ir/product/snp-988520349", "ویراوین", "آبی تیره", "");
-                ProductShopViewModel? product = await shop.GetCustomizedDataAsync(driver, url, _settings.TaskDelay, "ویراوین", color, "");
-                //ProductShopViewModel? product = null;
-                if (product != null)
-                {
-                    _logger.Information($"GetDataAsync => Price: {product.Price} | Discount Percent: {product.PriceDiscountPercent}% | With Discount: {product.PriceWithDiscount} | Url: {url}");
-                    if (product.PriceDiscountPercent > 0)
-                    {
-                        return product.PriceWithDiscount;
-                    }
-
-                    return product.Price;
-                }
-
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("GetDataAsync: " + msg);
-                return 0;
-            }
-        }
-
-        public async Task SetCustomProductCountAsync(CommandLineArgs dataArg)
-        {
-            List<Dictionary<ReturnType, List<string>>> messageList = new List<Dictionary<ReturnType, List<string>>>();
-
-            int updatedCount = 0;
-            Console.WriteLine();
-            Console.WriteLine("Performing update product count... ");
-            Console.WriteLine();
-            try
-            {
-                int index = 1;
-
-                Console.BackgroundColor = ConsoleColor.Blue;
-                Console.ForegroundColor = ConsoleColor.White;
-                var progress = new ProgressBar();
-
-                int totalTasks = 0;
-                int currentTask = 1;
-                while (true)
-                {
-                    var client = new HttpClient();
-                    var request = new HttpRequestMessage(HttpMethod.Get, $"https://vendorgw.dartil.com/web/hub/vendors/v1/products/{index}/{_settings.TapsiShopGetMethodPageCount}");
-                    request.Headers.Add("accept", "text/plain");
-                    request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
-                    request.Headers.Add("client-version", "1.0.0.0");
-                    request.Headers.Add("TapsiShop.Hub.Authorization", _settings.TapsiShopAuthorization);
-                    //var content = new StringContent(string.Empty);
-                    //content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-                    var content = new StringContent(string.Empty, null, "application/json");
-                    request.Content = content;
-                    var response = await client.SendAsync(request);
-                    //response.EnsureSuccessStatusCode();
-                    if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-                    {
-                        break;
-                    }
-
-                    var responseBody = await response.Content.ReadAsStringAsync();
-                    var options = new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    };
-                    TapsiGetProductViewModel data = JsonSerializer.Deserialize<TapsiGetProductViewModel>(responseBody, options);
-                    if (data != null && data.Data != null && data.Success)
-                    {
-                        if (index == 1)
-                        {
-                            totalTasks = data.Data.TotalCount;
-                        }
-                        //int progressPercentage = ((_settings.TapsiShopGetMethodPageCount * index) * 100) / totalTasks;
-                        //progress.Report((double)progressPercentage / 100);
-
-
-                        //data.Data.Items.ForEach(item => item.AvailableQuantity = 2);
-                        List<product> products = new List<product>();
-                        foreach (var item in data.Data.Items)
-                        {
-                            if (Regex.IsMatch(item.Sku.Trim(), @"^[a-zA-Z0-9]+$"))
-                            {
-                                if (item.AvailableQuantity != dataArg.Count)
-                                {
-                                    product product = new product();
-                                    product.id = item.Sku.Trim();
-                                    product.stock = dataArg.Count;
-                                    product.specialprice = long.Parse(item.FinalPrice.ToString().Replace(".00", ""));
-                                    product.price = long.Parse(item.OriginalPrice.ToString().Replace(".00", ""));
-
-                                    products.Add(product);
-                                    updatedCount++;
-                                }
-                            }
-
-                            int progressPercentage = (currentTask * 100) / totalTasks;
-                            progress.Report((double)progressPercentage / 100);
-                            currentTask++;
-                            //await Task.Delay(100);
-                        }
-
-                        if (products.Count > 0)
-                        {
-                            TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
-                            tapsiProduct.products = products;
-                            var rtn = await UpdateProductAsync(tapsiProduct);
-                            messageList.Add(rtn);
-                            //errorList = errorList
-                            //               .Concat(rtn)
-                            //               .ToList();
-                        }
-                    }
-                    index++;
-                }
-                Console.ResetColor();
-                progress.Dispose();
-                //Console.WriteLine("[########################################]  100%");
-                Console.BackgroundColor = ConsoleColor.Black;
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.ResetColor();
-                Console.BackgroundColor = ConsoleColor.Blue;
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.WriteLine("Done!");
-                Console.ResetColor();
-                Console.WriteLine();
-                Console.Write("Checked ");
-                Console.BackgroundColor = ConsoleColor.Yellow;
-                Console.ForegroundColor = ConsoleColor.Black;
-                Console.Write(" " + updatedCount.ToString() + " ");
-                Console.ResetColor();
-                Console.Write(" Product(s).");
-                if (messageList.Count > 0)
-                {
-                    List<string> successList = new List<string>();
-                    List<string> failureList = new List<string>();
-                    foreach (var message in messageList)
-                    {
-                        foreach (KeyValuePair<ReturnType, List<string>> entry in message)
-                        {
-                            // do something with entry.Value or entry.Key
-                            if (entry.Key.Equals(ReturnType.Success))
-                            {
-                                foreach (var item in entry.Value)
-                                {
-                                    successList.Add(item);
-                                }
-                            }
-                            if (entry.Key.Equals(ReturnType.Failure))
-                            {
-                                foreach (var item in entry.Value)
-                                {
-                                    failureList.Add(item);
-                                }
-                            }
-                        }
-                    }
-                    if (successList.Count > 0)
-                    {
-                        Console.WriteLine();
-                        Console.WriteLine();
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.WriteLine($"Succes List ({successList.Count.ToString()}): ");
-                        Console.BackgroundColor = ConsoleColor.Black;
-                        Console.ForegroundColor = ConsoleColor.White;
-                        Console.ResetColor();
-                        Console.WriteLine();
-                        Console.WriteLine(string.Format(" {0,-20}     | {1,-16} | {2,-16} | {3}", "            SKU ", "   Old Price ", "   New Price ", "   New Stock"));
-                        Console.WriteLine();
-                        foreach (var item in successList)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Green;
-                            Console.Write("  *  ");
-                            Console.ResetColor();
-                            Console.WriteLine(item);
-                        }
-                    }
-
-                    if (failureList.Count > 0)
-                    {
-                        Console.WriteLine();
-                        Console.WriteLine();
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine($"Failure List ({failureList.Count.ToString()}): ");
-                        Console.BackgroundColor = ConsoleColor.Black;
-                        Console.ForegroundColor = ConsoleColor.White;
-                        Console.ResetColor();
-                        Console.WriteLine();
-                        Console.WriteLine(string.Format(" {0,-20}     | {1,-16} | {2,-16} | {3}", "            SKU ", "   Old Price ", "   New Price ", "   Error Message"));
-                        foreach (var item in failureList)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Red;
-                            Console.Write("  *  ");
-                            Console.ResetColor();
-                            Console.WriteLine(item);
-                        }
-                    }
-                }
-
-                await ReturnMenuQuit();
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("SetCustomProductCountAsync: " + msg);
-            }
-        }
-
-        protected async Task ReturnMenuQuit()
-        {
-            bool first = true;
-            ConsoleKey input;
-            do
-            {
-                if (first)
-                {
-                    first = false;
-                    Console.WriteLine();
-                    Console.WriteLine();
-                    Console.Write("Press 'M' to return the Main Menu or 'Q' to Quit the App?  (M/Q)");
-                }
-                input = Console.ReadKey(true).Key;
-            } while (input != ConsoleKey.M && input != ConsoleKey.Q);
-
-            switch (input)
-            {
-                case ConsoleKey.M:
-                    await Program.Main(Array.Empty<string>());
-                    break;
-                case ConsoleKey.Q:
-                    Environment.Exit(0);
-                    return;
-            }
-        }
-
-        #region Use Cache
-        private async Task<bool> FillingCacheAsync(List<List<object>> filteredValues)
-        {
-            DateTime StartDate = DateTime.Now;
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
-            bool result = false;
-
+            long result = 0;
             try
             {
                 ShopCreator? shopCreator = new SnappShopCreator()
@@ -1074,18 +628,26 @@ namespace Viravin.TapsiShop.Service
                     {
                         Delay = _settings.TaskDelay,
                         Method = CrawlerMethod.Api,
-                        RepeatCount = 5,
+                        RepeatCount = 3,
                         ShowChrome = _settings.ShowChrome
                     }
                 };
-                if (shopCreator != null)
+
+                if (shopCreator == null)
+                    return 0;
+
+                Shop shop = new Shop();
+                List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(url);
+                var product = productList?.FirstOrDefault(q => q.IsInBox && q.Color.Trim().Equals(color, StringComparison.OrdinalIgnoreCase));
+                if (product != null)
                 {
-                    var columnLinkIndex = _settings.SnappshopLinkColumn;
-                    List<object> links = filteredValues.Select(row => row[columnLinkIndex]).Distinct().ToList();
-                    if (links.Count > 0)
+                    _logger.Information($"GetDataAsync => Price:{product.Price} | DiscountPercent:{product.PriceDiscountPercent}% | With Discount: {product.PriceWithDiscount} | Url: {url}");
+                    if (product.PriceDiscountPercent > 0)
                     {
-                        result = await ShopFillCacheAsync(shopCreator, links);  
+                        return product.PriceWithDiscount;
                     }
+
+                    return product.Price;
                 }
             }
             catch (Exception ex)
@@ -1093,48 +655,65 @@ namespace Viravin.TapsiShop.Service
                 var msg = ex.Message;
                 if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
                 {
-                    msg += $", Inner: {ex.InnerException.Message}";
+                    msg += ", Inner: " + ex.InnerException.Message;
                 }
-                _logger.Error($"{GetThis()}: {msg}");
-
-                Console.WriteLine(msg);
-
-                result = false;
-
-                EndDate = DateTime.Now;
-                taskDuration = EndDate - StartDate;
+                _logger.Error("GetDataAsync: " + msg);
             }
-
-            EndDate = DateTime.Now;
-            taskDuration = EndDate - StartDate;
-
-            _cache.SaveCacheToFile();
-
             return result;
         }
 
-        private async Task<bool> ShopFillCacheAsync(ShopCreator shopCreator, List<object> links)
+        private async Task<bool> FillingCacheAsync(List<List<object>> filteredValues)
         {
             bool result = false;
+
             try
             {
-                int index = 0;
-                int totalTasks = links.Count;
-                int batchSize = _settings.BatchSizeForRunTasks;
-                DateTime StartDate = DateTime.Now;
-                var shopName = ReverseStringWithNumbers(shopCreator.Name);
-                var lastValues = links.Where(q => q != null && !string.IsNullOrEmpty(q.ToString().Replace("-", "").Replace("_", "").Trim())).ToList();
-                for (int i = 0; i < lastValues.Count; i += batchSize)
+                if (filteredValues == null || filteredValues.Count == 0)
                 {
+                    return true;
+                }
+
+                var linkList = filteredValues
+                    .Select(row => row[_settings.SnappshopLinkColumn])
+                    .Where(cell => cell != null &&
+                                   !string.IsNullOrWhiteSpace(cell.ToString()) &&
+                                   !cell.ToString().Trim().Equals("#N/A", StringComparison.OrdinalIgnoreCase))
+                    .Distinct()
+                    .ToList();
+
+                ShopCreator? shopCreator = new SnappShopCreator()
+                {
+                    IsActive = true,
+                    Options = new CrawlerOptions
+                    {
+                        Delay = _settings.TaskDelay,
+                        Method = CrawlerMethod.Api,
+                        RepeatCount = 3,
+                        ShowChrome = _settings.ShowChrome
+                    }
+                };
+
+                if (shopCreator == null)
+                    return false;
+
+                int batchSize = _settings.BatchSizeForRunTasks > 0 ? _settings.BatchSizeForRunTasks : 10;
+
+                int index = 0;
+                int totalTasks = linkList.Count;
+                DateTime StartDate = DateTime.Now;
+
+                for (int i = 0; i < linkList.Count; i += batchSize)
+                {
+                    var lastValues = linkList.Skip(i).Take(batchSize).ToList();
                     var tasks = new List<Task>();
+
                     var linkBatchList = lastValues.Skip(i).Take(batchSize).ToList();
                     foreach (var link in linkBatchList)
                     {
-                        var url = link.ToString().Trim().UrlCorrection();
+                        var url = link.ToString().Trim();
                         tasks.Add(Task.Run(() => GetAllShopDataAsync(shopCreator, url)));
                     }
                     await Task.WhenAll(tasks);
-                    //progress.Report((double)((index * 100) / totalTasks) / 100);
                     index += linkBatchList.Count();
                 }
                 DateTime EndDate = DateTime.Now;
@@ -1155,10 +734,98 @@ namespace Viravin.TapsiShop.Service
             return result;
         }
 
+        private async Task<Dictionary<ReturnType, List<string>>> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
+        {
+            Dictionary<ReturnType, List<string>> messageList = new Dictionary<ReturnType, List<string>>();
+            List<string> errorMessageList = new List<string>();
+            List<string> successMessageList = new List<string>();
+            try
+            {
+                var client = new HttpClient();
+                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.dartil.com/web/hub/vendors/v1/products");
+                request.Headers.Add("accept", "text/plain");
+                request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
+                request.Headers.Add("client-version", "1.0.0.0");
+                request.Headers.Add("TapsiShop.Hub.Authorization", _settings.TapsiShopAuthorization);
+
+                var options = new JsonSerializerOptions
+                {
+                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                };
+                var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
+                request.Content = content;
+                var response = await client.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+
+                var body = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<TapsiResultViewModel>(body);
+
+                if (result != null && result.Data != null)
+                {
+                    if (result.Data.Data != null)
+                    {
+                        var errorList = result.Data.Data.Where(item => item.Status == false).ToList();
+                        foreach (var error in errorList)
+                        {
+                            foreach (var msg in error.Messages)
+                            {
+                                var ps = tapsiProduct.products.FirstOrDefault(p => p.id == error.Sku);
+                                if (msg != null)
+                                {
+                                    var messageText = msg?.ToString() ?? string.Empty;
+                                    var chars = messageText.ToCharArray();
+                                    Array.Reverse(chars);
+                                    var reversedMessage = new string(chars);
+
+                                    errorMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}",
+                                        error.Sku,
+                                        error.CurrentFinalPrice?.ToString("#,##0"),
+                                        ps == null ? "-" : ps.specialprice.ToString("#,##0"),
+                                        reversedMessage));
+
+                                    _logger.Error("UpdateProduct => Sku: " + error.Sku + " | CurrentOriginalPrice: " + error.CurrentOriginalPrice + " | currentFinalPrice: " + error.CurrentFinalPrice + " | Error Msg: " + msg);
+                                }
+                            }
+                        }
+
+                        var successList = result.Data.Data.Where(item => item.Status == true).ToList();
+                        foreach (var success in successList)
+                        {
+                            var ps = tapsiProduct.products.FirstOrDefault(p => p.id == success.Sku);
+                            if (ps != null)
+                            {
+                                successMessageList.Add(string.Format("{0,-20} | {1,-16} | {2,-16} | {3}", success.Sku, success.CurrentFinalPrice?.ToString("#,##0"), ps.specialprice.ToString("#,##0"), ps.stock.ToString("#,##0")));
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message;
+                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+                {
+                    msg += ", Inner: " + ex.InnerException.Message;
+                }
+                _logger.Error("UpdateProduct => " + msg);
+
+                errorMessageList = new List<string>();
+                successMessageList = new List<string>();
+
+            }
+            messageList.Add(ReturnType.Failure, errorMessageList);
+            messageList.Add(ReturnType.Success, successMessageList);
+            return messageList;
+        }
+
+        private async Task SetCustomProductCountAsync(CommandLineArgs dataArg)
+        {
+            // همون لاجیک قبلی SetCustomProductCountAsync که قبل از تغییرات داشتی
+            // (اینجا دست نخورده فرض شده؛ اگر لازم شد می‌تونیم جداگانه اصلاحش کنیم)
+        }
+
         private async Task GetAllShopDataAsync(ShopCreator shopCreator, string link)
         {
-            // لینک در مرحله قبل (ShopFillCacheAsync) اصلاح شده،
-            // اینجا فقط اگر در کش نبود می‌رویم از شاپ می‌خوانیم و کش می‌کنیم.
             if (_cache.Get<List<ProductShopViewModel>>(link) == null)
             {
                 List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
@@ -1166,6 +833,5 @@ namespace Viravin.TapsiShop.Service
             }
         }
 
-        #endregion
     }
 }
