@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Viravin.TapsiShop.Service.Data;
+using ILogger = Serilog.ILogger;
 
 namespace Viravin.TapsiShop.Service.Core
 {
