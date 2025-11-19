@@ -35,6 +35,7 @@ namespace Viravin.TapsiShop.Service.Core
             _pricingOptions = pricingOptions;
             _httpClientFactory = httpClientFactory;
             _currentToken = _settings.Value.TapsiShopAuthorization;
+            _logger.Information("Tapsi token manager initialized. InitialTokenPresent={HasToken}", !string.IsNullOrWhiteSpace(_currentToken));
         }
 
         public async Task<string> GetValidTokenAsync(CancellationToken cancellationToken = default)
@@ -43,18 +44,24 @@ namespace Viravin.TapsiShop.Service.Core
             {
                 await RefreshTokenAsync(cancellationToken);
             }
+            else
+            {
+                _logger.Information("Tapsi token cache hit. ExpiresAt={ExpireDate}", _currentExpiry);
+            }
 
             if (string.IsNullOrWhiteSpace(_currentToken))
             {
                 throw new InvalidOperationException("Tapsi token is not available after refresh attempt.");
             }
 
+            _logger.Information("Tapsi token ready for use. ExpiresAt={ExpireDate}", _currentExpiry);
             return _currentToken;
         }
 
         public Task HandleUnauthorizedAsync()
         {
             _currentExpiry = DateTimeOffset.MinValue;
+            _logger.Information("Tapsi token marked as unauthorized. Will refresh on next request.");
             return Task.CompletedTask;
         }
 
@@ -82,6 +89,8 @@ namespace Viravin.TapsiShop.Service.Core
                 {
                     return;
                 }
+
+                _logger.Information("Tapsi token refresh requested.");
 
                 var requestBody = new RefreshTokenRequest
                 {
@@ -119,6 +128,11 @@ namespace Viravin.TapsiShop.Service.Core
                 _currentExpiry = result.Data.ExpireDate ?? DateTimeOffset.UtcNow.AddHours(1);
 
                 _logger.Information("Tapsi token refreshed. Expires at {ExpireDate}.", _currentExpiry);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi token refresh failed.");
+                throw;
             }
             finally
             {

@@ -15,7 +15,11 @@ namespace Viravin.TapsiShop.Service
     {
         public static async Task Main(string[] args)
         {
-            Console.OutputEncoding = System.Text.Encoding.Unicode;            
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.Console()
+                .CreateBootstrapLogger();
+            Log.Information("TapsiShop service starting. Args: {Args}", args);
+            Console.OutputEncoding = System.Text.Encoding.Unicode;
 
             ConsoleKey input;
             do
@@ -171,6 +175,8 @@ namespace Viravin.TapsiShop.Service
                 Type = Domain.Type.UpdateCount
             };
 
+            Log.Information("TapsiShop command selected. Type={CommandType}, Count={Count}", data.Type, data.Count);
+
             await DoCalculateAsync(args, data);
         }
 
@@ -210,6 +216,9 @@ namespace Viravin.TapsiShop.Service
                         Count = -1,
                         Type = Domain.Type.UpdatePrice
                     };
+
+                    Log.Information("TapsiShop command selected. Type={CommandType}, Count={Count}", data.Type, data.Count);
+
                     await DoCalculateAsync(args, data);
                     break;
                 case ConsoleKey.N:
@@ -232,6 +241,8 @@ namespace Viravin.TapsiShop.Service
 
             try
             {
+                Log.Information("TapsiShop host building.");
+
                 IHost app =
                     Host.CreateDefaultBuilder(args)
                     .ConfigureAppConfiguration((context, config) =>
@@ -283,13 +294,26 @@ namespace Viravin.TapsiShop.Service
                     })
                     .Build();
 
+                Log.Information("TapsiShop host built. Resolving Worker.");
+
                 //var settings = host.Services.GetRequiredService<IConfiguration>().GetSection("Settings").Get<SettingsViewModel>();
 
                 //host.Run();
 
                 //Log.Information("Stopped cleanly");
 
-                await app.Services.GetRequiredService<Worker>().StartAsync(data);
+                var worker = app.Services.GetRequiredService<Worker>();
+                try
+                {
+                    Log.Information("TapsiShop Worker.StartAsync starting.");
+                    await worker.StartAsync(data);
+                    Log.Information("TapsiShop Worker.StartAsync completed.");
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "TapsiShop service crashed in Worker.StartAsync.");
+                    throw;
+                }
 
             }
             catch (Exception ex)

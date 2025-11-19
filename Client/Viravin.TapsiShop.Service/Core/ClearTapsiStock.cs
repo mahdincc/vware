@@ -1,5 +1,6 @@
 ﻿using Domains.ViewModels.TapsiShop;
 using Microsoft.Extensions.Options;
+using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,12 +8,14 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using ILogger = Serilog.ILogger;
 
 namespace Viravin.TapsiShop.Service.Core
 {
     public class ClearTapsiStock
     {
         private readonly SettingsViewModel _settings;
+        private readonly ILogger _logger = Log.ForContext<ClearTapsiStock>();
 
         public ClearTapsiStock(IOptions<SettingsViewModel> settings) 
         {
@@ -23,6 +26,7 @@ namespace Viravin.TapsiShop.Service.Core
         {
             try
             {
+                _logger.Information("ClearTapsiStock: Sending stock reset for {ProductCount} products.", tapsiProduct.products?.Count ?? 0);
                 var client = new HttpClient();
                 var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.dartil.com/web/hub/vendors/v1/products");
                 request.Headers.Add("accept", "text/plain");
@@ -37,6 +41,7 @@ namespace Viravin.TapsiShop.Service.Core
                 var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
                 request.Content = content;
                 var response = await client.SendAsync(request);
+                _logger.Information("ClearTapsiStock: PUT response StatusCode={StatusCode}", response.StatusCode);
                 response.EnsureSuccessStatusCode();
                 //Console.WriteLine(await response.Content.ReadAsStringAsync());
 
@@ -44,12 +49,7 @@ namespace Viravin.TapsiShop.Service.Core
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                //_logger.Error("UpdateProduct: " + msg);
+                _logger.Error(ex, "ClearTapsiStock: UpdateProductAsync failed.");
 
                 return false;
             }
@@ -59,9 +59,12 @@ namespace Viravin.TapsiShop.Service.Core
         {
             try
             {
+                _logger.Information("ClearTapsiStock: SetCustomProductCountAsync started.");
                 int index = 1;
                 while (true)
                 {
+                    var pageNumber = index;
+                    _logger.Information("ClearTapsiStock: Fetching product page {PageNumber} from Tapsi.", pageNumber);
                     var client = new HttpClient();
                     var request = new HttpRequestMessage(HttpMethod.Get, $"https://vendorgw.dartil.com/web/hub/vendors/v1/products/{index}/{_settings.TapsiShopGetMethodPageCount}");
                     request.Headers.Add("accept", "text/plain");
@@ -106,18 +109,19 @@ namespace Viravin.TapsiShop.Service.Core
 
                         TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
                         tapsiProduct.products = products;
-                        await UpdateProductAsync(tapsiProduct);
+                        var updateResult = await UpdateProductAsync(tapsiProduct);
+                        _logger.Information(
+                            "ClearTapsiStock: PUT completed for page {PageNumber}. Success={Success}. Products={ProductCount}",
+                            pageNumber,
+                            updateResult,
+                            products.Count);
                     }
                 }
+                _logger.Information("ClearTapsiStock: SetCustomProductCountAsync completed successfully.");
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                //_logger.Error("SetCustomProductCount: " + msg);
+                _logger.Error(ex, "ClearTapsiStock: SetCustomProductCountAsync failed.");
             }
         }
     }
