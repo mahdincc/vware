@@ -1,6 +1,8 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using System;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Serilog;
 using System.Linq;
 using System.Threading;
@@ -13,15 +15,27 @@ namespace Viravin.TapsiShop.Service.Core
 {
     public class TapsiSupplierPriceProvider : ITapsiSupplierPriceProvider
     {
-        private readonly IDbContextFactory<TapsiCalculatorDbContext> _dbContextFactory;
+        private readonly string _connectionString;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
         private readonly ILogger _logger = Log.ForContext<TapsiSupplierPriceProvider>();
 
         public TapsiSupplierPriceProvider(
-            IDbContextFactory<TapsiCalculatorDbContext> dbContextFactory,
+            IConfiguration configuration,
             IOptions<TapsiPricingOptions> pricingOptions)
         {
-            _dbContextFactory = dbContextFactory;
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                connectionString = configuration.GetConnectionString("VWareDB");
+            }
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "Connection string 'DefaultConnection' or 'VWareDB' is not configured for VWareDB access.");
+            }
+
+            _connectionString = connectionString;
             _pricingOptions = pricingOptions;
         }
 
@@ -36,7 +50,7 @@ namespace Viravin.TapsiShop.Service.Core
 
             try
             {
-                await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+                await using var db = new VWareDbContext(_connectionString);
 
                 var productIds = await db.CrawlerProducts
                     .AsNoTracking()

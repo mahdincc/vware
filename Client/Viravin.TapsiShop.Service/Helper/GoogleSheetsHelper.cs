@@ -1,44 +1,48 @@
-﻿using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2;
 using Google.Apis.Services;
 using Google.Apis.Sheets.v4;
+using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.IO;
+using Viravin.TapsiShop.Service.Options;
 
 namespace Viravin.TapsiShop.Service.Helper
 {
     public class GoogleSheetsHelper
     {
-        public SheetsService Service { get; set; }
-        const string APPLICATION_NAME = "Viravin Tapsi Shop Service";
-        static readonly string[] Scopes = { SheetsService.Scope.Spreadsheets };
+        private readonly GoogleSheetOptions _options;
 
-        public GoogleSheetsHelper()
-        {
-            InitializeService();
-        }
+        public SheetsService Service { get; }
+        private const string ApplicationName = "Viravin Tapsi Shop Service";
+        private static readonly string[] Scopes = { SheetsService.Scope.Spreadsheets };
 
-        private void InitializeService()
+        public GoogleSheetsHelper(IOptions<GoogleSheetOptions> options)
         {
+            _options = options.Value ?? throw new ArgumentNullException(nameof(options));
+
             var credential = GetCredentialsFromFile();
-            Service = new SheetsService(new BaseClientService.Initializer()
+            Service = new SheetsService(new BaseClientService.Initializer
             {
                 HttpClientInitializer = credential,
-                ApplicationName = APPLICATION_NAME
+                ApplicationName = ApplicationName
             });
         }
 
         private GoogleCredential GetCredentialsFromFile()
         {
-            GoogleCredential credential;
-            using (var stream = new FileStream("client_secrets.json", FileMode.Open, FileAccess.Read))
+            var path = _options.CredentialsPath;
+            if (string.IsNullOrWhiteSpace(path))
             {
-                credential = GoogleCredential.FromStream(stream).CreateScoped(Scopes);
+                path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "client_secrets.json");
             }
 
-            return credential;
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException($"Google Sheets credentials file not found at '{path}'.", path);
+            }
+
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read);
+            return GoogleCredential.FromStream(stream).CreateScoped(Scopes);
         }
     }
 }

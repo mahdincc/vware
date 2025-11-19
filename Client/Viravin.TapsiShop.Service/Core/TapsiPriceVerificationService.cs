@@ -35,6 +35,7 @@ namespace Viravin.TapsiShop.Service.Core
         private readonly TapsiTokenManager _tokenManager;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly SpreadsheetsResource.ValuesResource _googleSheetValues;
+        private readonly GoogleSheetOptions _googleSheetOptions;
         private readonly ILogger _logger = Log.ForContext<TapsiPriceVerificationService>();
 
         public TapsiPriceVerificationService(
@@ -43,7 +44,8 @@ namespace Viravin.TapsiShop.Service.Core
             ITapsiSupplierPriceProvider supplierPriceProvider,
             IOptions<TapsiPricingOptions> pricingOptions,
             TapsiTokenManager tokenManager,
-            IHttpClientFactory httpClientFactory)
+            IHttpClientFactory httpClientFactory,
+            IOptions<GoogleSheetOptions> googleSheetOptions)
         {
             _settings = settings.Value;
             _supplierPriceProvider = supplierPriceProvider;
@@ -51,6 +53,7 @@ namespace Viravin.TapsiShop.Service.Core
             _tokenManager = tokenManager;
             _httpClientFactory = httpClientFactory;
             _googleSheetValues = googleSheetsHelper.Service.Spreadsheets.Values;
+            _googleSheetOptions = googleSheetOptions.Value;
         }
 
         public async Task<TapsiVerificationSummary> VerifyAsync(CancellationToken cancellationToken = default)
@@ -203,7 +206,11 @@ namespace Viravin.TapsiShop.Service.Core
 
             try
             {
-                var csvPath = @"D:\Games\V Ware\codex\VWare\Data\Vware-Robot-DataModel.csv";
+                var csvPath = _googleSheetOptions?.CsvPath;
+                if (string.IsNullOrWhiteSpace(csvPath))
+                {
+                    csvPath = @"D:\Games\V Ware\codex\VWare\Data\Vware-Robot-DataModel.csv";
+                }
                 _logger.Warning("Tapsi verification: Google Sheet read FAILED. Falling back to CSV at {Path}.", csvPath);
 
                 var csvRows = RobotDataModelCsvLoader.LoadFromCsv(csvPath);

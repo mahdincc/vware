@@ -1,8 +1,8 @@
 using System;
 
-namespace Viravin.TapsiShop.Service.Data
+namespace Domains.Models.Calculator
 {
-    public class CrawlerProductEntity
+    public class CrawlerProduct
     {
         public int Id { get; set; }
         public string SnappShopId { get; set; } = null!;
@@ -27,5 +27,7 @@ namespace Viravin.TapsiShop.Service.Data
         public bool IsSuccess { get; set; }
         public string? ErrorMessage { get; set; }
         public DateTime CrawledAt { get; set; }
+
+        public CrawlerProduct? Product { get; set; }
     }
 }
