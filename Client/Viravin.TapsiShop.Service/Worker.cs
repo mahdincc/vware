@@ -14,6 +14,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Viravin.TapsiShop.Service.Cache;
+using Viravin.TapsiShop.Service.Core;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
@@ -31,6 +32,8 @@ namespace Viravin.TapsiShop.Service
         //private readonly CommandLineArgs _commandLineArgs;
         private readonly CacheService _cache;
         private readonly IOptions<TapsiIndependentPriceOptions> _independentOptions;
+        private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
+        private readonly IOptions<TapsiPricingOptions> _pricingOptions;
 
         private ChromeDriver Driver
         {
@@ -70,7 +73,9 @@ namespace Viravin.TapsiShop.Service
             GoogleSheetsHelper googleSheetsHelper,
             IOptions<SettingsViewModel> settings,
             CacheService cache,
-            IOptions<TapsiIndependentPriceOptions> independentOptions)
+            IOptions<TapsiIndependentPriceOptions> independentOptions,
+            ITapsiSupplierPriceProvider supplierPriceProvider,
+            IOptions<TapsiPricingOptions> pricingOptions)
         {
             //, CommandLineArgs commandLineArgs
             //IHostApplicationLifetime hostApplicationLifetime,
@@ -80,6 +85,8 @@ namespace Viravin.TapsiShop.Service
             //_commandLineArgs = commandLineArgs;
             _cache = cache;
             _independentOptions = independentOptions;
+            _supplierPriceProvider = supplierPriceProvider;
+            _pricingOptions = pricingOptions;
         }
         #endregion
 
@@ -156,28 +163,62 @@ namespace Viravin.TapsiShop.Service
             string sku,
             int rowIndex)
         {
-            var options = _independentOptions.Value;
+            var options = _pricingOptions.Value;
 
-            var margin = basePriceRial * options.DefaultMarginPercent / 100m;
-            var commission = basePriceRial * options.CommissionPercent / 100m;
+            if (basePriceRial <= 0)
+            {
+                _logger.Warning(
+                    "Tapsi independent pricing: SKU {Sku}, Row {Row}, base price is not positive. BaseRial={BaseRial}. Skipping.",
+                    sku,
+                    rowIndex,
+                    basePriceRial);
+                return null;
+            }
 
-            var subtotal = basePriceRial + margin + commission + options.ShippingCostRial;
+            var commissionRate = options.CommissionPercent / 100m;
+            var minProfitRate = options.MinProfitPercent / 100m;
 
-            decimal step = options.RoundingStepRial <= 0 ? 1 : options.RoundingStepRial;
-            var roundedRial = Math.Ceiling(subtotal / step) * step;
+            if (commissionRate >= 1m)
+            {
+                _logger.Error(
+                    "Tapsi independent pricing: invalid commission rate (>=100%). SKU={Sku}, Row={Row}, CommissionPercent={CommissionPercent}.",
+                    sku,
+                    rowIndex,
+                    options.CommissionPercent);
+                return null;
+            }
+
+            var numerator = basePriceRial * (1m + minProfitRate) + options.FixedCostRial;
+            var denominator = 1m - commissionRate;
+            var rawPrice = numerator / denominator;
+
+            decimal step = options.RoundingStepRial <= 0 ? 10m : options.RoundingStepRial;
+            var roundedRial = Math.Ceiling(rawPrice / step) * step;
 
             var specialPriceRial = roundedRial;
             var priceRial = specialPriceRial;
 
-            _logger.Information(
-                "Tapsi independent pricing: SKU {Sku}, Row {Row}, BaseRial {BaseRial}, MarginPercent {MarginPercent}, CommissionPercent {CommissionPercent}, ShippingRial {ShippingRial}, RoundedRial {RoundedRial}, PriceRial {PriceRial}, SpecialPriceRial {SpecialPriceRial}",
+            _logger.Debug(
+                "Tapsi independent pricing debug: SKU={Sku}, Row={Row}, BaseRial={BaseRial}, MinProfitPercent={MinProfitPercent}, CommissionPercent={CommissionPercent}, FixedCostRial={FixedCostRial}, RawPrice={RawPrice}, Step={Step}, RoundedRial={RoundedRial}.",
                 sku,
                 rowIndex,
                 basePriceRial,
-                options.DefaultMarginPercent,
+                options.MinProfitPercent,
                 options.CommissionPercent,
-                options.ShippingCostRial,
-                roundedRial,
+                options.FixedCostRial,
+                rawPrice,
+                step,
+                roundedRial);
+
+            _logger.Information(
+                "Tapsi independent pricing: SKU {Sku}, Row {Row}, BaseRial {BaseRial}, MinProfitPercent {MinProfitPercent}, CommissionPercent {CommissionPercent}, FixedCostRial {FixedCostRial}, RoundingStepRial {RoundingStepRial}, PriceRial {PriceRial}, SpecialPriceRial {SpecialPriceRial}",
+                sku,
+                rowIndex,
+                basePriceRial,
+                options.MinProfitPercent,
+                options.CommissionPercent,
+                options.FixedCostRial,
+                options.RoundingStepRial,
                 priceRial,
                 specialPriceRial);
 
@@ -200,12 +241,15 @@ namespace Viravin.TapsiShop.Service
             int processedRows = 0;
             int skippedRows = 0;
             int failedRows = 0;
-            var independentMode = _independentOptions.Value.Enabled;
+            var independentMode = _pricingOptions.Value.Enabled;
 
             _logger.Information(
-                "Tapsi Worker running in price-update mode. IndependentMode={IndependentMode}, BasePriceColumnIndex={BasePriceColumnIndex}",
+                "Tapsi Worker running in price-update mode. IndependentMode={IndependentMode}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}",
                 independentMode,
-                _independentOptions.Value.BasePriceColumnIndex);
+                _pricingOptions.Value.CommissionPercent,
+                _pricingOptions.Value.MinProfitPercent,
+                _pricingOptions.Value.FixedCostRial,
+                _pricingOptions.Value.RoundingStepRial);
 
             List<Dictionary<ReturnType, List<string>>> messageList = new List<Dictionary<ReturnType, List<string>>>();
 
@@ -221,7 +265,12 @@ namespace Viravin.TapsiShop.Service
             }
             else
             {
-                _logger.Information("Tapsi Worker: Google Sheet loaded. TotalRows={RowCount}.", dataList.Count);
+                _logger.Information(
+                    "Tapsi Worker: Google Sheet loaded. SpreadId={SpreadId}, Sheet={Sheet}, Range={Range}, TotalRows={RowCount}.",
+                    _settings.GoogleSpreadSheetID,
+                    _settings.SheetName,
+                    _settings.SheetColumnRange,
+                    dataList.Count);
 
                 var snappShopIdIndex = _settings.SnappshopLinkColumn;
                 var statusIndex = _settings.StatusColumn;
@@ -293,30 +342,18 @@ namespace Viravin.TapsiShop.Service
 
                             if (independentMode)
                             {
-                                var basePriceColumnIndex = _independentOptions.Value.BasePriceColumnIndex;
-                                if (!basePriceColumnIndex.HasValue || basePriceColumnIndex.Value < 0 || basePriceColumnIndex.Value >= row.Count)
+                                var minSupplierPrice = await _supplierPriceProvider.GetMinSupplierPriceRialAsync(tapsiSku);
+                                if (!minSupplierPrice.HasValue)
                                 {
                                     _logger.Warning(
-                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because base price column is invalid.",
+                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because no minimum supplier price was found in DB.",
                                         rowIndexValue,
                                         tapsiSku);
                                     skippedRows++;
                                     continue;
                                 }
 
-                                var basePriceValue = row[basePriceColumnIndex.Value]?.ToString();
-                                if (!TryParseDecimalValue(basePriceValue, out var basePriceRial))
-                                {
-                                    _logger.Warning(
-                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because base price is invalid. RawValue={RawValue}",
-                                        rowIndexValue,
-                                        tapsiSku,
-                                        basePriceValue);
-                                    skippedRows++;
-                                    continue;
-                                }
-
-                                var priceResult = CalculateIndependentTapsiPrice(basePriceRial, tapsiSku, rowIndexValue);
+                                var priceResult = CalculateIndependentTapsiPrice(minSupplierPrice.Value, tapsiSku, rowIndexValue);
                                 if (priceResult == null)
                                 {
                                     skippedRows++;
@@ -795,9 +832,10 @@ namespace Viravin.TapsiShop.Service
             List<string> successMessageList = new List<string>();
             try
             {
-                _logger.Information("Tapsi Worker: Sending Tapsi product update. ProductCount={Count}", tapsiProduct.products?.Count ?? 0);
+                var productCount = tapsiProduct.products?.Count ?? 0;
+                _logger.Information("Tapsi Worker: Sending Tapsi product update. Endpoint={Endpoint}, ProductCount={Count}", "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products", productCount);
                 var client = new HttpClient();
-                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.dartil.com/web/hub/vendors/v1/products");
+                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
                 request.Headers.Add("accept", "text/plain");
                 request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
                 request.Headers.Add("client-version", "1.0.0.0");
@@ -845,6 +883,11 @@ namespace Viravin.TapsiShop.Service
                         }
 
                         var successList = result.Data.Data.Where(item => item.Status == true).ToList();
+
+                        _logger.Information(
+                            "Tapsi Worker: Tapsi API batch result. SuccessCount={SuccessCount}, FailureCount={FailureCount}",
+                            successList.Count,
+                            errorList.Count);
                         foreach (var success in successList)
                         {
                             var ps = tapsiProduct.products.FirstOrDefault(p => p.id == success.Sku);

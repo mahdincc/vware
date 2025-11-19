@@ -28,7 +28,7 @@ namespace Viravin.TapsiShop.Service.Core
             {
                 _logger.Information("ClearTapsiStock: Sending stock reset for {ProductCount} products.", tapsiProduct.products?.Count ?? 0);
                 var client = new HttpClient();
-                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.dartil.com/web/hub/vendors/v1/products");
+                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
                 request.Headers.Add("accept", "text/plain");
                 request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
                 request.Headers.Add("client-version", "1.0.0.0");
@@ -66,7 +66,7 @@ namespace Viravin.TapsiShop.Service.Core
                     var pageNumber = index;
                     _logger.Information("ClearTapsiStock: Fetching product page {PageNumber} from Tapsi.", pageNumber);
                     var client = new HttpClient();
-                    var request = new HttpRequestMessage(HttpMethod.Get, $"https://vendorgw.dartil.com/web/hub/vendors/v1/products/{index}/{_settings.TapsiShopGetMethodPageCount}");
+                    var request = new HttpRequestMessage(HttpMethod.Get, $"https://vendorgw.tapsi.shop/web/hub/vendors/v1/products/{index}/{_settings.TapsiShopGetMethodPageCount}");
                     request.Headers.Add("accept", "text/plain");
                     request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
                     request.Headers.Add("client-version", "1.0.0.0");
