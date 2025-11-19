@@ -25,6 +25,8 @@ namespace Viravin.TapsiShop.Service.Core
                 return null;
             }
 
+            _logger.Information("Tapsi supplier pricing: fetching minimum supplier price for SKU {Sku}.", sku);
+
             await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var productIds = await db.CrawlerProducts
@@ -55,6 +57,7 @@ namespace Viravin.TapsiShop.Service.Core
                 return null;
             }
 
+            _logger.Information("Tapsi supplier pricing: recommended minimum supplier price for SKU {Sku} is {PriceRial}.", sku, minPrice);
             return minPrice;
         }
     }
