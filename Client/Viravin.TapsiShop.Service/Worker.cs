@@ -187,8 +187,11 @@ namespace Viravin.TapsiShop.Service
 
         public async Task StartAsync(CommandLineArgs dataArg)
         {
+            _logger.Information("Tapsi Worker.StartAsync entered. CommandType={Type}, Count={Count}", dataArg.Type, dataArg.Count);
+
             if (dataArg.Type == Domain.Type.UpdateCount)
             {
+                _logger.Information("Tapsi Worker running in UpdateCount mode.");
                 await SetCustomProductCountAsync(dataArg);
                 return;
             }
@@ -200,7 +203,7 @@ namespace Viravin.TapsiShop.Service
             var independentMode = _independentOptions.Value.Enabled;
 
             _logger.Information(
-                "Tapsi price update started. IndependentMode={IndependentMode}, BasePriceColumnIndex={BasePriceColumnIndex}",
+                "Tapsi Worker running in price-update mode. IndependentMode={IndependentMode}, BasePriceColumnIndex={BasePriceColumnIndex}",
                 independentMode,
                 _independentOptions.Value.BasePriceColumnIndex);
 
@@ -212,8 +215,14 @@ namespace Viravin.TapsiShop.Service
             var progress = new ProgressBar();
 
             List<List<object>>? dataList = await GetGoogleSheetDataAsync();
-            if (dataList != null)
+            if (dataList == null)
             {
+                _logger.Warning("Tapsi Worker: Google Sheet returned no data (null).");
+            }
+            else
+            {
+                _logger.Information("Tapsi Worker: Google Sheet loaded. TotalRows={RowCount}.", dataList.Count);
+
                 var snappShopIdIndex = _settings.SnappshopLinkColumn;
                 var statusIndex = _settings.StatusColumn;
                 var rowsWithIndex = dataList
@@ -233,6 +242,13 @@ namespace Viravin.TapsiShop.Service
 
                 var filteredRows = query.ToList();
 
+                _logger.Information(
+                    "Tapsi Worker: Filtered rows. Mode={Mode}, FilteredRowCount={FilteredRowCount}, StatusColumn={StatusColumn}, SnappLinkColumn={SnappLinkColumn}",
+                    independentMode ? "Independent" : "Legacy",
+                    filteredRows.Count,
+                    _settings.StatusColumn,
+                    _settings.SnappshopLinkColumn);
+
                 int index = 1;
                 var totalTasks = filteredRows.Count == 0 ? 1 : filteredRows.Count;
 
@@ -240,7 +256,9 @@ namespace Viravin.TapsiShop.Service
                 if (!independentMode)
                 {
                     _cache.ClearAll();
+                    _logger.Information("Tapsi Worker: Starting SnappShop cache warmup for {RowCount} rows.", filteredRows.Count);
                     isCacheLoaded = await FillingCacheAsync(filteredRows.Select(q => q.Row).ToList());
+                    _logger.Information("Tapsi Worker: Cache warmup finished. Success={Success}.", isCacheLoaded);
                 }
 
                 if (isCacheLoaded)
@@ -255,13 +273,18 @@ namespace Viravin.TapsiShop.Service
                             driver.Manage().Window.Size = new System.Drawing.Size(1920, 1080);
                         }
                         var newList = filteredRows.Skip(i).Take(30).ToList();
+                        _logger.Information(
+                            "Tapsi Worker: Processing batch {BatchIndex} with {BatchSize} rows. IndependentMode={IndependentMode}",
+                            i / 30 + 1,
+                            newList.Count,
+                            independentMode);
                         foreach (var (row, rowIndexValue) in newList)
                         {
                             product product = new product();
                             var tapsiSku = row[_settings.TapsiShopSkuColumn]?.ToString().Trim() ?? string.Empty;
                             if (tapsiSku.IsNullOrEmpty())
                             {
-                                _logger.Warning("Tapsi pricing: missing SKU at row {Row}. Skipping.", rowIndexValue);
+                                _logger.Warning("Tapsi Worker: Skipping row {RowIndex} because SKU is missing.", rowIndexValue);
                                 skippedRows++;
                                 continue;
                             }
@@ -274,9 +297,9 @@ namespace Viravin.TapsiShop.Service
                                 if (!basePriceColumnIndex.HasValue || basePriceColumnIndex.Value < 0 || basePriceColumnIndex.Value >= row.Count)
                                 {
                                     _logger.Warning(
-                                        "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
-                                        tapsiSku,
-                                        rowIndexValue);
+                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because base price column is invalid.",
+                                        rowIndexValue,
+                                        tapsiSku);
                                     skippedRows++;
                                     continue;
                                 }
@@ -285,9 +308,10 @@ namespace Viravin.TapsiShop.Service
                                 if (!TryParseDecimalValue(basePriceValue, out var basePriceRial))
                                 {
                                     _logger.Warning(
-                                        "Tapsi independent pricing: missing or invalid base price for SKU {Sku} at row {Row}. Skipping.",
+                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because base price is invalid. RawValue={RawValue}",
+                                        rowIndexValue,
                                         tapsiSku,
-                                        rowIndexValue);
+                                        basePriceValue);
                                     skippedRows++;
                                     continue;
                                 }
@@ -312,7 +336,7 @@ namespace Viravin.TapsiShop.Service
 
                                 if (snappLink.IsNullOrEmpty() || snappColor.IsNullOrEmpty())
                                 {
-                                    _logger.Warning("Tapsi legacy pricing: missing SnappShop data for SKU {Sku} at row {Row}. Skipping.", tapsiSku, rowIndexValue);
+                                    _logger.Warning("Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because Snapp link or color is missing.", rowIndexValue, tapsiSku);
                                     skippedRows++;
                                     continue;
                                 }
@@ -338,6 +362,10 @@ namespace Viravin.TapsiShop.Service
                                 }
                                 else
                                 {
+                                    _logger.Warning(
+                                        "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because Snapp data returned no price.",
+                                        rowIndexValue,
+                                        tapsiSku);
                                     skippedRows++;
                                 }
                             }
@@ -347,6 +375,14 @@ namespace Viravin.TapsiShop.Service
                                 products.Add(product);
                                 updatedCount++;
                                 processedRows++;
+                                _logger.Information(
+                                    "Tapsi Worker: Prepared product for SKU={Sku}, Price={Price}, SpecialPrice={SpecialPrice}, Stock={Stock}, Mode={Mode}, Row={RowIndex}",
+                                    product.id,
+                                    product.price,
+                                    product.specialprice,
+                                    product.stock,
+                                    independentMode ? "Independent" : "Legacy",
+                                    rowIndexValue);
                             }
 
                             progress.Report((double)((index * 100) / totalTasks) / 100);
@@ -363,9 +399,16 @@ namespace Viravin.TapsiShop.Service
                             TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
                             tapsiProduct.products = products;
                             var rtn = await UpdateProductAsync(tapsiProduct);
+                            _logger.Information(
+                                "Tapsi Worker: UpdateProductAsync returned for batch. ProductCount={ProductCount}",
+                                products.Count);
                             messageList.Add(rtn);
                         }
                     }
+                }
+                else
+                {
+                    _logger.Warning("Tapsi Worker: Cache warmup failed. Skipping price update run.");
                 }
             }
             Console.ResetColor();
@@ -555,6 +598,11 @@ namespace Viravin.TapsiShop.Service
             try
             {
                 var range = $"{_settings.SheetName}{_settings.SheetColumnRange}";
+                _logger.Information(
+                    "Tapsi Worker: Reading Google Sheet. SpreadSheetId={Id}, SheetName={SheetName}, Range={Range}",
+                    _settings.GoogleSpreadSheetID,
+                    _settings.SheetName,
+                    range);
                 var request = _googleSheetValues.Get(_settings.GoogleSpreadSheetID, range);
                 request.ValueRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.ValueRenderOptionEnum.UNFORMATTEDVALUE;
                 request.DateTimeRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.DateTimeRenderOptionEnum.FORMATTEDSTRING;
@@ -584,12 +632,7 @@ namespace Viravin.TapsiShop.Service
             catch (Exception ex)
             {
                 lists = null;
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("GetGoogleSheetData: " + msg);
+                _logger.Error(ex, "Tapsi Worker: GetGoogleSheetDataAsync failed.");
             }
 
             return lists;
@@ -666,6 +709,8 @@ namespace Viravin.TapsiShop.Service
         {
             bool result = false;
 
+            _logger.Information("Tapsi Worker: FillingCacheAsync started. FilteredRowCount={Count}", filteredValues?.Count ?? 0);
+
             try
             {
                 if (filteredValues == null || filteredValues.Count == 0)
@@ -708,26 +753,35 @@ namespace Viravin.TapsiShop.Service
                     var tasks = new List<Task>();
 
                     var linkBatchList = lastValues.Skip(i).Take(batchSize).ToList();
+                    var batchNumber = i / batchSize + 1;
+                    var batchStart = DateTime.UtcNow;
+                    _logger.Information(
+                        "Tapsi Worker: Cache batch {BatchNumber} starting with {BatchSize} links.",
+                        batchNumber,
+                        linkBatchList.Count);
                     foreach (var link in linkBatchList)
                     {
                         var url = link.ToString().Trim();
                         tasks.Add(Task.Run(() => GetAllShopDataAsync(shopCreator, url)));
                     }
                     await Task.WhenAll(tasks);
+                    var batchDuration = DateTime.UtcNow - batchStart;
+                    _logger.Information(
+                        "Tapsi Worker: Cache batch {BatchNumber} completed in {BatchDurationMs} ms.",
+                        batchNumber,
+                        batchDuration.TotalMilliseconds);
                     index += linkBatchList.Count();
                 }
                 DateTime EndDate = DateTime.Now;
                 var taskDuration = EndDate - StartDate;
+                _logger.Information(
+                    "Tapsi Worker: FillingCacheAsync completed. DurationMs={DurationMs}.",
+                    taskDuration.TotalMilliseconds);
                 result = true;
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += $", Inner: {ex.InnerException.Message}";
-                }
-                _logger.Error($"{GetThis()}: {msg}");
+                _logger.Error(ex, "Tapsi Worker: FillingCacheAsync failed.");
                 result = false;
             }
 
@@ -741,6 +795,7 @@ namespace Viravin.TapsiShop.Service
             List<string> successMessageList = new List<string>();
             try
             {
+                _logger.Information("Tapsi Worker: Sending Tapsi product update. ProductCount={Count}", tapsiProduct.products?.Count ?? 0);
                 var client = new HttpClient();
                 var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.dartil.com/web/hub/vendors/v1/products");
                 request.Headers.Add("accept", "text/plain");
@@ -755,6 +810,7 @@ namespace Viravin.TapsiShop.Service
                 var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
                 request.Content = content;
                 var response = await client.SendAsync(request);
+                _logger.Information("Tapsi Worker: Tapsi API responded with StatusCode={StatusCode}", response.StatusCode);
                 response.EnsureSuccessStatusCode();
 
                 var body = await response.Content.ReadAsStringAsync();
@@ -802,12 +858,7 @@ namespace Viravin.TapsiShop.Service
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("UpdateProduct => " + msg);
+                _logger.Error(ex, "Tapsi Worker: UpdateProductAsync failed.");
 
                 errorMessageList = new List<string>();
                 successMessageList = new List<string>();
@@ -826,10 +877,18 @@ namespace Viravin.TapsiShop.Service
 
         private async Task GetAllShopDataAsync(ShopCreator shopCreator, string link)
         {
-            if (_cache.Get<List<ProductShopViewModel>>(link) == null)
+            try
             {
-                List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
-                _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+                _logger.Information("Tapsi Worker: Caching SnappShop data for link {Link}", link);
+                if (_cache.Get<List<ProductShopViewModel>>(link) == null)
+                {
+                    List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
+                    _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi Worker: Failed to cache SnappShop data for link {Link}", link);
             }
         }
 
