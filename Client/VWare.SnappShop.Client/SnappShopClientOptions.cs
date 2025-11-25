@@ -17,4 +17,8 @@ public sealed class SnappShopClientOptions
     public string Token { get; set; } = string.Empty;
 
     public string? UserAgent { get; set; }
+
+    public SnappShopAuthMode AuthMode { get; set; } = SnappShopAuthMode.TokenOnly;
+
+    public string? OtpPhoneNumber { get; set; }
 }

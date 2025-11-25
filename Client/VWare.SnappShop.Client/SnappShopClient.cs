@@ -1,4 +1,12 @@
+/*
+ * SnappShop auth consolidation (Codex):
+ * - Auth providers: Token (SnappShopTokenAuthProvider), OTP (SnappShopOtpAuthProvider using SnappShopAdmin LoginService), and composite TokenThenOtp.
+ * - SnappShopClient now depends on ISnappShopAuthProvider (token/vendor/shop/baseUrl/user-agent supplied) before calling SnappShopAdmin ProductInfo.
+ * - Parsing edit URLs /inventory/edit-product/{key} remains; public URL is derived from ProductInfo.Url and normalized to snappshop.ir if relative.
+ * - VWare.SnappShop.Service can keep token-based config; interactive tools can switch AuthMode via SnappShopClientOptions.
+ */
 using System.Text.RegularExpressions;
+using System.Linq;
 using Microsoft.Extensions.Options;
 using SnappShopAdmin.Options;
 using SnappShopAdmin.Services;
@@ -7,23 +15,23 @@ namespace VWare.SnappShop.Client;
 
 public sealed class SnappShopClient : ISnappShopClient
 {
-    private readonly SnappShopClientOptions _options;
     private readonly ProductService _productService;
+    private readonly ISnappShopAuthProvider _authProvider;
 
-    public SnappShopClient(IOptions<SnappShopClientOptions> options)
-        : this(options.Value)
+    public SnappShopClient(ISnappShopAuthProvider authProvider, IOptions<SnappShopClientOptions> options)
+        : this(authProvider, options.Value)
     {
     }
 
-    public SnappShopClient(SnappShopClientOptions options)
+    public SnappShopClient(ISnappShopAuthProvider authProvider, SnappShopClientOptions options)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _authProvider = authProvider ?? throw new ArgumentNullException(nameof(authProvider));
 
         var adminOptions = new SnappShopOptions
         {
-            BaseUrl = _options.BaseUrl ?? "https://apix.snappshop.ir",
-            Token = _options.Token ?? string.Empty,
-            VendorId = _options.VendorId ?? _options.ShopCode ?? string.Empty
+            BaseUrl = authProvider.BaseUrl ?? "https://apix.snappshop.ir",
+            Token = string.Empty,
+            VendorId = authProvider.VendorId ?? authProvider.ShopCode ?? string.Empty
         };
 
         _productService = new ProductService(adminOptions);
@@ -31,43 +39,68 @@ public sealed class SnappShopClient : ISnappShopClient
 
     public async Task<string?> GetPublicProductLinkByEditUrlAsync(string editUrl)
     {
+        Console.WriteLine($"[SnappShopClient] editUrl = {editUrl}");
+
         if (string.IsNullOrWhiteSpace(editUrl))
+        {
+            Console.WriteLine("[SnappShopClient] editUrl is null/empty.");
             return null;
+        }
 
-        var productId = ParseProductKeyFromEditUrl(editUrl) ?? ExtractProductId(editUrl);
-        if (string.IsNullOrWhiteSpace(productId))
+        try
+        {
+            var productId = ParseProductKeyFromEditUrl(editUrl) ?? ExtractProductId(editUrl);
+            Console.WriteLine($"[SnappShopClient] parsed key = {productId ?? "<null>"}");
+
+            if (string.IsNullOrWhiteSpace(productId))
+            {
+                Console.WriteLine("[SnappShopClient] Unable to parse product key from edit URL.");
+                return null;
+            }
+
+            // Up to two attempts: first with current auth state, second after handling unauthorized (OTP) if supported.
+            for (var attempt = 1; attempt <= 2; attempt++)
+            {
+                Console.WriteLine($"[SnappShopClient] Attempt {attempt} with auth provider = {_authProvider.GetType().Name}");
+                await _authProvider.EnsureAuthenticatedAsync();
+
+                Console.WriteLine("[SnappShopClient] Calling SnappShopAdmin product info API...");
+                var (publicLink, unauthorized) = await GetPublicProductLinkByProductIdInternalAsync(productId);
+
+                if (!unauthorized)
+                {
+                    Console.WriteLine(publicLink is null
+                        ? "[SnappShopClient] No public URL returned from ProductInfo."
+                        : $"[SnappShopClient] public product URL = {publicLink}");
+                    return publicLink;
+                }
+
+                // Unauthorized path: if supported, trigger OTP / fallback once then retry.
+                if (attempt == 1 && _authProvider.SupportsOtp)
+                {
+                    Console.WriteLine("[SnappShopClient] Detected login-required error. Calling authProvider.HandleUnauthorizedAsync(...)");
+                    await _authProvider.HandleUnauthorizedAsync("unauthorized");
+                    continue;
+                }
+
+                // If we reach here, either no OTP support or already retried.
+                Console.WriteLine("[SnappShopClient] All attempts failed or no OTP support.");
+                return null;
+            }
+
             return null;
-
-        return await GetPublicProductLinkByProductIdAsync(productId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SnappShopClient] ERROR in GetPublicProductLinkByEditUrlAsync: {ex}");
+            return null;
+        }
     }
 
     public async Task<string?> GetPublicProductLinkByProductIdAsync(string productId)
     {
-        if (string.IsNullOrWhiteSpace(productId))
-            return null;
-
-        var token = _options.Token;
-        var shopCode = _options.ShopCode ?? _options.VendorId;
-
-        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(shopCode))
-            return null;
-
-        var result = await _productService.ProductInfoAsync(token, shopCode, productId);
-        if (result == null || result.IsFailed || result.Value?.Data == null)
-            return null;
-
-        var url = result.Value.Data.Url;
-        if (string.IsNullOrWhiteSpace(url))
-            return null;
-
-        // Normalize to absolute if needed
-        if (!Uri.IsWellFormedUriString(url, UriKind.Absolute))
-        {
-            var baseUri = new Uri("https://snappshop.ir");
-            url = new Uri(baseUri, url).ToString();
-        }
-
-        return url;
+        var (url, unauthorized) = await GetPublicProductLinkByProductIdInternalAsync(productId);
+        return unauthorized ? null : url;
     }
 
     private static string? ExtractProductId(string editUrl)
@@ -132,5 +165,69 @@ public sealed class SnappShopClient : ISnappShopClient
         }
 
         return null;
+    }
+
+    private async Task<(string? Url, bool Unauthorized)> GetPublicProductLinkByProductIdInternalAsync(string productId)
+    {
+        if (string.IsNullOrWhiteSpace(productId))
+            return (null, false);
+
+        var token = await _authProvider.GetAccessTokenAsync();
+        var shopCode = _authProvider.ShopCode ?? _authProvider.VendorId;
+
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(shopCode))
+            return (null, false);
+
+        Console.WriteLine($"[SnappShopClient] ProductInfoAsync productId={productId}, shopCode={shopCode}");
+
+        var result = await _productService.ProductInfoAsync(token, shopCode, productId);
+        if (result == null)
+        {
+            Console.WriteLine("[SnappShopClient] ProductInfoAsync result is null.");
+            return (null, false);
+        }
+
+        if (result.IsFailed)
+        {
+            var errs = string.Join(";", result.Errors.Select(e => e.ToString()));
+            Console.WriteLine($"[SnappShopClient] ProductInfoAsync failed. Errors={errs}");
+
+            var unauthorized = LooksLikeLoginRequired(errs);
+            if (unauthorized)
+            {
+                Console.WriteLine("[SnappShopClient] ProductInfoAsync indicates login is required.");
+            }
+            return (null, unauthorized);
+        }
+
+        if (result.Value?.Data == null)
+        {
+            Console.WriteLine("[SnappShopClient] ProductInfoAsync returned no data.");
+            return (null, false);
+        }
+
+        var url = result.Value.Data.Url;
+        Console.WriteLine($"[SnappShopClient] ProductInfo data: id={result.Value.Data.Id}, sku={result.Value.Data.Sku}, url={url}");
+
+        if (string.IsNullOrWhiteSpace(url))
+            return (null, false);
+
+        // Normalize to absolute if needed
+        if (!Uri.IsWellFormedUriString(url, UriKind.Absolute))
+        {
+            var baseUri = new Uri("https://snappshop.ir");
+            url = new Uri(baseUri, url).ToString();
+        }
+
+        return (url, false);
+    }
+
+    private static bool LooksLikeLoginRequired(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+            return false;
+
+        var lower = message.ToLowerInvariant();
+        return lower.Contains("عدم دسترسی") || lower.Contains("لاگین") || lower.Contains("login");
     }
 }

@@ -1,3 +1,6 @@
+/*
+ * Auth wiring (Codex): Default AuthMode is TokenThenOtp so SnappshopLinkFiller first uses the configured token and, on access-denied, falls back to interactive OTP via ISnappShopAuthProvider (token/otp/composite providers in VWare.SnappShop.Client). OTP prompts will appear during manual/normal runs when login is required; user must complete them. Google Sheets and pricing logic remain unchanged.
+ */
 using SnappshopLinkFiller.Config;
 using SnappshopLinkFiller.Services;
 using VWare.SnappShop.Client;
@@ -16,7 +19,22 @@ services.AddSingleton<SnappShopClientOptions>(sp =>
         BaseUrl = settings.SnappshopBaseUrl,
         Token = settings.SnappshopToken,
         VendorId = settings.SnappshopVendorId,
-        ShopCode = settings.SnappshopShopCode
+        ShopCode = settings.SnappshopShopCode,
+        UserAgent = settings.SnappshopUserAgent,
+        AuthMode = settings.AuthMode,
+        OtpPhoneNumber = settings.SnappshopOtpPhoneNumber
+    };
+});
+services.AddSingleton<ISnappShopAuthProvider>(sp =>
+{
+    var opts = sp.GetRequiredService<SnappShopClientOptions>();
+    return opts.AuthMode switch
+    {
+        SnappShopAuthMode.OtpOnly => new SnappShopOtpAuthProvider(opts),
+        SnappShopAuthMode.TokenThenOtp => new SnappShopCompositeAuthProvider(
+            new SnappShopTokenAuthProvider(opts),
+            new SnappShopOtpAuthProvider(opts)),
+        _ => new SnappShopTokenAuthProvider(opts),
     };
 });
 services.AddSingleton<ISnappShopClient, SnappShopClient>();
@@ -25,6 +43,9 @@ services.AddSingleton<ISnappshopScraper, SnappshopScraper>();
 
 var serviceProvider = services.BuildServiceProvider();
 
+var settings = serviceProvider.GetRequiredService<AppSettings>();
+Console.WriteLine($"[SnappshopLinkFiller] SnappShop AuthMode = {settings.AuthMode}");
+
 if (args.Length == 1 && args[0].StartsWith("https://seller.snappshop.ir/inventory/edit-product/", StringComparison.OrdinalIgnoreCase))
 {
     var client = serviceProvider.GetRequiredService<ISnappShopClient>();
@@ -32,11 +53,18 @@ if (args.Length == 1 && args[0].StartsWith("https://seller.snappshop.ir/inventor
 
     Console.WriteLine($"[TEST] Calling GetPublicProductLinkByEditUrlAsync for: {editUrl}");
 
-    var publicUrl = await client.GetPublicProductLinkByEditUrlAsync(editUrl);
+    try
+    {
+        var publicUrl = await client.GetPublicProductLinkByEditUrlAsync(editUrl);
 
-    Console.WriteLine(publicUrl is null
-        ? "[TEST] No public product URL returned (null)."
-        : $"[TEST] Public product URL: {publicUrl}");
+        Console.WriteLine(publicUrl is null
+            ? "[TEST] No public product URL returned (null)."
+            : $"[TEST] Public product URL: {publicUrl}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[TEST] Exception from GetPublicProductLinkByEditUrlAsync: {ex}");
+    }
 
     // Example manual test:
     // dotnet run -- "https://seller.snappshop.ir/inventory/edit-product/1mjBxM"
@@ -77,3 +105,13 @@ foreach (var row in rows)
 }
 
 Console.WriteLine("All rows processed.");
+/*
+ * SnappshopLinkFiller flow review (Codex):
+ * - Verified GoogleSheetService reads "robot - data model" (A2:M), maps L (index 11) for edit link and M (index 12) for public link, filters rows with L set and M empty, and writes back to M{rowId}.
+ * - Normal mode now loops only over rows needing a public link, uses ISnappShopClient via ISnappshopScraper to resolve the public URL from the edit URL, and writes it to column M with throttling.
+ * - Manual test mode (single edit-url arg) calls GetPublicProductLinkByEditUrlAsync and logs parsing/admin API/public URL results; catches and prints exceptions.
+ * - SnappShopClient parses /inventory/edit-product/{key}, calls SnappShopAdmin ProductInfo with token/vendor/shop from options, logs steps, and normalizes the returned Url to https://snappshop.ir/product/... when relative.
+ * - Auth/config reuse: SnappshopLinkFiller passes BaseUrl/Token/Vendor/ShopCode into SnappShopClientOptions, aligning with VWare.SnappShop.Service token-based SnappShopAdmin usage (no HTML scraping or OTP here).
+ * - Default BaseUrl kept at https://apix.snappshop.ir (same as SnappShopAdmin defaults); override via AppSettings as needed.
+ * - Example manual test: dotnet run -- "https://seller.snappshop.ir/inventory/edit-product/1mjBxM"
+ */
