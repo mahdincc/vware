@@ -15,7 +15,8 @@ namespace Calculator
             Dictionary<Shop, PriceModel?>? priceDataList,
             SettingsModel settings,
             ExtraPriceModel? extraPrice = null,
-            CategoryPricingProfile? categoryProfile = null)
+            CategoryPricingProfile? categoryProfile = null,
+            decimal? buyPriceOverride = null)
         {
             EnginePriceModel? model = null;
             if (priceDataList != null)
@@ -54,12 +55,26 @@ namespace Calculator
                 }
                 decimal sellingPrice = 0;
                 decimal floorPrice = 0;
+                decimal? competitivePrice = null;
                 if (minPrice > 0 & minPrice != long.MaxValue)
                 {
-                    decimal cost = minPrice;
+                    decimal competitorCost = minPrice;
                     if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0)
                     {
-                        cost = cost + (long)extraPrice.ChargerPrice;
+                        competitorCost = competitorCost + (long)extraPrice.ChargerPrice;
+                    }
+
+                    decimal floorCost = buyPriceOverride.HasValue && buyPriceOverride.Value > 0
+                        ? buyPriceOverride.Value
+                        : competitorCost;
+
+                    if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0 && (!buyPriceOverride.HasValue || buyPriceOverride <= 0))
+                    {
+                        // when no override, floorCost already equals competitorCost; when override exists, assume override already represents our cost base.
+                    }
+                    else if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0 && buyPriceOverride.HasValue && buyPriceOverride.Value > 0)
+                    {
+                        floorCost += (long)extraPrice.ChargerPrice;
                     }
 
                     decimal minMarginPercent = categoryProfile?.MinMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
@@ -89,23 +104,48 @@ namespace Calculator
                         };
                     }
 
-                    floorPrice = (cost * (1 + (minMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
-                    sellingPrice = (cost * (1 + (chosenMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
+                    floorPrice = (floorCost * (1 + (minMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
+                    competitivePrice = (competitorCost * (1 + (chosenMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
 
-                    if (sellingPrice < floorPrice)
-                    {
-                        sellingPrice = floorPrice;
-                    }
+                    sellingPrice = Math.Max(competitivePrice ?? 0, floorPrice);
                 }
                 else
                 {
                     minPrice = 0;
                 }
+
                 var roundedSellingPrice = RoundPrice(sellingPrice, settings.Calculator.RoundPriceRatio);
-                if (roundedSellingPrice < floorPrice)
+                if (competitivePrice.HasValue)
                 {
-                    roundedSellingPrice = RoundPriceCeiling(floorPrice, settings.Calculator.RoundPriceRatio);
+                    Console.WriteLine($"CompetitivePrice: {competitivePrice.Value}");
                 }
+                Console.WriteLine($"BuyPrice detected: {buyPriceOverride?.ToString() ?? "n/a"}");
+                Console.WriteLine($"FloorPrice applied: {floorPrice}");
+
+                var step = settings.Calculator.RoundPriceRatio;
+
+                if (sellingPrice <= floorPrice)
+                {
+                    roundedSellingPrice = RoundPriceCeiling(floorPrice, step);
+                    if (Math.Abs((decimal)roundedSellingPrice - floorPrice) < 0.0001m)
+                    {
+                        roundedSellingPrice += step;
+                    }
+                }
+                else if (roundedSellingPrice < floorPrice)
+                {
+                    roundedSellingPrice = RoundPriceCeiling(floorPrice, step);
+                }
+                else if (Math.Abs(sellingPrice - floorPrice) < 0.0001m)
+                {
+                    roundedSellingPrice = RoundPriceCeiling(floorPrice, step);
+                    if (Math.Abs((decimal)roundedSellingPrice - floorPrice) < 0.0001m)
+                    {
+                        roundedSellingPrice += step;
+                    }
+                }
+
+                Console.WriteLine($"FinalPrice chosen: {roundedSellingPrice}");
 
                 model = new EnginePriceModel
                 {

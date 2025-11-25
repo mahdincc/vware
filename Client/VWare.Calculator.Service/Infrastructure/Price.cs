@@ -80,7 +80,8 @@ public class Price : BaseClass
             ProductDeliveryType = product.DeliveryType,
             IsViravin = isViravin,
             IsNoCompetitor = isNoCompetitor,
-            ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
+            ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
+            BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
         };
 
         return priceModel;
@@ -325,7 +326,8 @@ public class Price : BaseClass
                         IsNoCompetitor = isNoCompetitor,
                         ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
                         ProductLink = product.Link,
-                        ProductId = product.Id
+                        ProductId = product.Id,
+                        BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
                     };
 
                     // این شاپ، قیمت معتبر دارد

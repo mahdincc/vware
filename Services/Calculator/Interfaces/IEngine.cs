@@ -14,6 +14,7 @@ namespace Calculator.Interfaces
             Dictionary<Shop, PriceModel?>? priceDataList,
             SettingsModel settings,
             ExtraPriceModel? extraPrice = null,
-            CategoryPricingProfile? categoryProfile = null);
+            CategoryPricingProfile? categoryProfile = null,
+            decimal? buyPriceOverride = null);
     }
 }

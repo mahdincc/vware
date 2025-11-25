@@ -7,6 +7,8 @@ namespace Domains.Models.Calculator
         public Domains.Enums.Shop shop { get; set; }
 
         public Int64 ProductPrice { get; set; }
+
+        public decimal BuyPrice { get; set; }
         
         public string ProductName { get; set; }
         

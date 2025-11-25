@@ -152,6 +152,7 @@ namespace Domains.Models.Calculator
     public class CategoryPricingProfile
     {
         public required string CategoryKey { get; set; }
+        public string? CategoryName { get; set; }
         public decimal CommissionRate { get; set; }
         public decimal InfrastructureFeeRate { get; set; }
         public decimal TargetMarginPercent { get; set; }
@@ -166,6 +167,7 @@ namespace Domains.Models.Calculator
         public CategoryPricingProfile DefaultProfile { get; set; } = new()
         {
             CategoryKey = "default",
+            CategoryName = "default",
             CommissionRate = 0,
             InfrastructureFeeRate = 0,
             TargetMarginPercent = 0,

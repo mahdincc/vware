@@ -1170,8 +1170,23 @@ public class Core : BaseClass
                     var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
                     var categoryProfile = ResolveCategoryProfile(matchedSnappProduct?.CategoryId, matchedSnappProduct?.CategoryTitle);
 
+                    decimal? buyPriceOverride = null;
+                    var supplierPrices = priceList
+                        .Where(kv => kv.Key != Domains.Enums.Shop.SnappShop && kv.Value != null && kv.Value.BuyPrice > 0)
+                        .Select(kv => (decimal)kv.Value!.BuyPrice)
+                        .ToList();
+                    if (supplierPrices.Any())
+                    {
+                        buyPriceOverride = supplierPrices.Min();
+                        _logger.Information("{Method}: BuyPrice detected: {BuyPrice}", GetThis(), buyPriceOverride);
+                    }
+                    else
+                    {
+                        _logger.Warning("{Method}: BuyPrice not found; falling back to competitor price for floor.", GetThis());
+                    }
+
                     EnginePriceModel? enginePric = new Engine()
-                        .CalculateSnappShopPrice(priceList, _settings, extraPrice, categoryProfile);
+                        .CalculateSnappShopPrice(priceList, _settings, extraPrice, categoryProfile, buyPriceOverride);
 
                     if (enginePric == null)
                         continue;
@@ -1549,18 +1564,27 @@ public class Core : BaseClass
         {
             var byId = profiles.FirstOrDefault(p => p.CategoryKey.Equals(categoryId, StringComparison.OrdinalIgnoreCase));
             if (byId != null)
+            {
+                byId.CategoryName ??= byId.CategoryKey;
+                _logger.Information("{Method}: Resolved category profile: {CategoryKey} - {CategoryName}", GetThis(), byId.CategoryKey, byId.CategoryName);
                 return byId;
+            }
         }
 
         var normalizedTitle = NormalizeCategoryTitle(categoryTitle);
         if (!string.IsNullOrWhiteSpace(normalizedTitle))
         {
-            var byTitle = profiles.FirstOrDefault(p => NormalizeCategoryTitle(p.CategoryKey) == normalizedTitle);
+            var byTitle = profiles.FirstOrDefault(p => NormalizeCategoryTitle(p.CategoryKey) == normalizedTitle || NormalizeCategoryTitle(p.CategoryName) == normalizedTitle);
             if (byTitle != null)
+            {
+                byTitle.CategoryName ??= byTitle.CategoryKey;
+                _logger.Information("{Method}: Resolved category profile: {CategoryKey} - {CategoryName}", GetThis(), byTitle.CategoryKey, byTitle.CategoryName);
                 return byTitle;
+            }
         }
 
-        _logger.Warning("{Method}: Category profile not found; using default. CategoryId={CategoryId}, CategoryTitle={CategoryTitle}", GetThis(), categoryId, categoryTitle);
+        defaultProfile.CategoryName ??= defaultProfile.CategoryKey;
+        _logger.Warning("{Method}: Category profile not found → using DefaultProfile ({CategoryKey} - {CategoryName}). CategoryId={CategoryId}, CategoryTitle={CategoryTitle}", GetThis(), defaultProfile.CategoryKey, defaultProfile.CategoryName, categoryId, categoryTitle);
         return defaultProfile;
     }
 
