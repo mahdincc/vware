@@ -1,8 +1,10 @@
 using System;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SnappShopAdmin.Options;
-using SnappShopAdmin.Services;
+using System.Linq;
+using Newtonsoft.Json;
+using SnappShopAdmin.Models;
 
 namespace VWare.SnappShop.Client;
 
@@ -13,18 +15,11 @@ namespace VWare.SnappShop.Client;
 public sealed class SnappShopOtpAuthProvider : ISnappShopAuthProvider
 {
     private readonly SnappShopClientOptions _options;
-    private readonly LoginService _loginService;
     private string? _cachedToken;
 
     public SnappShopOtpAuthProvider(SnappShopClientOptions options)
     {
         _options = options;
-        _loginService = new LoginService(new SnappShopOptions
-        {
-            BaseUrl = options.BaseUrl,
-            Token = string.Empty,
-            VendorId = options.VendorId ?? options.ShopCode ?? string.Empty
-        });
     }
 
     public async Task EnsureAuthenticatedAsync(CancellationToken cancellationToken = default)
@@ -57,12 +52,9 @@ public sealed class SnappShopOtpAuthProvider : ISnappShopAuthProvider
         }
 
         Console.WriteLine("[SnappShopOtpAuthProvider] Sending pre-login request...");
-        var pre = await _loginService.PreLoginAsync(mobile);
-        if (pre == null || pre.IsFailed)
-        {
-            Console.WriteLine("[SnappShopOtpAuthProvider] Pre-login failed: " + string.Join(";", pre?.Errors ?? Array.Empty<string>()));
+        var pre = await SendPreLoginAsync(mobile);
+        if (!pre)
             return null;
-        }
 
         Console.Write("Enter OTP code: ");
         var code = Console.ReadLine();
@@ -72,14 +64,11 @@ public sealed class SnappShopOtpAuthProvider : ISnappShopAuthProvider
             return null;
         }
 
-        var otp = await _loginService.OtpLoginAsync(mobile, code);
-        if (otp == null || otp.IsFailed || otp.Value == null)
-        {
-            Console.WriteLine("[SnappShopOtpAuthProvider] OTP login failed: " + string.Join(";", otp?.Errors ?? Array.Empty<string>()));
+        var token = await SendOtpLoginAsync(mobile, code);
+        if (string.IsNullOrWhiteSpace(token))
             return null;
-        }
 
-        _cachedToken = otp.Value.Token;
+        _cachedToken = token;
         Console.WriteLine("[SnappShopOtpAuthProvider] OTP login successful; token cached for this session.");
         return _cachedToken;
     }
@@ -95,4 +84,85 @@ public sealed class SnappShopOtpAuthProvider : ISnappShopAuthProvider
     public string? ShopCode => _options.ShopCode;
     public string BaseUrl => string.IsNullOrWhiteSpace(_options.BaseUrl) ? "https://apix.snappshop.ir" : _options.BaseUrl.TrimEnd('/');
     public string? UserAgent => _options.UserAgent;
+
+    private string GetBaseUrl() => string.IsNullOrWhiteSpace(_options.BaseUrl) ? "https://apix.snappshop.ir" : _options.BaseUrl.TrimEnd('/');
+
+    private async Task<bool> SendPreLoginAsync(string mobile)
+    {
+        var apiUrl = $"{GetBaseUrl()}/auth/v1/pre-login";
+        using var client = new HttpClient();
+        try
+        {
+            var model = new PreLoginModel { Mobile = mobile };
+            var json = JsonConvert.SerializeObject(model);
+            var req = new HttpRequestMessage(HttpMethod.Post, apiUrl)
+            {
+                Content = new StringContent(json, null, "application/json")
+            };
+            req.Headers.Add("User-Agent", string.IsNullOrWhiteSpace(_options.UserAgent)
+                ? "SNV_q7eWZN52fp6tqZ3wVD"
+                : _options.UserAgent);
+            req.Headers.Add("referer", "https://seller.snappshop.ir/");
+            req.Headers.Add("origin", "https://seller.snappshop.ir");
+            var resp = await client.SendAsync(req);
+            var body = await resp.Content.ReadAsStringAsync();
+            if (resp.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            Console.WriteLine("[SnappShopOtpAuthProvider] Pre-login failed: " + body);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("[SnappShopOtpAuthProvider] Pre-login exception: " + ex.Message);
+            return false;
+        }
+    }
+
+    private async Task<string?> SendOtpLoginAsync(string mobile, string code)
+    {
+        var apiUrl = $"{GetBaseUrl()}/auth/v1/otp-login";
+        using var client = new HttpClient();
+        try
+        {
+            var model = new OtpLoginModel { Mobile = mobile, Code = code };
+            var json = JsonConvert.SerializeObject(model);
+            var req = new HttpRequestMessage(HttpMethod.Post, apiUrl);
+            req.Headers.Add("x-client-type", "seller");
+            req.Headers.Add("User-Agent", string.IsNullOrWhiteSpace(_options.UserAgent)
+                ? "SNV_q7eWZN52fp6tqZ3wVD"
+                : _options.UserAgent);
+            req.Headers.Add("referer", "https://seller.snappshop.ir/");
+            req.Headers.Add("origin", "https://seller.snappshop.ir");
+            req.Content = new StringContent(json, null, "application/json");
+
+            var resp = await client.SendAsync(req);
+            var body = await resp.Content.ReadAsStringAsync();
+            if (resp.IsSuccessStatusCode)
+            {
+                var success = JsonConvert.DeserializeObject<ApiSuccessResponse<OtpLoginDataModel>>(body);
+                return success?.Data?.Token;
+            }
+
+            var error = JsonConvert.DeserializeObject<ApiErrorResponse>(body);
+            if (error != null)
+            {
+                var errs = string.Join(";", error.Errors.SelectMany(e => e.ErrorMessages));
+                Console.WriteLine($"[SnappShopOtpAuthProvider] OTP login failed: {error.Message}; {errs}");
+            }
+            else
+            {
+                Console.WriteLine("[SnappShopOtpAuthProvider] OTP login failed: " + body);
+            }
+
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("[SnappShopOtpAuthProvider] OTP login exception: " + ex.Message);
+            return null;
+        }
+    }
 }

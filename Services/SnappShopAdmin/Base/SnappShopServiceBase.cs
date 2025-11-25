@@ -32,12 +32,37 @@ public abstract class SnappShopServiceBase : BaseClass
             return _options.VendorId;
         }
 
+        if (!string.IsNullOrWhiteSpace(_options.ShopCode))
+        {
+            return _options.ShopCode;
+        }
+
         if (!string.IsNullOrWhiteSpace(fallback))
         {
             return fallback;
         }
 
         throw new InvalidOperationException("SnappShop vendor id is not configured.");
+    }
+
+    protected string GetShopCode(string? fallback = null)
+    {
+        if (!string.IsNullOrWhiteSpace(_options.ShopCode))
+        {
+            return _options.ShopCode;
+        }
+
+        if (!string.IsNullOrWhiteSpace(fallback))
+        {
+            return fallback;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_options.VendorId))
+        {
+            return _options.VendorId;
+        }
+
+        throw new InvalidOperationException("SnappShop shop code is not configured.");
     }
 
     protected string GetBaseUrl()
@@ -47,10 +72,31 @@ public abstract class SnappShopServiceBase : BaseClass
             : _options.BaseUrl.TrimEnd('/');
     }
 
+    protected string GetAutomationBaseUrl()
+    {
+        if (!string.IsNullOrWhiteSpace(_options.AutomationBaseUrl))
+            return _options.AutomationBaseUrl.TrimEnd('/');
+
+        return $"{GetBaseUrl()}/automation/v1";
+    }
+
+    protected string GetUserAgent()
+    {
+        return string.IsNullOrWhiteSpace(_options.UserAgent)
+            ? "SNV_q7eWZN52fp6tqZ3wVD"
+            : _options.UserAgent;
+    }
+
     protected string BuildUrl(string relativePath)
     {
         relativePath = relativePath.TrimStart('/');
         return $"{GetBaseUrl()}/{relativePath}";
+    }
+
+    protected string BuildAutomationUrl(string relativePath)
+    {
+        relativePath = relativePath.TrimStart('/');
+        return $"{GetAutomationBaseUrl()}/{relativePath}";
     }
 
     private static SnappShopOptions LoadOptions()
@@ -74,6 +120,7 @@ public abstract class SnappShopServiceBase : BaseClass
 
         var options = new SnappShopOptions();
         configuration.GetSection("SnappShop").Bind(options);
+        configuration.GetSection("Snappshop").Bind(options);
         return options;
     }
 }

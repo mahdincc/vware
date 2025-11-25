@@ -17,10 +17,12 @@ services.AddSingleton<SnappShopClientOptions>(sp =>
     return new SnappShopClientOptions
     {
         BaseUrl = settings.SnappshopBaseUrl,
+        AutomationBaseUrl = settings.SnappshopAutomationBaseUrl,
         Token = settings.SnappshopToken,
         VendorId = settings.SnappshopVendorId,
         ShopCode = settings.SnappshopShopCode,
         UserAgent = settings.SnappshopUserAgent,
+        NameInSnappShop = settings.SnappshopNameInSnappShop,
         AuthMode = settings.AuthMode,
         OtpPhoneNumber = settings.SnappshopOtpPhoneNumber
     };
@@ -107,7 +109,7 @@ foreach (var row in rows)
 Console.WriteLine("All rows processed.");
 /*
  * SnappshopLinkFiller flow review (Codex):
- * - Verified GoogleSheetService reads "robot - data model" (A2:M), maps L (index 11) for edit link and M (index 12) for public link, filters rows with L set and M empty, and writes back to M{rowId}.
+ * - Verified GoogleSheetService reads "Robot - Data Model" (A2:M), maps L (index 11) for edit link and M (index 12) for public link, filters rows with L set and M empty, and writes back to M{rowId}.
  * - Normal mode now loops only over rows needing a public link, uses ISnappShopClient via ISnappshopScraper to resolve the public URL from the edit URL, and writes it to column M with throttling.
  * - Manual test mode (single edit-url arg) calls GetPublicProductLinkByEditUrlAsync and logs parsing/admin API/public URL results; catches and prints exceptions.
  * - SnappShopClient parses /inventory/edit-product/{key}, calls SnappShopAdmin ProductInfo with token/vendor/shop from options, logs steps, and normalizes the returned Url to https://snappshop.ir/product/... when relative.

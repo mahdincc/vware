@@ -39,6 +39,9 @@ public class LoginService : SnappShopServiceBase
             string json = JsonConvert.SerializeObject(model);
 
             var request = new HttpRequestMessage(HttpMethod.Post, apiUrl);
+            request.Headers.Add("User-Agent", GetUserAgent());
+            request.Headers.Add("referer", "https://seller.snappshop.ir/");
+            request.Headers.Add("origin", "https://seller.snappshop.ir");
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
             var response = await client.SendAsync(request);
@@ -110,12 +113,7 @@ public class LoginService : SnappShopServiceBase
             var request = new HttpRequestMessage(HttpMethod.Post, apiUrl);
             
             request.Headers.Add("x-client-type", "seller");
-            //request.Headers.Add("sec-ch-ua", "Not(A:Brand\";v=\"99\", \"Google Chrome\";v=\"133\", \"Chromium\";v=\"133");
-            //request.Headers.Add("sec-ch-ua-platform", "Windows");
-            //request.Headers.Add("sec-fetch-dest", "empty");
-            //request.Headers.Add("sec-fetch-mode", "cors");
-            //request.Headers.Add("sec-fetch-site", "same-site");
-            request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
+            request.Headers.Add("User-Agent", GetUserAgent());
             request.Headers.Add("referer", "https://seller.snappshop.ir/");
             request.Headers.Add("origin", "https://seller.snappshop.ir");
             //request.Headers.Add("snappshop-seller-code", GetVendorId());

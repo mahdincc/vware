@@ -30,8 +30,12 @@ public sealed class SnappShopClient : ISnappShopClient
         var adminOptions = new SnappShopOptions
         {
             BaseUrl = authProvider.BaseUrl ?? "https://apix.snappshop.ir",
+            AutomationBaseUrl = options.AutomationBaseUrl,
             Token = string.Empty,
-            VendorId = authProvider.VendorId ?? authProvider.ShopCode ?? string.Empty
+            VendorId = authProvider.VendorId ?? authProvider.ShopCode ?? "q7eWZN",
+            ShopCode = authProvider.ShopCode ?? authProvider.VendorId ?? "q7eWZN",
+            UserAgent = authProvider.UserAgent ?? "SNV_q7eWZN52fp6tqZ3wVD",
+            NameInSnappShop = options.NameInSnappShop ?? "کوییک سل"
         };
 
         _productService = new ProductService(adminOptions);

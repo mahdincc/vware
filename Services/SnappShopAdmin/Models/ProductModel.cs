@@ -476,7 +476,7 @@ public class ProductInfoModel_Data
     public bool HasCompetitiveBuyBox { get; set; }
 
     [JsonProperty("buy_box")]
-    public long BuyBox { get; set; }
+    public long? BuyBox { get; set; }
 
     [JsonProperty("is_buy_box_adjustment_enabled")]
     public bool IsBuyBoxAdjustmentEnabled { get; set; }

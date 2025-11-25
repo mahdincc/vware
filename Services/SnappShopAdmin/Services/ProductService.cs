@@ -84,9 +84,19 @@ namespace SnappShopAdmin.Services
 
                 if (response.StatusCode == System.Net.HttpStatusCode.OK)
                 {
-                    var data = JsonConvert.DeserializeObject<ProductInfoModel_Root>(responseBody);
-                    result.WithValue(data!);
-                    result.WithSuccess("Done!");
+                    try
+                    {
+                        var data = JsonConvert.DeserializeObject<ProductInfoModel_Root>(responseBody);
+                        result.WithValue(data!);
+                        result.WithSuccess("Done!");
+                    }
+                    catch (JsonException ex)
+                    {
+                        var msg = $"ProductInfoAsync id={id}: {ex.Message}";
+                        Console.WriteLine($"[SnappShopAdmin] ProductInfoAsync deserialization error for id={id}: {ex.Message}");
+                        Serilog.Log.Error(ex, msg);
+                        result.WithError(msg);
+                    }
                 }
                 else
                 {
@@ -370,7 +380,8 @@ namespace SnappShopAdmin.Services
         private void AddSellerHeaders(HttpRequestMessage req, string vendorId)
         {
             req.Headers.Add("x-client-type", "seller");
-            req.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36");
+            var ua = GetUserAgent();
+            req.Headers.Add("User-Agent", ua);
             req.Headers.Add("referer", "https://seller.snappshop.ir/");
             req.Headers.Add("origin", "https://seller.snappshop.ir");
             req.Headers.Add("x-origin", "https://seller.snappshop.ir");

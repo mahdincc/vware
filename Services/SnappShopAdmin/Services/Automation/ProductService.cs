@@ -39,7 +39,7 @@ public class ProductService : SnappShopServiceBase
             active = $"active={((activeStatus == true) ? "true" : "false")}&";
         }
         var vendorId = GetVendorId(shopCode);
-        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products?{category}{active}page={page}");
+        string apiUrl = BuildAutomationUrl($"vendors/{vendorId}/products?{category}{active}page={page}");
         using var client = new HttpClient();
         try
         {
@@ -103,14 +103,19 @@ public class ProductService : SnappShopServiceBase
     {
         var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
         var vendorId = GetVendorId(shopCode);
-        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products");
+        string apiUrl = BuildAutomationUrl($"vendors/{vendorId}/products");
         using var client = new HttpClient();
         try
         {
             string json = JsonConvert.SerializeObject(products);
             var request = new HttpRequestMessage(HttpMethod.Patch, apiUrl);
             request.Headers.Add("Authorization", "Bearer " + token);
-            request.Headers.Add("User-Agent", userAgent);
+            var ua = string.IsNullOrWhiteSpace(GetUserAgent()) ? userAgent : GetUserAgent();
+            if (string.IsNullOrWhiteSpace(ua))
+            {
+                ua = "SNV_q7eWZN52fp6tqZ3wVD";
+            }
+            request.Headers.Add("User-Agent", ua);
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;
@@ -171,14 +176,19 @@ public class ProductService : SnappShopServiceBase
     {
         var result = new FluentResults.Result<List<ProductAutomationLUpdateResponseModel>>();
         var vendorId = GetVendorId(shopCode);
-        string apiUrl = BuildUrl($"automation/v1/vendors/{vendorId}/products");
+        string apiUrl = BuildAutomationUrl($"vendors/{vendorId}/products");
         using var client = new HttpClient();
         try
         {
             string json = JsonConvert.SerializeObject(products);
             var request = new HttpRequestMessage(HttpMethod.Patch, apiUrl);
             request.Headers.Add("Authorization", "Bearer " + token);
-            request.Headers.Add("User-Agent", userAgent);
+            var ua = string.IsNullOrWhiteSpace(GetUserAgent()) ? userAgent : GetUserAgent();
+            if (string.IsNullOrWhiteSpace(ua))
+            {
+                ua = "SNV_q7eWZN52fp6tqZ3wVD";
+            }
+            request.Headers.Add("User-Agent", ua);
 
             var content = new StringContent(json, null, "application/json");
             request.Content = content;

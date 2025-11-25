@@ -5,7 +5,7 @@ namespace SnappshopLinkFiller.Services
     public interface IGoogleSheetService
     {
         /// <summary>
-        /// Returns rows from the "robot - data model" sheet
+        /// Returns rows from the "Robot - Data Model" sheet
         /// where:
         /// - Column L (Snappshop Edit Link) is NOT empty
         /// - Column M (Snappshop Link) IS empty

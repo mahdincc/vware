@@ -10,6 +10,7 @@ public sealed class SnappShopCompositeAuthProvider : ISnappShopAuthProvider
 {
     private readonly ISnappShopAuthProvider _primary;
     private readonly ISnappShopAuthProvider _secondary;
+    private bool _forceSecondary;
 
     public SnappShopCompositeAuthProvider(ISnappShopAuthProvider primary, ISnappShopAuthProvider secondary)
     {
@@ -19,26 +20,34 @@ public sealed class SnappShopCompositeAuthProvider : ISnappShopAuthProvider
 
     public async Task EnsureAuthenticatedAsync(CancellationToken cancellationToken = default)
     {
-        await _primary.EnsureAuthenticatedAsync(cancellationToken);
-        var token = await _primary.GetAccessTokenAsync(cancellationToken);
-        if (!string.IsNullOrWhiteSpace(token))
-            return;
+        if (!_forceSecondary)
+        {
+            await _primary.EnsureAuthenticatedAsync(cancellationToken);
+            var token = await _primary.GetAccessTokenAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(token))
+                return;
+        }
 
+        // Fall back to secondary (OTP) if primary missing/disabled
         await _secondary.EnsureAuthenticatedAsync(cancellationToken);
     }
 
     public async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default)
     {
-        var token = await _primary.GetAccessTokenAsync(cancellationToken);
-        if (!string.IsNullOrWhiteSpace(token))
-            return token;
+        if (!_forceSecondary)
+        {
+            var token = await _primary.GetAccessTokenAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(token))
+                return token;
+        }
 
         return await _secondary.GetAccessTokenAsync(cancellationToken);
     }
 
     public async Task HandleUnauthorizedAsync(string errorMessage, CancellationToken cancellationToken = default)
     {
-        // If primary cannot recover, attempt secondary (OTP) explicitly.
+        // Disable primary for subsequent calls and attempt OTP explicitly.
+        _forceSecondary = true;
         await _secondary.HandleUnauthorizedAsync(errorMessage, cancellationToken);
     }
 
