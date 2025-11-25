@@ -10,6 +10,10 @@ namespace Calculator.Interfaces
 {
     public interface IEngine
     {
-        public EnginePriceModel? CalculateSnappShopPrice(Dictionary<Shop, PriceModel?>? priceDataList, SettingsModel settings, ExtraPriceModel? extraPrice);
+        public EnginePriceModel? CalculateSnappShopPrice(
+            Dictionary<Shop, PriceModel?>? priceDataList,
+            SettingsModel settings,
+            ExtraPriceModel? extraPrice = null,
+            CategoryPricingProfile? categoryProfile = null);
     }
 }

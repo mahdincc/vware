@@ -11,7 +11,11 @@ namespace Calculator
 {
     public class Engine : IEngine
     {
-        public EnginePriceModel? CalculateSnappShopPrice(Dictionary<Shop, PriceModel?>? priceDataList, SettingsModel settings, ExtraPriceModel? extraPrice = null)
+        public EnginePriceModel? CalculateSnappShopPrice(
+            Dictionary<Shop, PriceModel?>? priceDataList,
+            SettingsModel settings,
+            ExtraPriceModel? extraPrice = null,
+            CategoryPricingProfile? categoryProfile = null)
         {
             EnginePriceModel? model = null;
             if (priceDataList != null)
@@ -49,31 +53,65 @@ namespace Calculator
                     }
                 }
                 decimal sellingPrice = 0;
+                decimal floorPrice = 0;
                 if (minPrice > 0 & minPrice != long.MaxValue)
                 {
+                    decimal cost = minPrice;
                     if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0)
                     {
-                        minPrice = minPrice + (long)extraPrice.ChargerPrice;
+                        cost = cost + (long)extraPrice.ChargerPrice;
                     }
 
-                    decimal profit = settings.Calculator.MinimumProfitPercentage / 100;
-                    // Maximum Benefit
-                    if (isNoCompetitor)
+                    decimal minMarginPercent = categoryProfile?.MinMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
+                    decimal targetMarginPercent = categoryProfile?.TargetMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
+                    decimal maxMarginPercent = categoryProfile?.MaxMarginPercent ?? settings.Calculator.MaximumProfitPercentage;
+                    decimal extraBufferPercent = categoryProfile?.ExtraBufferPercent ?? 0;
+
+                    decimal commissionPercent = categoryProfile?.CommissionRate ?? settings.Calculator.SnappShop.Commission;
+                    decimal infrastructureFeePercent = categoryProfile?.InfrastructureFeeRate ?? settings.Calculator.SnappShop.InfrastructureFeeRate;
+
+                    decimal chosenMarginPercent = isNoCompetitor ? maxMarginPercent : targetMarginPercent;
+                    chosenMarginPercent = Math.Max(chosenMarginPercent, minMarginPercent);
+                    chosenMarginPercent += extraBufferPercent;
+
+                    decimal totalRate = (commissionPercent + infrastructureFeePercent) / 100m;
+                    if (totalRate >= 1m)
                     {
-                        profit = settings.Calculator.MaximumProfitPercentage / 100;
+                        return new EnginePriceModel
+                        {
+                            IsNoCompetitor = isNoCompetitor,
+                            PurchasePrice = minPrice,
+                            SellingPrice = 0,
+                            Link = link,
+                            MainPrice = mainPrice,
+                            Shop = shop,
+                            ProductId = productId
+                        };
                     }
 
-                    sellingPrice = ((minPrice + (long)(profit * minPrice) + settings.Calculator.SnappShop.DeliveryCost)) / (1 - (settings.Calculator.SnappShop.Commission / 100));
+                    floorPrice = (cost * (1 + (minMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
+                    sellingPrice = (cost * (1 + (chosenMarginPercent / 100m)) + settings.Calculator.SnappShop.DeliveryCost) / (1 - totalRate);
+
+                    if (sellingPrice < floorPrice)
+                    {
+                        sellingPrice = floorPrice;
+                    }
                 }
                 else
                 {
                     minPrice = 0;
                 }
+                var roundedSellingPrice = RoundPrice(sellingPrice, settings.Calculator.RoundPriceRatio);
+                if (roundedSellingPrice < floorPrice)
+                {
+                    roundedSellingPrice = RoundPriceCeiling(floorPrice, settings.Calculator.RoundPriceRatio);
+                }
+
                 model = new EnginePriceModel
                 {
                     IsNoCompetitor = isNoCompetitor,
                     PurchasePrice = minPrice,
-                    SellingPrice = RoundPrice(sellingPrice, settings.Calculator.RoundPriceRatio),
+                    SellingPrice = roundedSellingPrice,
                     Link = link,
                     MainPrice = mainPrice,
                     Shop = shop,
@@ -87,6 +125,11 @@ namespace Calculator
         {
             //return (long)(Math.Round(price / nearest) * nearest);
             return (long)(Math.Floor(price / nearest) * nearest);
+        }
+
+        private long RoundPriceCeiling(decimal price, long nearest)
+        {
+            return (long)(Math.Ceiling(price / nearest) * nearest);
         }
     }
 }

@@ -120,6 +120,7 @@ namespace Domains.Models.Calculator
         public required bool IsActive { get; set; }
         public required bool OnlyBoxMode { get; set; }
         public required bool UseForPricing { get; set; }
+        public decimal InfrastructureFeeRate { get; set; } = 0;
         public required CrawlerMethod Method { get; set; }
         public required bool ShowChrome { get; set; }
         public required int NumberCrawlAttempts { get; set; }
@@ -138,6 +139,7 @@ namespace Domains.Models.Calculator
         public required bool UseTokenApi { get; set; }
         public bool ResetStockBeforeRun { get; set; } = false;
         public bool ResetAlsoDisable { get; set; } = false;
+        public SnappShopCategoryPricingSettings CategoryPricing { get; set; } = new();
         public required string ShopCode { get; set; }
         public required string UserAgent { get; set; }
         public required int MaximumOrder { get; set; }
@@ -145,6 +147,32 @@ namespace Domains.Models.Calculator
         public required int LeadTime { get; set; }
         public required bool HasExpressDelivery { get; set; }
         public required bool UseFixPrice { get; set; }
+    }
+
+    public class CategoryPricingProfile
+    {
+        public required string CategoryKey { get; set; }
+        public decimal CommissionRate { get; set; }
+        public decimal InfrastructureFeeRate { get; set; }
+        public decimal TargetMarginPercent { get; set; }
+        public decimal MinMarginPercent { get; set; }
+        public decimal? MaxMarginPercent { get; set; }
+        public decimal? ExtraBufferPercent { get; set; }
+    }
+
+    public class SnappShopCategoryPricingSettings
+    {
+        public List<CategoryPricingProfile> CategoryProfiles { get; set; } = new();
+        public CategoryPricingProfile DefaultProfile { get; set; } = new()
+        {
+            CategoryKey = "default",
+            CommissionRate = 0,
+            InfrastructureFeeRate = 0,
+            TargetMarginPercent = 0,
+            MinMarginPercent = 0,
+            MaxMarginPercent = null,
+            ExtraBufferPercent = null
+        };
     }
     #endregion
 

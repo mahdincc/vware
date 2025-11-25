@@ -1161,21 +1161,24 @@ public class Core : BaseClass
                         }
                     }
 
-                    EnginePriceModel? enginePric = new Engine()
-                        .CalculateSnappShopPrice(priceList, _settings, extraPrice);
-
-                    if (enginePric == null)
-                        continue;
-
                     var link = data[snappShopLinkIndex].ToString()!.Trim().UrlCorrection();
                     if (link.IsNullOrEmpty())
+                        continue;
+
+                    var color = data[snappShopColorIndex].ToString()!.Trim();
+
+                    var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
+                    var categoryProfile = ResolveCategoryProfile(matchedSnappProduct?.CategoryId, matchedSnappProduct?.CategoryTitle);
+
+                    EnginePriceModel? enginePric = new Engine()
+                        .CalculateSnappShopPrice(priceList, _settings, extraPrice, categoryProfile);
+
+                    if (enginePric == null)
                         continue;
 
                     List<Domains.Product> productListForBox = dbContext.Products
                         .Where(q => q.Link == link && q.CrawlerId == crawler.Id)
                         .ToList();
-
-                    var color = data[snappShopColorIndex].ToString()!.Trim();
 
                     var productBox = productListForBox?
                         .FirstOrDefault(q =>
@@ -1242,7 +1245,7 @@ public class Core : BaseClass
 
                     if (_settings.Calculator.SnappShop.UseTokenApi)
                     {
-                        var snpPrd = snappShopProducts.FirstOrDefault(q =>
+                        var snpPrd = matchedSnappProduct ?? snappShopProducts.FirstOrDefault(q =>
                             !string.IsNullOrWhiteSpace(q.Link) &&
                             q.Link!.Contains(link.Replace("?nip", ""), StringComparison.OrdinalIgnoreCase) &&
                             q.Color == color);
@@ -1498,6 +1501,74 @@ public class Core : BaseClass
         }
 
         return result;
+    }
+
+    private SnappShopProduct? FindSnappShopProduct(string link, string color, List<SnappShopProduct> snappShopProducts)
+    {
+        if (snappShopProducts == null || snappShopProducts.Count == 0)
+            return null;
+
+        var normalizedLink = NormalizeSnappShopLink(link)?.Replace("?nip", "", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(normalizedLink))
+            return null;
+
+        return snappShopProducts.FirstOrDefault(q =>
+            !string.IsNullOrWhiteSpace(q.Link) &&
+            NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase) &&
+            q.Color == color);
+    }
+
+    private CategoryPricingProfile ResolveCategoryProfile(string? categoryId, string? categoryTitle)
+    {
+        var pricing = _settings.Calculator.SnappShop.CategoryPricing;
+        if (pricing == null)
+        {
+            return new CategoryPricingProfile
+            {
+                CategoryKey = "default",
+                CommissionRate = _settings.Calculator.SnappShop.Commission,
+                InfrastructureFeeRate = _settings.Calculator.SnappShop.InfrastructureFeeRate,
+                TargetMarginPercent = _settings.Calculator.MinimumProfitPercentage,
+                MinMarginPercent = _settings.Calculator.MinimumProfitPercentage,
+                MaxMarginPercent = _settings.Calculator.MaximumProfitPercentage
+            };
+        }
+
+        var profiles = pricing.CategoryProfiles ?? new List<CategoryPricingProfile>();
+        var defaultProfile = pricing.DefaultProfile ?? new CategoryPricingProfile
+        {
+            CategoryKey = "default",
+            CommissionRate = _settings.Calculator.SnappShop.Commission,
+            InfrastructureFeeRate = _settings.Calculator.SnappShop.InfrastructureFeeRate,
+            TargetMarginPercent = _settings.Calculator.MinimumProfitPercentage,
+            MinMarginPercent = _settings.Calculator.MinimumProfitPercentage,
+            MaxMarginPercent = _settings.Calculator.MaximumProfitPercentage
+        };
+
+        if (!string.IsNullOrWhiteSpace(categoryId))
+        {
+            var byId = profiles.FirstOrDefault(p => p.CategoryKey.Equals(categoryId, StringComparison.OrdinalIgnoreCase));
+            if (byId != null)
+                return byId;
+        }
+
+        var normalizedTitle = NormalizeCategoryTitle(categoryTitle);
+        if (!string.IsNullOrWhiteSpace(normalizedTitle))
+        {
+            var byTitle = profiles.FirstOrDefault(p => NormalizeCategoryTitle(p.CategoryKey) == normalizedTitle);
+            if (byTitle != null)
+                return byTitle;
+        }
+
+        _logger.Warning("{Method}: Category profile not found; using default. CategoryId={CategoryId}, CategoryTitle={CategoryTitle}", GetThis(), categoryId, categoryTitle);
+        return defaultProfile;
+    }
+
+    private static string NormalizeCategoryTitle(string? title)
+    {
+        return string.IsNullOrWhiteSpace(title)
+            ? string.Empty
+            : title.Trim().ToLowerInvariant();
     }
 
     private async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
