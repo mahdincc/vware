@@ -8,5 +8,7 @@
         public long Price { get; set; }
         public long ComparePrice { get; set; }
         public int Discount { get; set; }
+        public bool InStock { get; set; }
+        public string? ProductId { get; set; }
     }
 }

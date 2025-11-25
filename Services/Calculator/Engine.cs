@@ -34,13 +34,7 @@ namespace Calculator
                     {
                         if (data.Key == Shop.SnappShop)
                         {
-                            isNoCompetitor = data.Value.IsNoCompetitor;
-
-                            // 
-                            if (!settings.Calculator.SnappShop.UseForPricing)
-                            {
-                                continue;
-                            }
+                            continue;
                         }
                         if (minPrice > data.Value.ProductPrice)
                         {
@@ -53,6 +47,11 @@ namespace Calculator
                         }
                     }
                 }
+                if (buyPriceOverride == null || buyPriceOverride <= 0)
+                {
+                    return null;
+                }
+
                 decimal sellingPrice = 0;
                 decimal floorPrice = 0;
                 decimal? competitivePrice = null;
@@ -64,18 +63,7 @@ namespace Calculator
                         competitorCost = competitorCost + (long)extraPrice.ChargerPrice;
                     }
 
-                    decimal floorCost = buyPriceOverride.HasValue && buyPriceOverride.Value > 0
-                        ? buyPriceOverride.Value
-                        : competitorCost;
-
-                    if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0 && (!buyPriceOverride.HasValue || buyPriceOverride <= 0))
-                    {
-                        // when no override, floorCost already equals competitorCost; when override exists, assume override already represents our cost base.
-                    }
-                    else if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0 && buyPriceOverride.HasValue && buyPriceOverride.Value > 0)
-                    {
-                        floorCost += (long)extraPrice.ChargerPrice;
-                    }
+                    decimal floorCost = buyPriceOverride.Value;
 
                     decimal minMarginPercent = categoryProfile?.MinMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
                     decimal targetMarginPercent = categoryProfile?.TargetMarginPercent ?? settings.Calculator.MinimumProfitPercentage;

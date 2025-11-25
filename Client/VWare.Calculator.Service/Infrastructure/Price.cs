@@ -1,4 +1,4 @@
-﻿using Crawler.Core;
+using Crawler.Core;
 using Domains.Enums;
 using Domains.Models.Calculator;
 using Domains.ViewModels;
@@ -131,6 +131,12 @@ public class Price : BaseClass
             {
                 PriceModel? priceModel = null;
 
+                if (shop == Shop.SnappShop)
+                {
+                    result[shop] = null;
+                    continue;
+                }
+
                 if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                 {
                     // برای این شاپ مپینگ نداریم
@@ -229,6 +235,11 @@ public class Price : BaseClass
                 {
                     // پیش‌فرض: این شاپ داده ندارد / یا قابل استفاده نیست
                     allProce[shop] = null;
+
+                    if (shop == Shop.SnappShop)
+                    {
+                        continue;
+                    }
 
                     if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                     {
@@ -411,3 +422,4 @@ public class Price : BaseClass
     
     #endregion
 }
+
