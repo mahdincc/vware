@@ -5,6 +5,8 @@ using Viravin.TapsiShop.Service.Core;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
+using Viravin.TapsiShop.Service.Services;
+using Viravin.TapsiShop.Service.Services.Interfaces;
 
 
 namespace Viravin.TapsiShop.Service
@@ -33,6 +35,14 @@ namespace Viravin.TapsiShop.Service
                 };
 
                 var exitCode = await RunAutoUpdateAsync(args, data);
+                Environment.ExitCode = exitCode;
+                return;
+            }
+
+            var syncFlag = args.Any(a => string.Equals(a, "--sync-tapsi-products", StringComparison.OrdinalIgnoreCase));
+            if (syncFlag)
+            {
+                var exitCode = await RunTapsiProductsSyncAsync(args);
                 Environment.ExitCode = exitCode;
                 return;
             }
@@ -420,6 +430,52 @@ namespace Viravin.TapsiShop.Service
             catch (Exception ex)
             {
                 Log.Fatal(ex, "An unhandled exception occured during auto-update bootstrapping");
+                return 1;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+        }
+
+        private static async Task<int> RunTapsiProductsSyncAsync(string[] args)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+            try
+            {
+                Log.Information("TapsiShop product sync starting.");
+
+                using IHost app =
+                    Host.CreateDefaultBuilder(args)
+                        .ConfigureAppConfiguration((context, config) =>
+                        {
+                            config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                            config.AddCommandLine(args);
+                        })
+                        .ConfigureServices((context, services) =>
+                        {
+                            services.AddSingleton<CacheService>();
+                            services.AddSingleton(typeof(GoogleSheetsHelper));
+                            services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                            services.Configure<RobotSheetSyncOptions>(context.Configuration.GetSection("RobotSheet"));
+                            services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                            services.AddHttpClient<ITapsiShopApiClient, TapsiShopApiClient>();
+                            services.AddSingleton<IRobotSheetClient, RobotSheetClient>();
+                            services.AddSingleton<ITapsiProductsSyncService, TapsiProductsSyncService>();
+                        })
+                        .UseSerilog((hostingContext, _, loggerConfiguration) => loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration))
+                        .Build();
+
+                var syncService = app.Services.GetRequiredService<ITapsiProductsSyncService>();
+                await syncService.SyncProductsToRobotSheetAsync();
+
+                Log.Information("TapsiShop product sync completed.");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "TapsiShop product sync failed.");
                 return 1;
             }
             finally
