@@ -11,6 +11,9 @@ namespace Calculator
 {
     public class Engine : IEngine
     {
+        private static readonly HashSet<Shop> _supplierShops = Enum.GetValues<Shop>()
+            .Where(s => s != Shop.SnappShop)
+            .ToHashSet();
         public EnginePriceModel? CalculateSnappShopPrice(
             Dictionary<Shop, PriceModel?>? priceDataList,
             SettingsModel settings,
@@ -28,23 +31,23 @@ namespace Calculator
 
                 long minPrice = long.MaxValue;
                 bool isNoCompetitor = false;
+                decimal floorPrice = 0;
                 foreach (KeyValuePair<Shop, PriceModel?> data in priceDataList)
                 {
-                    if (data.Value != null)
+                    if (data.Value == null || !IsSupplierShop(data.Key))
                     {
-                        if (data.Key == Shop.SnappShop)
-                        {
-                            continue;
-                        }
-                        if (minPrice > data.Value.ProductPrice)
-                        {
-                            minPrice = data.Value.ProductPrice;
-                            //
-                            shop = data.Key;
-                            mainPrice = minPrice;
-                            link = data.Value.ProductLink;
-                            productId = data.Value.ProductId;
-                        }
+                        continue;
+                    }
+
+                    if (minPrice > data.Value.ProductPrice)
+                    {
+                        minPrice = data.Value.ProductPrice;
+                        //
+                        shop = data.Key;
+                        mainPrice = minPrice;
+                        link = data.Value.ProductLink;
+                        productId = data.Value.ProductId;
+                        isNoCompetitor = data.Value.IsNoCompetitor;
                     }
                 }
                 if (buyPriceOverride == null || buyPriceOverride <= 0)
@@ -53,7 +56,6 @@ namespace Calculator
                 }
 
                 decimal sellingPrice = 0;
-                decimal floorPrice = 0;
                 decimal? competitivePrice = null;
                 if (minPrice > 0 & minPrice != long.MaxValue)
                 {
@@ -82,6 +84,7 @@ namespace Calculator
                     {
                         return new EnginePriceModel
                         {
+                            FloorPrice = floorPrice,
                             IsNoCompetitor = isNoCompetitor,
                             PurchasePrice = minPrice,
                             SellingPrice = 0,
@@ -140,6 +143,7 @@ namespace Calculator
                     IsNoCompetitor = isNoCompetitor,
                     PurchasePrice = minPrice,
                     SellingPrice = roundedSellingPrice,
+                    FloorPrice = floorPrice,
                     Link = link,
                     MainPrice = mainPrice,
                     Shop = shop,
@@ -148,6 +152,8 @@ namespace Calculator
             }
             return model;
         }
+
+        private static bool IsSupplierShop(Shop shop) => _supplierShops.Contains(shop);
 
         private long RoundPrice(decimal price, long nearest)
         {

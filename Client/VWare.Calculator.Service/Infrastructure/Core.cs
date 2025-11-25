@@ -35,6 +35,9 @@ public class Core : BaseClass
     #region Fields and Variables
     private static readonly Serilog.ILogger _logger = Log.ForContext<Core>();
     private static readonly Serilog.ILogger _healthLogger = Log.ForContext("SourceContext", "CrawlerHealth");
+    private static readonly HashSet<Domains.Enums.Shop> _supplierShops = Enum.GetValues<Domains.Enums.Shop>()
+        .Where(s => s != Domains.Enums.Shop.SnappShop)
+        .ToHashSet();
 
     private SettingsModel _settings;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
@@ -130,6 +133,7 @@ public class Core : BaseClass
                 return;
 
             List<ProductList_Data> productListData = new();
+            var panelCategoryLookup = new Dictionary<string, (string CategoryId, string? CategoryTitle)>(StringComparer.OrdinalIgnoreCase);
             List<SnappShopProduct> snappShopProducts = new();
 
             var statusIndex = _settings.GoogleSheet.ColumnIndex.Status;
@@ -165,6 +169,7 @@ public class Core : BaseClass
                         if (pList.IsSuccess && pList.Value.Data != null)
                         {
                             productListData = productListData.Concat(pList.Value.Data!).ToList();
+                            AddPanelCategoriesToLookup(panelCategoryLookup, pList.Value.Data!, categoryId);
 
                             // امن: TotalPages ممکن است null باشد
                             var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
@@ -176,6 +181,7 @@ public class Core : BaseClass
                                     if (pList.IsSuccess && pList.Value.Data != null)
                                     {
                                         productListData = productListData.Concat(pList.Value.Data!).ToList();
+                                        AddPanelCategoriesToLookup(panelCategoryLookup, pList.Value.Data!, categoryId);
                                     }
                                     else
                                     {
@@ -321,7 +327,7 @@ public class Core : BaseClass
                     break;
 
                 case CalculatorType.SnappShopAdmin:
-                    await RunSnappShopAdminAsync(filteredValues, productListData, snappShopProducts);
+                    await RunSnappShopAdminAsync(filteredValues, productListData, snappShopProducts, panelCategoryLookup);
                     break;
 
                 case CalculatorType.SnappShopFinal:
@@ -748,16 +754,18 @@ public class Core : BaseClass
     private async Task<bool> RunSnappShopAdminAsync(
         List<List<object>> filteredValues,
         List<ProductList_Data> productListData,
-        List<SnappShopProduct> snappShopProducts)
+        List<SnappShopProduct> snappShopProducts,
+        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup)
     {
         // reuse main calculator pipeline for SnappShopAdmin
-        return await RunCalculatorAsync(filteredValues, productListData, snappShopProducts);
+        return await RunCalculatorAsync(filteredValues, productListData, snappShopProducts, panelCategoryLookup);
     }
 
     private async Task<bool> RunCalculatorAsync(
         List<List<object>> filteredValues,
         List<ProductList_Data>? productListData = null,
-        List<SnappShopProduct>? snappShopProducts = null)
+        List<SnappShopProduct>? snappShopProducts = null,
+        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup = null)
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
@@ -780,6 +788,10 @@ public class Core : BaseClass
             .Where(q => q.IsActive)
             .ToList();
         snappShopProducts ??= new List<SnappShopProduct>();
+
+        panelCategoryLookup ??= new Dictionary<string, (string CategoryId, string? CategoryTitle)>(StringComparer.OrdinalIgnoreCase);
+        var panelProductsByLink = BuildPanelProductLookup(productListData);
+        var pendingCategoryUpdates = new Dictionary<string, (string? CategoryId, string? CategoryTitle)>();
 
         var healthRecord = new CrawlerHealthRecord
         {
@@ -841,13 +853,37 @@ public class Core : BaseClass
                         continue;
 
                     var color = data[snappShopColorIndex].ToString()!.Trim();
+                    var normalizedLink = NormalizeSnappShopLink(link)?.Replace("?nip", "", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+                    panelProductsByLink.TryGetValue(normalizedLink, out var panelProduct);
 
                     var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
-                    var categoryProfile = ResolveCategoryProfile(matchedSnappProduct?.CategoryId, matchedSnappProduct?.CategoryTitle);
+                    var categoryInfo = DetermineCategory(matchedSnappProduct, panelProduct, normalizedLink, panelCategoryLookup);
+                    var categoryProfile = ResolveCategoryProfile(categoryInfo.CategoryId, categoryInfo.CategoryTitle, NormalizeCategoryKey(categoryInfo.CategoryId ?? categoryInfo.CategoryTitle));
+
+                    if (matchedSnappProduct != null && (!string.IsNullOrWhiteSpace(categoryInfo.CategoryId) || !string.IsNullOrWhiteSpace(categoryInfo.CategoryTitle)))
+                    {
+                        var needsUpdate = false;
+                        if (string.IsNullOrWhiteSpace(matchedSnappProduct.CategoryId) && !string.IsNullOrWhiteSpace(categoryInfo.CategoryId))
+                        {
+                            matchedSnappProduct.CategoryId = categoryInfo.CategoryId;
+                            needsUpdate = true;
+                        }
+
+                        if (string.IsNullOrWhiteSpace(matchedSnappProduct.CategoryTitle) && !string.IsNullOrWhiteSpace(categoryInfo.CategoryTitle))
+                        {
+                            matchedSnappProduct.CategoryTitle = categoryInfo.CategoryTitle;
+                            needsUpdate = true;
+                        }
+
+                        if (needsUpdate)
+                        {
+                            pendingCategoryUpdates[matchedSnappProduct.UniqId] = (matchedSnappProduct.CategoryId, matchedSnappProduct.CategoryTitle);
+                        }
+                    }
 
                     decimal? buyPriceOverride = null;
                     var supplierPrices = priceList
-                        .Where(kv => kv.Key != Domains.Enums.Shop.SnappShop && kv.Value != null && kv.Value.BuyPrice > 0)
+                        .Where(kv => IsSupplierShop(kv.Key) && kv.Value != null && kv.Value.BuyPrice > 0)
                         .Select(kv => (decimal)kv.Value!.BuyPrice)
                         .ToList();
                     if (supplierPrices.Any())
@@ -882,7 +918,14 @@ public class Core : BaseClass
                             q.Seller.Trim() != _settings.ViravinNameInSnappShop);
 
                     if (productBox == null)
+                    {
+                        if (_settings.Calculator.SnappShop.OnlyBoxMode)
+                        {
+                            _logger.Information("{Method}: OnlyBoxMode: No BuyBox price found. Skipping SKU. Link={Link}, Color={Color}", GetThis(), link, color);
+                            healthRecord.NoStock++;
+                        }
                         continue;
+                    }
 
                     var productBoxPrice = productBox.PriceWithDiscount > 0
                         ? productBox.PriceWithDiscount
@@ -920,17 +963,60 @@ public class Core : BaseClass
 
                     long mainPrice = 0;
                     bool canGetBox = false;
-                    var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
+                    var roundedFloorPrice = RoundPriceCeiling(enginePric.FloorPrice, _settings.Calculator.RoundPriceRatio);
 
-                    if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
+                    if (_settings.Calculator.SnappShop.OnlyBoxMode)
                     {
-                        mainPrice = priceAfterDiscount;
+                        var baseBoxPrice = productBoxPrice;
+                        var adjustedBoxPrice = priceGetBox > 0 ? priceGetBox : baseBoxPrice;
+                        var candidateBoxPrice = RoundPrice(adjustedBoxPrice, _settings.Calculator.RoundPriceRatio);
+
+                        if (candidateBoxPrice < roundedFloorPrice)
+                        {
+                            candidateBoxPrice = roundedFloorPrice;
+                        }
+
+                        if (baseBoxPrice <= 0 || candidateBoxPrice > baseBoxPrice)
+                        {
+                            _logger.Information(
+                                "{Method}: OnlyBoxMode: FloorPrice above BuyBox price. Cannot win box safely, skipping. Link={Link}, Color={Color}, Floor={Floor}, BuyBox={Box}",
+                                GetThis(),
+                                link,
+                                color,
+                                enginePric.FloorPrice,
+                                baseBoxPrice);
+                            healthRecord.NoStock++;
+                            continue;
+                        }
+
+                        mainPrice = candidateBoxPrice;
                         canGetBox = true;
+
+                        _logger.Information(
+                            "{Method}: OnlyBoxMode: Pricing to win BuyBox. Link={Link}, Color={Color}, BuyPrice={BuyPrice}, Floor={Floor}, BuyBox={BuyBox}, BalancePrice={Balance}, FinalPrice={FinalPrice}",
+                            GetThis(),
+                            link,
+                            color,
+                            buyPriceOverride,
+                            enginePric.FloorPrice,
+                            baseBoxPrice,
+                            adjustedBoxPrice,
+                            mainPrice);
                     }
-                    else if (!_settings.Calculator.SnappShop.OnlyBoxMode && enginePric.SellingPrice > 0)
+                    else
                     {
-                        mainPrice = enginePric.SellingPrice;
-                        canGetBox = false;
+                        var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
+
+                        if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
+                        {
+                            mainPrice = priceAfterDiscount;
+                            canGetBox = true;
+                        }
+                        else if (enginePric.SellingPrice > 0)
+                        {
+                            mainPrice = enginePric.SellingPrice;
+                            canGetBox = false;
+                        }
                     }
 
                     if (mainPrice <= 0)
@@ -1081,6 +1167,28 @@ public class Core : BaseClass
                 }
             }
 
+            if (pendingCategoryUpdates.Count > 0)
+            {
+                var uniqIds = pendingCategoryUpdates.Keys.ToList();
+                var dbProductsToUpdate = dbContext.SnappShopProducts
+                    .Where(p => uniqIds.Contains(p.UniqId))
+                    .ToList();
+
+                foreach (var dbProd in dbProductsToUpdate)
+                {
+                    if (pendingCategoryUpdates.TryGetValue(dbProd.UniqId, out var update))
+                    {
+                        if (string.IsNullOrWhiteSpace(dbProd.CategoryId) && !string.IsNullOrWhiteSpace(update.CategoryId))
+                            dbProd.CategoryId = update.CategoryId;
+
+                        if (string.IsNullOrWhiteSpace(dbProd.CategoryTitle) && !string.IsNullOrWhiteSpace(update.CategoryTitle))
+                            dbProd.CategoryTitle = update.CategoryTitle;
+                    }
+                }
+
+                await dbContext.SaveChangesAsync();
+            }
+
             if (_settings.Calculator.SnappShop.UseTokenApi && ProductsUpdateList.Count > 0)
             {
                 await dbContext.SaveChangesAsync();
@@ -1180,6 +1288,102 @@ public class Core : BaseClass
         return result;
     }
 
+    private Dictionary<string, ProductList_Data> BuildPanelProductLookup(List<ProductList_Data>? productListData)
+    {
+        var dict = new Dictionary<string, ProductList_Data>(StringComparer.OrdinalIgnoreCase);
+        if (productListData == null)
+            return dict;
+
+        foreach (var product in productListData)
+        {
+            if (product == null || string.IsNullOrWhiteSpace(product.Url))
+                continue;
+
+            var normalized = NormalizeSnappShopLink(product.Url);
+            if (string.IsNullOrWhiteSpace(normalized))
+                continue;
+
+            if (!dict.ContainsKey(normalized))
+                dict[normalized] = product;
+        }
+
+        return dict;
+    }
+
+    private (string? CategoryId, string? CategoryTitle) DetermineCategory(
+        SnappShopProduct? snappProduct,
+        ProductList_Data? panelProduct,
+        string normalizedLink,
+        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup)
+    {
+        string? categoryId = snappProduct?.CategoryId;
+        string? categoryTitle = snappProduct?.CategoryTitle;
+
+        if (panelCategoryLookup != null &&
+            !string.IsNullOrWhiteSpace(normalizedLink) &&
+            panelCategoryLookup.TryGetValue(normalizedLink, out var panelCategory))
+        {
+            categoryId ??= panelCategory.CategoryId;
+            categoryTitle ??= panelCategory.CategoryTitle ?? panelCategory.CategoryId;
+        }
+
+        if (panelProduct != null &&
+            string.IsNullOrWhiteSpace(categoryId) &&
+            !string.IsNullOrWhiteSpace(panelProduct.Url) &&
+            panelCategoryLookup != null)
+        {
+            var panelNormalized = NormalizeSnappShopLink(panelProduct.Url);
+            if (!string.IsNullOrWhiteSpace(panelNormalized) &&
+                panelCategoryLookup.TryGetValue(panelNormalized, out var panelCategoryFromProduct))
+            {
+                categoryId ??= panelCategoryFromProduct.CategoryId;
+                categoryTitle ??= panelCategoryFromProduct.CategoryTitle ?? panelCategoryFromProduct.CategoryId;
+            }
+        }
+
+        var profileById = FindCategoryProfileById(categoryId);
+        if (profileById != null)
+        {
+            categoryTitle ??= profileById.CategoryName ?? profileById.CategoryKey;
+        }
+        else if (!string.IsNullOrWhiteSpace(categoryTitle))
+        {
+            var normalized = NormalizeCategoryKey(categoryTitle);
+            var profileByTitle = FindCategoryProfileByNormalizedKey(normalized);
+            if (profileByTitle != null)
+            {
+                categoryId = profileByTitle.CategoryKey;
+                categoryTitle = profileByTitle.CategoryName ?? profileByTitle.CategoryKey;
+            }
+        }
+
+        return (categoryId, categoryTitle);
+    }
+
+    private void AddPanelCategoriesToLookup(
+        Dictionary<string, (string CategoryId, string? CategoryTitle)> lookup,
+        IEnumerable<ProductList_Data> items,
+        string categoryId)
+    {
+        if (lookup == null || string.IsNullOrWhiteSpace(categoryId))
+            return;
+
+        var profile = FindCategoryProfileById(categoryId);
+        var categoryTitle = profile?.CategoryName ?? profile?.CategoryKey ?? categoryId;
+
+        foreach (var item in items ?? Enumerable.Empty<ProductList_Data>())
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.Url))
+                continue;
+
+            var normalized = NormalizeSnappShopLink(item.Url);
+            if (string.IsNullOrWhiteSpace(normalized))
+                continue;
+
+            lookup[normalized] = (categoryId, categoryTitle);
+        }
+    }
+
     private SnappShopProduct? FindSnappShopProduct(string link, string color, List<SnappShopProduct> snappShopProducts)
     {
         if (snappShopProducts == null || snappShopProducts.Count == 0)
@@ -1220,7 +1424,31 @@ public class Core : BaseClass
         return null;
     }
 
-    private CategoryPricingProfile ResolveCategoryProfile(string? categoryId, string? categoryTitle)
+    private CategoryPricingProfile? FindCategoryProfileById(string? categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(categoryId))
+            return null;
+
+        var pricing = _settings.Calculator.SnappShop.CategoryPricing;
+        var profiles = pricing?.CategoryProfiles ?? new List<CategoryPricingProfile>();
+
+        return profiles.FirstOrDefault(p => p.CategoryKey.Equals(categoryId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private CategoryPricingProfile? FindCategoryProfileByNormalizedKey(string? normalizedKey)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedKey))
+            return null;
+
+        var pricing = _settings.Calculator.SnappShop.CategoryPricing;
+        var profiles = pricing?.CategoryProfiles ?? new List<CategoryPricingProfile>();
+
+        return profiles.FirstOrDefault(p =>
+            NormalizeCategoryKey(p.CategoryKey) == normalizedKey ||
+            NormalizeCategoryKey(p.CategoryName) == normalizedKey);
+    }
+
+    private CategoryPricingProfile ResolveCategoryProfile(string? categoryId, string? categoryTitle, string? normalizedLookup = null)
     {
         var pricing = _settings.Calculator.SnappShop.CategoryPricing;
         if (pricing == null)
@@ -1249,7 +1477,7 @@ public class Core : BaseClass
 
         if (!string.IsNullOrWhiteSpace(categoryId))
         {
-            var byId = profiles.FirstOrDefault(p => p.CategoryKey.Equals(categoryId, StringComparison.OrdinalIgnoreCase));
+            var byId = FindCategoryProfileById(categoryId);
             if (byId != null)
             {
                 byId.CategoryName ??= byId.CategoryKey;
@@ -1258,10 +1486,13 @@ public class Core : BaseClass
             }
         }
 
-        var normalizedTitle = NormalizeCategoryTitle(categoryTitle);
+        var normalizedTitle = NormalizeCategoryKey(categoryTitle);
+        if (string.IsNullOrWhiteSpace(normalizedTitle))
+            normalizedTitle = NormalizeCategoryKey(normalizedLookup);
+
         if (!string.IsNullOrWhiteSpace(normalizedTitle))
         {
-            var byTitle = profiles.FirstOrDefault(p => NormalizeCategoryTitle(p.CategoryKey) == normalizedTitle || NormalizeCategoryTitle(p.CategoryName) == normalizedTitle);
+            var byTitle = FindCategoryProfileByNormalizedKey(normalizedTitle);
             if (byTitle != null)
             {
                 byTitle.CategoryName ??= byTitle.CategoryKey;
@@ -1271,16 +1502,28 @@ public class Core : BaseClass
         }
 
         defaultProfile.CategoryName ??= defaultProfile.CategoryKey;
-        _logger.Warning("{Method}: Category profile not found → using DefaultProfile ({CategoryKey} - {CategoryName}). CategoryId={CategoryId}, CategoryTitle={CategoryTitle}", GetThis(), defaultProfile.CategoryKey, defaultProfile.CategoryName, categoryId, categoryTitle);
+        _logger.Warning("{Method}: Category profile not found -> using DefaultProfile ({CategoryKey} - {CategoryName}). CategoryId={CategoryId}, CategoryTitle={CategoryTitle}, NormalizedKey={NormalizedKey}", GetThis(), defaultProfile.CategoryKey, defaultProfile.CategoryName, categoryId, categoryTitle, normalizedTitle);
         return defaultProfile;
     }
 
-    private static string NormalizeCategoryTitle(string? title)
+    private static string NormalizeCategoryKey(string? value)
     {
-        return string.IsNullOrWhiteSpace(title)
-            ? string.Empty
-            : title.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var normalized = value.Trim().ToLowerInvariant();
+        var sb = new StringBuilder(normalized.Length);
+
+        foreach (var ch in normalized)
+        {
+            if (char.IsLetterOrDigit(ch))
+                sb.Append(ch);
+        }
+
+        return sb.ToString();
     }
+
+    private static bool IsSupplierShop(Domains.Enums.Shop shop) => _supplierShops.Contains(shop);
 
     private async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
     {
@@ -1731,6 +1974,11 @@ public class Core : BaseClass
         return Task.FromResult(_settings.Calculator.SnappShop.TokenApi);
     }
 
+    private long RoundPriceCeiling(decimal price, long nearest)
+    {
+        return (long)(Math.Ceiling(price / nearest) * nearest);
+    }
+
     private static string NormalizeSnappShopLink(string? link)
     {
         if (string.IsNullOrWhiteSpace(link))
@@ -1756,6 +2004,8 @@ public class Core : BaseClass
 
     #endregion
 }
+
+
 
 
 

@@ -15,6 +15,9 @@ public class Price : BaseClass
 {
     #region Fields and Variables
     private static readonly Serilog.ILogger _logger = Log.ForContext<Price>();
+    private static readonly HashSet<Shop> _supplierShops = Enum.GetValues<Shop>()
+        .Where(s => s != Shop.SnappShop)
+        .ToHashSet();
     private SettingsModel _settings => _settingsMonitor.CurrentValue;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
     private readonly CacheService _cache;
@@ -127,15 +130,9 @@ public class Price : BaseClass
             }
 
             // برای هر شاپ
-            foreach (var shop in Enum.GetValues<Shop>())
+            foreach (var shop in Enum.GetValues<Shop>().Where(IsSupplierShop))
             {
                 PriceModel? priceModel = null;
-
-                if (shop == Shop.SnappShop)
-                {
-                    result[shop] = null;
-                    continue;
-                }
 
                 if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                 {
@@ -229,7 +226,7 @@ public class Price : BaseClass
             }
 
             // برای هر فروشگاه
-            foreach (var shop in Enum.GetValues<Shop>())
+            foreach (var shop in Enum.GetValues<Shop>().Where(IsSupplierShop))
             {
                 try
                 {
@@ -372,6 +369,8 @@ public class Price : BaseClass
 
         return allProce;
     }
+
+    private static bool IsSupplierShop(Shop shop) => _supplierShops.Contains(shop);
 
 
     public long GetLowestPrice(List<ProductShopViewModel> priceList)

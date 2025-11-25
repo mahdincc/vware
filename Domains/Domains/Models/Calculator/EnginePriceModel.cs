@@ -4,6 +4,7 @@
     {
         public long PurchasePrice { get; set; }
         public long SellingPrice { get; set; }
+        public decimal FloorPrice { get; set; }
         public bool IsNoCompetitor { get; set; }
 
         public string? Link { get; set; } = null;
