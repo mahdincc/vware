@@ -1089,15 +1089,21 @@ public class Core : BaseClass
                 })
                 .ToList();
 
-            // Reset stock / disable – فعلاً از مدار خارج شده
-            if (_settings.Calculator.SnappShop.UseTokenApi)
+            if (_settings.Calculator.SnappShop.ResetStockBeforeRun)
             {
-                //var resetOk = await ChangeAllProductStockAsync();
-                //if (!resetOk)
-                //{
-                //    Console.WriteLine("Warning: ChangeAllProductStockAsync failed. Continue anyway.");
-                //    _logger.Warning("{Method}: ChangeAllProductStockAsync failed, but continuing.", GetThis());
-                //}
+                var resetResult = await ResetSnappShopInventoryAsync(_settings.Calculator.SnappShop.ResetAlsoDisable);
+
+                _logger.Warning(
+                    "{Method}: Reset SnappShop inventory (stock=0) for {StockCount} products; disabled={DisabledCount}; success={Success}",
+                    GetThis(),
+                    resetResult.StockResetCount,
+                    resetResult.DisabledCount,
+                    resetResult.Success);
+
+                if (!resetResult.Success)
+                {
+                    _logger.Warning("{Method}: Inventory reset encountered errors; continuing with pricing run.", GetThis());
+                }
             }
 
             StartDate = DateTime.Now;
@@ -1494,7 +1500,24 @@ public class Core : BaseClass
         return result;
     }
 
-    private async Task<bool> DisableAllProductAsync()
+    private async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
+    {
+        var (stockOk, stockCount) = await ChangeAllProductStockAsync();
+
+        bool success = stockOk;
+        int disabledCount = 0;
+
+        if (alsoDisable)
+        {
+            var (disableOk, disabled) = await DisableAllProductAsync();
+            success = success && disableOk;
+            disabledCount = disabled;
+        }
+
+        return (success, stockCount, disabledCount);
+    }
+
+    private async Task<(bool Success, int DisabledCount)> DisableAllProductAsync()
     {
         DateTime StartDate = DateTime.Now;
         bool result = false;
@@ -1586,10 +1609,10 @@ public class Core : BaseClass
         var taskDuration = EndDate - StartDate;
         _logger.Warning("Disabled All Products (Duration: {Duration})", taskDuration);
 
-        return result;
+        return (result, productIdList.Count);
     }
 
-    private async Task<bool> ChangeAllProductStockAsync(int stock = 0)
+    private async Task<(bool Success, int AffectedCount)> ChangeAllProductStockAsync(int stock = 0)
     {
         DateTime StartDate = DateTime.Now;
         Console.WriteLine("Start Change All Product Stock");
@@ -1598,10 +1621,14 @@ public class Core : BaseClass
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
         var dbContext = _dbService.DbContext();
 
+        int affected = 0;
+
         try
         {
             var products = dbContext.SnappShopProducts
-                .Where(p => !string.IsNullOrWhiteSpace(p.UniqId))
+                .Where(p =>
+                    !string.IsNullOrWhiteSpace(p.UniqId) &&
+                    p.ShopCode == shopCode)
                 .ToList();
 
             List<ProductAutomationChangeUpdate_Product> productUpdateList = new();
@@ -1618,7 +1645,8 @@ public class Core : BaseClass
                 productUpdateList.Add(updProduct);
             }
 
-            Console.WriteLine($"All Product: {productUpdateList.Count}");
+            affected = productUpdateList.Count;
+            Console.WriteLine($"All Product: {affected}");
 
             SnappShopAdmin.Services.Automation.ProductService productService = new();
 
@@ -1694,7 +1722,7 @@ public class Core : BaseClass
         var taskDuration = EndDate - StartDate;
         _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, taskDuration);
 
-        return result;
+        return (result, affected);
     }
     #endregion
 

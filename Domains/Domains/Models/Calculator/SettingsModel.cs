@@ -136,6 +136,8 @@ namespace Domains.Models.Calculator
         public required string Token { get; set; }
         public required string TokenApi { get; set; }
         public required bool UseTokenApi { get; set; }
+        public bool ResetStockBeforeRun { get; set; } = false;
+        public bool ResetAlsoDisable { get; set; } = false;
         public required string ShopCode { get; set; }
         public required string UserAgent { get; set; }
         public required int MaximumOrder { get; set; }
