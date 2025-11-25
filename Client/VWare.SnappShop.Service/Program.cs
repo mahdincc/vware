@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Serilog;
 using SnappShopAdmin.Services;
 using VWare.SnappShop.Service.Infrastructure;
+using VWare.SnappShop.Client;
 
 // ReSharper disable InconsistentNaming
 
@@ -69,6 +70,19 @@ namespace VWare.SnappShop.Service
                     services.AddSingleton<InformationService>();
                     services.AddSingleton<OrderService>();
                     services.AddSingleton<ProductService>();
+                    services.AddSingleton<SnappShopClientOptions>(sp =>
+                    {
+                        var cfg = sp.GetRequiredService<IConfiguration>();
+                        return new SnappShopClientOptions
+                        {
+                            BaseUrl = cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir",
+                            Token = cfg["Snappshop:Token"] ?? string.Empty,
+                            VendorId = cfg["Snappshop:VendorId"] ?? cfg["Settings:ShopCode"],
+                            ShopCode = cfg["Settings:ShopCode"],
+                            UserAgent = cfg["Snappshop:UserAgent"]
+                        };
+                    });
+                    services.AddSingleton<ISnappShopClient, SnappShopClient>();
 
                     services.AddControllers();
                     services.AddSerilog();
