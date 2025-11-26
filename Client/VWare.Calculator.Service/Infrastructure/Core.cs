@@ -103,9 +103,18 @@ public class Core : BaseClass
         try
         {
             List<List<object>>? dataList = null;
+            bool csvConfigured = _settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath);
 
-            // اول از CSV اگر فعال باشد
-            if (_settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath))
+            if (csvConfigured && !File.Exists(_settings.GoogleSheet.CsvPath))
+            {
+                _logger.Warning(
+                    "{Method}: CSV is enabled but file not found at {Path}. Falling back to Google Sheet.",
+                    GetThis(),
+                    _settings.GoogleSheet.CsvPath);
+                csvConfigured = false;
+            }
+
+            if (csvConfigured)
             {
                 _logger.Information(
                     "{Method}: Loading data from CSV file. Path: {Path}",
@@ -127,10 +136,25 @@ public class Core : BaseClass
                     _settings.GoogleSheet.ColumnRange,
                     _settings.GoogleSheet.SpreadId
                 );
+
+                if ((dataList == null || dataList.Count == 0) &&
+                    !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath) &&
+                    File.Exists(_settings.GoogleSheet.CsvPath))
+                {
+                    _logger.Warning(
+                        "{Method}: Google Sheet returned no data, falling back to CSV at {Path}.",
+                        GetThis(),
+                        _settings.GoogleSheet.CsvPath);
+
+                    dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+                }
             }
 
             if (dataList == null || dataList.Count == 0)
+            {
+                _logger.Warning("{Method}: No data loaded from Google Sheet or CSV. Aborting run.", GetThis());
                 return;
+            }
 
             List<ProductList_Data> productListData = new();
             var panelCategoryLookup = new Dictionary<string, (string CategoryId, string? CategoryTitle)>(StringComparer.OrdinalIgnoreCase);

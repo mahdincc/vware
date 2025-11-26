@@ -1,4 +1,6 @@
 ﻿using Domains.ViewModels.TapsiShop;
+using Application.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Viravin.TapsiShop.Service.Cache;
 using Viravin.TapsiShop.Service.Core;
@@ -285,6 +287,22 @@ namespace Viravin.TapsiShop.Service
                     })
                     .ConfigureServices((context, services) =>
                       {
+                          services.AddDbContext<ApplicationDbContext>(options =>
+                          {
+                              var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                              if (string.IsNullOrWhiteSpace(cs))
+                                  cs = context.Configuration.GetConnectionString("VWareDB");
+
+                              if (string.IsNullOrWhiteSpace(cs))
+                              {
+                                  throw new InvalidOperationException(
+                                      "Connection string 'DefaultConnection' or 'VWareDB' is not configured. Check appsettings.json.");
+                              }
+
+                              options.UseLazyLoadingProxies()
+                                     .UseSqlServer(cs);
+                          });
+
                           services.AddSingleton<CacheService>();
                           services.AddSingleton(typeof(GoogleSheetsHelper));
                           services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
@@ -292,8 +310,10 @@ namespace Viravin.TapsiShop.Service
                           services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
                           services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                           services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                          services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                           services.AddHttpClient();
 
+                          services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                           services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                           services.AddSingleton<TapsiTokenManager>();
                           services.AddSingleton<TapsiPriceVerificationService>();
@@ -363,6 +383,22 @@ namespace Viravin.TapsiShop.Service
                         })
                      .ConfigureServices((context, services) =>
                           {
+                              services.AddDbContext<ApplicationDbContext>(options =>
+                              {
+                                  var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                                  if (string.IsNullOrWhiteSpace(cs))
+                                      cs = context.Configuration.GetConnectionString("VWareDB");
+
+                                  if (string.IsNullOrWhiteSpace(cs))
+                                  {
+                                      throw new InvalidOperationException(
+                                          "Connection string 'DefaultConnection' or 'VWareDB' is not configured. Check appsettings.json.");
+                                  }
+
+                                  options.UseLazyLoadingProxies()
+                                         .UseSqlServer(cs);
+                              });
+
                               services.AddSingleton<CacheService>();
                               services.AddSingleton(typeof(GoogleSheetsHelper));
                               services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
@@ -370,8 +406,10 @@ namespace Viravin.TapsiShop.Service
                               services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
                               services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                               services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                              services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                               services.AddHttpClient();
 
+                              services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                               services.AddSingleton<TapsiTokenManager>();
                               services.AddSingleton<TapsiPriceVerificationService>();
@@ -454,11 +492,28 @@ namespace Viravin.TapsiShop.Service
                         })
                         .ConfigureServices((context, services) =>
                         {
+                            services.AddDbContext<ApplicationDbContext>(options =>
+                            {
+                                var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                                if (string.IsNullOrWhiteSpace(cs))
+                                    cs = context.Configuration.GetConnectionString("VWareDB");
+
+                                if (string.IsNullOrWhiteSpace(cs))
+                                {
+                                    throw new InvalidOperationException(
+                                        "Connection string 'DefaultConnection' or 'VWareDB' is not configured. Check appsettings.json.");
+                                }
+
+                                options.UseLazyLoadingProxies()
+                                       .UseSqlServer(cs);
+                            });
+
                             services.AddSingleton<CacheService>();
                             services.AddSingleton(typeof(GoogleSheetsHelper));
                             services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                             services.Configure<RobotSheetSyncOptions>(context.Configuration.GetSection("RobotSheet"));
                             services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                            services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                             services.AddHttpClient<ITapsiShopApiClient, TapsiShopApiClient>();
                             services.AddSingleton<IRobotSheetClient, RobotSheetClient>();
                             services.AddSingleton<ITapsiProductsSyncService, TapsiProductsSyncService>();

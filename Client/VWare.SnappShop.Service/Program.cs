@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
 using Application.Persistence;
@@ -73,6 +73,11 @@ namespace VWare.SnappShop.Service
                     services.AddSingleton<SnappShopClientOptions>(sp =>
                     {
                         var cfg = sp.GetRequiredService<IConfiguration>();
+                        var authModeRaw = cfg["Snappshop:AuthMode"];
+                        var authMode = Enum.TryParse<SnappShopAuthMode>(authModeRaw, true, out var parsedMode)
+                            ? parsedMode
+                            : SnappShopAuthMode.TokenOnly;
+
                         return new SnappShopClientOptions
                         {
                             BaseUrl = cfg["Snappshop:BaseUrl"] ?? "https://apix.snappshop.ir",
@@ -81,10 +86,29 @@ namespace VWare.SnappShop.Service
                             VendorId = cfg["Snappshop:VendorId"] ?? cfg["Settings:ShopCode"] ?? "q7eWZN",
                             ShopCode = cfg["Snappshop:ShopCode"] ?? cfg["Settings:ShopCode"] ?? "q7eWZN",
                             UserAgent = cfg["Snappshop:UserAgent"] ?? "SNV_q7eWZN52fp6tqZ3wVD",
-                            NameInSnappShop = cfg["Snappshop:NameInSnappShop"] ?? "کوییک سل"
+                            NameInSnappShop = cfg["Snappshop:NameInSnappShop"] ?? "کوییک سل",
+                            AuthMode = authMode,
+                            OtpPhoneNumber = cfg["Snappshop:OtpPhoneNumber"]
                         };
                     });
-                    services.AddSingleton<ISnappShopClient, SnappShopClient>();
+                    services.AddSingleton<ISnappShopAuthProvider>(sp =>
+                    {
+                        var opts = sp.GetRequiredService<SnappShopClientOptions>();
+                        return opts.AuthMode switch
+                        {
+                            SnappShopAuthMode.OtpOnly => new SnappShopOtpAuthProvider(opts),
+                            SnappShopAuthMode.TokenThenOtp => new SnappShopCompositeAuthProvider(
+                                new SnappShopTokenAuthProvider(opts),
+                                new SnappShopOtpAuthProvider(opts)),
+                            _ => new SnappShopTokenAuthProvider(opts)
+                        };
+                    });
+                    services.AddSingleton<ISnappShopClient>(sp =>
+                    {
+                        var auth = sp.GetRequiredService<ISnappShopAuthProvider>();
+                        var opts = sp.GetRequiredService<SnappShopClientOptions>();
+                        return new SnappShopClient(auth, opts);
+                    });
 
                     services.AddControllers();
                     services.AddSerilog();
@@ -1018,3 +1042,4 @@ namespace VWare.SnappShop.Service
         }
     }
 }
+

@@ -6,7 +6,6 @@ using Google.Apis.Sheets.v4.Data;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
-using Viravin.TapsiShop.Service.Models.TapsiShop;
 using Viravin.TapsiShop.Service.Options;
 using Viravin.TapsiShop.Service.Services;
 using Viravin.TapsiShop.Service.Services.Interfaces;
@@ -17,57 +16,153 @@ namespace Viravin.TapsiShop.Service.Tests
     public class TapsiProductsSyncServiceTests
     {
         [Fact]
-        public async Task SyncProductsToRobotSheetAsync_updates_matching_rows()
+        public async Task SyncProductsToRobotSheetAsync_exact_name_match_updates_rows()
         {
-            var products = new List<TapsiProductItem>
+            var tapsiRows = new List<IList<object>>
             {
-                new() { Id = "id1", Hsin = "hsin1", Sku = "SKU-1" },
-                new() { Id = "id2", Hsin = "hsin2", Sku = "sku-2" }
+                new List<object> { "hsin1", "sku-old", "SKU-1", "id1", "Test Product 123" }
             };
 
-            var rows = new List<IList<object>>
+            var robotRows = new List<IList<object>>
             {
-                new List<object> { "a", "b", "c", "d", "SKU-1" },
-                new List<object> { "x", "y", "z", "w", "sku-2" },
-                new List<object> { "no", "match" }
+                new List<object> { "  Test Product ۱۲۳  " }
             };
 
-            var apiMock = new Mock<ITapsiShopApiClient>();
-            apiMock.Setup(a => a.GetAllProductsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(products);
+            var (service, capturedRanges, sheetMock) = CreateService(tapsiRows, robotRows);
 
-            var sheetMock = new Mock<IRobotSheetClient>();
-            sheetMock.Setup(s => s.GetRowsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(rows);
+            await service.SyncProductsToRobotSheetAsync();
 
-            var capturedRanges = new List<ValueRange>();
-            sheetMock.Setup(s => s.UpdateCellsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask)
-                .Callback<string, IEnumerable<ValueRange>, string, CancellationToken>((_, ranges, _, _) =>
-                {
-                    capturedRanges.AddRange(ranges);
-                });
+            Assert.Single(capturedRanges);
+            Assert.Equal("Robot - Data Model!Q2:S2", capturedRanges[0].Range);
+            Assert.True(capturedRanges[0].Values.First().SequenceEqual(new List<object> { "hsin1", "id1", "SKU-1" }));
+            sheetMock.Verify(s => s.UpdateCellsAsync("sheet", It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
 
-            var sheetOptions = Microsoft.Extensions.Options.Options.Create(new RobotSheetSyncOptions
+        [Fact]
+        public async Task SyncProductsToRobotSheetAsync_fuzzy_match_handles_word_order_difference()
+        {
+            var tapsiRows = new List<IList<object>>
+            {
+                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Black Phone 128GB" }
+            };
+
+            var robotRows = new List<IList<object>>
+            {
+                new List<object> { "Phone 128GB Black" }
+            };
+
+            var (service, capturedRanges, _) = CreateService(tapsiRows, robotRows);
+
+            await service.SyncProductsToRobotSheetAsync();
+
+            Assert.Single(capturedRanges);
+            Assert.True(capturedRanges[0].Values.First().SequenceEqual(new List<object> { "hsin1", "id1", "sku1" }));
+        }
+
+        [Fact]
+        public async Task SyncProductsToRobotSheetAsync_fuzzy_match_allows_minor_spelling_difference()
+        {
+            var tapsiRows = new List<IList<object>>
+            {
+                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Super Phone Ultra Max 128gb" }
+            };
+
+            var robotRows = new List<IList<object>>
+            {
+                new List<object> { "Super Fone Ultra Max 128gb" }
+            };
+
+            var (service, capturedRanges, _) = CreateService(tapsiRows, robotRows);
+
+            await service.SyncProductsToRobotSheetAsync();
+
+            Assert.Single(capturedRanges);
+            Assert.True(capturedRanges[0].Values.First().SequenceEqual(new List<object> { "hsin1", "id1", "sku1" }));
+        }
+
+        [Fact]
+        public async Task SyncProductsToRobotSheetAsync_skips_when_similarity_below_threshold()
+        {
+            var tapsiRows = new List<IList<object>>
+            {
+                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Super Phone Ultra Max 128gb" }
+            };
+
+            var robotRows = new List<IList<object>>
+            {
+                new List<object> { "Super Phone Ultra 128gb" }
+            };
+
+            var options = new RobotSheetSyncOptions
             {
                 SpreadsheetId = "sheet",
                 SheetName = "Robot - Data Model",
                 DataRange = "Robot - Data Model!A2:S",
                 StartRowIndex = 2,
-                MatchSkuColumnIndex = 5,
+                NameColumnIndex = 1,
                 HsinColumnIndex = 17,
                 TapsiIdColumnIndex = 18,
-                TapsiSkuColumnIndex = 19
-            });
+                TapsiSkuColumnIndex = 19,
+                MatchStrategy = "Fuzzy",
+                MatchThreshold = 0.9,
+                TapsiDataRange = "Tpasi.Shop!A2:L",
+                TapsiNameColumnIndex = 5
+            };
 
-            var tapsiOptions = Microsoft.Extensions.Options.Options.Create(new TapsiShopOptions());
-            var service = new TapsiProductsSyncService(apiMock.Object, sheetMock.Object, sheetOptions, tapsiOptions, NullLogger<TapsiProductsSyncService>.Instance);
+            var (service, capturedRanges, sheetMock) = CreateService(tapsiRows, robotRows, options);
 
             await service.SyncProductsToRobotSheetAsync();
 
-            Assert.Equal(2, capturedRanges.Count);
-            Assert.Contains(capturedRanges, r => r.Range == "Robot - Data Model!Q2:S2" && r.Values.First().SequenceEqual(new List<object> { "hsin1", "id1", "SKU-1" }));
-            Assert.Contains(capturedRanges, r => r.Range == "Robot - Data Model!Q3:S3" && r.Values.First().SequenceEqual(new List<object> { "hsin2", "id2", "sku-2" }));
+            Assert.Empty(capturedRanges);
+            sheetMock.Verify(s => s.UpdateCellsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        private static (TapsiProductsSyncService Service, List<ValueRange> CapturedRanges, Mock<IRobotSheetClient> SheetMock) CreateService(
+            List<IList<object>> tapsiRows,
+            List<IList<object>> robotRows,
+            RobotSheetSyncOptions? overrideOptions = null)
+        {
+            var sheetMock = new Mock<IRobotSheetClient>();
+            sheetMock.SetupSequence(s => s.GetRowsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(tapsiRows)
+                .ReturnsAsync(robotRows);
+
+            var capturedRanges = new List<ValueRange>();
+            sheetMock.Setup(s => s.UpdateCellsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask)
+                .Callback<string, IEnumerable<ValueRange>, string, CancellationToken>((_, ranges, _, _) => capturedRanges.AddRange(ranges));
+
+            var options = overrideOptions ?? new RobotSheetSyncOptions();
+            options.SpreadsheetId = string.IsNullOrWhiteSpace(options.SpreadsheetId) ? "sheet" : options.SpreadsheetId;
+            options.SheetName = string.IsNullOrWhiteSpace(options.SheetName) ? "Robot - Data Model" : options.SheetName;
+            options.DataRange = string.IsNullOrWhiteSpace(options.DataRange) ? "Robot - Data Model!A2:S" : options.DataRange;
+            options.TapsiDataRange = string.IsNullOrWhiteSpace(options.TapsiDataRange) ? "Tpasi.Shop!A2:L" : options.TapsiDataRange;
+            options.StartRowIndex = options.StartRowIndex <= 0 ? 2 : options.StartRowIndex;
+            options.TapsiStartRowIndex = options.TapsiStartRowIndex <= 0 ? 2 : options.TapsiStartRowIndex;
+            options.NameColumnIndex = overrideOptions == null ? 1 : options.NameColumnIndex <= 0 ? 1 : options.NameColumnIndex;
+            options.HsinColumnIndex = options.HsinColumnIndex <= 0 ? 17 : options.HsinColumnIndex;
+            options.TapsiIdColumnIndex = options.TapsiIdColumnIndex <= 0 ? 18 : options.TapsiIdColumnIndex;
+            options.TapsiSkuColumnIndex = options.TapsiSkuColumnIndex <= 0 ? 19 : options.TapsiSkuColumnIndex;
+            options.TapsiNameColumnIndex = options.TapsiNameColumnIndex <= 0 ? 5 : options.TapsiNameColumnIndex;
+            options.TapsiProductIdColumnIndex = options.TapsiProductIdColumnIndex <= 0 ? 4 : options.TapsiProductIdColumnIndex;
+            options.TapsiNewSkuColumnIndex = options.TapsiNewSkuColumnIndex <= 0 ? 3 : options.TapsiNewSkuColumnIndex;
+            options.TapsiCurrentSkuColumnIndex = options.TapsiCurrentSkuColumnIndex <= 0 ? 2 : options.TapsiCurrentSkuColumnIndex;
+            options.TapsiHsinColumnIndex = options.TapsiHsinColumnIndex <= 0 ? 1 : options.TapsiHsinColumnIndex;
+
+            if (string.IsNullOrWhiteSpace(options.MatchStrategy))
+            {
+                options.MatchStrategy = "Fuzzy";
+            }
+
+            if (options.MatchThreshold == 0)
+            {
+                options.MatchThreshold = 0.65;
+            }
+
+            var sheetOptions = Microsoft.Extensions.Options.Options.Create(options);
+            var service = new TapsiProductsSyncService(sheetMock.Object, sheetOptions, NullLogger<TapsiProductsSyncService>.Instance);
+
+            return (service, capturedRanges, sheetMock);
         }
     }
 }

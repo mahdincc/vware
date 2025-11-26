@@ -10,6 +10,7 @@ public class GoogleSheetsHelper
     public SheetsService Service { get; }
     private readonly string _credentialsPath;
     private const string APPLICATION_NAME = "Viravin Calculator Service";
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly string[] Scopes = { SheetsService.Scope.Spreadsheets };
 
     public GoogleSheetsHelper(IConfiguration configuration)
@@ -19,6 +20,7 @@ public class GoogleSheetsHelper
                            ?? "client_secrets.json";
 
         Service = InitializeService();
+        Service.HttpClient.Timeout = DefaultTimeout;
     }
 
 

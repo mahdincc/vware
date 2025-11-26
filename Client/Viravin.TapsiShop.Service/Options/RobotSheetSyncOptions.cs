@@ -10,7 +10,27 @@ namespace Viravin.TapsiShop.Service.Options
 
         public int StartRowIndex { get; set; } = 2;
 
-        public int MatchSkuColumnIndex { get; set; } = 5;
+        public int NameColumnIndex { get; set; } = 4;
+
+        public string MatchStrategy { get; set; } = "Fuzzy";
+
+        public double MatchThreshold { get; set; } = 0.65;
+
+        public string TapsiSheetName { get; set; } = "Tpasi.Shop";
+
+        public string TapsiDataRange { get; set; } = "Tpasi.Shop!A2:L";
+
+        public int TapsiStartRowIndex { get; set; } = 2;
+
+        public int TapsiHsinColumnIndex { get; set; } = 1;
+
+        public int TapsiCurrentSkuColumnIndex { get; set; } = 2;
+
+        public int TapsiNewSkuColumnIndex { get; set; } = 3;
+
+        public int TapsiProductIdColumnIndex { get; set; } = 4;
+
+        public int TapsiNameColumnIndex { get; set; } = 5;
 
         public int HsinColumnIndex { get; set; } = 17;
 

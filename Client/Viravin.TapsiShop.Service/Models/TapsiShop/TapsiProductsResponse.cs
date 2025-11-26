@@ -35,6 +35,9 @@ namespace Viravin.TapsiShop.Service.Models.TapsiShop
         [JsonPropertyName("id")]
         public string? Id { get; set; }
 
+        [JsonPropertyName("productName")]
+        public string? ProductName { get; set; }
+
         [JsonPropertyName("hsin")]
         public string? Hsin { get; set; }
 

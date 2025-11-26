@@ -32,6 +32,7 @@ namespace Viravin.TapsiShop.Service.Core
         private readonly SettingsViewModel _settings;
         private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
+        private readonly ITapsiPriceCalculator _priceCalculator;
         private readonly TapsiTokenManager _tokenManager;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly SpreadsheetsResource.ValuesResource _googleSheetValues;
@@ -43,6 +44,7 @@ namespace Viravin.TapsiShop.Service.Core
             GoogleSheetsHelper googleSheetsHelper,
             ITapsiSupplierPriceProvider supplierPriceProvider,
             IOptions<TapsiPricingOptions> pricingOptions,
+            ITapsiPriceCalculator priceCalculator,
             TapsiTokenManager tokenManager,
             IHttpClientFactory httpClientFactory,
             IOptions<GoogleSheetOptions> googleSheetOptions)
@@ -50,6 +52,7 @@ namespace Viravin.TapsiShop.Service.Core
             _settings = settings.Value;
             _supplierPriceProvider = supplierPriceProvider;
             _pricingOptions = pricingOptions;
+            _priceCalculator = priceCalculator;
             _tokenManager = tokenManager;
             _httpClientFactory = httpClientFactory;
             _googleSheetValues = googleSheetsHelper.Service.Spreadsheets.Values;
@@ -68,22 +71,32 @@ namespace Viravin.TapsiShop.Service.Core
 
             try
             {
-                var expectedSkus = await LoadExpectedSkusAsync(cancellationToken);
-                _logger.Information("Tapsi verification: loaded {Count} expected SKUs from Google Sheet.", expectedSkus.Count);
+                var expectedSkuRows = await LoadExpectedSkuRowsAsync(cancellationToken);
+                _logger.Information("Tapsi verification: loaded {Count} expected SKUs from Google Sheet.", expectedSkuRows.Count);
 
                 var tapsiProducts = await LoadTapsiProductsAsync(cancellationToken);
                 _logger.Information("Tapsi verification: loaded {Count} products from Tapsi.", tapsiProducts.Count);
 
-                foreach (var sku in expectedSkus)
+                foreach (var entry in expectedSkuRows)
                 {
+                    var sku = entry.Key;
+                    var row = entry.Value;
+
                     if (!tapsiProducts.TryGetValue(sku, out var tapsiItem))
                     {
                         summary.MissingTapsiProductCount++;
                         continue;
                     }
 
-                    var minSupplierPrice = await _supplierPriceProvider.GetMinSupplierPriceRialAsync(sku, cancellationToken);
+                    var minSupplierPrice = await _supplierPriceProvider.GetSupplierPriceRialAsync(sku, row, cancellationToken);
                     if (!minSupplierPrice.HasValue)
+                    {
+                        summary.MissingDbPriceCount++;
+                        continue;
+                    }
+
+                    var calculation = _priceCalculator.Calculate(minSupplierPrice.Value, sku);
+                    if (calculation == null)
                     {
                         summary.MissingDbPriceCount++;
                         continue;
@@ -91,7 +104,8 @@ namespace Viravin.TapsiShop.Service.Core
 
                     summary.CheckedSkuCount++;
 
-                    var (expectedPrice, expectedSpecial) = CalculateExpectedPrice(minSupplierPrice.Value, sku);
+                    var expectedPrice = calculation.Value.PriceRial;
+                    var expectedSpecial = calculation.Value.SpecialPriceRial;
 
                     var actualPrice = tapsiItem.OriginalPrice;
                     var actualSpecial = tapsiItem.FinalPrice;
@@ -102,13 +116,14 @@ namespace Viravin.TapsiShop.Service.Core
 
                         var options = _pricingOptions.Value;
                         _logger.Warning(
-                            "Tapsi verification mismatch: SKU={Sku}, BaseRial={BaseRial}, ExpectedPrice={ExpectedPrice}, ExpectedSpecial={ExpectedSpecial}, ActualPrice={ActualPrice}, ActualSpecial={ActualSpecial}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
+                            "Tapsi verification mismatch: SKU={Sku}, BaseRial={BaseRial}, ExpectedPrice={ExpectedPrice}, ExpectedSpecial={ExpectedSpecial}, ActualPrice={ActualPrice}, ActualSpecial={ActualSpecial}, ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
                             sku,
                             minSupplierPrice.Value,
                             expectedPrice,
                             expectedSpecial,
                             actualPrice,
                             actualSpecial,
+                            options.ProfitPercent,
                             options.CommissionPercent,
                             options.MinProfitPercent,
                             options.FixedCostRial,
@@ -133,9 +148,9 @@ namespace Viravin.TapsiShop.Service.Core
             return summary;
         }
 
-        private async Task<List<string>> LoadExpectedSkusAsync(CancellationToken cancellationToken)
+        private async Task<Dictionary<string, List<object>>> LoadExpectedSkuRowsAsync(CancellationToken cancellationToken)
         {
-            var result = new List<string>();
+            var result = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -157,52 +172,37 @@ namespace Viravin.TapsiShop.Service.Core
                 if (values == null || values.Count == 0)
                 {
                     _logger.Warning("Tapsi verification: Google Sheet returned no rows. Will attempt CSV fallback.");
-                    return await LoadExpectedSkusFromCsvAsync(result, cancellationToken);
+                    return await LoadExpectedSkuRowsFromCsvAsync(result, cancellationToken);
                 }
 
-                var maxColumns = values.Max(row => row.Count);
-                var normalized = values.Select(row =>
-                {
-                    var filledRow = row.ToList();
-                    while (filledRow.Count < maxColumns)
-                    {
-                        filledRow.Add(string.Empty);
-                    }
-                    return filledRow;
-                }).ToList();
-
+                var normalized = NormalizeRows(values);
                 var skuIndex = _settings.TapsiShopSkuColumn;
 
                 foreach (var (row, rowIndex) in normalized.Select((row, idx) => (row, idx + 1)).Skip(1))
                 {
-                    if (skuIndex < 0 || skuIndex >= row.Count)
+                    var sku = ExtractSku(row, skuIndex);
+                    if (string.IsNullOrWhiteSpace(sku))
                     {
                         continue;
                     }
 
-                    var sku = row[skuIndex]?.ToString()?.Trim();
-                    if (string.IsNullOrWhiteSpace(sku) || sku.Equals("#N/A", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    result.Add(sku);
+                    result[sku] = row;
                 }
-
-                result = result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Tapsi verification: failed to read expected SKUs from Google Sheet. Falling back to CSV.");
-                return await LoadExpectedSkusFromCsvAsync(result, cancellationToken);
+                return await LoadExpectedSkuRowsFromCsvAsync(result, cancellationToken);
             }
 
             return result;
         }
 
-        private Task<List<string>> LoadExpectedSkusFromCsvAsync(List<string> seed, CancellationToken cancellationToken)
+        private Task<Dictionary<string, List<object>>> LoadExpectedSkuRowsFromCsvAsync(
+            Dictionary<string, List<object>> seed,
+            CancellationToken cancellationToken)
         {
-            var result = new List<string>(seed);
+            var result = new Dictionary<string, List<object>>(seed, StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -220,36 +220,20 @@ namespace Viravin.TapsiShop.Service.Core
                     return Task.FromResult(result);
                 }
 
-                var maxColumns = csvRows.Max(row => row.Count);
-                var normalized = csvRows.Select(row =>
-                {
-                    var filledRow = row.ToList();
-                    while (filledRow.Count < maxColumns)
-                    {
-                        filledRow.Add(string.Empty);
-                    }
-                    return filledRow;
-                }).ToList();
-
+                var normalized = NormalizeRows(csvRows);
                 var skuIndex = _settings.TapsiShopSkuColumn;
 
                 foreach (var (row, rowIndex) in normalized.Select((row, idx) => (row, idx + 1)).Skip(1))
                 {
-                    if (skuIndex < 0 || skuIndex >= row.Count)
+                    var sku = ExtractSku(row, skuIndex);
+                    if (string.IsNullOrWhiteSpace(sku))
                     {
                         continue;
                     }
 
-                    var sku = row[skuIndex]?.ToString()?.Trim();
-                    if (string.IsNullOrWhiteSpace(sku) || sku.Equals("#N/A", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    result.Add(sku);
+                    result[sku] = row;
                 }
 
-                result = result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 _logger.Information("Tapsi verification: Loaded {Count} SKUs from CSV fallback.", result.Count);
             }
             catch (Exception ex)
@@ -258,6 +242,36 @@ namespace Viravin.TapsiShop.Service.Core
             }
 
             return Task.FromResult(result);
+        }
+
+        private static List<List<object>> NormalizeRows(IEnumerable<IList<object>> rows)
+        {
+            var maxColumns = rows.Max(row => row.Count);
+            return rows.Select(row =>
+            {
+                var filledRow = row.ToList();
+                while (filledRow.Count < maxColumns)
+                {
+                    filledRow.Add(string.Empty);
+                }
+                return filledRow.Cast<object>().ToList();
+            }).ToList();
+        }
+
+        private static string? ExtractSku(IReadOnlyList<object> row, int skuIndex)
+        {
+            if (skuIndex < 0 || skuIndex >= row.Count)
+            {
+                return null;
+            }
+
+            var sku = row[skuIndex]?.ToString()?.Trim();
+            if (string.IsNullOrWhiteSpace(sku) || sku.Equals("#N/A", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return sku;
         }
 
         private async Task<Dictionary<string, Item>> LoadTapsiProductsAsync(CancellationToken cancellationToken)
@@ -349,41 +363,6 @@ namespace Viravin.TapsiShop.Service.Core
             }
 
             return result;
-        }
-
-        private (decimal PriceRial, decimal SpecialPriceRial) CalculateExpectedPrice(decimal basePriceRial, string sku)
-        {
-            var options = _pricingOptions.Value;
-
-            if (basePriceRial <= 0)
-            {
-                _logger.Warning(
-                    "Tapsi verification: base price is not positive. SKU={Sku}, BaseRial={BaseRial}.",
-                    sku,
-                    basePriceRial);
-                return (0m, 0m);
-            }
-
-            var commissionRate = options.CommissionPercent / 100m;
-            var minProfitRate = options.MinProfitPercent / 100m;
-
-            if (commissionRate >= 1m)
-            {
-                _logger.Error(
-                    "Tapsi verification: invalid commission rate (>=100%). SKU={Sku}, CommissionPercent={CommissionPercent}.",
-                    sku,
-                    options.CommissionPercent);
-                return (0m, 0m);
-            }
-
-            var numerator = basePriceRial * (1m + minProfitRate) + options.FixedCostRial;
-            var denominator = 1m - commissionRate;
-            var rawPrice = numerator / denominator;
-
-            var step = options.RoundingStepRial <= 0 ? 10m : options.RoundingStepRial;
-            var roundedRial = Math.Ceiling(rawPrice / step) * step;
-
-            return (roundedRial, roundedRial);
         }
     }
 }
