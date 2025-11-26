@@ -23,5 +23,14 @@ namespace Viravin.TapsiShop.Service.Options
         public string TokenName { get; set; } = "VWare";
 
         public bool RequireSupplierPriceFromDb { get; set; } = false;
+
+        /// <summary>Multiplier to convert stored supplier price units (e.g. Toman) to Rial.</summary>
+        public decimal SupplierPriceMultiplier { get; set; } = 10m;
+
+        /// <summary>Percent uplift applied to derive original (non-discounted) price from discounted price.</summary>
+        public decimal OriginalPriceExtraPercent { get; set; } = 4m;
+
+        /// <summary>Run a global stock reset before each price update.</summary>
+        public bool ResetAllStockBeforeUpdate { get; set; } = true;
     }
 }

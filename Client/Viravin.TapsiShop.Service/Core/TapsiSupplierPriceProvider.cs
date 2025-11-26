@@ -74,7 +74,7 @@ namespace Viravin.TapsiShop.Service.Core
                 return null;
             }
 
-            var candidates = new List<(Shop Shop, string Link, string? Color, decimal Price, Guid ProductId, int Count)>();
+            var candidates = new List<(Shop Shop, string Link, string? Color, decimal DbMinPriceToman, Guid ProductId, int Count)>();
 
             foreach (var supplier in suppliers)
             {
@@ -116,7 +116,7 @@ namespace Viravin.TapsiShop.Service.Core
 
                 var min = rows.First();
                 _logger.Information(
-                    "SupplierPrice: Found {Count} Products rows for supplier {SupplierName} link {Link}, min effective price {Price}",
+                    "SupplierPrice: Found {Count} Products rows for supplier {SupplierName} link {Link}, DB min price {DbMinPriceToman} Toman",
                     rows.Count,
                     supplier.Shop,
                     supplier.Link,
@@ -136,19 +136,22 @@ namespace Viravin.TapsiShop.Service.Core
                 return null;
             }
 
-            var chosen = candidates.OrderBy(c => c.Price).First();
-            var candidateSummary = string.Join(", ", candidates.Select(c => $"{c.Shop}:{c.Price}"));
+            var chosen = candidates.OrderBy(c => c.DbMinPriceToman).First();
+            var dbMinPriceToman = chosen.DbMinPriceToman;
+            var supplierPriceRial = dbMinPriceToman * _pricingOptions.Value.SupplierPriceMultiplier;
+            var candidateSummary = string.Join(", ", candidates.Select(c => $"{c.Shop}:{c.DbMinPriceToman} Toman"));
 
             _logger.Information(
-                "SupplierPrice: Selected global min supplier price {Price} from supplier {SupplierName} link {Link} for SKU {Sku}. Candidates={SupplierCount}. Prices={CandidateSummary}",
-                chosen.Price,
+                "SupplierPrice: Selected global min supplier price {DbPriceToman} Toman -> {SupplierPriceRial} Rial from supplier {SupplierName} link {Link} for SKU {Sku}. Candidates={SupplierCount}. Prices={CandidateSummary}",
+                dbMinPriceToman,
+                supplierPriceRial,
                 chosen.Shop,
                 chosen.Link,
                 sku,
                 candidates.Count,
                 candidateSummary);
 
-            return chosen.Price;
+            return supplierPriceRial;
         }
 
         private static string? GetCell(IReadOnlyList<object> row, int index)

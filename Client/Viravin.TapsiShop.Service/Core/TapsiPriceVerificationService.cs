@@ -104,8 +104,11 @@ namespace Viravin.TapsiShop.Service.Core
 
                     summary.CheckedSkuCount++;
 
-                    var expectedPrice = calculation.Value.PriceRial;
+                    var extraPercent = _pricingOptions.Value.OriginalPriceExtraPercent;
                     var expectedSpecial = calculation.Value.SpecialPriceRial;
+                    var expectedPrice = Math.Round(
+                        expectedSpecial * (1m + extraPercent / 100m),
+                        MidpointRounding.AwayFromZero);
 
                     var actualPrice = tapsiItem.OriginalPrice;
                     var actualSpecial = tapsiItem.FinalPrice;
@@ -116,13 +119,14 @@ namespace Viravin.TapsiShop.Service.Core
 
                         var options = _pricingOptions.Value;
                         _logger.Warning(
-                            "Tapsi verification mismatch: SKU={Sku}, BaseRial={BaseRial}, ExpectedPrice={ExpectedPrice}, ExpectedSpecial={ExpectedSpecial}, ActualPrice={ActualPrice}, ActualSpecial={ActualSpecial}, ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
+                            "Tapsi verification mismatch: SKU={Sku}, BaseRial={BaseRial}, ExpectedOriginal={ExpectedOriginal}, ExpectedDiscounted={ExpectedDiscounted}, ActualOriginal={ActualOriginal}, ActualDiscounted={ActualDiscounted}, ExtraPercent={ExtraPercent}, ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
                             sku,
                             minSupplierPrice.Value,
                             expectedPrice,
                             expectedSpecial,
                             actualPrice,
                             actualSpecial,
+                            options.OriginalPriceExtraPercent,
                             options.ProfitPercent,
                             options.CommissionPercent,
                             options.MinProfitPercent,
@@ -132,10 +136,11 @@ namespace Viravin.TapsiShop.Service.Core
                     else
                     {
                         _logger.Debug(
-                            "Tapsi verification OK: SKU={Sku}, Price={Price}, SpecialPrice={SpecialPrice}.",
+                            "Tapsi verification OK: SKU={Sku}, OriginalPrice={OriginalPrice}, DiscountedPrice={DiscountedPrice}, ExtraPercent={ExtraPercent}.",
                             sku,
                             actualPrice,
-                            actualSpecial);
+                            actualSpecial,
+                            extraPercent);
                         summary.VerifiedOkCount++;
                     }
                 }

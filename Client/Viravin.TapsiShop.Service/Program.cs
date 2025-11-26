@@ -44,8 +44,8 @@ namespace Viravin.TapsiShop.Service
             var syncFlag = args.Any(a => string.Equals(a, "--sync-tapsi-products", StringComparison.OrdinalIgnoreCase));
             if (syncFlag)
             {
-                var exitCode = await RunTapsiProductsSyncAsync(args);
-                Environment.ExitCode = exitCode;
+                Log.Warning("TapsiShop product sync (SnappShop↔TapsiShop name matching) is disabled. Use UpdatePrice paths instead.");
+                Environment.ExitCode = 0;
                 return;
             }
 
@@ -317,6 +317,7 @@ namespace Viravin.TapsiShop.Service
                           services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                           services.AddSingleton<TapsiTokenManager>();
                           services.AddSingleton<TapsiPriceVerificationService>();
+                          services.AddSingleton<ClearTapsiStock>();
                           services.AddSingleton<Worker>();
                       })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -413,6 +414,7 @@ namespace Viravin.TapsiShop.Service
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                               services.AddSingleton<TapsiTokenManager>();
                               services.AddSingleton<TapsiPriceVerificationService>();
+                              services.AddSingleton<ClearTapsiStock>();
                               services.AddSingleton<Worker>();
                           })
                         .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration

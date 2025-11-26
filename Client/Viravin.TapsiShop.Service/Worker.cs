@@ -36,6 +36,7 @@ namespace Viravin.TapsiShop.Service
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
         private readonly IOptions<GoogleSheetOptions> _googleSheetOptions;
         private readonly IOptions<TapsiApiOptions> _tapsiApiOptions;
+        private readonly ClearTapsiStock _clearTapsiStock;
 
         private ChromeDriver Driver
         {
@@ -79,6 +80,7 @@ namespace Viravin.TapsiShop.Service
             ITapsiPriceCalculator priceCalculator,
             IOptions<TapsiPricingOptions> pricingOptions,
             IOptions<GoogleSheetOptions> googleSheetOptions,
+            ClearTapsiStock clearTapsiStock,
             IOptions<TapsiApiOptions> tapsiApiOptions)
         {
             //, CommandLineArgs commandLineArgs
@@ -92,6 +94,7 @@ namespace Viravin.TapsiShop.Service
             _priceCalculator = priceCalculator;
             _pricingOptions = pricingOptions;
             _googleSheetOptions = googleSheetOptions;
+            _clearTapsiStock = clearTapsiStock;
             _tapsiApiOptions = tapsiApiOptions;
         }
         #endregion
@@ -190,12 +193,27 @@ namespace Viravin.TapsiShop.Service
             }
 
             _logger.Information(
-                "Tapsi Worker running in price-update mode. ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}",
+                "Tapsi Worker running in price-update mode. ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}, OriginalPriceExtraPercent={OriginalPriceExtraPercent}",
                 pricingOptions.ProfitPercent,
                 pricingOptions.CommissionPercent,
                 pricingOptions.MinProfitPercent,
                 pricingOptions.FixedCostRial,
-                pricingOptions.RoundingStepRial);
+                pricingOptions.RoundingStepRial,
+                pricingOptions.OriginalPriceExtraPercent);
+
+            if (pricingOptions.ResetAllStockBeforeUpdate)
+            {
+                _logger.Information("Tapsi Worker: Starting global stock reset to zero for all products.");
+                var resetSuccess = await _clearTapsiStock.ResetAllStockAsync(0);
+                if (!resetSuccess)
+                {
+                    _logger.Error("Tapsi Worker: Global stock reset failed. Aborting price update run.");
+                    await ReturnMenuQuit();
+                    return;
+                }
+
+                _logger.Information("Tapsi Worker: Global stock reset completed. All products set to stock=0 before applying sheet updates.");
+            }
 
             List<Dictionary<ReturnType, List<string>>> messageList = new List<Dictionary<ReturnType, List<string>>>();
 
@@ -280,8 +298,14 @@ namespace Viravin.TapsiShop.Service
                             continue;
                         }
 
-                        product.price = (long)priceResult.Value.PriceRial;
-                        product.specialprice = (long)priceResult.Value.SpecialPriceRial;
+                        var discountedPrice = priceResult.Value.SpecialPriceRial;
+                        var extraPercent = pricingOptions.OriginalPriceExtraPercent;
+                        var originalPrice = Math.Round(
+                            discountedPrice * (1m + extraPercent / 100m),
+                            MidpointRounding.AwayFromZero);
+
+                        product.price = (long)originalPrice;
+                        product.specialprice = (long)discountedPrice;
                         product.id = tapsiSku;
                         product.stock = _settings.TapsiShopStock;
 
@@ -289,12 +313,14 @@ namespace Viravin.TapsiShop.Service
                         updatedCount++;
                         processedRows++;
                         _logger.Information(
-                            "Calculated Tapsi price {FinalPrice} from cost {Cost} with ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}. SKU={Sku}, Row={RowIndex}",
-                            product.price,
+                            "Tapsi pricing: SKU={Sku} discounted price={DiscountedPrice} Rial, original price={OriginalPrice} Rial (+{ExtraPercent}%) from cost {Cost} with ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}. Row={RowIndex}",
+                            tapsiSku,
+                            discountedPrice,
+                            originalPrice,
+                            extraPercent,
                             supplierPrice.Value,
                             pricingOptions.ProfitPercent,
                             pricingOptions.CommissionPercent,
-                            tapsiSku,
                             rowIndexValue);
 
                         progress.Report((double)((index * 100) / totalTasks) / 100);
