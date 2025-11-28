@@ -9,5 +9,9 @@ namespace TapsiShop.ItemCreator.Models
         public string ClientVersion { get; set; } = "0.1.142";
 
         public string Token { get; set; } = string.Empty;
+
+        public string VendorToken { get; set; } = string.Empty;
+
+        public string GuestToken { get; set; } = string.Empty;
     }
 }

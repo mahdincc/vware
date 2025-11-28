@@ -1,6 +1,4 @@
-1017
-
-۱) اجرای سرویس VWare.SnappShop.Service (Crawler + Loader)
+VWare.SnappShop.Service (Crawler + Loader)
 
 cd "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service"
 
@@ -9,7 +7,8 @@ $env:ASPNETCORE_URLS = "http://localhost:1360"
 
 dotnet restore
 dotnet run --no-launch-profile
----------
+---
+VWare.Calculator.Service
 
 cd "D:\Games\V Ware\codex\VWare\Client\VWare.Calculator.Service"
 
@@ -20,7 +19,7 @@ dotnet restore
 dotnet run --no-launch-profile
 
 
----------
+---
 
 Tapsi Run
 
@@ -28,8 +27,8 @@ cd "D:\Games\V Ware\codex\VWare"
 dotnet run --project .\Client\Viravin.TapsiShop.Service\Viravin.TapsiShop.Service.csproj
 
 
------
-
+---
+snappShop API/Token
 
 
 eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDQiLCJqdGkiOiI0NTM2MmFiZGExMjkzN2I1NWI2ODAxZjI3NjM5NGJhNzFkMDljZDBlMTY4ODQwYmNmMDM0ZWE1YzMwNjFhNzdjNzM2M2Y3NzMzMWZiMjg3MCIsImlhdCI6MTc2MjQ0MTQ5MC41Nzk0ODcsIm5iZiI6MTc2MjQ0MTQ5MC41Nzk0ODksImV4cCI6MTc5Mzk3NzQ5MC41NzA2MDIsInN1YiI6IjU1NyIsInNjb3BlcyI6W119.P4EBprz22dTG8yV8AenAEyULs6wocMIjXV8__t7Ah1KWyMlskpRkDh2lXsYPd2VyaU-lk02ycd48QTDf9xc5Y9yBjnQKRd6BD5ljceHdbE1Q4ILmfCEPZ7TQk8EPpJuhkg-4oOx3-5QUy-SGGUYv6vpf5Q9osMcFwTtYhCjTV8BS6hVKPJP0COFqoh6rHAnO8S_SRegkIJlxudZP66oegcce3q6PcNLN_K39lUGprPlQNS2BOAW5PmunCeDF9IMLOaY3ZxvNrwoNT0khSFIxE5sWLrNDzM2kyW-N0f4WU9fQSIqkdCJrr1o_rBtRBrivVLbgpsgwQF29g0pvPzILqmN9HAMlrws1bH2Dx8PTH7s-llLTAubsysfau8_X8BwECrZlDKsqqgcjM-ejHpi-wuFqr7NwOy-uT3XAnb4DD2_ovMW0ijali8hG44O4Z5nH3FSkWVmgdDmoxEr3LPrYC18L4ly1UOtOiMIHmQRubfy-knvOEuP9hlwlPkTHBDXioiuVPARVuroDgjlDBGBPPa5GpywlLtKSsfnyLVvyAO-NL70Evu_XLBULp7X_ruTOC7Re5919RS-pvZ2WhYjN2R2LgObiIHhe8p8o8st2Q0HAcPAg5JtNlUBhojnLTzidjNNqkDo0jeEU9wj8zA0Skoz-te0R88RQAQDZzqfxl3E
@@ -41,7 +40,7 @@ q7eWZN
 id="warranty-nqPLwq" = "6 months Sherkati"
 id="warranty-5DzM4q" = "12 months Sherkati"
 id="warranty-lgw7Mg" = "18 months Sherkati"
----------
+---
 
 3#create item / disable all item dashboard
 
@@ -55,34 +54,34 @@ dotnet build .\SnappShop.ItemCreator.sln -c Debug
 # Run the SnappShop Item Creator console app
 dotnet run --project .\Test\TestSnappShopAdmin\TestSnappShopAdmin.csproj -c Debug
 
----------
+---
 
 Tapsi shop
 
 token
 
-GhOfcAlkLePQ4+JiRdx4IiesFHrP9Y1IG3xc6oe86zjcAs5cIaxhIYkLILs3BgYMIxDJ+n+6y/D8G9D99oEEag8LW/GS3xgX1AD4B3nuEFQs4llaUd+Kgi20vDHwraGMB+q+m8pNtNUdP8jY2MILU58thaaGrJQbTbz3KEJnEhRgfgfIUQEiAabEl4wsVlIG3RmxKTD0V9zOdO/TFGZwkTch7r3F0Zx2nPUg+GXAxp8so3lh98VcJMJ0pRq/O1vG8zEpMNZ6kbazN844cfg3dtloBAh72pgGwAaue4snn/2lwsj7CIiZogbE1PJX1WVEu7AO4nvUDv0FDWF4VgPXb2BZJVeDptYITkv/3d3oPSRmkgGrZCfn1zYLUyRqCD8pkIgpnKzDp1OuQ+mMdzE6zocxg+UA6XDTNsMhbi0A9XqUiVFdJyxQqTBG/93HfpNN14VRupVIbDUxpKivaCUmwmmvlt80tpWsBQVpSSq2R5Ss59OBq6MX/awfaoo8ekRqbDVka7CDGiJ5XZEEJc0gVuWNEZbNLPZEgURH16dnkPH0Ha7x8bPAHYNRS86ZDFFD
+GhOfcAlkLePQ4+JiRdx4IiesFHrP9Y1IG3xc6oe86zjcAs5cIaxhIYkLILs3BgYMIxDJ+n+6y/D8G9D99oEEag8LW/GS3xgX1AD4B3nuEFQs4llaUd+Kgi20vDHwraGMB+q+m8pNtNUdP8jY2MILU58thaaGrJQbTbz3KEJnEhRMWJnhvQTJkmnsrHIaGY9RP91d87tpRS4yZGZQYQ91p1VZjpwZ8G/5SCJe5Nw195E04GBLAExlDaE6Z7dOB6mj5K9JyEb7s0ZcLVpMeW5dVb4xB6Oax+/KWbMKlPkukrA1S9vJ+dmMK1BUsyd3U8+YJsAJjsNbaloTYHh1VggSitCErhF4R3PAv0aPsZccZW89+41PFjlR5QsTfKqZYxl7O0odAj0cIC4lo5g0DzXu4IxEZNgVgRicb4HQWtOVTmDkTohSLakSInmqdMdMqKILdK2VVv9eZG38m0oV80b6o3OQRZffJ/iyjIVYoNInHKc1mSp/leYm+lttgnYzNWsAW8/zStJ3ckXOdK2w8RbKLOK6eJ0uCB2eb6tq6eLSLcesS0PXEbO3G79pDiSzikM4
 
-Token Name = "5"
+Token Name = "VWare"
 
-----
-Tapsi Shop Items Sync in V Ware GSheet
 
-cd "D:\Games\V Ware\codex\VWare\Client\Viravin.TapsiShop.Service"
-  dotnet run -- --sync-tapsi-products
-
--------
+---
 
 codex in terminal api
 
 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
 
 
-------
+---
 Link Filler Run
 
 cd "D:\Games\V Ware\codex\VWare\Client\SnappshopLinkFiller"
 dotnet run
 
-------
+---
+ Tapsi Shop Item Creation
+
+CD "D:\Games\V Ware\codex\VWare\Client\TapsiShop.ItemCreator"
+dotnet run
+----
 

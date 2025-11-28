@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using TapsiShop.ItemCreator.Models;
 
@@ -16,7 +21,7 @@ namespace TapsiShop.ItemCreator.Services
             _logger = logger;
         }
 
-        public async Task<bool> CreateAsync(IEnumerable<TapsiCreateSourceItem> sources, CancellationToken cancellationToken = default)
+        public async Task<bool> CreateAsync(IEnumerable<TapsiCreateSourceItem> sources, IReadOnlyList<ProductDetailFailure> productDetailFailures, CancellationToken cancellationToken = default)
         {
             var sourceList = sources.ToList();
             if (sourceList.Count == 0)
@@ -29,21 +34,30 @@ namespace TapsiShop.ItemCreator.Services
 
             foreach (var source in sourceList)
             {
-                var originalPrice = RoundDownTo10((long)Math.Round(source.BaseFinalPrice * 1.3));
-                var finalPrice = originalPrice;
+                var baseFinalPriceToman = (decimal)source.BaseFinalPrice;
+                var priceWithMarkupToman = baseFinalPriceToman * 1.3m;
+                var priceWithMarkupRialRaw = priceWithMarkupToman * 10m;
+                var priceWithMarkupRial = RoundDownTo10((long)Math.Floor(priceWithMarkupRialRaw));
+                var finalPriceTomanRounded = priceWithMarkupRial / 10m;
 
                 items.Add(new TapsiCreateItemRequestItem
                 {
                     SourceSimpleProductId = source.SourceSimpleProductId,
-                    OriginalPrice = originalPrice,
-                    FinalPrice = finalPrice,
+                    OriginalPrice = priceWithMarkupRial,
+                    FinalPrice = priceWithMarkupRial,
                     OnHandQty = 1,
                     PreparationTimeOnHourlyBasis = 59,
                     NewMultiplicationEffectiveAttributesValues = new Dictionary<string, string>(),
                     ClientProductId = string.Empty
                 });
 
-                _logger.LogInformation("Prepared item {SourceId} with price {Price} and qty {Qty}.", source.SourceSimpleProductId, originalPrice, 1);
+                _logger.LogInformation(
+                    "Prepared item {SourceId} with base price {BasePriceToman} Toman, final price {FinalPriceToman} Toman (mapped to {FinalPriceRial} Rial), qty {Qty}.",
+                    source.SourceSimpleProductId,
+                    baseFinalPriceToman,
+                    finalPriceTomanRounded,
+                    priceWithMarkupRial,
+                    1);
             }
 
             var request = new TapsiCreateItemRequest
@@ -51,9 +65,216 @@ namespace TapsiShop.ItemCreator.Services
                 Items = items
             };
 
-            return await _apiClient.CreateItemsAsync(request, cancellationToken);
+            var result = await _apiClient.CreateItemsAsync(request, cancellationToken);
+
+            _logger.LogInformation(
+                "Tapsi create items response. StatusCode: {StatusCode}, Failed: {Failed}, Success: {Success}, Exceptions: {Exceptions}",
+                result.StatusCode,
+                string.Join(",", result.FailedToCloneProductsIdList ?? Array.Empty<string>()),
+                string.Join(",", result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>()),
+                result.ExceptionsMessages ?? "(none)");
+
+            var failedSet = new HashSet<string>(result.FailedToCloneProductsIdList ?? Array.Empty<string>());
+            var successList = result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>();
+
+            var createdItems = new List<(string SourceId, string? NewId)>();
+            var failedItems = new List<(string SourceId, string Reason)>();
+            var alreadyExistsItems = new List<(string SourceId, string Reason)>();
+
+            var successIndex = 0;
+
+            foreach (var source in sourceList)
+            {
+                if (failedSet.Contains(source.SourceSimpleProductId))
+                {
+                    var reason = BuildFailureReason(result);
+                    if (IsAlreadyExists(reason))
+                    {
+                        alreadyExistsItems.Add((source.SourceSimpleProductId, reason));
+                    }
+                    else
+                    {
+                        failedItems.Add((source.SourceSimpleProductId, reason));
+                    }
+
+                    continue;
+                }
+
+                if (successIndex < successList.Length)
+                {
+                    createdItems.Add((source.SourceSimpleProductId, successList[successIndex]));
+                    successIndex++;
+                    continue;
+                }
+
+                var fallbackReason = BuildFailureReason(result);
+                if (IsAlreadyExists(fallbackReason))
+                {
+                    alreadyExistsItems.Add((source.SourceSimpleProductId, fallbackReason));
+                }
+                else
+                {
+                    failedItems.Add((source.SourceSimpleProductId, fallbackReason));
+                }
+            }
+
+            LogSummary(sourceList.Count, createdItems, alreadyExistsItems, failedItems, productDetailFailures, result.ExceptionsMessages, result.Messages);
+
+            return createdItems.Count > 0;
         }
 
         private static long RoundDownTo10(long value) => (value / 10) * 10;
+
+        private static bool IsAlreadyExists(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                return false;
+            }
+
+            reason = reason.ToLowerInvariant();
+            return reason.Contains("exist") || reason.Contains("already") || reason.Contains("эдэз") || reason.Contains("в?йЯй?");
+        }
+
+        private static string BuildFailureReason(TapsiCreateItemsResult result)
+        {
+            if (!string.IsNullOrWhiteSpace(result.ExceptionsMessages))
+            {
+                return result.ExceptionsMessages;
+            }
+
+            if (result.Messages?.Length > 0)
+            {
+                return string.Join(" | ", result.Messages);
+            }
+
+            return "Not reported as successful by API.";
+        }
+
+        private void LogSummary(
+            int total,
+            List<(string SourceId, string? NewId)> createdItems,
+            List<(string SourceId, string Reason)> alreadyExistsItems,
+            List<(string SourceId, string Reason)> failedItems,
+            IReadOnlyList<ProductDetailFailure> productDetailFailures,
+            string? exceptionsMessages,
+            string[]? messages)
+        {
+            var createdCount = createdItems.Count;
+            var alreadyExistsCount = alreadyExistsItems.Count;
+            var failedCount = failedItems.Count;
+
+            _logger.LogInformation("==== TapsiShop ItemCreator Summary ====");
+            _logger.LogInformation("Total input products: {Total}", total);
+            _logger.LogInformation("Parsed source items: {Parsed}", total);
+            _logger.LogInformation("Created: {Created}", createdCount);
+            _logger.LogInformation("Already existed (skipped): {Skipped}", alreadyExistsCount);
+            _logger.LogInformation("Failed: {Failed}", failedCount);
+
+            Console.WriteLine("==== TapsiShop ItemCreator Summary ====");
+            Console.WriteLine($"Total input products: {total}");
+            Console.WriteLine($"Parsed source items: {total}");
+            Console.WriteLine($"Created: {createdCount}");
+            Console.WriteLine($"Already existed (skipped): {alreadyExistsCount}");
+            Console.WriteLine($"Failed: {failedCount}");
+
+            if (productDetailFailures.Count > 0)
+            {
+                var guestTokenFailures = productDetailFailures.Count(f => f.IsGuestTokenMissing);
+                var networkFailures = productDetailFailures.Count(f => f.IsNetworkFailure && !f.IsGuestTokenMissing);
+                var apiFailures = productDetailFailures.Count - guestTokenFailures - networkFailures;
+
+                _logger.LogInformation(
+                    "Product detail failures: total={Total}, guestTokenMissing={GuestTokenMissing}, network={NetworkCount}, api={ApiCount}",
+                    productDetailFailures.Count,
+                    guestTokenFailures,
+                    networkFailures,
+                    apiFailures);
+
+                Console.WriteLine();
+                Console.WriteLine("Product detail failures:");
+                Console.WriteLine($"- Guest token missing: {guestTokenFailures}");
+                Console.WriteLine($"- Network errors: {networkFailures}");
+                Console.WriteLine($"- API errors: {apiFailures}");
+
+                foreach (var failure in productDetailFailures)
+                {
+                    var typeLabel = failure.IsGuestTokenMissing ? "guest token missing" :
+                        failure.IsNetworkFailure ? "network" :
+                        "api";
+                    _logger.LogInformation(
+                        "- HSIN={Hsin}, StoreId={StoreId}, Type={Type}. Reason: {Reason}",
+                        failure.Hsin,
+                        failure.StoreId,
+                        typeLabel,
+                        failure.Reason);
+                    Console.WriteLine($"- HSIN: {failure.Hsin}, StoreId: {failure.StoreId}, Type: {typeLabel}. Reason: {failure.Reason}");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(exceptionsMessages) || (messages?.Length ?? 0) > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Exception messages:");
+                _logger.LogInformation("Exception messages:");
+                if (!string.IsNullOrWhiteSpace(exceptionsMessages))
+                {
+                    Console.WriteLine($"- {exceptionsMessages}");
+                    _logger.LogInformation("- {Message}", exceptionsMessages);
+                }
+
+                if (messages != null)
+                {
+                    foreach (var msg in messages)
+                    {
+                        if (string.IsNullOrWhiteSpace(msg))
+                        {
+                            continue;
+                        }
+                        Console.WriteLine($"- {msg}");
+                        _logger.LogInformation("- {Message}", msg);
+                    }
+                }
+            }
+
+            if (createdItems.Count > 0)
+            {
+                _logger.LogInformation("Created items:");
+                Console.WriteLine();
+                Console.WriteLine("Created items:");
+                foreach (var item in createdItems)
+                {
+                    _logger.LogInformation("- SourceId: {SourceId} -> NewId: {NewId}", item.SourceId, item.NewId ?? "(unknown)");
+                    Console.WriteLine($"- SourceId: {item.SourceId} -> NewId: {item.NewId ?? "(unknown)"}");
+                }
+            }
+
+            if (alreadyExistsItems.Count > 0)
+            {
+                _logger.LogInformation("Already existed (skipped):");
+                Console.WriteLine();
+                Console.WriteLine("Already existed (skipped):");
+                foreach (var item in alreadyExistsItems)
+                {
+                    _logger.LogInformation("- SourceId: {SourceId} (reason: {Reason})", item.SourceId, item.Reason);
+                    Console.WriteLine($"- SourceId: {item.SourceId} (reason: {item.Reason})");
+                }
+            }
+
+            if (failedItems.Count > 0)
+            {
+                _logger.LogInformation("Failed items:");
+                Console.WriteLine();
+                Console.WriteLine("Failed items:");
+                foreach (var item in failedItems)
+                {
+                    _logger.LogInformation("- SourceId: {SourceId} (reason: {Reason})", item.SourceId, item.Reason);
+                    Console.WriteLine($"- SourceId: {item.SourceId} (reason: {item.Reason})");
+                }
+            }
+
+            Console.WriteLine("=======================================");
+            _logger.LogInformation("=======================================");
+        }
     }
 }
