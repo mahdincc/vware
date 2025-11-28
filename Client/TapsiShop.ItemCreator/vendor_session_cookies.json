@@ -1,0 +1,20 @@
+[
+  {
+    "domain": "vendor.tapsi.shop",
+    "httpOnly": true,
+    "name": "__Secure-next-auth.callback-url",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "https%3A%2F%2Fvendor.tapsi.shop"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "httpOnly": true,
+    "name": "__Host-next-auth.csrf-token",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "c518960be7801db8e51b1711f137c1e3f33d2f026829b52a6e9aa25bf925a5b7%7C6bd3047f2aaafb5ad2512d6c4aa53c145289d83a103ab086a3adff5920401e3e"
+  }
+]
