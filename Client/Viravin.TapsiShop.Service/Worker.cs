@@ -942,8 +942,25 @@ namespace Viravin.TapsiShop.Service
 
         private async Task SetCustomProductCountAsync(CommandLineArgs dataArg)
         {
-            // همون لاجیک قبلی SetCustomProductCountAsync که قبل از تغییرات داشتی
-            // (اینجا دست نخورده فرض شده؛ اگر لازم شد می‌تونیم جداگانه اصلاحش کنیم)
+            var requestedCount = Math.Max(0, dataArg?.Count ?? 0);
+            _logger.Information("Tapsi Worker: Custom product count requested. TargetStock={TargetStock}", requestedCount);
+            try
+            {
+                var success = await _clearTapsiStock.ResetAllStockAsync(requestedCount);
+                if (success)
+                {
+                    _logger.Information("Tapsi Worker: Custom stock reset completed. All products set to {TargetStock}.", requestedCount);
+                }
+                else
+                {
+                    _logger.Warning("Tapsi Worker: Custom stock reset completed with failures. Operators should retry or inspect logs for details.");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi Worker: Custom stock reset failed for TargetStock={TargetStock}.", requestedCount);
+                throw;
+            }
         }
 
         private async Task GetAllShopDataAsync(ShopCreator shopCreator, string link)

@@ -12,6 +12,16 @@ namespace Viravin.TapsiShop.Service.Options
 
         public int NameColumnIndex { get; set; } = 4;
 
+        public int CategoryColumnIndex { get; set; } = 5;
+
+        public int BrandColumnIndex { get; set; } = 6;
+
+        public int ColorColumnIndex { get; set; } = 14;
+
+        public int WarrantyColumnIndex { get; set; } = 15;
+
+        public int PartNumberColumnIndex { get; set; }
+
         public string MatchStrategy { get; set; } = "Fuzzy";
 
         public double MatchThreshold { get; set; } = 0.65;

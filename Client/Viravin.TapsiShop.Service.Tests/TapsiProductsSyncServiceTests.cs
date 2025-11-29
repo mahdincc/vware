@@ -117,6 +117,26 @@ namespace Viravin.TapsiShop.Service.Tests
             sheetMock.Verify(s => s.UpdateCellsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        [Fact]
+        public async Task SyncProductsToRobotSheetAsync_skips_when_structured_fields_conflict()
+        {
+            var tapsiRows = new List<IList<object>>
+            {
+                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Apple iPhone 16" }
+            };
+
+            var robotRows = new List<IList<object>>
+            {
+                new List<object> { "", "", "", "Samsung Galaxy S24", "", "Samsung" }
+            };
+
+            var (service, capturedRanges, _) = CreateService(tapsiRows, robotRows);
+
+            await service.SyncProductsToRobotSheetAsync();
+
+            Assert.Empty(capturedRanges);
+        }
+
         private static (TapsiProductsSyncService Service, List<ValueRange> CapturedRanges, Mock<IRobotSheetClient> SheetMock) CreateService(
             List<IList<object>> tapsiRows,
             List<IList<object>> robotRows,
@@ -140,6 +160,11 @@ namespace Viravin.TapsiShop.Service.Tests
             options.StartRowIndex = options.StartRowIndex <= 0 ? 2 : options.StartRowIndex;
             options.TapsiStartRowIndex = options.TapsiStartRowIndex <= 0 ? 2 : options.TapsiStartRowIndex;
             options.NameColumnIndex = overrideOptions == null ? 1 : options.NameColumnIndex <= 0 ? 1 : options.NameColumnIndex;
+            options.CategoryColumnIndex = options.CategoryColumnIndex <= 0 ? 5 : options.CategoryColumnIndex;
+            options.BrandColumnIndex = options.BrandColumnIndex <= 0 ? 6 : options.BrandColumnIndex;
+            options.ColorColumnIndex = options.ColorColumnIndex <= 0 ? 14 : options.ColorColumnIndex;
+            options.WarrantyColumnIndex = options.WarrantyColumnIndex <= 0 ? 15 : options.WarrantyColumnIndex;
+            options.PartNumberColumnIndex = options.PartNumberColumnIndex < 0 ? 0 : options.PartNumberColumnIndex;
             options.HsinColumnIndex = options.HsinColumnIndex <= 0 ? 17 : options.HsinColumnIndex;
             options.TapsiIdColumnIndex = options.TapsiIdColumnIndex <= 0 ? 18 : options.TapsiIdColumnIndex;
             options.TapsiSkuColumnIndex = options.TapsiSkuColumnIndex <= 0 ? 19 : options.TapsiSkuColumnIndex;
@@ -160,7 +185,8 @@ namespace Viravin.TapsiShop.Service.Tests
             }
 
             var sheetOptions = Microsoft.Extensions.Options.Options.Create(options);
-            var service = new TapsiProductsSyncService(sheetMock.Object, sheetOptions, NullLogger<TapsiProductsSyncService>.Instance);
+            var syncSettings = new TapsiSyncSettings();
+            var service = new TapsiProductsSyncService(sheetMock.Object, sheetOptions, syncSettings, NullLogger<TapsiProductsSyncService>.Instance);
 
             return (service, capturedRanges, sheetMock);
         }

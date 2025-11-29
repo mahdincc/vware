@@ -1,6 +1,7 @@
 ﻿using Domains.ViewModels.TapsiShop;
 using Application.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Serilog;
 using Viravin.TapsiShop.Service.Cache;
 using Viravin.TapsiShop.Service.Core;
@@ -9,6 +10,7 @@ using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
 using Viravin.TapsiShop.Service.Services;
 using Viravin.TapsiShop.Service.Services.Interfaces;
+using System.Globalization;
 
 
 namespace Viravin.TapsiShop.Service
@@ -44,8 +46,16 @@ namespace Viravin.TapsiShop.Service
             var syncFlag = args.Any(a => string.Equals(a, "--sync-tapsi-products", StringComparison.OrdinalIgnoreCase));
             if (syncFlag)
             {
-                Log.Warning("TapsiShop product sync (SnappShop↔TapsiShop name matching) is disabled. Use UpdatePrice paths instead.");
-                Environment.ExitCode = 0;
+                if (!TryParseMinScoreArgument(args, out var minScoreOverride, out var errorMessage))
+                {
+                    Log.Error(errorMessage);
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                Log.Information("TapsiShop product sync flag detected. Starting the host that syncs SnappShop rows back to the robot sheet.");
+                var exitCode = await RunTapsiProductsSyncAsync(args, minScoreOverride);
+                Environment.ExitCode = exitCode;
                 return;
             }
 
@@ -478,7 +488,7 @@ namespace Viravin.TapsiShop.Service
             }
         }
 
-        private static async Task<int> RunTapsiProductsSyncAsync(string[] args)
+        private static async Task<int> RunTapsiProductsSyncAsync(string[] args, double? cliMinScore)
         {
             Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
             try
@@ -518,11 +528,18 @@ namespace Viravin.TapsiShop.Service
                             services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                             services.AddHttpClient<ITapsiShopApiClient, TapsiShopApiClient>();
                             services.AddSingleton<IRobotSheetClient, RobotSheetClient>();
+                            services.AddSingleton(new TapsiSyncSettings
+                            {
+                                MinScoreForMatch = ResolveMinScoreThreshold(context.Configuration, cliMinScore)
+                            });
                             services.AddSingleton<ITapsiProductsSyncService, TapsiProductsSyncService>();
                         })
                         .UseSerilog((hostingContext, _, loggerConfiguration) => loggerConfiguration
                             .ReadFrom.Configuration(hostingContext.Configuration))
                         .Build();
+
+                var syncSettings = app.Services.GetRequiredService<TapsiSyncSettings>();
+                Log.Information("Using minimum similarity score threshold of {MinScore}% for HSIN/SKU updates.", syncSettings.MinScoreForMatch);
 
                 var syncService = app.Services.GetRequiredService<ITapsiProductsSyncService>();
                 await syncService.SyncProductsToRobotSheetAsync();
@@ -539,6 +556,51 @@ namespace Viravin.TapsiShop.Service
             {
                 Log.CloseAndFlush();
             }
+        }
+
+        private static bool TryParseMinScoreArgument(string[] args, out double? minScoreOverride, out string? errorMessage)
+        {
+            minScoreOverride = null;
+            errorMessage = null;
+
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (!string.Equals(args[i], "--min-score", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (i + 1 >= args.Length)
+                {
+                    errorMessage = "Missing value for --min-score; specify a number between 0 and 100.";
+                    return false;
+                }
+
+                var rawValue = args[i + 1];
+                if (!double.TryParse(rawValue, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed))
+                {
+                    errorMessage = $"Invalid --min-score value '{rawValue}'; expected a number between 0 and 100.";
+                    return false;
+                }
+
+                if (parsed < 0 || parsed > 100)
+                {
+                    errorMessage = $"--min-score value {parsed} is out of range; supply a number between 0 and 100.";
+                    return false;
+                }
+
+                minScoreOverride = parsed;
+                return true;
+            }
+
+            return true;
+        }
+
+        private static double ResolveMinScoreThreshold(IConfiguration configuration, double? cliOverride)
+        {
+            var configured = configuration.GetValue<double?>("TapsiSync:MinScoreForMatch");
+            var resolved = cliOverride ?? configured ?? 95d;
+            return Math.Clamp(resolved, 0d, 100d);
         }
     }
 }
