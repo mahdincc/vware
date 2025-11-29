@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Net.Http;
+using Newtonsoft.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SnappShopAdmin.Models;
+using SnappShopAdmin.Options;
+using SnappShopAdmin.Services.Automation;
+using VWare.SnappShop.Automation.Service.Options;
+using VWare.SnappShop.Client;
+
+namespace VWare.SnappShop.Automation.Service;
+
+public sealed class SnappShopMakeAllUnavailableJob
+{
+    private readonly ISnappShopAuthProvider _authProvider;
+    private readonly SnappShopClientOptions _clientOptions;
+    private readonly SnappShopAutomationOptions _automationOptions;
+    private readonly ILogger<SnappShopMakeAllUnavailableJob> _logger;
+
+    public SnappShopMakeAllUnavailableJob(
+        ISnappShopAuthProvider authProvider,
+        IOptions<SnappShopClientOptions> clientOptions,
+        IOptions<SnappShopAutomationOptions> automationOptions,
+        ILogger<SnappShopMakeAllUnavailableJob> logger)
+    {
+        _authProvider = authProvider ?? throw new ArgumentNullException(nameof(authProvider));
+        _clientOptions = clientOptions?.Value ?? throw new ArgumentNullException(nameof(clientOptions));
+        _automationOptions = automationOptions?.Value ?? new SnappShopAutomationOptions();
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        _logger.LogInformation("SnappShop automation job starting (DryRun={DryRun}).", _automationOptions.MakeAllUnavailable.DryRun);
+
+        try
+        {
+            var token = await _authProvider.GetAccessTokenAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                _logger.LogError("SnappShop access token is missing; automation cannot proceed.");
+                return;
+            }
+
+            var shopCode = _authProvider.ShopCode ?? _clientOptions.ShopCode ?? _clientOptions.VendorId;
+            if (string.IsNullOrWhiteSpace(shopCode))
+            {
+                _logger.LogError("SnappShop shop code is not configured.");
+                return;
+            }
+
+            var vendorId = _authProvider.VendorId ?? _clientOptions.VendorId ?? shopCode;
+            var snappShopOptions = BuildSnappShopOptions(vendorId, shopCode);
+            var productService = new ProductService(snappShopOptions);
+            var onlyActive = _automationOptions.MakeAllUnavailable.OnlyActiveProducts;
+            var products = await FetchAllProductsAsync(token, shopCode, snappShopOptions, onlyActive, cancellationToken);
+
+            if (!products.Any())
+            {
+                _logger.LogInformation("No products received from SnappShop for vendor {Vendor}.", shopCode);
+                return;
+            }
+
+            var candidates = products
+                .Where(p => p.Stock > 0)
+                .Where(p => !onlyActive || p.Active)
+                .ToList();
+
+            _logger.LogInformation("Fetched {TotalProducts} products; {TargetCount} candidates have stock>0{ActiveFilter}.",
+                products.Count,
+                candidates.Count,
+                onlyActive ? " and are active" : string.Empty);
+
+            if (!candidates.Any())
+            {
+                _logger.LogInformation("No products require a stock change.");
+                return;
+            }
+
+            LogSampleProducts(candidates);
+
+            if (_automationOptions.MakeAllUnavailable.DryRun)
+            {
+                _logger.LogInformation("Dry run enabled: no updates will be sent to SnappShop.");
+                return;
+            }
+
+            var updates = candidates
+                .Select(p => new ProductAutomationChangeUpdate_Product
+                {
+                    Id = p.Id,
+                    Stock = 0,
+                    Price = p.Price
+                })
+                .ToList();
+
+            await ExecuteUpdatesAsync(productService, token, shopCode, updates, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("SnappShop automation job was canceled.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "SnappShop automation job failed.");
+            throw;
+        }
+        finally
+        {
+            _logger.LogInformation("SnappShop automation job finished.");
+        }
+    }
+
+    private SnappShopOptions BuildSnappShopOptions(string vendorId, string shopCode)
+    {
+        var baseUrl = string.IsNullOrWhiteSpace(_authProvider.BaseUrl)
+            ? _clientOptions.BaseUrl
+            : _authProvider.BaseUrl;
+
+        var automationUrl = string.IsNullOrWhiteSpace(_clientOptions.AutomationBaseUrl)
+            ? string.Empty
+            : _clientOptions.AutomationBaseUrl;
+
+        return new SnappShopOptions
+        {
+            BaseUrl = string.IsNullOrWhiteSpace(baseUrl) ? "https://apix.snappshop.ir" : baseUrl.TrimEnd('/'),
+            AutomationBaseUrl = automationUrl,
+            VendorId = vendorId ?? string.Empty,
+            ShopCode = shopCode ?? string.Empty,
+            Token = _clientOptions.Token ?? string.Empty,
+            UserAgent = _authProvider.UserAgent ?? _clientOptions.UserAgent ?? string.Empty,
+            NameInSnappShop = _clientOptions.NameInSnappShop ?? string.Empty
+        };
+    }
+
+    private async Task<List<ProductAutomationList_Data>> FetchAllProductsAsync(
+        string token,
+        string shopCode,
+        SnappShopOptions snappShopOptions,
+        bool onlyActive,
+        CancellationToken cancellationToken)
+    {
+        var collected = new List<ProductAutomationList_Data>();
+        var page = 1;
+        var totalPages = 1;
+        var delayBetweenPagesMs = Math.Max(0, _automationOptions.MakeAllUnavailable.DelayBetweenPagesMs);
+        bool? activeStatus = onlyActive ? true : null;
+
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var pageModel = await FetchProductPageWithRetryAsync(
+                token,
+                shopCode,
+                page,
+                activeStatus,
+                snappShopOptions,
+                cancellationToken);
+
+            totalPages = pageModel.Meta?.Pagination?.TotalPages ?? page;
+            var pageItems = pageModel.Data ?? new List<ProductAutomationList_Data>();
+            collected.AddRange(pageItems);
+            page++;
+
+            if (delayBetweenPagesMs > 0 && page <= totalPages)
+            {
+                await Task.Delay(delayBetweenPagesMs, cancellationToken);
+            }
+        } while (page <= totalPages);
+
+        _logger.LogInformation(
+            "Fetched {TotalProducts} products across {PageCount} pages (active filter={OnlyActive}).",
+            collected.Count,
+            totalPages,
+            onlyActive);
+
+        return collected;
+    }
+
+    private async Task<ProductAutomationListModel> FetchProductPageWithRetryAsync(
+        string token,
+        string shopCode,
+        int page,
+        bool? activeStatus,
+        SnappShopOptions snappShopOptions,
+        CancellationToken cancellationToken)
+    {
+        var maxRetries = Math.Max(1, _automationOptions.MakeAllUnavailable.MaxPageRetries);
+        var delayBetweenPagesMs = Math.Max(0, _automationOptions.MakeAllUnavailable.DelayBetweenPagesMs);
+        var attempt = 0;
+
+        while (true)
+        {
+            attempt++;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var response = await SendProductListRequestAsync(
+                token,
+                shopCode,
+                page,
+                activeStatus,
+                snappShopOptions,
+                cancellationToken);
+
+            if (response.Model != null)
+            {
+                return response.Model;
+            }
+
+            var errorCode = response.ErrorCode;
+            var errorMessage = string.IsNullOrWhiteSpace(response.ErrorMessage)
+                ? "No additional details."
+                : response.ErrorMessage;
+
+            if (errorCode == 211011)
+            {
+                _logger.LogWarning(
+                    "Shop {ShopCode} page {Page} attempt {Attempt}/{MaxRetries} rate limited (code {ErrorCode}): {ErrorMessage}. Waiting {Delay}ms before retry.",
+                    shopCode,
+                    page,
+                    attempt,
+                    maxRetries,
+                    errorCode,
+                    errorMessage,
+                    delayBetweenPagesMs);
+
+                if (attempt >= maxRetries)
+                {
+                    throw new InvalidOperationException(
+                        $"SnappShop product list failed for shop {shopCode} on page {page} after {maxRetries} retries (rate limit: {errorMessage}).");
+                }
+
+                if (delayBetweenPagesMs > 0)
+                {
+                    await Task.Delay(delayBetweenPagesMs, cancellationToken);
+                }
+
+                continue;
+            }
+
+            throw new InvalidOperationException(
+                $"SnappShop product list failed for shop {shopCode} on page {page}: {errorMessage} (code {(errorCode.HasValue ? errorCode.Value.ToString() : "unknown")}).");
+        }
+    }
+
+    private async Task<ProductPageFetchResult> SendProductListRequestAsync(
+        string token,
+        string shopCode,
+        int page,
+        bool? activeStatus,
+        SnappShopOptions snappShopOptions,
+        CancellationToken cancellationToken)
+    {
+        var automationBaseUrl = GetAutomationBaseUrl(snappShopOptions);
+        var vendorId = snappShopOptions.VendorId;
+        var query = BuildPageQuery(page, activeStatus);
+        var requestUrl = $"{automationBaseUrl}/vendors/{vendorId}/products?{query}";
+
+        using var client = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+        request.Headers.Add("Authorization", $"Bearer {token}");
+
+        var response = await client.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+        {
+            try
+            {
+                var pageModel = JsonConvert.DeserializeObject<ProductAutomationListModel>(body);
+                if (pageModel != null)
+                {
+                    return new ProductPageFetchResult(pageModel, null, string.Empty);
+                }
+
+                return new ProductPageFetchResult(null, null, "SnappShop returned an empty product list payload.");
+            }
+            catch (JsonException jsonEx)
+            {
+                _logger.LogError(jsonEx, "Failed to deserialize SnappShop product list for shop {ShopCode} page {Page}.", shopCode, page);
+                return new ProductPageFetchResult(null, null, "Failed to parse product list response.");
+            }
+        }
+
+        var error = TryDeserializeApiError(body);
+        var message = error?.Message ?? "Problem or Forbidden!";
+        return new ProductPageFetchResult(null, error?.Code, message);
+    }
+
+    private static string BuildPageQuery(int page, bool? activeStatus)
+    {
+        var parameters = new List<string>();
+        if (activeStatus.HasValue)
+        {
+            parameters.Add($"active={(activeStatus.Value ? "true" : "false")}");
+        }
+
+        parameters.Add($"page={page}");
+        return string.Join("&", parameters);
+    }
+
+    private static string GetAutomationBaseUrl(SnappShopOptions options)
+    {
+        var baseUrl = string.IsNullOrWhiteSpace(options.BaseUrl) ? "https://apix.snappshop.ir" : options.BaseUrl.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(options.AutomationBaseUrl))
+        {
+            return $"{baseUrl}/automation/v1";
+        }
+
+        return options.AutomationBaseUrl.TrimEnd('/');
+    }
+
+    private static ApiErrorResponse? TryDeserializeApiError(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonConvert.DeserializeObject<ApiErrorResponse>(body);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private sealed record ProductPageFetchResult(ProductAutomationListModel? Model, int? ErrorCode, string ErrorMessage);
+
+    private async Task ExecuteUpdatesAsync(
+        ProductService productService,
+        string token,
+        string shopCode,
+        List<ProductAutomationChangeUpdate_Product> updates,
+        CancellationToken cancellationToken)
+    {
+        var batchConfig = _automationOptions.MakeAllUnavailable;
+        var batchSize = Math.Clamp(batchConfig.BatchSize, 1, 100);
+        var userAgent = _authProvider.UserAgent ?? _clientOptions.UserAgent ?? string.Empty;
+
+        var responsesCount = 0;
+        var failures = 0;
+        var batchNumber = 0;
+
+        for (var index = 0; index < updates.Count; index += batchSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var batch = updates.Skip(index).Take(batchSize).ToList();
+            batchNumber++;
+
+            var payload = new ProductAutomationChangeUpdateModel { Products = batch };
+            var result = await productService.ProductChangeStockAsync(token, shopCode, payload, userAgent);
+            var results = result.Value ?? new List<ProductAutomationLUpdateResponseModel>();
+
+            var successCount = results.Count(r => r.Status);
+            var failureResponses = results.Where(r => !r.Status).ToList();
+            var failureCount = failureResponses.Count;
+            responsesCount += successCount;
+            failures += failureCount;
+
+            _logger.LogInformation(
+                "Batch {BatchNumber}: {BatchSize} products submitted, {Success} succeeded, {Failures} failed.",
+                batchNumber,
+                batch.Count,
+                successCount,
+                failureCount);
+
+            foreach (var failure in failureResponses)
+            {
+                var message = failure.Messages is { Count: > 0 }
+                    ? string.Join("; ", failure.Messages)
+                    : "no details";
+
+                _logger.LogWarning(
+                    "Batch {BatchNumber}: Product {ProductId} ({Sku}) failed: {Message}.",
+                    batchNumber,
+                    failure.Id,
+                    failure.Sku ?? "<missing>",
+                    message);
+            }
+
+            if (result.Errors.Any())
+            {
+                _logger.LogError(
+                    "Batch {BatchNumber}: API errors: {Errors}.",
+                    batchNumber,
+                    FormatErrors(result.Errors));
+            }
+        }
+
+        _logger.LogInformation(
+            "Update completed: {SuccessTotal} successes, {FailureTotal} responses failed.",
+            responsesCount,
+            failures);
+    }
+
+    private void LogSampleProducts(List<ProductAutomationList_Data> candidates)
+    {
+        var sampleCount = Math.Min(candidates.Count, _automationOptions.MakeAllUnavailable.SampleSize);
+
+        for (var i = 0; i < sampleCount; i++)
+        {
+            var product = candidates[i];
+            _logger.LogInformation(
+                "Sample {SampleIndex}: id={ProductId}, sku={Sku}, stock={Stock} -> 0, price={Price}.",
+                i + 1,
+                product.Id,
+                product.Sku ?? "<missing>",
+                product.Stock,
+                product.Price);
+        }
+    }
+
+    private static string FormatErrors(IEnumerable<string> errors)
+    {
+        if (errors == null)
+        {
+            return "No additional details.";
+        }
+
+        var list = errors.Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+        return list.Count > 0 ? string.Join("; ", list) : "No additional details.";
+    }
+}
