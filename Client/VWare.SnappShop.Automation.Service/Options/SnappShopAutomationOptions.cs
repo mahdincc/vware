@@ -18,4 +18,6 @@ public sealed class SnappShopMakeAllUnavailableOptions
     public int DelayBetweenPagesMs { get; set; } = 1500;
 
     public int MaxPageRetries { get; set; } = 3;
+
+    public int? MaxPages { get; set; }
 }

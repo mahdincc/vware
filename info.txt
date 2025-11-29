@@ -1,4 +1,4 @@
-VWare.SnappShop.Service (Crawler + Loader)
+VWare.SnappShop.Service
 
 cd "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service"
 
@@ -42,7 +42,7 @@ id="warranty-5DzM4q" = "12 months Sherkati"
 id="warranty-lgw7Mg" = "18 months Sherkati"
 ---
 
-3#create item / disable all item dashboard
+create item / disable all item dashboard
 
 # Go to your project folder
 cd "D:\Games\V Ware\codex\SnappShop.ItemCreator"
@@ -79,9 +79,15 @@ cd "D:\Games\V Ware\codex\VWare\Client\SnappshopLinkFiller"
 dotnet run
 
 ---
- Tapsi Shop Item Creation
+Tapsi Shop Item Creation
 
 CD "D:\Games\V Ware\codex\VWare\Client\TapsiShop.ItemCreator"
 dotnet run
-----
+---
 
+snapp shop stock = 0
+
+CD "D:\Games\V Ware\codex\VWare\Client"
+dotnet run --project .\VWare.SnappShop.Automation.Service\
+
+-----

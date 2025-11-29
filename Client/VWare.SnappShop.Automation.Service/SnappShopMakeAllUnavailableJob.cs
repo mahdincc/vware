@@ -149,12 +149,25 @@ public sealed class SnappShopMakeAllUnavailableJob
         var collected = new List<ProductAutomationList_Data>();
         var page = 1;
         var totalPages = 1;
-        var delayBetweenPagesMs = Math.Max(0, _automationOptions.MakeAllUnavailable.DelayBetweenPagesMs);
+        var automationConfig = _automationOptions.MakeAllUnavailable;
+        var delayBetweenPagesMs = Math.Max(0, automationConfig.DelayBetweenPagesMs);
+        var maxPages = automationConfig.MaxPages;
         bool? activeStatus = onlyActive ? true : null;
+        var pagesFetched = 0;
 
-        do
+        _logger.LogInformation(
+            "Starting SnappShop product fetch (DryRun={DryRun}, OnlyActive={OnlyActive}, DelayBetweenPagesMs={DelayMs}, MaxPageRetries={MaxRetries}, MaxPages={MaxPages}).",
+            automationConfig.DryRun,
+            automationConfig.OnlyActiveProducts,
+            delayBetweenPagesMs,
+            automationConfig.MaxPageRetries,
+            maxPages);
+
+        while (page <= totalPages)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            _logger.LogInformation("Fetching SnappShop products – page {Page}...", page);
+
             var pageModel = await FetchProductPageWithRetryAsync(
                 token,
                 shopCode,
@@ -163,22 +176,43 @@ public sealed class SnappShopMakeAllUnavailableJob
                 snappShopOptions,
                 cancellationToken);
 
-            totalPages = pageModel.Meta?.Pagination?.TotalPages ?? page;
             var pageItems = pageModel.Data ?? new List<ProductAutomationList_Data>();
             collected.AddRange(pageItems);
+            pagesFetched++;
+
+            var filteredCount = pageItems.Count(p =>
+                p.Stock > 0 &&
+                (!onlyActive || p.Active));
+
+            _logger.LogInformation(
+                "Fetched page {Page} with {PageCount} raw items. FilteredItems={FilteredCount}. TotalAccumulated={TotalCount}.",
+                page,
+                pageItems.Count,
+                filteredCount,
+                collected.Count);
+
+            totalPages = pageModel.Meta?.Pagination?.TotalPages ?? page;
+
+            if (maxPages.HasValue && maxPages.Value > 0 && page >= maxPages.Value)
+            {
+                _logger.LogWarning(
+                    "MaxPages limit reached at page {Page}. Stopping pagination early for troubleshooting.",
+                    page);
+                break;
+            }
+
             page++;
 
             if (delayBetweenPagesMs > 0 && page <= totalPages)
             {
                 await Task.Delay(delayBetweenPagesMs, cancellationToken);
             }
-        } while (page <= totalPages);
+        }
 
         _logger.LogInformation(
-            "Fetched {TotalProducts} products across {PageCount} pages (active filter={OnlyActive}).",
+            "Finished SnappShop product fetch. TotalProducts={TotalProducts}, PagesFetched={PagesFetched}.",
             collected.Count,
-            totalPages,
-            onlyActive);
+            pagesFetched);
 
         return collected;
     }
