@@ -32,20 +32,7 @@ builder.Configuration.GetSection("TapsiShop").Bind(tapsiSettings);
 builder.Services.Configure<TapsiShopOptions>(builder.Configuration.GetSection("TapsiShop"));
 builder.Services.Configure<LinkInputOptions>(builder.Configuration.GetSection("LinkInput"));
 
-builder.Services.AddHttpClient<TapsiTapsiApiClient>((provider, client) =>
-{
-    var options = provider.GetRequiredService<IOptions<TapsiShopOptions>>().Value;
-    if (!string.IsNullOrWhiteSpace(options.BaseUrl))
-    {
-        client.BaseAddress = new Uri(options.BaseUrl);
-    }
-})
-.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-{
-    // Intentionally bypass SSL certificate validation for this internal tool.
-    ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
-});
-
+builder.Services.AddSingleton<TapsiTapsiApiClient>();
 builder.Services.AddSingleton<TapsiItemCreatorService>();
 builder.Services.AddSingleton<LinkSourceItemProvider>();
 

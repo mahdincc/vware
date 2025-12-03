@@ -3,7 +3,6 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Dict, Optional, Tuple
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -24,11 +23,6 @@ def log(msg: str) -> None:
 
 
 def has_valid_session(driver: webdriver.Chrome) -> bool:
-    """
-    Very simple check:
-    - We are on vendor.tapsi.shop
-    - URL is not the login page
-    """
     try:
         current_url = driver.current_url or ""
         if "vendor.tapsi.shop" not in current_url:
@@ -59,66 +53,28 @@ def clear_session_state(driver: webdriver.Chrome) -> None:
     time.sleep(1)
 
 
-def extract_local_storage(driver: webdriver.Chrome) -> Dict[str, str]:
-    try:
-        return driver.execute_script(
-            """
-            var s = {};
-            for (var i = 0; i < window.localStorage.length; i++) {
-                var k = window.localStorage.key(i);
-                s[k] = window.localStorage.getItem(k);
-            }
-            return s;
-            """
-        ) or {}
-    except Exception as ex:
-        log(f"Failed to read localStorage: {ex}")
-        return {}
+def capture_and_save_cookies(driver: webdriver.Chrome) -> int:
+    log("Capturing session cookies...")
+    all_cookies = driver.get_cookies() or []
+    tapsi_cookies = [c for c in all_cookies if "tapsi.shop" in (c.get("domain") or "")]
+    cookies_to_save = tapsi_cookies or all_cookies
 
+    if not cookies_to_save:
+        log("No cookies captured after login.")
+        return 0
 
-def extract_auth_token(driver: webdriver.Chrome) -> Optional[str]:
-    local_storage_items = extract_local_storage(driver)
-    if not local_storage_items:
-        log("localStorage is empty after login; no auth token found.")
-        return None
+    COOKIE_FILE.write_text(json.dumps(cookies_to_save, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    log("localStorage contents after login (values trimmed):")
-    for key, value in local_storage_items.items():
-        display_value = value or ""
-        if len(display_value) > 20:
-            display_value = f"{display_value[:6]}...{display_value[-4:]}"
-        log(f"  {key} = {display_value}")
+    if tapsi_cookies:
+        log(f"Captured {len(tapsi_cookies)} cookies for tapsi.shop domains.")
+    else:
+        log(f"Captured {len(cookies_to_save)} cookies (no tapsi.shop-specific cookies found).")
 
-    for candidate_key in ("accessToken", "token", "authToken", "authorization", "auth-token", "vendorToken"):
-        token = local_storage_items.get(candidate_key)
-        if token:
-            log(f"Selected auth token from localStorage key '{candidate_key}'.")
-            return token
-
-    log("No known auth token key found in localStorage.")
-    return None
-
-
-def save_session(driver: webdriver.Chrome, auth_token: Optional[str]) -> None:
-    log("Saving session cookies...")
-    cookies = driver.get_cookies() or []
-    if auth_token:
-        cookies.append(
-            {
-                "domain": "vendorgw.tapsi.shop",
-                "httpOnly": False,
-                "name": "auth-token",
-                "path": "/",
-                "sameSite": "Lax",
-                "secure": True,
-                "value": auth_token,
-            }
-        )
-    COOKIE_FILE.write_text(json.dumps(cookies, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"Cookies saved to {COOKIE_FILE}")
+    return len(cookies_to_save)
 
 
-def try_auto_login_with_credentials(driver: webdriver.Chrome) -> Tuple[bool, Optional[str]]:
+def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
     """
     Attempt to log in using the fixed username/password.
     If this fails for any reason, return False so we can fall back to manual.
@@ -173,22 +129,18 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> Tuple[bool, Opt
 
         if has_valid_session(driver):
             log("Automatic login succeeded.")
-            auth_token = extract_auth_token(driver)
-            save_session(driver, auth_token)
-            if not auth_token:
-                log("No auth token extracted after automatic login.")
-                return False, None
-            return True, auth_token
+            saved = capture_and_save_cookies(driver)
+            return saved > 0
 
         log("Automatic login did not result in a valid session.")
-        return False, None
+        return False
 
     except Exception as ex:
         log(f"Automatic login failed with exception: {ex}")
-        return False, None
+        return False
 
 
-def interactive_login_flow(driver: webdriver.Chrome) -> Tuple[bool, Optional[str]]:
+def interactive_login_flow(driver: webdriver.Chrome) -> bool:
     """
     Fallback: Let the user log in manually in the browser window, then press Enter.
     """
@@ -210,15 +162,10 @@ def interactive_login_flow(driver: webdriver.Chrome) -> Tuple[bool, Optional[str
 
     if not has_valid_session(driver):
         log("It still looks like you are NOT logged in (login page detected). Aborting without saving cookies.")
-        return False, None
+        return False
 
-    auth_token = extract_auth_token(driver)
-    save_session(driver, auth_token)
-    if not auth_token:
-        log("Manual login detected but no auth token extracted.")
-        return False, None
-
-    return True, auth_token
+    saved = capture_and_save_cookies(driver)
+    return saved > 0
 
 
 def main() -> None:
@@ -234,22 +181,17 @@ def main() -> None:
     try:
         clear_session_state(driver)
 
-        auto_success, auto_token = try_auto_login_with_credentials(driver)
-        if auto_success and auto_token:
+        if try_auto_login_with_credentials(driver):
             log("Login helper completed successfully with automatic login.")
             success = True
             return
 
-        if auto_success and not auto_token:
-            log("Automatic login reached dashboard but no auth token was found; continuing to manual flow.")
-
         clear_session_state(driver)
-        manual_success, manual_token = interactive_login_flow(driver)
-        if manual_success and manual_token:
+        if interactive_login_flow(driver):
             log("Login helper completed successfully after manual login.")
             success = True
         else:
-            log("Login helper finished, but session is not valid or token missing. Please try again.")
+            log("Login helper finished without capturing valid cookies. Please try again.")
 
     finally:
         time.sleep(2)

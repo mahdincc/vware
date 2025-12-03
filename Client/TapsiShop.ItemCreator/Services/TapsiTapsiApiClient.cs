@@ -18,16 +18,24 @@ namespace TapsiShop.ItemCreator.Services
 {
     public class TapsiTapsiApiClient
     {
-        private readonly HttpClient _httpClient;
+        private const string LoginScriptName = "tapsi_shop_login.py";
+        private const string CookieFileName = "vendor_session_cookies.json";
+
         private readonly ILogger<TapsiTapsiApiClient> _logger;
-        private string? _vendorToken;
         private readonly string _guestToken;
         private readonly string _clientName;
         private readonly string _clientVersion;
         private readonly string? _username;
         private readonly string? _password;
+        private readonly Uri _vendorBaseUri;
+        private readonly string _loginScriptWorkingDirectory;
+        private readonly string? _loginScriptFullPath;
+        private readonly string _cookieFilePath;
         private bool _hasTriedLoginOnce;
         private readonly object _authLock = new();
+
+        private HttpClient _httpClient;
+        private CookieContainer _cookieContainer;
 
         private static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
         {
@@ -41,33 +49,18 @@ namespace TapsiShop.ItemCreator.Services
         };
 
         public TapsiTapsiApiClient(
-            HttpClient httpClient,
             ILogger<TapsiTapsiApiClient> logger,
             IOptions<TapsiShopOptions> options)
         {
-            _httpClient = httpClient;
             _logger = logger;
 
             var opts = options.Value;
-
-            var vendorToken = Environment.GetEnvironmentVariable("TAPSI_SHOP_TOKEN");
-            if (string.IsNullOrWhiteSpace(vendorToken))
+            if (string.IsNullOrWhiteSpace(opts.BaseUrl))
             {
-                vendorToken = opts.VendorToken;
-                if (string.IsNullOrWhiteSpace(vendorToken) && !string.IsNullOrWhiteSpace(opts.Token))
-                {
-                    vendorToken = opts.Token;
-                }
+                throw new InvalidOperationException("Tapsi Shop BaseUrl is not configured.");
             }
 
-            if (string.IsNullOrWhiteSpace(vendorToken))
-            {
-                _logger.LogInformation("Tapsi Shop vendor token is not configured; will attempt login when needed.");
-            }
-            else
-            {
-                _vendorToken = vendorToken;
-            }
+            _vendorBaseUri = new Uri(opts.BaseUrl);
 
             var guestToken = Environment.GetEnvironmentVariable("TAPSI_SHOP_GUEST_TOKEN");
             if (string.IsNullOrWhiteSpace(guestToken))
@@ -92,15 +85,14 @@ namespace TapsiShop.ItemCreator.Services
             _clientName = string.IsNullOrWhiteSpace(opts.ClientName) ? "vendor.dartil.com" : opts.ClientName;
             _clientVersion = string.IsNullOrWhiteSpace(opts.ClientVersion) ? "0.1.142" : opts.ClientVersion;
 
-            if (_httpClient.BaseAddress == null)
-            {
-                if (string.IsNullOrWhiteSpace(opts.BaseUrl))
-                {
-                    throw new InvalidOperationException("Tapsi Shop BaseUrl is not configured.");
-                }
+            _loginScriptWorkingDirectory = ResolveScriptWorkingDirectory(LoginScriptName, out _loginScriptFullPath);
+            _cookieFilePath = Path.Combine(_loginScriptWorkingDirectory, CookieFileName);
 
-                _httpClient.BaseAddress = new Uri(opts.BaseUrl);
-            }
+            _cookieContainer = new CookieContainer();
+            _httpClient = CreateHttpClientWithCookies(_cookieContainer);
+
+            // Try to preload cookies if the file already exists.
+            ReloadCookiesFromFile(_logger);
         }
 
         public async Task<TapsiCreateItemsResult> CreateItemsAsync(TapsiCreateItemRequest request, CancellationToken cancellationToken = default)
@@ -119,14 +111,14 @@ namespace TapsiShop.ItemCreator.Services
 
             _logger.LogInformation("Sending create items request with {Count} item(s): {Items}", request.Items.Count, string.Join(", ", request.Items.Select(i => $"{i.SourceSimpleProductId}:{i.FinalPrice}")));
 
-            if (!await EnsureVendorTokenAsync(_logger, cancellationToken))
+            if (!await EnsureVendorCookiesAsync(_logger, cancellationToken))
             {
-                _logger.LogError("Unable to obtain a vendor token; aborting create items call.");
+                _logger.LogError("Unable to load vendor cookies; aborting create items call.");
                 return new TapsiCreateItemsResult
                 {
                     Success = false,
                     StatusCode = (int)HttpStatusCode.Unauthorized,
-                    Messages = new[] { "vendor token unavailable" }
+                    Messages = new[] { "vendor cookies unavailable" }
                 };
             }
 
@@ -142,7 +134,7 @@ namespace TapsiShop.ItemCreator.Services
 
                     if (_hasTriedLoginOnce)
                     {
-                        _logger.LogError("Tapsi API returned 401 Unauthorized even after login attempt; aborting.");
+                        _logger.LogError("Still unauthorized after cookie refresh; giving up.");
                         return new TapsiCreateItemsResult
                         {
                             Success = false,
@@ -156,10 +148,10 @@ namespace TapsiShop.ItemCreator.Services
                     response.Dispose();
                     response = null;
 
-                    var refreshed = await RefreshVendorTokenFromLoginAsync(_logger, cancellationToken);
-                    if (!refreshed || string.IsNullOrWhiteSpace(_vendorToken))
+                    var refreshed = await RefreshCookiesFromLoginAsync(_logger, cancellationToken);
+                    if (!refreshed)
                     {
-                        _logger.LogError("Failed to refresh vendor token after 401; aborting create items.");
+                        _logger.LogError("Failed to refresh cookies after 401; aborting create items.");
                         return new TapsiCreateItemsResult
                         {
                             Success = false,
@@ -169,7 +161,7 @@ namespace TapsiShop.ItemCreator.Services
                         };
                     }
 
-                    _logger.LogInformation("Retrying create items after refreshing vendor token.");
+                    _logger.LogInformation("Retrying create items after refreshing cookies.");
                     response = await SendCreateItemsRequestAsync(request, cancellationToken);
                 }
 
@@ -234,13 +226,8 @@ namespace TapsiShop.ItemCreator.Services
 
         private async Task<HttpResponseMessage> SendCreateItemsRequestAsync(TapsiCreateItemRequest request, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(_vendorToken))
-            {
-                throw new InvalidOperationException("Vendor token is not available for create items request.");
-            }
-
             var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/Web/Catalog/vendors/wants-sell-too");
-            ApplyDefaultHeaders(httpRequest, _vendorToken!);
+            ApplyDefaultHeaders(httpRequest, bearerToken: null);
 
             var payload = JsonSerializer.Serialize(request, SerializerOptions);
             httpRequest.Content = new StringContent(payload, Encoding.UTF8, "application/json");
@@ -248,38 +235,167 @@ namespace TapsiShop.ItemCreator.Services
             return await _httpClient.SendAsync(httpRequest, cancellationToken);
         }
 
-        private async Task<bool> EnsureVendorTokenAsync(ILogger logger, CancellationToken cancellationToken = default)
-        {
-            if (!string.IsNullOrWhiteSpace(_vendorToken))
-            {
-                return true;
-            }
-
-            return await RefreshVendorTokenFromLoginAsync(logger, cancellationToken);
-        }
-
-        private async Task<bool> RefreshVendorTokenFromLoginAsync(ILogger logger, CancellationToken cancellationToken = default)
+        private async Task<bool> EnsureVendorCookiesAsync(ILogger logger, CancellationToken cancellationToken = default)
         {
             lock (_authLock)
             {
-                if (!string.IsNullOrWhiteSpace(_vendorToken))
+                if (HasVendorCookies(_cookieContainer))
                 {
                     return true;
                 }
             }
 
-            logger.LogInformation("No valid vendor token; attempting Tapsi vendor login via tapsi_shop_login.py...");
+            if (ReloadCookiesFromFile(logger))
+            {
+                return true;
+            }
 
+            logger.LogInformation("No valid Tapsi cookies found; invoking login helper.");
+            var loginSuccess = await RunLoginHelperAsync(logger, cancellationToken);
+            if (!loginSuccess)
+            {
+                return false;
+            }
+
+            return ReloadCookiesFromFile(logger);
+        }
+
+        private async Task<bool> RefreshCookiesFromLoginAsync(ILogger logger, CancellationToken cancellationToken = default)
+        {
+            logger.LogInformation("Received 401 from vendorgw; invoking login helper and reloading cookies.");
+            var loginSuccess = await RunLoginHelperAsync(logger, cancellationToken);
+            if (!loginSuccess)
+            {
+                return false;
+            }
+
+            return ReloadCookiesFromFile(logger);
+        }
+
+        private bool ReloadCookiesFromFile(ILogger logger)
+        {
+            var container = LoadCookiesFromJson(logger, _cookieFilePath);
+            if (!HasVendorCookies(container))
+            {
+                logger.LogWarning("Cookie file {Path} contained no cookies for {Domain}.", _cookieFilePath, _vendorBaseUri.Host);
+                return false;
+            }
+
+            ReplaceHttpClient(container);
+            return true;
+        }
+
+        private CookieContainer LoadCookiesFromJson(ILogger logger, string cookieFilePath)
+        {
+            var container = new CookieContainer();
+
+            if (!File.Exists(cookieFilePath))
+            {
+                logger.LogWarning("Cookie file {Path} not found; no cookies loaded.", cookieFilePath);
+                return container;
+            }
+
+            try
+            {
+                var json = File.ReadAllText(cookieFilePath, Encoding.UTF8);
+                var cookies = JsonSerializer.Deserialize<List<CookieDto>>(json, ResponseSerializerOptions);
+
+                if (cookies == null || cookies.Count == 0)
+                {
+                    logger.LogWarning("Cookie file {Path} contained no cookies.", cookieFilePath);
+                    return container;
+                }
+
+                foreach (var c in cookies)
+                {
+                    if (string.IsNullOrWhiteSpace(c.Domain) || string.IsNullOrWhiteSpace(c.Name))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        var domain = c.Domain.Trim();
+                        if (domain.StartsWith("."))
+                        {
+                            domain = domain.Substring(1);
+                        }
+
+                        var cookie = new Cookie(c.Name, c.Value ?? string.Empty, c.Path ?? "/", domain)
+                        {
+                            Secure = c.Secure,
+                            HttpOnly = c.HttpOnly
+                        };
+
+                        container.Add(cookie);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, "Failed to add cookie {Name} for domain {Domain}", c.Name, c.Domain);
+                    }
+                }
+
+                var domains = cookies.Select(c => c.Domain).Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                logger.LogInformation("Loaded {Count} cookies into CookieContainer. Domains: {Domains}", cookies.Count, string.Join(", ", domains));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to load cookies from {Path}", cookieFilePath);
+            }
+
+            return container;
+        }
+
+        private bool HasVendorCookies(CookieContainer container)
+        {
+            try
+            {
+                var cookies = container.GetCookies(_vendorBaseUri);
+                return cookies != null && cookies.Count > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private HttpClient CreateHttpClientWithCookies(CookieContainer cookieContainer)
+        {
+            var handler = new HttpClientHandler
+            {
+                CookieContainer = cookieContainer,
+                UseCookies = true,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            };
+
+            var client = new HttpClient(handler)
+            {
+                BaseAddress = _vendorBaseUri
+            };
+
+            return client;
+        }
+
+        private void ReplaceHttpClient(CookieContainer container)
+        {
+            var newClient = CreateHttpClientWithCookies(container);
+            var oldClient = Interlocked.Exchange(ref _httpClient, newClient);
+            _cookieContainer = container;
+            oldClient?.Dispose();
+        }
+
+        private async Task<bool> RunLoginHelperAsync(ILogger logger, CancellationToken cancellationToken = default)
+        {
             var pythonExe = Environment.GetEnvironmentVariable("TAPSI_PYTHON_PATH");
             if (string.IsNullOrWhiteSpace(pythonExe))
             {
                 pythonExe = "python";
             }
 
-            var workingDirectory = ResolveScriptWorkingDirectory("tapsi_shop_login.py", out var scriptFullPath);
-            if (scriptFullPath == null)
+            if (_loginScriptFullPath == null)
             {
-                logger.LogError("Login helper script tapsi_shop_login.py not found in expected locations.");
+                logger.LogError("Login helper script {Script} not found in expected locations.", LoginScriptName);
                 return false;
             }
 
@@ -290,10 +406,10 @@ namespace TapsiShop.ItemCreator.Services
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                WorkingDirectory = workingDirectory
+                WorkingDirectory = _loginScriptWorkingDirectory
             };
 
-            startInfo.ArgumentList.Add("tapsi_shop_login.py");
+            startInfo.ArgumentList.Add(LoginScriptName);
 
             if (!string.IsNullOrWhiteSpace(_username))
             {
@@ -328,7 +444,7 @@ namespace TapsiShop.ItemCreator.Services
 
             if (!process.Start())
             {
-                logger.LogError("Failed to start tapsi_shop_login.py process.");
+                logger.LogError("Failed to start {Script}.", LoginScriptName);
                 return false;
             }
 
@@ -348,10 +464,10 @@ namespace TapsiShop.ItemCreator.Services
                 }
                 catch (Exception killEx)
                 {
-                    logger.LogWarning(killEx, "Failed to kill tapsi_shop_login.py process after timeout.");
+                    logger.LogWarning(killEx, "Failed to kill {Script} process after timeout.", LoginScriptName);
                 }
 
-                logger.LogError("tapsi_shop_login.py timed out after {TimeoutMs} ms.", timeoutMs);
+                logger.LogError("{Script} timed out after {TimeoutMs} ms.", LoginScriptName, timeoutMs);
                 return false;
             }
 
@@ -360,83 +476,26 @@ namespace TapsiShop.ItemCreator.Services
 
             var exitCode = process.ExitCode;
             var stderr = stderrBuilder.ToString().Trim();
+            var stdout = stdoutBuilder.ToString().Trim();
 
-            logger.LogInformation("tapsi_shop_login.py exited with code {ExitCode}.", exitCode);
+            logger.LogInformation("{Script} exited with code {ExitCode}.", LoginScriptName, exitCode);
             if (!string.IsNullOrWhiteSpace(stderr))
             {
-                logger.LogInformation("tapsi_shop_login.py stderr:\n{Stderr}", stderr);
+                logger.LogInformation("{Script} stderr:\n{Stderr}", LoginScriptName, stderr);
+            }
+
+            if (!string.IsNullOrWhiteSpace(stdout))
+            {
+                logger.LogInformation("{Script} stdout:\n{Stdout}", LoginScriptName, stdout);
             }
 
             if (exitCode != 0)
             {
-                logger.LogError("Failed to run tapsi_shop_login.py (exit code {ExitCode}).", exitCode);
+                logger.LogError("{Script} failed with exit code {ExitCode}.", LoginScriptName, exitCode);
                 return false;
             }
 
-            logger.LogInformation("Reloading auth-token from vendor_session_cookies.json after login helper.");
-            var newToken = TryReadVendorTokenFromCookies(logger, workingDirectory);
-            if (string.IsNullOrWhiteSpace(newToken))
-            {
-                logger.LogError("No auth-token found in vendor_session_cookies.json after login helper; cannot call vendorgw API.");
-                return false;
-            }
-
-            lock (_authLock)
-            {
-                _vendorToken = newToken;
-            }
-
-            logger.LogInformation("Successfully refreshed vendor token from vendor_session_cookies.json.");
             return true;
-        }
-
-        private string? TryReadVendorTokenFromCookies(ILogger logger, string workingDirectory)
-        {
-            try
-            {
-                var cookiePath = Path.Combine(workingDirectory, "vendor_session_cookies.json");
-                if (!File.Exists(cookiePath))
-                {
-                    logger.LogWarning("vendor_session_cookies.json not found after login; cannot refresh token.");
-                    return null;
-                }
-
-                var content = File.ReadAllText(cookiePath, Encoding.UTF8);
-                var cookies = JsonSerializer.Deserialize<List<VendorCookie>>(content, ResponseSerializerOptions);
-                if (cookies == null)
-                {
-                    logger.LogWarning("Failed to parse vendor_session_cookies.json.");
-                    return null;
-                }
-
-                var authCookie = cookies.FirstOrDefault(
-                    c =>
-                        c != null &&
-                        string.Equals(c.Name, "auth-token", StringComparison.OrdinalIgnoreCase) &&
-                        (string.IsNullOrWhiteSpace(c.Domain) ||
-                         string.Equals(c.Domain, "vendorgw.tapsi.shop", StringComparison.OrdinalIgnoreCase)));
-
-                if (authCookie == null || string.IsNullOrWhiteSpace(authCookie.Value))
-                {
-                    logger.LogWarning("Cookie 'auth-token' not found in vendor_session_cookies.json.");
-                    return null;
-                }
-
-                var token = SanitizeBearerToken(authCookie.Value);
-                if (string.IsNullOrWhiteSpace(token))
-                {
-                    logger.LogWarning("Cookie 'auth-token' contained an empty token value.");
-                    return null;
-                }
-
-                logger.LogInformation("Loaded auth-token from vendor_session_cookies.json.");
-                return token;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to read vendor token from vendor_session_cookies.json.");
-                return null;
-            }
         }
 
         private string ResolveScriptWorkingDirectory(string scriptName, out string? scriptFullPath)
@@ -567,15 +626,17 @@ namespace TapsiShop.ItemCreator.Services
             };
         }
 
-        private void ApplyDefaultHeaders(HttpRequestMessage httpRequest, string token)
+        private void ApplyDefaultHeaders(HttpRequestMessage httpRequest, string? bearerToken)
         {
-            var sanitizedToken = SanitizeBearerToken(token);
-            if (string.IsNullOrWhiteSpace(sanitizedToken))
+            if (!string.IsNullOrWhiteSpace(bearerToken))
             {
-                throw new InvalidOperationException("Bearer token is empty; cannot build authorization header.");
+                var sanitizedToken = SanitizeBearerToken(bearerToken);
+                if (!string.IsNullOrWhiteSpace(sanitizedToken))
+                {
+                    httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sanitizedToken);
+                }
             }
 
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sanitizedToken);
             httpRequest.Headers.TryAddWithoutValidation("client-name", _clientName);
             httpRequest.Headers.TryAddWithoutValidation("client-version", _clientVersion);
             if (!httpRequest.Headers.Accept.Any())
@@ -594,13 +655,21 @@ namespace TapsiShop.ItemCreator.Services
             return value.Length <= maxLength ? value : value.Substring(0, maxLength) + "...";
         }
 
-        private sealed class VendorCookie
+        private sealed class CookieDto
         {
+            public string? Domain { get; set; }
+
             public string? Name { get; set; }
 
             public string? Value { get; set; }
 
-            public string? Domain { get; set; }
+            public string? Path { get; set; }
+
+            public bool Secure { get; set; }
+
+            public bool HttpOnly { get; set; }
+
+            public long? Expiry { get; set; }
         }
 
         private static string SanitizeBearerToken(string token)
