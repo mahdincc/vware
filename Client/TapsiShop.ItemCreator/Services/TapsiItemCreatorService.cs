@@ -39,6 +39,7 @@ namespace TapsiShop.ItemCreator.Services
                 var priceWithMarkupRialRaw = priceWithMarkupToman * 10m;
                 var priceWithMarkupRial = RoundDownTo10((long)Math.Floor(priceWithMarkupRialRaw));
                 var finalPriceTomanRounded = priceWithMarkupRial / 10m;
+                var colorLabel = string.IsNullOrWhiteSpace(source.ColorName) ? "default" : source.ColorName;
 
                 items.Add(new TapsiCreateItemRequestItem
                 {
@@ -48,12 +49,13 @@ namespace TapsiShop.ItemCreator.Services
                     OnHandQty = 1,
                     PreparationTimeOnHourlyBasis = 59,
                     NewMultiplicationEffectiveAttributesValues = new Dictionary<string, string>(),
-                    ClientProductId = string.Empty
+                    ClientProductId = source.ColorName ?? string.Empty
                 });
 
                 _logger.LogInformation(
-                    "Prepared item {SourceId} with base price {BasePriceToman} Toman, final price {FinalPriceToman} Toman (mapped to {FinalPriceRial} Rial), qty {Qty}.",
+                    "Prepared item {SourceId} ({ColorLabel}) with base price {BasePriceToman} Toman, final price {FinalPriceToman} Toman (mapped to {FinalPriceRial} Rial), qty {Qty}.",
                     source.SourceSimpleProductId,
+                    colorLabel,
                     baseFinalPriceToman,
                     finalPriceTomanRounded,
                     priceWithMarkupRial,

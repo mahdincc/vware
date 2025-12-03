@@ -22,7 +22,11 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
     .AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
+    .AddEnvironmentVariables()
+    .AddCommandLine(args);
+
+var tapsiSettings = new TapsiShopSettings();
+builder.Configuration.GetSection("TapsiShop").Bind(tapsiSettings);
 
 builder.Services.Configure<TapsiShopOptions>(builder.Configuration.GetSection("TapsiShop"));
 builder.Services.Configure<LinkInputOptions>(builder.Configuration.GetSection("LinkInput"));
@@ -54,6 +58,8 @@ string? singleLink = null;
 string? linksFile = null;
 string? publicLink = null;
 string? searchUrl = null;
+string? fixedPriceInput = null;
+long? fixedPriceOverride = null;
 
 for (var i = 0; i < args.Length; i++)
 {
@@ -90,6 +96,34 @@ for (var i = 0; i < args.Length; i++)
     {
         searchUrl = arg.Substring("--search-url=".Length);
     }
+    else if (arg.Equals("--fixed-price", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        fixedPriceInput = args[++i];
+    }
+    else if (arg.StartsWith("--fixed-price=", StringComparison.OrdinalIgnoreCase))
+    {
+        fixedPriceInput = arg.Substring("--fixed-price=".Length);
+    }
+}
+
+if (!string.IsNullOrWhiteSpace(fixedPriceInput))
+{
+    if (long.TryParse(fixedPriceInput, out var parsedFixedPrice) && parsedFixedPrice >= 0)
+    {
+        fixedPriceOverride = parsedFixedPrice;
+    }
+    else
+    {
+        logger.LogWarning("Ignoring invalid --fixed-price value: {Value}", fixedPriceInput);
+    }
+}
+
+if (string.IsNullOrWhiteSpace(tapsiSettings.StoreId))
+{
+    const string missingStoreMessage = "TapsiShop StoreId is not configured. Please set TapsiShop:StoreId in appsettings.json or environment.";
+    logger.LogError(missingStoreMessage);
+    Console.WriteLine(missingStoreMessage);
+    Environment.Exit(1);
 }
 
 var sourceItems = new List<TapsiCreateSourceItem>();
@@ -111,7 +145,7 @@ if (!string.IsNullOrWhiteSpace(publicLink))
     }
 
     logger.LogInformation("Launching fetch_product_info.py...");
-    sourceItems.Add(await CreateItemFromPublicLinkAsync(publicLink, logger));
+    sourceItems.AddRange(await CreateItemsFromPublicLinkAsync(publicLink, logger, tapsiSettings, fixedPriceOverride));
     logger.LogInformation("Using public link mode.");
 }
 else if (!string.IsNullOrWhiteSpace(searchUrl))
@@ -122,7 +156,7 @@ else if (!string.IsNullOrWhiteSpace(searchUrl))
     }
 
     logger.LogInformation("Launching fetch_search_results.py...");
-    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(searchUrl, logger));
+    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(searchUrl, logger, tapsiSettings, fixedPriceOverride));
     logger.LogInformation("Using search URL mode.");
 }
 else
@@ -183,9 +217,13 @@ if (!success)
     Environment.Exit(1);
 }
 
-static async Task<TapsiCreateSourceItem> CreateItemFromPublicLinkAsync(string publicLink, ILogger logger)
+static async Task<List<TapsiCreateSourceItem>> CreateItemsFromPublicLinkAsync(
+    string publicLink,
+    ILogger logger,
+    TapsiShopSettings tapsiSettings,
+    long? fixedPriceOverride)
 {
-    var output = await RunPythonScriptAsync("fetch_product_info.py", new[] { "--url", publicLink, "--headless" }, logger);
+    var output = await RunPythonScriptAsync("fetch_product_info.py", new[] { "--url", publicLink }, logger);
     logger.LogInformation("Received product info from scraper.");
     var serializerOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
     ProductInfo? info;
@@ -202,35 +240,104 @@ static async Task<TapsiCreateSourceItem> CreateItemFromPublicLinkAsync(string pu
         throw;
     }
 
-    if (info == null || string.IsNullOrWhiteSpace(info.Hsin) || string.IsNullOrWhiteSpace(info.StoreId))
+    if (info == null || string.IsNullOrWhiteSpace(info.Hsin))
     {
-        const string message = "Invalid product data returned by scraper (missing HSIN or StoreId).";
+        const string message = "Invalid product data returned by scraper (missing HSIN).";
         logger.LogError(message);
         Console.WriteLine(message);
         Environment.Exit(1);
         throw new InvalidOperationException(message);
     }
 
+    if (string.IsNullOrWhiteSpace(info.Name))
+    {
+        logger.LogDebug("Scraper returned empty product name for HSIN={Hsin}.", info.Hsin);
+    }
+
+    logger.LogDebug("Scraper price/storeId ignored; using config and CLI overrides.");
+
+    var chosenPrice = ResolvePrice(info, tapsiSettings, fixedPriceOverride, logger);
+
     logger.LogInformation(
-        "Parsed item from scraper: HSIN={Hsin}, StoreId={StoreId}, FinalPrice={FinalPrice}, Name={Name}",
+        "Parsed item from scraper: HSIN={Hsin}, ConfigStoreId={StoreId}, FinalPrice={FinalPrice}, Name={Name}",
         info.Hsin,
-        info.StoreId,
-        info.FinalPrice,
+        tapsiSettings.StoreId,
+        chosenPrice,
         info.Name);
 
-    var item = new TapsiCreateSourceItem
-    {
-        SourceSimpleProductId = info.Hsin,
-        BaseFinalPrice = info.FinalPrice ?? 0
-    };
-
-    logger.LogInformation("Parsed item: HSIN={Hsin}, FinalPrice={Price}", info.Hsin, info.FinalPrice ?? 0);
-    return item;
+    var items = BuildVariantItems(info, chosenPrice, logger);
+    logger.LogInformation("Prepared {Count} item(s) for HSIN={Hsin}.", items.Count, info.Hsin);
+    return items;
 }
 
-static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(string searchUrl, ILogger logger)
+static long ResolvePrice(ProductInfo info, TapsiShopSettings tapsiSettings, long? fixedPriceOverride, ILogger logger)
 {
-    var output = await RunPythonScriptAsync("fetch_search_results.py", new[] { "--url", searchUrl, "--headless" }, logger);
+    if (fixedPriceOverride.HasValue)
+    {
+        logger.LogInformation("Using fixed price override: {Price}", fixedPriceOverride.Value);
+        return fixedPriceOverride.Value;
+    }
+
+    if (tapsiSettings.DefaultPrice > 0)
+    {
+        logger.LogInformation("Using default configured price: {Price}", tapsiSettings.DefaultPrice);
+        return tapsiSettings.DefaultPrice;
+    }
+
+    if (info.FinalPrice.HasValue && info.FinalPrice.Value > 0)
+    {
+        logger.LogInformation("Using scraper price as fallback: {Price}", info.FinalPrice.Value);
+        return info.FinalPrice.Value;
+    }
+
+    logger.LogWarning("[TapsiShop.ItemCreator] Warning: no price provided (CLI/config/scraper). Using 0 as default.");
+    return 0;
+}
+
+static List<TapsiCreateSourceItem> BuildVariantItems(ProductInfo info, long chosenPrice, ILogger logger)
+{
+    var variantNames = (info.Variants ?? new List<ProductVariant>())
+        .Select(v => v?.ColorName?.Trim())
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    if (variantNames.Count == 0)
+    {
+        logger.LogInformation("No color variants detected for HSIN={Hsin}; creating single default item.", info.Hsin);
+        return new List<TapsiCreateSourceItem>
+        {
+            new()
+            {
+                SourceSimpleProductId = info.Hsin!,
+                BaseFinalPrice = chosenPrice
+            }
+        };
+    }
+
+    logger.LogInformation(
+        "Creating {Count} color variant item(s) for HSIN={Hsin}: {Variants}",
+        variantNames.Count,
+        info.Hsin,
+        string.Join(", ", variantNames));
+
+    return variantNames
+        .Select(colorName => new TapsiCreateSourceItem
+        {
+            SourceSimpleProductId = info.Hsin!,
+            BaseFinalPrice = chosenPrice,
+            ColorName = colorName
+        })
+        .ToList();
+}
+
+static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(
+    string searchUrl,
+    ILogger logger,
+    TapsiShopSettings tapsiSettings,
+    long? fixedPriceOverride)
+{
+    var output = await RunPythonScriptAsync("fetch_search_results.py", new[] { "--url", searchUrl }, logger);
     logger.LogInformation("Received product info from scraper.");
     var serializerOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
     List<ProductInfo>? products;
@@ -258,7 +365,7 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(str
     logger.LogInformation("Fetched {Count} products from search results.", products!.Count);
 
     var validProducts = products
-        .Where(p => !string.IsNullOrWhiteSpace(p.Hsin) && !string.IsNullOrWhiteSpace(p.StoreId))
+        .Where(p => !string.IsNullOrWhiteSpace(p.Hsin))
         .ToList();
 
     var hsins = validProducts.Select(p => p.Hsin!).Distinct().ToList();
@@ -270,14 +377,20 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(str
     var items = new List<TapsiCreateSourceItem>();
     foreach (var product in validProducts)
     {
+        if (string.IsNullOrWhiteSpace(product.Name))
+        {
+            logger.LogDebug("Scraper returned empty product name for HSIN={Hsin} in search results.", product.Hsin);
+        }
+
+        var chosenPrice = ResolvePrice(product, tapsiSettings, fixedPriceOverride, logger);
         var item = new TapsiCreateSourceItem
         {
             SourceSimpleProductId = product.Hsin!,
-            BaseFinalPrice = product.FinalPrice ?? 0
+            BaseFinalPrice = chosenPrice
         };
 
         items.Add(item);
-        logger.LogInformation("Parsed item: HSIN={Hsin}, StoreId={StoreId}, FinalPrice={Price}", product.Hsin, product.StoreId, product.FinalPriceToman ?? 0);
+        logger.LogInformation("Parsed item: HSIN={Hsin}, FinalPrice={Price}", product.Hsin, chosenPrice);
     }
 
     return items;
@@ -285,59 +398,127 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(str
 
 static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string> scriptArguments, ILogger logger)
 {
+    var pythonExe = Environment.GetEnvironmentVariable("TAPSI_PYTHON_PATH");
+    if (string.IsNullOrWhiteSpace(pythonExe))
+    {
+        pythonExe = "python";
+    }
+
+    var workingDirectory = Directory.GetCurrentDirectory();
+    var scriptFullPath = Path.Combine(workingDirectory, script);
+    if (!File.Exists(scriptFullPath))
+    {
+        var fallbackDirectory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+        var fallbackFullPath = Path.Combine(fallbackDirectory, script);
+        if (File.Exists(fallbackFullPath))
+        {
+            logger.LogInformation(
+                "Script {Script} not found in current directory {CurrentDir}. Using fallback directory {FallbackDir}.",
+                script,
+                workingDirectory,
+                fallbackDirectory);
+            workingDirectory = fallbackDirectory;
+            scriptFullPath = fallbackFullPath;
+        }
+    }
+
+    if (!File.Exists(scriptFullPath))
+    {
+        throw new FileNotFoundException($"Script '{script}' not found. Checked directory: {workingDirectory}");
+    }
+
+    var argumentList = scriptArguments.ToList();
     var startInfo = new ProcessStartInfo
     {
-        FileName = "python",
+        FileName = pythonExe,
         RedirectStandardOutput = true,
         RedirectStandardError = true,
         UseShellExecute = false,
         CreateNoWindow = true,
-        WorkingDirectory = Directory.GetCurrentDirectory()
+        WorkingDirectory = workingDirectory
     };
 
     startInfo.ArgumentList.Add(script);
-    foreach (var argument in scriptArguments)
+    foreach (var argument in argumentList)
     {
         startInfo.ArgumentList.Add(argument);
     }
 
-    try
+    var formattedArgs = string.Join(" ", startInfo.ArgumentList.Select(FormatArgForLog));
+    logger.LogInformation("Launching {Script} via: {PythonExe} {Args} (cwd={Cwd})", script, startInfo.FileName, formattedArgs, workingDirectory);
+
+    using var process = new Process { StartInfo = startInfo };
+
+    if (!process.Start())
     {
-        using var process = Process.Start(startInfo);
-        if (process == null)
+        throw new InvalidOperationException($"Unable to start script {script}.");
+    }
+
+    var stdoutTask = process.StandardOutput.ReadToEndAsync();
+    var stderrTask = process.StandardError.ReadToEndAsync();
+    var waitForExitTask = process.WaitForExitAsync();
+    const int timeoutMs = 60_000;
+    var completedTask = await Task.WhenAny(waitForExitTask, Task.Delay(timeoutMs));
+    var timedOut = completedTask != waitForExitTask;
+
+    if (timedOut)
+    {
+        try
         {
-            throw new InvalidOperationException($"Unable to start script {script}.");
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception killEx)
+        {
+            logger.LogWarning(killEx, "Failed to kill {Script} process after timeout.", script);
         }
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-        await Task.WhenAll(stdoutTask, stderrTask);
         await process.WaitForExitAsync();
-
-        if (process.ExitCode != 0)
-        {
-            var stderr = stderrTask.Result;
-            throw new InvalidOperationException($"Script '{script}' exited with code {process.ExitCode}: {stderr}");
-        }
-
-        return stdoutTask.Result;
     }
-    catch (Win32Exception ex)
+    else
     {
-        const string message = "Python not found or script failed";
-        logger.LogError(ex, message);
-        Console.WriteLine(message);
-        Environment.Exit(1);
-        throw;
+        await waitForExitTask;
     }
-    catch (InvalidOperationException ex)
+
+    var stdout = (await stdoutTask).Trim();
+    var stderr = (await stderrTask).Trim();
+    var exitCode = process.ExitCode;
+
+    if (timedOut)
     {
-        const string message = "Python not found or script failed";
-        logger.LogError(ex, message);
-        Console.WriteLine(message);
-        Environment.Exit(1);
-        throw;
+        logger.LogError("{Script} timed out after {TimeoutMs} ms. stderr:\n{Stderr}", script, timeoutMs, stderr);
+        throw new TimeoutException($"{script} timed out after {timeoutMs} ms.");
     }
+
+    logger.LogInformation("{Script} exited with code {ExitCode}.", script, exitCode);
+    if (!string.IsNullOrWhiteSpace(stderr))
+    {
+        logger.LogInformation("{Script} stderr:\n{Stderr}", script, stderr);
+    }
+
+    if (exitCode != 0)
+    {
+        throw new InvalidOperationException($"{script} failed with exit code {exitCode}. stderr:\n{stderr}");
+    }
+
+    if (string.IsNullOrWhiteSpace(stdout))
+    {
+        throw new InvalidOperationException($"{script} produced no stdout (expected a single JSON object).");
+    }
+
+    var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+    var jsonLine = lines[^1].Trim();
+
+    logger.LogInformation("{Script} stdout JSON:\n{Json}", script, jsonLine);
+
+    return jsonLine;
+}
+
+static string FormatArgForLog(string arg) => arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;
+
+internal sealed class ProductVariant
+{
+    [JsonPropertyName("colorName")]
+    public string? ColorName { get; init; }
 }
 
 internal sealed record ProductInfo
@@ -369,6 +550,12 @@ internal sealed record ProductInfo
     [JsonPropertyName("priceText")]
     public string? PriceText { get; init; }
 
+    [JsonPropertyName("originalPriceText")]
+    public string? OriginalPriceText { get; init; }
+
+    [JsonPropertyName("originalPrice")]
+    public long? OriginalPrice { get; init; }
+
     [JsonPropertyName("image_url")]
     public string? ImageUrlSnake { get; init; }
 
@@ -380,4 +567,14 @@ internal sealed record ProductInfo
 
     [JsonPropertyName("url")]
     public string? SourceUrl { get; init; }
+
+    [JsonPropertyName("variants")]
+    public List<ProductVariant>? Variants { get; init; }
+}
+
+public class TapsiShopSettings
+{
+    public string StoreId { get; set; } = string.Empty;
+
+    public long DefaultPrice { get; set; } = 0;
 }

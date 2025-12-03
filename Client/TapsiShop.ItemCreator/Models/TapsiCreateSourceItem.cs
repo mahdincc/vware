@@ -5,5 +5,7 @@ namespace TapsiShop.ItemCreator.Models
         public string SourceSimpleProductId { get; set; } = default!;
 
         public long BaseFinalPrice { get; set; }
+
+        public string? ColorName { get; set; }
     }
 }

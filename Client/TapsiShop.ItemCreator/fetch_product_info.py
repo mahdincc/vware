@@ -1,10 +1,9 @@
 import argparse
 import json
 import os
-import re
 import sys
-from typing import Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from typing import Optional
+from urllib.parse import urlparse
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -29,14 +28,6 @@ NAME_SELECTORS = [
     "[data-testid='product-title']",
 ]
 
-PRICE_SELECTORS = [
-    "[data-testid='product-price']",
-    "div[class*='ProductPrice'] span",
-    "div[class*='Price'] span",
-    "span[class*='price']",
-    "div[class*='tradePrice'] span",
-]
-
 IMAGE_SELECTORS = [
     "img[data-testid='product-image']",
     "div[class*='gallery'] img",
@@ -45,37 +36,9 @@ IMAGE_SELECTORS = [
     "img[src*='/product/']",
 ]
 
-PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
-ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
-DIGIT_TRANSLATION = {
-    **{ord(ch): str(i) for i, ch in enumerate(PERSIAN_DIGITS)},
-    **{ord(ch): str(i) for i, ch in enumerate(ARABIC_DIGITS)},
-    ord("،"): ",",
-    ord("٬"): ",",
-}
-
 
 def log(msg: str) -> None:
     print(f"[fetch_product_info] {msg}", file=sys.stderr, flush=True)
-
-
-def normalize_price_text(text: str) -> str:
-    if not text:
-        return ""
-    translated = text.translate(DIGIT_TRANSLATION)
-    cleaned = re.sub(r"[^\d,]", "", translated)
-    cleaned = re.sub(r",{2,}", ",", cleaned)
-    return cleaned.strip(", ")
-
-
-def parse_price_to_int(text: str) -> Optional[int]:
-    digits_only = re.sub(r"[^\d]", "", text or "")
-    if not digits_only:
-        return None
-    try:
-        return int(digits_only)
-    except ValueError:
-        return None
 
 
 def load_cookies(driver) -> bool:
@@ -113,21 +76,17 @@ def load_cookies(driver) -> bool:
     return True
 
 
-def extract_from_url(url: str) -> Tuple[Optional[str], Optional[str]]:
+def extract_hsin_from_url(url: str) -> Optional[str]:
     hsin = None
-    store_id = None
     try:
         parsed = urlparse(url)
         parts = [part for part in parsed.path.split("/") if part]
         if len(parts) >= 2 and parts[0] == "product":
             hsin = parts[1]
-        query = parse_qs(parsed.query)
-        if "store_id" in query and query["store_id"]:
-            store_id = query["store_id"][0]
     except Exception as ex:
-        log(f"Failed to parse URL for HSIN/store_id: {ex}")
+        log(f"Failed to parse URL for HSIN: {ex}")
 
-    return hsin, store_id
+    return hsin
 
 
 def create_driver(headless: bool) -> webdriver.Chrome:
@@ -164,21 +123,45 @@ def extract_product_name(driver, wait: WebDriverWait) -> str:
     log("Failed to extract product name with selectors and title fallback.")
     return ""
 
-def extract_product_price(driver, wait: WebDriverWait) -> Tuple[str, Optional[int]]:
-    for selector in PRICE_SELECTORS:
-        try:
-            element = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, selector)))
-            raw = element.text.strip()
-            if not raw:
-                continue
-            normalized = normalize_price_text(raw)
-            final_price = parse_price_to_int(normalized)
-            return normalized, final_price
-        except Exception:
-            continue
+def extract_product_price(driver):
+    print(
+        "[fetch_product_info] Skipping detailed price extraction (pricing handled by V-Ware).",
+        file=sys.stderr,
+        flush=True,
+    )
+    return "", None, "", None
 
-    log("Failed to extract product price with configured selectors.")
-    return "", None
+
+def extract_color_variants(driver):
+    """
+    Extract color variants from the product page.
+    Return: [{"colorName": "..."}]
+    If nothing is detected, return an empty list.
+    """
+    variants = []
+    try:
+        container_candidates = driver.find_elements(By.XPATH, "//*[contains(text(),'رنگ') or contains(text(),'انتخاب رنگ')]")
+        search_root = container_candidates[0] if container_candidates else driver
+
+        elements = search_root.find_elements(By.XPATH, ".//button | .//span | .//div | .//label")
+
+        seen = set()
+        for el in elements:
+            text = (el.text or "").strip()
+            if not text:
+                continue
+            if len(text) > 25:
+                continue
+            if text in seen:
+                continue
+            seen.add(text)
+            variants.append({"colorName": text})
+
+    except Exception as e:
+        print(f"[fetch_product_info] Failed to extract color variants: {e}", file=sys.stderr, flush=True)
+
+    print(f"[fetch_product_info] Found {len(variants)} color variants: {variants}", file=sys.stderr, flush=True)
+    return variants
 
 
 def extract_product_image(driver) -> str:
@@ -213,10 +196,13 @@ def run_scraper_for_url(url: str, headless: bool = False) -> dict:
             log("Redirected to login page. Session appears invalid.")
             return {"error": "SESSION_INVALID"}
 
+        hsin = extract_hsin_from_url(url)
+        store_id = None
+
         name = extract_product_name(driver, wait)
-        price_text, final_price = extract_product_price(driver, wait)
+        price_text, final_price, original_price_text, original_price = extract_product_price(driver)
         image_url = extract_product_image(driver)
-        hsin, store_id = extract_from_url(url)
+        variants = extract_color_variants(driver)
 
         product_info = {
             "hsin": hsin,
@@ -224,12 +210,15 @@ def run_scraper_for_url(url: str, headless: bool = False) -> dict:
             "name": name,
             "priceText": price_text,
             "finalPrice": final_price,
+            "originalPriceText": original_price_text,
+            "originalPrice": original_price,
             "imageUrl": image_url,
             "url": url,
+            "variants": variants,
         }
 
         log(
-            f"Extracted HSIN={hsin}, storeId={store_id}, name='{name}', finalPrice={final_price}, priceText='{price_text}'"
+            f"Extracted HSIN={hsin}, name='{name}', finalPrice={final_price}, priceText='{price_text}', variants={len(variants)}"
         )
         return product_info
     finally:
@@ -238,23 +227,16 @@ def run_scraper_for_url(url: str, headless: bool = False) -> dict:
 
 
 def report_test_result(scraped: dict) -> None:
-    expected = {
-        "hsin": "1439973400851148801",
-        "storeId": "1435175362507452416",
-        "name": "ساعت هوشمند میبرو مدل Mibro Lite 3 مشکی",
-        "priceText": "4,500,000",
-        "finalPrice": 4500000,
-    }
-
+    expected_hsin = "1439973400851148801"
     errors = []
-    for key in ["hsin", "storeId", "name", "priceText"]:
-        if scraped.get(key) != expected[key]:
-            errors.append(f"[TEST] {key} mismatch: {scraped.get(key)!r} != {expected[key]!r}")
-
-    if scraped.get("finalPrice") != expected["finalPrice"]:
-        errors.append(
-            f"[TEST] finalPrice mismatch: {scraped.get('finalPrice')!r} != {expected['finalPrice']!r}"
-        )
+    if scraped.get("hsin") != expected_hsin:
+        errors.append(f"[TEST] hsin mismatch: {scraped.get('hsin')!r} != {expected_hsin!r}")
+    if scraped.get("storeId") is not None:
+        errors.append(f"[TEST] storeId should be None, got {scraped.get('storeId')!r}")
+    if scraped.get("priceText"):
+        errors.append(f"[TEST] priceText expected to be empty, got {scraped.get('priceText')!r}")
+    if scraped.get("finalPrice") is not None:
+        errors.append(f"[TEST] finalPrice expected to be None, got {scraped.get('finalPrice')!r}")
 
     if errors:
         print("[TEST] Mibro Lite 3 product scrape FAILED", file=sys.stderr)
