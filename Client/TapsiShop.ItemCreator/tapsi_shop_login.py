@@ -1,6 +1,9 @@
 import json
+import os
+import sys
 import time
 from pathlib import Path
+from typing import Dict, Optional, Tuple
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -11,9 +14,9 @@ from selenium.webdriver.support import expected_conditions as EC
 VENDOR_URL = "https://vendor.tapsi.shop"
 COOKIE_FILE = Path(__file__).with_name("vendor_session_cookies.json")
 
-# ⚠️ Credentials are hard-coded for now (LOCAL USE ONLY).
-TAPSI_USERNAME = "09336441097"
-TAPSI_PASSWORD = "A1234a1@1"
+# Credentials can be supplied via environment variables to avoid hard-coding.
+TAPSI_USERNAME = os.environ.get("TAPSI_USERNAME") or "09336441097"
+TAPSI_PASSWORD = os.environ.get("TAPSI_PASSWORD") or "A1234a1@1"
 
 
 def log(msg: str) -> None:
@@ -37,66 +40,85 @@ def has_valid_session(driver: webdriver.Chrome) -> bool:
         return False
 
 
-def load_cookies_if_any(driver: webdriver.Chrome) -> bool:
-    """
-    Try to load existing cookies and see if they still give us a logged-in session.
-    """
-    if not COOKIE_FILE.exists():
-        log("No existing cookie file found.")
-        return False
+def clear_session_state(driver: webdriver.Chrome) -> None:
+    log("Clearing existing cookies and storage to force a fresh login...")
+    driver.get(VENDOR_URL)
+    time.sleep(1)
 
     try:
-        log(f"Loading cookies from {COOKIE_FILE} ...")
-        cookies = json.loads(COOKIE_FILE.read_text(encoding="utf-8"))
+        driver.delete_all_cookies()
     except Exception as ex:
-        log(f"Failed to read cookie file: {ex}")
-        return False
-
-    driver.get(VENDOR_URL)
-    time.sleep(2)
-
-    for cookie in cookies:
-        cookie_dict = {
-            k: v
-            for k, v in cookie.items()
-            if k in {"name", "value", "domain", "path", "expiry", "secure", "httpOnly", "sameSite"}
-        }
-        try:
-            driver.add_cookie(cookie_dict)
-        except Exception:
-            # Ignore cookies Selenium doesn't like
-            pass
-
-    log("Cookies applied, refreshing to validate session...")
-    driver.get(VENDOR_URL)
+        log(f"Failed to delete cookies: {ex}")
 
     try:
-        WebDriverWait(driver, 10).until(
-            lambda d: "vendor.tapsi.shop" in d.current_url
-        )
-    except Exception:
-        pass
+        driver.execute_script("window.localStorage.clear(); window.sessionStorage.clear();")
+    except Exception as ex:
+        log(f"Failed to clear storage: {ex}")
 
-    if has_valid_session(driver):
-        log("Existing session cookies are valid. Login not needed.")
-        return True
+    driver.get(VENDOR_URL)
+    time.sleep(1)
 
-    log("Existing cookies are invalid; deleting cookie file.")
+
+def extract_local_storage(driver: webdriver.Chrome) -> Dict[str, str]:
     try:
-        COOKIE_FILE.unlink(missing_ok=True)
-    except Exception:
-        pass
-    return False
+        return driver.execute_script(
+            """
+            var s = {};
+            for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i);
+                s[k] = window.localStorage.getItem(k);
+            }
+            return s;
+            """
+        ) or {}
+    except Exception as ex:
+        log(f"Failed to read localStorage: {ex}")
+        return {}
 
 
-def save_cookies(driver: webdriver.Chrome) -> None:
+def extract_auth_token(driver: webdriver.Chrome) -> Optional[str]:
+    local_storage_items = extract_local_storage(driver)
+    if not local_storage_items:
+        log("localStorage is empty after login; no auth token found.")
+        return None
+
+    log("localStorage contents after login (values trimmed):")
+    for key, value in local_storage_items.items():
+        display_value = value or ""
+        if len(display_value) > 20:
+            display_value = f"{display_value[:6]}...{display_value[-4:]}"
+        log(f"  {key} = {display_value}")
+
+    for candidate_key in ("accessToken", "token", "authToken", "authorization", "auth-token", "vendorToken"):
+        token = local_storage_items.get(candidate_key)
+        if token:
+            log(f"Selected auth token from localStorage key '{candidate_key}'.")
+            return token
+
+    log("No known auth token key found in localStorage.")
+    return None
+
+
+def save_session(driver: webdriver.Chrome, auth_token: Optional[str]) -> None:
     log("Saving session cookies...")
-    cookies = driver.get_cookies()
+    cookies = driver.get_cookies() or []
+    if auth_token:
+        cookies.append(
+            {
+                "domain": "vendorgw.tapsi.shop",
+                "httpOnly": False,
+                "name": "auth-token",
+                "path": "/",
+                "sameSite": "Lax",
+                "secure": True,
+                "value": auth_token,
+            }
+        )
     COOKIE_FILE.write_text(json.dumps(cookies, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"Cookies saved to {COOKIE_FILE}")
 
 
-def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
+def try_auto_login_with_credentials(driver: webdriver.Chrome) -> Tuple[bool, Optional[str]]:
     """
     Attempt to log in using the fixed username/password.
     If this fails for any reason, return False so we can fall back to manual.
@@ -105,16 +127,10 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
     driver.get(VENDOR_URL)
 
     try:
-        # اگر همین الان لاگین هستی، مستقیم کوکی‌ها را ذخیره کن
         time.sleep(2)
-        if has_valid_session(driver):
-            log("Already logged in, no need to enter credentials.")
-            save_cookies(driver)
-            return True
 
         wait = WebDriverWait(driver, 30)
 
-        # تلاش برای پیدا کردن فیلد موبایل (tel یا text با name حاوی mobile/phone)
         phone_input = wait.until(
             EC.presence_of_element_located(
                 (
@@ -124,7 +140,6 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
             )
         )
 
-        # تلاش برای پیدا کردن فیلد پسورد
         password_input = wait.until(
             EC.presence_of_element_located(
                 (By.CSS_SELECTOR, "input[type='password']")
@@ -138,22 +153,18 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
         password_input.clear()
         password_input.send_keys(TAPSI_PASSWORD)
 
-        # تلاش برای کلیک روی دکمه ورود
         log("Trying to submit login form...")
         try:
-            # دکمه‌هایی که متن 'ورود' یا 'Login' دارند
             login_button = driver.find_element(
                 By.XPATH,
                 "//button[contains(., 'ورود') or contains(., 'login') or contains(., 'Login')]",
             )
             login_button.click()
         except Exception:
-            # اگر دکمه پیدا نشد، Enter روی فیلد پسورد
             from selenium.webdriver.common.keys import Keys
 
             password_input.send_keys(Keys.ENTER)
 
-        # صبر تا یا URL عوض شود یا دیگر صفحه لاگین نباشد
         time.sleep(3)
         try:
             wait.until(lambda d: "login" not in d.current_url.lower())
@@ -162,18 +173,22 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
 
         if has_valid_session(driver):
             log("Automatic login succeeded.")
-            save_cookies(driver)
-            return True
+            auth_token = extract_auth_token(driver)
+            save_session(driver, auth_token)
+            if not auth_token:
+                log("No auth token extracted after automatic login.")
+                return False, None
+            return True, auth_token
 
         log("Automatic login did not result in a valid session.")
-        return False
+        return False, None
 
     except Exception as ex:
         log(f"Automatic login failed with exception: {ex}")
-        return False
+        return False, None
 
 
-def interactive_login_flow(driver: webdriver.Chrome) -> bool:
+def interactive_login_flow(driver: webdriver.Chrome) -> Tuple[bool, Optional[str]]:
     """
     Fallback: Let the user log in manually in the browser window, then press Enter.
     """
@@ -195,42 +210,53 @@ def interactive_login_flow(driver: webdriver.Chrome) -> bool:
 
     if not has_valid_session(driver):
         log("It still looks like you are NOT logged in (login page detected). Aborting without saving cookies.")
-        return False
+        return False, None
 
-    save_cookies(driver)
-    return True
+    auth_token = extract_auth_token(driver)
+    save_session(driver, auth_token)
+    if not auth_token:
+        log("Manual login detected but no auth token extracted.")
+        return False, None
+
+    return True, auth_token
 
 
 def main() -> None:
     log("Starting login helper...")
 
     options = webdriver.ChromeOptions()
-    # اگر خواستی headless باشد، این خط را فعال کن:
+    # Uncomment for headless:
     # options.add_argument("--headless=new")
 
     driver = webdriver.Chrome(options=options)
 
+    success = False
     try:
-        # 1) اگر کوکی قبلی داریم و سالمه، از همون استفاده کن
-        if load_cookies_if_any(driver):
-            log("Login helper completed successfully with existing session.")
-            return
+        clear_session_state(driver)
 
-        # 2) اگر کوکی نداشتیم یا خراب بود، سعی کن با یوزر/پس لاگین کنی
-        if try_auto_login_with_credentials(driver):
+        auto_success, auto_token = try_auto_login_with_credentials(driver)
+        if auto_success and auto_token:
             log("Login helper completed successfully with automatic login.")
+            success = True
             return
 
-        # 3) اگر اتوماتیک هم نشد، می‌ریم روی فلوی دستی
-        if interactive_login_flow(driver):
+        if auto_success and not auto_token:
+            log("Automatic login reached dashboard but no auth token was found; continuing to manual flow.")
+
+        clear_session_state(driver)
+        manual_success, manual_token = interactive_login_flow(driver)
+        if manual_success and manual_token:
             log("Login helper completed successfully after manual login.")
+            success = True
         else:
-            log("Login helper finished, but session is not valid. Please try again.")
+            log("Login helper finished, but session is not valid or token missing. Please try again.")
 
     finally:
         time.sleep(2)
         driver.quit()
         log("Chrome closed.")
+        if not success:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

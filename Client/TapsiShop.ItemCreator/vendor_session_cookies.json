@@ -1,5 +1,84 @@
 [
   {
+    "domain": ".tapsi.shop",
+    "expiry": 1799331347,
+    "httpOnly": false,
+    "name": "_ga",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "GA1.1.1413436957.1764771347"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "httpOnly": false,
+    "name": "_yngt_iframe",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "1"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1767363347,
+    "httpOnly": false,
+    "name": "_dwid",
+    "path": "/",
+    "sameSite": "None",
+    "secure": true,
+    "value": "bbd6e491-bbd6-7132-9e02-54bde56051f0"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1764857747,
+    "httpOnly": false,
+    "name": "yektanet_session_last_activity",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "12/3/2025"
+  },
+  {
+    "domain": ".tapsi.shop",
+    "expiry": 1772547347,
+    "httpOnly": false,
+    "name": "_gcl_au",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "1.1.34115306.1764771347"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1764773147,
+    "httpOnly": false,
+    "name": "analytics_session_token",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "5c3b34f4-93de-1e1c-fe9c-cd86bbb7c936"
+  },
+  {
+    "domain": ".tapsi.shop",
+    "expiry": 1799331347,
+    "httpOnly": false,
+    "name": "_ga_YRGZRL2352",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "GS2.1.s1764771347$o1$g0$t1764771347$j60$l0$h1996158107"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1796307347,
+    "httpOnly": false,
+    "name": "analytics_token",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "46620e6e-e534-7ed0-172e-0f3c69f9807f"
+  },
+  {
     "domain": "vendor.tapsi.shop",
     "httpOnly": true,
     "name": "__Secure-next-auth.callback-url",
@@ -15,6 +94,26 @@
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "c518960be7801db8e51b1711f137c1e3f33d2f026829b52a6e9aa25bf925a5b7%7C6bd3047f2aaafb5ad2512d6c4aa53c145289d83a103ab086a3adff5920401e3e"
+    "value": "6370ff2302fd83033c179850fb3318584a37aef5a2cddb4db15fc276a5bd7ba4%7C80ddefb2515551c764db7e3a480be613069a24e16143f6b4cf8f29caa6ce11c0"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1796307347,
+    "httpOnly": false,
+    "name": "fp_dwid",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "c00cfac601a4a177539ad12a6a741d060105d6f74f9afa2df961fe0e3219a913"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1767363347,
+    "httpOnly": false,
+    "name": "_yngt",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "01KBJ92V6TEAWRJH7E4G9SY8AC"
   }
 ]

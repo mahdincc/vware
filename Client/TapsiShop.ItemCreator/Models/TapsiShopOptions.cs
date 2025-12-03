@@ -13,5 +13,9 @@ namespace TapsiShop.ItemCreator.Models
         public string VendorToken { get; set; } = string.Empty;
 
         public string GuestToken { get; set; } = string.Empty;
+
+        public string? Username { get; set; }
+
+        public string? Password { get; set; }
     }
 }

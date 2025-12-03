@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -445,19 +446,44 @@ static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string
     }
 
     var formattedArgs = string.Join(" ", startInfo.ArgumentList.Select(FormatArgForLog));
-    logger.LogInformation("Launching {Script} via: {PythonExe} {Args} (cwd={Cwd})", script, startInfo.FileName, formattedArgs, workingDirectory);
+    logger.LogInformation(
+        "Launching {Script} via: {PythonExe} {Args} (cwd={Cwd})",
+        script,
+        startInfo.FileName,
+        formattedArgs,
+        workingDirectory);
 
-    using var process = new Process { StartInfo = startInfo };
+    using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+
+    var stdoutBuilder = new StringBuilder();
+    var stderrBuilder = new StringBuilder();
+
+    process.OutputDataReceived += (_, e) =>
+    {
+        if (e.Data != null)
+        {
+            stdoutBuilder.AppendLine(e.Data);
+        }
+    };
+
+    process.ErrorDataReceived += (_, e) =>
+    {
+        if (e.Data != null)
+        {
+            stderrBuilder.AppendLine(e.Data);
+        }
+    };
 
     if (!process.Start())
     {
         throw new InvalidOperationException($"Unable to start script {script}.");
     }
 
-    var stdoutTask = process.StandardOutput.ReadToEndAsync();
-    var stderrTask = process.StandardError.ReadToEndAsync();
-    var waitForExitTask = process.WaitForExitAsync();
+    process.BeginOutputReadLine();
+    process.BeginErrorReadLine();
+
     const int timeoutMs = 60_000;
+    var waitForExitTask = process.WaitForExitAsync();
     var completedTask = await Task.WhenAny(waitForExitTask, Task.Delay(timeoutMs));
     var timedOut = completedTask != waitForExitTask;
 
@@ -472,22 +498,22 @@ static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string
             logger.LogWarning(killEx, "Failed to kill {Script} process after timeout.", script);
         }
 
-        await process.WaitForExitAsync();
-    }
-    else
-    {
-        await waitForExitTask;
-    }
+        var partialStderr = stderrBuilder.ToString();
+        logger.LogError(
+            "{Script} timed out after {TimeoutMs} ms. Partial stderr:\n{Stderr}",
+            script,
+            timeoutMs,
+            partialStderr);
 
-    var stdout = (await stdoutTask).Trim();
-    var stderr = (await stderrTask).Trim();
-    var exitCode = process.ExitCode;
-
-    if (timedOut)
-    {
-        logger.LogError("{Script} timed out after {TimeoutMs} ms. stderr:\n{Stderr}", script, timeoutMs, stderr);
         throw new TimeoutException($"{script} timed out after {timeoutMs} ms.");
     }
+
+    await waitForExitTask;
+    process.WaitForExit();
+
+    var stdout = stdoutBuilder.ToString().Trim();
+    var stderr = stderrBuilder.ToString().Trim();
+    var exitCode = process.ExitCode;
 
     logger.LogInformation("{Script} exited with code {ExitCode}.", script, exitCode);
     if (!string.IsNullOrWhiteSpace(stderr))
