@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -26,11 +27,65 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddCommandLine(args);
 
-var tapsiSettings = new TapsiShopSettings();
-builder.Configuration.GetSection("TapsiShop").Bind(tapsiSettings);
-
-builder.Services.Configure<TapsiShopOptions>(builder.Configuration.GetSection("TapsiShop"));
+builder.Services
+    .AddOptions<TapsiShopOptions>()
+    .Bind(builder.Configuration.GetRequiredSection("TapsiShop"))
+    .ValidateDataAnnotations()
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.BaseUrl),
+        "TapsiShop:BaseUrl is required.")
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.ClientName),
+        "TapsiShop:ClientName is required.")
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.ClientVersion),
+        "TapsiShop:ClientVersion is required.")
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.VendorToken),
+        "TapsiShop:VendorToken is required.")
+    .Validate(
+        o => !string.IsNullOrWhiteSpace(o.StoreId),
+        "TapsiShop:StoreId is required.")
+    .Validate(
+        o => o.DefaultPrice > 0,
+        "TapsiShop:DefaultPrice must be greater than zero.")
+    .ValidateOnStart();
 builder.Services.Configure<LinkInputOptions>(builder.Configuration.GetSection("LinkInput"));
+
+builder.Services.AddHttpClient<ITapsiShopClient, TapsiShopClient>((sp, client) =>
+{
+    var options = sp.GetRequiredService<IOptions<TapsiShopOptions>>().Value;
+
+    if (string.IsNullOrWhiteSpace(options.BaseUrl))
+    {
+        throw new InvalidOperationException("TapsiShop BaseUrl is not configured.");
+    }
+
+    var baseUri = new Uri(options.BaseUrl);
+    client.BaseAddress = baseUri;
+
+    var vendorToken = SanitizeBearerToken(options.VendorToken);
+    if (string.IsNullOrWhiteSpace(vendorToken))
+    {
+        throw new InvalidOperationException("TapsiShop VendorToken is not configured.");
+    }
+
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", vendorToken);
+
+    if (string.IsNullOrWhiteSpace(options.ClientName))
+    {
+        throw new InvalidOperationException("TapsiShop ClientName is not configured.");
+    }
+
+    if (string.IsNullOrWhiteSpace(options.ClientVersion))
+    {
+        throw new InvalidOperationException("TapsiShop ClientVersion is not configured.");
+    }
+
+    client.DefaultRequestHeaders.Add("client-name", options.ClientName);
+    client.DefaultRequestHeaders.Add("client-version", options.ClientVersion);
+    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+});
 
 builder.Services.AddSingleton<TapsiTapsiApiClient>();
 builder.Services.AddSingleton<TapsiItemCreatorService>();
@@ -39,8 +94,23 @@ builder.Services.AddSingleton<LinkSourceItemProvider>();
 using var host = builder.Build();
 
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator");
+var tapsiOptions = host.Services.GetRequiredService<IOptions<TapsiShopOptions>>().Value;
 var linkProvider = host.Services.GetRequiredService<LinkSourceItemProvider>();
 var creator = host.Services.GetRequiredService<TapsiItemCreatorService>();
+var tapsiShopClient = host.Services.GetRequiredService<ITapsiShopClient>();
+
+if (args.Length >= 1 && args[0].Equals("--refresh-login", StringComparison.OrdinalIgnoreCase))
+{
+    var exitCode = await RunRefreshLoginAsync(host.Services);
+    Environment.Exit(exitCode);
+}
+
+if (args.Length >= 2 && args[0].Equals("--from-url", StringComparison.OrdinalIgnoreCase))
+{
+    var url = args[1];
+    var exitCode = await RunFromUrlAsync(url, args, host.Services);
+    Environment.Exit(exitCode);
+}
 
 string? singleLink = null;
 string? linksFile = null;
@@ -48,6 +118,7 @@ string? publicLink = null;
 string? searchUrl = null;
 string? fixedPriceInput = null;
 long? fixedPriceOverride = null;
+string? listSiblingsId = null;
 
 for (var i = 0; i < args.Length; i++)
 {
@@ -92,6 +163,19 @@ for (var i = 0; i < args.Length; i++)
     {
         fixedPriceInput = arg.Substring("--fixed-price=".Length);
     }
+    else if (arg.Equals("--list-siblings", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        listSiblingsId = args[++i];
+    }
+    else if (arg.StartsWith("--list-siblings=", StringComparison.OrdinalIgnoreCase))
+    {
+        listSiblingsId = arg.Substring("--list-siblings=".Length);
+    }
+}
+
+if (!string.IsNullOrWhiteSpace(tapsiOptions.StoreId))
+{
+    tapsiOptions.StoreId = tapsiOptions.StoreId.Trim();
 }
 
 if (!string.IsNullOrWhiteSpace(fixedPriceInput))
@@ -106,12 +190,18 @@ if (!string.IsNullOrWhiteSpace(fixedPriceInput))
     }
 }
 
-if (string.IsNullOrWhiteSpace(tapsiSettings.StoreId))
+if (string.IsNullOrWhiteSpace(tapsiOptions.StoreId))
 {
     const string missingStoreMessage = "TapsiShop StoreId is not configured. Please set TapsiShop:StoreId in appsettings.json or environment.";
     logger.LogError(missingStoreMessage);
     Console.WriteLine(missingStoreMessage);
     Environment.Exit(1);
+}
+
+if (!string.IsNullOrWhiteSpace(listSiblingsId))
+{
+    await RunListSiblingsAsync(tapsiShopClient, listSiblingsId, logger);
+    Environment.Exit(0);
 }
 
 var sourceItems = new List<TapsiCreateSourceItem>();
@@ -133,7 +223,7 @@ if (!string.IsNullOrWhiteSpace(publicLink))
     }
 
     logger.LogInformation("Launching fetch_product_info.py...");
-    sourceItems.AddRange(await CreateItemsFromPublicLinkAsync(publicLink, logger, tapsiSettings, fixedPriceOverride));
+    sourceItems.AddRange(await CreateItemsFromPublicLinkAsync(publicLink, logger, tapsiOptions, fixedPriceOverride));
     logger.LogInformation("Using public link mode.");
 }
 else if (!string.IsNullOrWhiteSpace(searchUrl))
@@ -144,7 +234,7 @@ else if (!string.IsNullOrWhiteSpace(searchUrl))
     }
 
     logger.LogInformation("Launching fetch_search_results.py...");
-    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(searchUrl, logger, tapsiSettings, fixedPriceOverride));
+    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(searchUrl, logger, tapsiOptions, fixedPriceOverride));
     logger.LogInformation("Using search URL mode.");
 }
 else
@@ -208,7 +298,7 @@ if (!success)
 static async Task<List<TapsiCreateSourceItem>> CreateItemsFromPublicLinkAsync(
     string publicLink,
     ILogger logger,
-    TapsiShopSettings tapsiSettings,
+    TapsiShopOptions tapsiOptions,
     long? fixedPriceOverride)
 {
     var output = await RunPythonScriptAsync("fetch_product_info.py", new[] { "--url", publicLink }, logger);
@@ -244,12 +334,12 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromPublicLinkAsync(
 
     logger.LogDebug("Scraper price/storeId ignored; using config and CLI overrides.");
 
-    var chosenPrice = ResolvePrice(info, tapsiSettings, fixedPriceOverride, logger);
+    var chosenPrice = ResolvePrice(info, tapsiOptions, fixedPriceOverride, logger);
 
     logger.LogInformation(
         "Parsed item from scraper: HSIN={Hsin}, ConfigStoreId={StoreId}, FinalPrice={FinalPrice}, Name={Name}",
         info.Hsin,
-        tapsiSettings.StoreId,
+        tapsiOptions.StoreId,
         chosenPrice,
         info.Name);
 
@@ -258,7 +348,7 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromPublicLinkAsync(
     return items;
 }
 
-static long ResolvePrice(ProductInfo info, TapsiShopSettings tapsiSettings, long? fixedPriceOverride, ILogger logger)
+static long ResolvePrice(ProductInfo info, TapsiShopOptions tapsiOptions, long? fixedPriceOverride, ILogger logger)
 {
     if (fixedPriceOverride.HasValue)
     {
@@ -266,10 +356,10 @@ static long ResolvePrice(ProductInfo info, TapsiShopSettings tapsiSettings, long
         return fixedPriceOverride.Value;
     }
 
-    if (tapsiSettings.DefaultPrice > 0)
+    if (tapsiOptions.DefaultPrice > 0)
     {
-        logger.LogInformation("Using default configured price: {Price}", tapsiSettings.DefaultPrice);
-        return tapsiSettings.DefaultPrice;
+        logger.LogInformation("Using default configured price: {Price}", tapsiOptions.DefaultPrice);
+        return tapsiOptions.DefaultPrice;
     }
 
     if (info.FinalPrice.HasValue && info.FinalPrice.Value > 0)
@@ -322,7 +412,7 @@ static List<TapsiCreateSourceItem> BuildVariantItems(ProductInfo info, long chos
 static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(
     string searchUrl,
     ILogger logger,
-    TapsiShopSettings tapsiSettings,
+    TapsiShopOptions tapsiOptions,
     long? fixedPriceOverride)
 {
     var output = await RunPythonScriptAsync("fetch_search_results.py", new[] { "--url", searchUrl }, logger);
@@ -370,7 +460,7 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(
             logger.LogDebug("Scraper returned empty product name for HSIN={Hsin} in search results.", product.Hsin);
         }
 
-        var chosenPrice = ResolvePrice(product, tapsiSettings, fixedPriceOverride, logger);
+        var chosenPrice = ResolvePrice(product, tapsiOptions, fixedPriceOverride, logger);
         var item = new TapsiCreateSourceItem
         {
             SourceSimpleProductId = product.Hsin!,
@@ -382,6 +472,237 @@ static async Task<List<TapsiCreateSourceItem>> CreateItemsFromSearchUrlAsync(
     }
 
     return items;
+}
+
+static async Task RunListSiblingsAsync(
+    ITapsiShopClient tapsiShopClient,
+    string simpleProductId,
+    ILogger logger)
+{
+    logger.LogInformation("Fetching siblings for SimpleProductId={SimpleProductId}.", simpleProductId);
+    IReadOnlyList<TapsiShopSibling> siblings;
+    try
+    {
+        siblings = await tapsiShopClient.GetSimpleProductSiblingsAsync(simpleProductId, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to fetch siblings for SimpleProductId={SimpleProductId}.", simpleProductId);
+        Console.WriteLine($"Failed to fetch siblings for {simpleProductId}: {ex.Message}");
+        return;
+    }
+
+    if (siblings.Count == 0)
+    {
+        Console.WriteLine($"No siblings found for SimpleProductId={simpleProductId}.");
+        return;
+    }
+
+    PrintSiblingsTable(siblings);
+}
+
+static void PrintSiblingsTable(IReadOnlyList<TapsiShopSibling> siblings)
+{
+    Console.WriteLine("Id".PadRight(22) + " | " + "Sku".PadRight(18) + " | " + "Price".PadRight(12) + " | " + "Current".PadRight(7) + " | " + "Variant");
+    Console.WriteLine(new string('-', 22 + 3 + 18 + 3 + 12 + 3 + 7 + 3 + 30));
+
+    foreach (var s in siblings)
+    {
+        var priceText = s.Price.HasValue ? s.Price.Value.ToString("N0", CultureInfo.InvariantCulture) : "-";
+        var variantText = TruncateForTable(s.VariantSummary ?? "-", 60);
+        var skuText = TruncateForTable(s.Sku ?? "-", 18);
+        var idText = TruncateForTable(s.SimpleProductId, 22);
+
+        Console.WriteLine($"{idText.PadRight(22)} | {skuText.PadRight(18)} | {priceText.PadRight(12)} | {s.IsCurrent.ToString().PadRight(7)} | {variantText}");
+    }
+}
+
+static string TruncateForTable(string value, int maxLength)
+{
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        return value ?? string.Empty;
+    }
+
+    return value.Length <= maxLength ? value : value.Substring(0, maxLength - 3) + "...";
+}
+
+static async Task<int> RunRefreshLoginAsync(IServiceProvider services)
+{
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.RefreshLogin");
+    var apiClient = services.GetRequiredService<TapsiTapsiApiClient>();
+
+    var result = await apiClient.RefreshLoginAsync(CancellationToken.None);
+    if (result.Success)
+    {
+        var domainsText = string.IsNullOrWhiteSpace(result.Domains) ? "(none)" : result.Domains;
+        logger.LogInformation("Login refresh succeeded. Cookies loaded: {Count}. Domains: {Domains}", result.LoadedCookieCount, domainsText);
+        Console.WriteLine($"Login refresh succeeded. Cookies loaded: {result.LoadedCookieCount}. Domains: {domainsText}");
+        return 0;
+    }
+
+    logger.LogError("Login refresh failed. {Message}", result.ErrorMessage ?? "Unknown error.");
+    if (result.Diagnostics != null)
+    {
+        logger.LogError(
+            "Login helper diagnostics: Command={Command}, ExitCode={ExitCode}, Timeout={Timeout}, Stderr='{Stderr}'",
+            result.Diagnostics.Command,
+            result.Diagnostics.ExitCode?.ToString() ?? "n/a",
+            result.Diagnostics.TimedOut,
+            result.Diagnostics.Stderr);
+    }
+
+    Console.WriteLine($"Login refresh failed. {result.ErrorMessage ?? "Unknown error."} See logs for details.");
+    return 1;
+}
+
+static async Task<int> RunFromUrlAsync(
+    string url,
+    string[] args,
+    IServiceProvider services)
+{
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.FromUrl");
+    var options = services.GetRequiredService<IOptions<TapsiShopOptions>>().Value;
+    var client = services.GetRequiredService<ITapsiShopClient>();
+    var creator = services.GetRequiredService<TapsiItemCreatorService>();
+
+    var fixedPriceOverride = ParseFixedPriceFromArgs(args, logger);
+
+    if (string.IsNullOrWhiteSpace(options.StoreId))
+    {
+        const string missingStoreMessage = "TapsiShop StoreId is not configured. Please set TapsiShop:StoreId in appsettings.json or environment.";
+        logger.LogError(missingStoreMessage);
+        Console.WriteLine(missingStoreMessage);
+        return 1;
+    }
+
+    if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+    {
+        logger.LogError("Invalid URL provided for --from-url: {Url}", url);
+        Console.WriteLine($"Invalid URL: {url}");
+        return 1;
+    }
+
+    var simpleProductId = ExtractSimpleProductId(uri);
+    if (string.IsNullOrWhiteSpace(simpleProductId))
+    {
+        logger.LogError("Unable to extract simpleProductId from URL: {Url}", url);
+        Console.WriteLine("Unable to extract simpleProductId from URL.");
+        return 1;
+    }
+
+    logger.LogInformation("Fetching siblings for SimpleProductId={SimpleProductId} derived from URL.", simpleProductId);
+
+    IReadOnlyList<TapsiShopSibling> siblings;
+    try
+    {
+        siblings = await client.GetSimpleProductSiblingsAsync(simpleProductId, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to fetch siblings for SimpleProductId={SimpleProductId}.", simpleProductId);
+        Console.WriteLine($"Failed to fetch siblings: {ex.Message}");
+        return 1;
+    }
+
+    if (siblings.Count == 0)
+    {
+        logger.LogWarning("No siblings returned for SimpleProductId={SimpleProductId}.", simpleProductId);
+        Console.WriteLine($"No siblings found for SimpleProductId={simpleProductId}.");
+        return 1;
+    }
+
+    var selectedSibling = siblings.FirstOrDefault(s => s.IsCurrent) ?? siblings.First();
+    var chosenPrice = ResolvePriceFromSibling(selectedSibling, fixedPriceOverride, options, logger);
+
+    var sourceItems = new List<TapsiCreateSourceItem>
+    {
+        new()
+        {
+            SourceSimpleProductId = selectedSibling.SimpleProductId,
+            BaseFinalPrice = chosenPrice
+        }
+    };
+
+    var productDetailFailures = new List<ProductDetailFailure>();
+
+    logger.LogInformation(
+        "Prepared item from URL. SimpleProductId={Id}, Title={Title}, Variant={Variant}, Price={Price}",
+        selectedSibling.SimpleProductId,
+        selectedSibling.Title,
+        selectedSibling.VariantSummary,
+        chosenPrice);
+
+    var success = await creator.CreateAsync(sourceItems, productDetailFailures, CancellationToken.None);
+    return success ? 0 : 1;
+}
+
+static long? ParseFixedPriceFromArgs(IEnumerable<string> args, ILogger logger)
+{
+    string? fixedPriceInput = null;
+    var argList = args.ToList();
+    for (var i = 0; i < argList.Count; i++)
+    {
+        var arg = argList[i];
+        if (arg.Equals("--fixed-price", StringComparison.OrdinalIgnoreCase) && i + 1 < argList.Count)
+        {
+            fixedPriceInput = argList[++i];
+            break;
+        }
+
+        if (arg.StartsWith("--fixed-price=", StringComparison.OrdinalIgnoreCase))
+        {
+            fixedPriceInput = arg.Substring("--fixed-price=".Length);
+            break;
+        }
+    }
+
+    if (string.IsNullOrWhiteSpace(fixedPriceInput))
+    {
+        return null;
+    }
+
+    if (long.TryParse(fixedPriceInput, out var parsedFixedPrice) && parsedFixedPrice >= 0)
+    {
+        return parsedFixedPrice;
+    }
+
+    logger.LogWarning("Ignoring invalid --fixed-price value: {Value}", fixedPriceInput);
+    return null;
+}
+
+static string ExtractSimpleProductId(Uri uri)
+{
+    var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+    return segments.Length == 0 ? string.Empty : segments[^1];
+}
+
+static long ResolvePriceFromSibling(
+    TapsiShopSibling sibling,
+    long? fixedPriceOverride,
+    TapsiShopOptions options,
+    ILogger logger)
+{
+    if (fixedPriceOverride.HasValue)
+    {
+        logger.LogInformation("Using fixed price override: {Price}", fixedPriceOverride.Value);
+        return fixedPriceOverride.Value;
+    }
+
+    if (sibling.Price.HasValue && sibling.Price.Value > 0)
+    {
+        logger.LogInformation("Using sibling price: {Price}", sibling.Price.Value);
+        return sibling.Price.Value;
+    }
+
+    if (options.DefaultPrice > 0)
+    {
+        logger.LogInformation("Using default configured price: {Price}", options.DefaultPrice);
+        return options.DefaultPrice;
+    }
+
+    logger.LogWarning("[TapsiShop.ItemCreator] Warning: no price provided (sibling/default). Using 0 as default.");
+    return 0;
 }
 
 static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string> scriptArguments, ILogger logger)
@@ -526,6 +847,23 @@ static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string
     return jsonLine;
 }
 
+static string SanitizeBearerToken(string? token)
+{
+    if (string.IsNullOrWhiteSpace(token))
+    {
+        return string.Empty;
+    }
+
+    var trimmed = token.Trim().Trim('{', '}');
+    const string bearerPrefix = "Bearer ";
+    if (trimmed.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
+    {
+        return trimmed.Substring(bearerPrefix.Length).Trim();
+    }
+
+    return trimmed;
+}
+
 static string FormatArgForLog(string arg) => arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;
 
 internal sealed class ProductVariant
@@ -583,11 +921,4 @@ internal sealed record ProductInfo
 
     [JsonPropertyName("variants")]
     public List<ProductVariant>? Variants { get; init; }
-}
-
-public class TapsiShopSettings
-{
-    public string StoreId { get; set; } = string.Empty;
-
-    public long DefaultPrice { get; set; } = 0;
 }

@@ -18,6 +18,25 @@ namespace TapsiShop.ItemCreator.Services
 {
     public class TapsiTapsiApiClient
     {
+        public sealed record LoginHelperResult(
+            bool Success,
+            bool TimedOut,
+            int? ExitCode,
+            string Stdout,
+            string Stderr,
+            string Executable,
+            string ScriptPath,
+            string WorkingDirectory,
+            string Command);
+
+        public sealed record LoginRefreshResult(
+            bool Success,
+            int LoadedCookieCount,
+            string Domains,
+            string? ErrorMessage,
+            LoginHelperResult? Diagnostics);
+
+        private const int LoginHelperTimeoutMs = 300_000;
         private const string LoginScriptName = "tapsi_shop_login.py";
         private const string CookieFileName = "vendor_session_cookies.json";
 
@@ -28,6 +47,7 @@ namespace TapsiShop.ItemCreator.Services
         private readonly string? _username;
         private readonly string? _password;
         private readonly Uri _vendorBaseUri;
+        private string? _accessToken;
         private readonly string _loginScriptWorkingDirectory;
         private readonly string? _loginScriptFullPath;
         private readonly string _cookieFilePath;
@@ -92,7 +112,7 @@ namespace TapsiShop.ItemCreator.Services
             _httpClient = CreateHttpClientWithCookies(_cookieContainer);
 
             // Try to preload cookies if the file already exists.
-            ReloadCookiesFromFile(_logger);
+            ReloadCookiesFromFile(_logger, out _, out _);
         }
 
         public async Task<TapsiCreateItemsResult> CreateItemsAsync(TapsiCreateItemRequest request, CancellationToken cancellationToken = default)
@@ -125,6 +145,7 @@ namespace TapsiShop.ItemCreator.Services
             HttpResponseMessage? response = null;
             try
             {
+                await EnsureAccessTokenAsync(cancellationToken);
                 response = await SendCreateItemsRequestAsync(request, cancellationToken);
 
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
@@ -148,33 +169,38 @@ namespace TapsiShop.ItemCreator.Services
                     response.Dispose();
                     response = null;
 
-                    var refreshed = await RefreshCookiesFromLoginAsync(_logger, cancellationToken);
-                    if (!refreshed)
+                    var refreshResult = await RefreshCookiesFromLoginAsync(_logger, cancellationToken);
+                    if (!refreshResult.Success)
                     {
-                        _logger.LogError("Failed to refresh cookies after 401; aborting create items.");
+                        var message = $"Unauthorized; login helper failed. {refreshResult.ErrorMessage ?? "See logs."} Suggest: run with --refresh-login to renew cookies.";
+                        _logger.LogError(message);
                         return new TapsiCreateItemsResult
                         {
                             Success = false,
                             StatusCode = (int)HttpStatusCode.Unauthorized,
                             RawBody = unauthorizedBody,
-                            Messages = new[] { "unauthorized" }
+                            Messages = new[] { message }
                         };
                     }
 
-                    _logger.LogInformation("Retrying create items after refreshing cookies.");
+                    _accessToken = null;
+                    await EnsureAccessTokenAsync(cancellationToken);
+
+                    _logger.LogInformation("Retrying create items after refreshing cookies (loaded {Count} cookies for {Domains}).", refreshResult.LoadedCookieCount, refreshResult.Domains);
                     response = await SendCreateItemsRequestAsync(request, cancellationToken);
                 }
 
                 if (response.StatusCode == HttpStatusCode.Unauthorized && _hasTriedLoginOnce)
                 {
                     var retryUnauthorizedBody = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _logger.LogError("Tapsi API returned 401 Unauthorized even after login retry; aborting.");
+                    var message = "Unauthorized even after login retry. Run with --refresh-login to renew cookies, then retry.";
+                    _logger.LogError("Tapsi API returned 401 Unauthorized even after login retry; aborting. Body: {Body}", retryUnauthorizedBody);
                     return new TapsiCreateItemsResult
                     {
                         Success = false,
                         StatusCode = (int)HttpStatusCode.Unauthorized,
                         RawBody = retryUnauthorizedBody,
-                        Messages = new[] { "unauthorized" }
+                        Messages = new[] { message }
                     };
                 }
 
@@ -245,36 +271,46 @@ namespace TapsiShop.ItemCreator.Services
                 }
             }
 
-            if (ReloadCookiesFromFile(logger))
+            if (ReloadCookiesFromFile(logger, out _, out _))
             {
                 return true;
             }
 
             logger.LogInformation("No valid Tapsi cookies found; invoking login helper.");
-            var loginSuccess = await RunLoginHelperAsync(logger, cancellationToken);
-            if (!loginSuccess)
+            var loginResult = await RunLoginHelperAsync(logger, cancellationToken);
+            if (!loginResult.Success)
             {
                 return false;
             }
 
-            return ReloadCookiesFromFile(logger);
+            return ReloadCookiesFromFile(logger, out _, out _);
         }
 
-        private async Task<bool> RefreshCookiesFromLoginAsync(ILogger logger, CancellationToken cancellationToken = default)
+        private async Task<LoginRefreshResult> RefreshCookiesFromLoginAsync(ILogger logger, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("Received 401 from vendorgw; invoking login helper and reloading cookies.");
-            var loginSuccess = await RunLoginHelperAsync(logger, cancellationToken);
-            if (!loginSuccess)
+            var loginResult = await RunLoginHelperAsync(logger, cancellationToken);
+            if (!loginResult.Success)
             {
-                return false;
+                var message = $"Login helper failed (ExitCode={loginResult.ExitCode?.ToString() ?? "unknown"}, Timeout={loginResult.TimedOut}). Stderr='{Truncate(loginResult.Stderr, 500)}'";
+                logger.LogError("{Message}", message);
+                return new LoginRefreshResult(false, 0, string.Empty, message, loginResult);
             }
 
-            return ReloadCookiesFromFile(logger);
+            if (ReloadCookiesFromFile(logger, out var cookieCount, out var domains))
+            {
+                logger.LogInformation("Reloaded cookies after login. Count={Count}, Domains={Domains}", cookieCount, domains);
+                return new LoginRefreshResult(true, cookieCount, domains, null, loginResult);
+            }
+
+            var reloadMessage = "Cookie reload failed after successful login helper.";
+            logger.LogError(reloadMessage);
+            return new LoginRefreshResult(false, 0, string.Empty, reloadMessage, loginResult);
         }
 
-        private bool ReloadCookiesFromFile(ILogger logger)
+        private bool ReloadCookiesFromFile(ILogger logger, out int cookieCount, out string domains)
         {
-            var container = LoadCookiesFromJson(logger, _cookieFilePath);
+            var container = LoadCookiesFromJson(logger, _cookieFilePath, out cookieCount, out domains);
             if (!HasVendorCookies(container))
             {
                 logger.LogWarning("Cookie file {Path} contained no cookies for {Domain}.", _cookieFilePath, _vendorBaseUri.Host);
@@ -285,9 +321,11 @@ namespace TapsiShop.ItemCreator.Services
             return true;
         }
 
-        private CookieContainer LoadCookiesFromJson(ILogger logger, string cookieFilePath)
+        private CookieContainer LoadCookiesFromJson(ILogger logger, string cookieFilePath, out int cookieCount, out string domains)
         {
             var container = new CookieContainer();
+            cookieCount = 0;
+            domains = string.Empty;
 
             if (!File.Exists(cookieFilePath))
             {
@@ -328,6 +366,7 @@ namespace TapsiShop.ItemCreator.Services
                         };
 
                         container.Add(cookie);
+                        cookieCount++;
                     }
                     catch (Exception ex)
                     {
@@ -335,8 +374,9 @@ namespace TapsiShop.ItemCreator.Services
                     }
                 }
 
-                var domains = cookies.Select(c => c.Domain).Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                logger.LogInformation("Loaded {Count} cookies into CookieContainer. Domains: {Domains}", cookies.Count, string.Join(", ", domains));
+                var domainList = cookies.Select(c => c.Domain).Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                domains = string.Join(", ", domainList);
+                logger.LogInformation("Loaded {Count} cookies into CookieContainer. Domains: {Domains}", cookieCount, domains);
             }
             catch (Exception ex)
             {
@@ -385,7 +425,82 @@ namespace TapsiShop.ItemCreator.Services
             oldClient?.Dispose();
         }
 
-        private async Task<bool> RunLoginHelperAsync(ILogger logger, CancellationToken cancellationToken = default)
+        public async Task<LoginRefreshResult> RefreshLoginAsync(CancellationToken cancellationToken = default)
+        {
+            return await RefreshCookiesFromLoginAsync(_logger, cancellationToken);
+        }
+
+        private async Task EnsureAccessTokenAsync(CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrWhiteSpace(_accessToken))
+            {
+                return;
+            }
+
+            var sessionRequest = new HttpRequestMessage(HttpMethod.Get, new Uri("https://vendor.tapsi.shop/api/auth/session/"));
+            sessionRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            HttpResponseMessage sessionResponse;
+            try
+            {
+                sessionResponse = await _httpClient.SendAsync(sessionRequest, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to fetch access token from /api/auth/session.");
+                throw;
+            }
+
+            var body = await sessionResponse.Content.ReadAsStringAsync(cancellationToken);
+            if (!sessionResponse.IsSuccessStatusCode)
+            {
+                var status = (int)sessionResponse.StatusCode;
+                _logger.LogWarning("Failed to fetch access token. StatusCode={StatusCode}, Body={Body}", status, Truncate(body, 500));
+                throw new InvalidOperationException($"Unable to fetch access token. StatusCode={status}");
+            }
+
+            string? accessToken = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("accessToken", out var tokenElement))
+                {
+                    accessToken = tokenElement.GetString();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to parse access token from /api/auth/session body: {Body}", Truncate(body, 1000));
+                throw;
+            }
+
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                _logger.LogError("Access token missing in /api/auth/session response. Body={Body}", Truncate(body, 1000));
+                throw new InvalidOperationException("Access token missing in auth session response.");
+            }
+
+            _accessToken = accessToken;
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+            if (!_httpClient.DefaultRequestHeaders.Contains("client-name"))
+            {
+                _httpClient.DefaultRequestHeaders.Add("client-name", _clientName);
+            }
+
+            if (!_httpClient.DefaultRequestHeaders.Contains("client-version"))
+            {
+                _httpClient.DefaultRequestHeaders.Add("client-version", _clientVersion);
+            }
+
+            if (!_httpClient.DefaultRequestHeaders.Accept.Any())
+            {
+                _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            }
+
+            _logger.LogInformation("Fetched accessToken from /api/auth/session and applied Authorization header.");
+        }
+
+        private async Task<LoginHelperResult> RunLoginHelperAsync(ILogger logger, CancellationToken cancellationToken = default)
         {
             var pythonExe = Environment.GetEnvironmentVariable("TAPSI_PYTHON_PATH");
             if (string.IsNullOrWhiteSpace(pythonExe))
@@ -396,20 +511,22 @@ namespace TapsiShop.ItemCreator.Services
             if (_loginScriptFullPath == null)
             {
                 logger.LogError("Login helper script {Script} not found in expected locations.", LoginScriptName);
-                return false;
+                return new LoginHelperResult(false, false, null, string.Empty, "script not found", pythonExe, LoginScriptName, _loginScriptWorkingDirectory, string.Empty);
             }
 
+            var workingDirectory = Path.GetDirectoryName(_loginScriptFullPath) ?? _loginScriptWorkingDirectory;
             var startInfo = new ProcessStartInfo
             {
                 FileName = pythonExe,
-                RedirectStandardOutput = true,
+                RedirectStandardOutput = false,
                 RedirectStandardError = true,
+                RedirectStandardInput = false,
                 UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = _loginScriptWorkingDirectory
+                CreateNoWindow = false,
+                WorkingDirectory = workingDirectory
             };
 
-            startInfo.ArgumentList.Add(LoginScriptName);
+            startInfo.ArgumentList.Add(_loginScriptFullPath);
 
             if (!string.IsNullOrWhiteSpace(_username))
             {
@@ -421,18 +538,13 @@ namespace TapsiShop.ItemCreator.Services
                 startInfo.Environment["TAPSI_PASSWORD"] = _password;
             }
 
+            var commandDisplay = BuildCommandDisplay(startInfo);
+            logger.LogInformation("Launching {Script} via: {Command}", LoginScriptName, commandDisplay);
+            logger.LogInformation("A Chrome window will open. Log into vendor.tapsi.shop, wait for the dashboard, then follow prompts in the Python console (press ENTER when ready). Timeout is {TimeoutMs} ms.", LoginHelperTimeoutMs);
+
             using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
 
-            var stdoutBuilder = new StringBuilder();
             var stderrBuilder = new StringBuilder();
-
-            process.OutputDataReceived += (_, e) =>
-            {
-                if (e.Data != null)
-                {
-                    stdoutBuilder.AppendLine(e.Data);
-                }
-            };
 
             process.ErrorDataReceived += (_, e) =>
             {
@@ -445,15 +557,14 @@ namespace TapsiShop.ItemCreator.Services
             if (!process.Start())
             {
                 logger.LogError("Failed to start {Script}.", LoginScriptName);
-                return false;
+                var failedCommand = $"{pythonExe} {_loginScriptFullPath}";
+                return new LoginHelperResult(false, false, null, string.Empty, "failed to start process", pythonExe, _loginScriptFullPath, workingDirectory, failedCommand);
             }
 
-            process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            const int timeoutMs = 60_000;
             var waitForExitTask = process.WaitForExitAsync(cancellationToken);
-            var completedTask = await Task.WhenAny(waitForExitTask, Task.Delay(timeoutMs, cancellationToken));
+            var completedTask = await Task.WhenAny(waitForExitTask, Task.Delay(LoginHelperTimeoutMs, cancellationToken));
             var timedOut = completedTask != waitForExitTask;
 
             if (timedOut)
@@ -467,8 +578,9 @@ namespace TapsiShop.ItemCreator.Services
                     logger.LogWarning(killEx, "Failed to kill {Script} process after timeout.", LoginScriptName);
                 }
 
-                logger.LogError("{Script} timed out after {TimeoutMs} ms.", LoginScriptName, timeoutMs);
-                return false;
+                var stderrTimeout = stderrBuilder.ToString().Trim();
+                logger.LogError("Login helper failed. Script={Script}, ExitCode={ExitCode}, Timeout={Timeout}, Stderr='{Stderr}', Command='{Command}'. Try running python manually to complete login.", LoginScriptName, "n/a", true, Truncate(stderrTimeout, 500), commandDisplay);
+                return new LoginHelperResult(false, true, null, string.Empty, Truncate(stderrTimeout, 1000), pythonExe, _loginScriptFullPath, workingDirectory, commandDisplay);
             }
 
             await waitForExitTask;
@@ -476,53 +588,47 @@ namespace TapsiShop.ItemCreator.Services
 
             var exitCode = process.ExitCode;
             var stderr = stderrBuilder.ToString().Trim();
-            var stdout = stdoutBuilder.ToString().Trim();
 
-            logger.LogInformation("{Script} exited with code {ExitCode}.", LoginScriptName, exitCode);
+            logger.LogInformation("{Script} exited with code {ExitCode}. Command='{Command}'", LoginScriptName, exitCode, commandDisplay);
             if (!string.IsNullOrWhiteSpace(stderr))
             {
-                logger.LogInformation("{Script} stderr:\n{Stderr}", LoginScriptName, stderr);
-            }
-
-            if (!string.IsNullOrWhiteSpace(stdout))
-            {
-                logger.LogInformation("{Script} stdout:\n{Stdout}", LoginScriptName, stdout);
+                logger.LogInformation("{Script} stderr (truncated):\n{Stderr}", LoginScriptName, Truncate(stderr, 2000));
             }
 
             if (exitCode != 0)
             {
-                logger.LogError("{Script} failed with exit code {ExitCode}.", LoginScriptName, exitCode);
-                return false;
+                logger.LogError("Login helper failed. Script={Script}, ExitCode={ExitCode}, Timeout={Timeout}, Stderr='{Stderr}', Command='{Command}'", LoginScriptName, exitCode, false, Truncate(stderr, 500), commandDisplay);
+                return new LoginHelperResult(false, false, exitCode, string.Empty, Truncate(stderr, 1000), pythonExe, _loginScriptFullPath, workingDirectory, commandDisplay);
             }
 
-            return true;
+            return new LoginHelperResult(true, false, exitCode, string.Empty, Truncate(stderr, 1000), pythonExe, _loginScriptFullPath, workingDirectory, commandDisplay);
         }
 
         private string ResolveScriptWorkingDirectory(string scriptName, out string? scriptFullPath)
         {
-            var workingDirectory = Directory.GetCurrentDirectory();
-            var candidate = Path.Combine(workingDirectory, scriptName);
-            if (File.Exists(candidate))
+            var candidates = new List<string>
             {
-                scriptFullPath = candidate;
-                return workingDirectory;
+                Directory.GetCurrentDirectory(),
+                AppContext.BaseDirectory,
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..")),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..")),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..")),
+                Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
+            }.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+            foreach (var baseDir in candidates)
+            {
+                var candidate = Path.Combine(baseDir, scriptName);
+                if (File.Exists(candidate))
+                {
+                    scriptFullPath = candidate;
+                    return Path.GetDirectoryName(candidate) ?? baseDir;
+                }
             }
 
-            var fallbackDirectory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
-            var fallbackCandidate = Path.Combine(fallbackDirectory, scriptName);
-            if (File.Exists(fallbackCandidate))
-            {
-                _logger.LogInformation(
-                    "{Script} not found in current directory {CurrentDir}. Using fallback directory {FallbackDir}.",
-                    scriptName,
-                    workingDirectory,
-                    fallbackDirectory);
-                scriptFullPath = fallbackCandidate;
-                return fallbackDirectory;
-            }
-
+            _logger.LogWarning("{Script} not found in search paths: {Paths}", scriptName, string.Join(", ", candidates));
             scriptFullPath = null;
-            return workingDirectory;
+            return Directory.GetCurrentDirectory();
         }
 
         public async Task<TapsiProductDetailResult> GetProductDetailAsync(string hsin, string storeId, CancellationToken cancellationToken = default)
@@ -654,6 +760,14 @@ namespace TapsiShop.ItemCreator.Services
 
             return value.Length <= maxLength ? value : value.Substring(0, maxLength) + "...";
         }
+
+        private static string BuildCommandDisplay(ProcessStartInfo startInfo)
+        {
+            var args = startInfo.ArgumentList.Select(FormatArgForLog);
+            return $"{startInfo.FileName} {string.Join(" ", args)} (cwd={startInfo.WorkingDirectory})";
+        }
+
+        private static string FormatArgForLog(string arg) => arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;
 
         private sealed class CookieDto
         {
