@@ -48,12 +48,10 @@ namespace Crawler.Providers
         public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
             var options = Options ?? new CrawlerOptions();
-            var normalizedUrl = NormalizeUrl(url);
-
             return options.Method switch
             {
-                CrawlerMethod.HtmlAgilityPack => await GetDataHtmlAgilityPackAsync(normalizedUrl),
-                _ => await GetDataHtmlAgilityPackAsync(normalizedUrl)
+                CrawlerMethod.HtmlAgilityPack => await GetDataHtmlAgilityPackAsync(url),
+                _ => await GetDataHtmlAgilityPackAsync(url)
             };
         }
         #endregion
@@ -61,12 +59,19 @@ namespace Crawler.Providers
         #region Helpers
         private string NormalizeUrl(string url)
         {
-            var normalized = url.UrlCorrection();
-            if (!normalized.StartsWith(BaseUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                normalized = $"{BaseUrl.TrimEnd('/')}/{normalized.TrimStart('/')}";
-            }
-            return normalized;
+            if (string.IsNullOrWhiteSpace(url))
+                return string.Empty;
+
+            url = url.Trim();
+
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return url;
+
+            if (!url.StartsWith("/"))
+                url = "/" + url;
+
+            return BaseUrl.TrimEnd('/') + url;
         }
 
         private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url)
@@ -74,7 +79,13 @@ namespace Crawler.Providers
             List<ProductShopViewModel> products = new();
             try
             {
-                var response = await HttpClient.GetAsync(url);
+                Log.Information("ZitroProvider: input url={InputUrl}", url);
+                var normalizedUrl = NormalizeUrl(url);
+                Log.Information("ZitroProvider: normalized url={NormalizedUrl}", normalizedUrl);
+                var requestUrl = normalizedUrl;
+                Log.Information("ZitroProvider: final request url={RequestUrl}", requestUrl);
+
+                var response = await HttpClient.GetAsync(requestUrl);
                 if (!response.IsSuccessStatusCode)
                 {
                     Log.Error("{Method}: Unable to fetch Zitro page. StatusCode={Status}", GetThis(), response.StatusCode);

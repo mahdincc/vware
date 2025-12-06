@@ -107,6 +107,12 @@ if (args.Length >= 1 && args[0].Equals("--refresh-login", StringComparison.Ordin
     Environment.Exit(exitCode);
 }
 
+if (args.Length >= 1 && args[0].Equals("--refresh-public-token", StringComparison.OrdinalIgnoreCase))
+{
+    var exitCode = await RunRefreshPublicTokenAsync(host.Services);
+    Environment.Exit(exitCode);
+}
+
 if (args.Length >= 2 && args[0].Equals("--from-url", StringComparison.OrdinalIgnoreCase))
 {
     var url = args[1];
@@ -605,6 +611,24 @@ static async Task<int> RunRefreshLoginAsync(IServiceProvider services)
 
     Console.WriteLine($"Login refresh failed. {result.ErrorMessage ?? "Unknown error."} See logs for details.");
     return 1;
+}
+
+static async Task<int> RunRefreshPublicTokenAsync(IServiceProvider services)
+{
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.RefreshPublicToken");
+    try
+    {
+        await RunPythonScriptAsync("tapsi_shop_public_token.py", Array.Empty<string>(), logger);
+        logger.LogInformation("Public token refresh succeeded.");
+        Console.WriteLine("Public token refresh succeeded. Token saved to public_guest_token.json");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Public token refresh failed.");
+        Console.WriteLine($"Public token refresh failed. {ex.Message}");
+        return 1;
+    }
 }
 
 static async Task<int> RunFromUrlAsync(

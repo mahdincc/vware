@@ -40,9 +40,11 @@ q7eWZN
 id="warranty-nqPLwq" = "6 months Sherkati"
 id="warranty-5DzM4q" = "12 months Sherkati"
 id="warranty-lgw7Mg" = "18 months Sherkati"
+id="warranty-x0QZq8" = "General Guarantee"
+
 ---
 
-create item / disable all item dashboard
+Create item in SnappShop
 
 # Go to your project folder
 cd "D:\Games\V Ware\codex\SnappShop.ItemCreator"
@@ -91,3 +93,18 @@ CD "D:\Games\V Ware\codex\VWare\Client"
 dotnet run --project .\VWare.SnappShop.Automation.Service\
 
 -----
+
+Tapsi shop Item creation
+
+cd "D:\Games\V Ware\codex\VWare\Client\TapsiShop.ItemCreator"
+dotnet build
+dotnet run --project TapsiShop.ItemCreator.csproj -- --refresh-public-token
+dotnet run --project TapsiShop.ItemCreator.csproj -- --refresh-login
+
+dotnet run --project TapsiShop.ItemCreator.csproj -- `
+  --link "LINK" `
+  --fixed-price 73250000
+
+dotnet run --project TapsiShop.ItemCreator.csproj -- `
+  --links-file "links.txt" `
+  --fixed-price 73250000

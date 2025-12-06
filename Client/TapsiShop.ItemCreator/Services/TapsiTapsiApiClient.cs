@@ -126,7 +126,9 @@ namespace TapsiShop.ItemCreator.Services
             {
                 publicAuthToken = opts.PublicSearchAuthorization;
             }
-            _publicAuthToken = publicAuthToken ?? string.Empty;
+            _publicAuthToken = !string.IsNullOrWhiteSpace(publicAuthToken)
+                ? publicAuthToken!
+                : LoadPublicTokenFromFile();
 
             _loginScriptWorkingDirectory = ResolveScriptWorkingDirectory(LoginScriptName, out _loginScriptFullPath);
             _cookieFilePath = Path.Combine(_loginScriptWorkingDirectory, CookieFileName);
@@ -676,7 +678,7 @@ namespace TapsiShop.ItemCreator.Services
                 };
             }
 
-            var requestUri = new Uri(_publicBaseUri, $"/Web/Catalog/product/{hsin}?storeId={Uri.EscapeDataString(storeId)}");
+            var requestUri = new Uri(_publicBaseUri, $"/Product/Detail/{hsin}");
 
             using var httpRequest = new HttpRequestMessage(HttpMethod.Get, requestUri);
 
@@ -884,6 +886,38 @@ namespace TapsiShop.ItemCreator.Services
             }
 
             return trimmed;
+        }
+
+        private string LoadPublicTokenFromFile()
+        {
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "public_guest_token.json");
+            if (!File.Exists(filePath))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                var json = File.ReadAllText(filePath, Encoding.UTF8);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("token", out var tokenElement))
+                {
+                    var token = tokenElement.GetString() ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(token))
+                    {
+                        _logger.LogInformation("Loaded public token from {File}.", filePath);
+                        return token;
+                    }
+                }
+
+                _logger.LogWarning("public_guest_token.json found but no 'token' field present.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to read public token file at {File}.", filePath);
+            }
+
+            return string.Empty;
         }
     }
 }
