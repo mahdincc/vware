@@ -4,6 +4,11 @@ namespace Crawler.Models.Zitro
 {
     public class ZitroProductRow
     {
+        public ZitroProductRow()
+        {
+            SourceJson = string.Empty;
+        }
+
         public string? VWareId { get; set; }
         public string? ZitroProductId { get; set; }
         public string? ZitroProductCode { get; set; }

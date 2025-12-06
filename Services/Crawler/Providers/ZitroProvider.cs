@@ -124,7 +124,7 @@ namespace Crawler.Providers
                 result.RawNextData = JsonConvert.SerializeObject(json, Formatting.None);
 
                 var productToken = json["props"]?["pageProps"]?["data"]?["data"];
-                var productId = json["props"]?["pageProps"]?["data"]?["productId"]?.ToString();
+                var productId = ResolveProductId(json, normalizedUrl, productToken);
 
                 if (productToken == null)
                 {
@@ -135,7 +135,7 @@ namespace Crawler.Providers
                     return result;
                 }
 
-                result.ProductId = productId ?? productToken.Value<string>("id") ?? string.Empty;
+                result.ProductId = productId ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(result.ProductId))
                 {
                     var err = "Missing product id";
@@ -148,7 +148,7 @@ namespace Crawler.Providers
                 var flatAttributes = FlattenAttributes(productToken["attributes"] as JArray);
                 result.Variants = ParseVariants(productToken, normalizedUrl, flatAttributes);
 
-                result.ProductRows = BuildProductRows(productToken, normalizedUrl, result.ProductId ?? string.Empty, result.RawNextData ?? string.Empty, flatAttributes);
+                result.ProductRows = BuildProductRows(productToken, normalizedUrl, result.ProductId ?? string.Empty, string.Empty, flatAttributes);
 
                 if (result.ProductRows.Count == 0)
                 {
@@ -196,6 +196,85 @@ namespace Crawler.Providers
             }
         }
 
+        private string? ResolveProductId(JObject json, string normalizedUrl, JToken? productToken)
+        {
+            var pageProps = json["props"]?["pageProps"];
+            var primaryProductId = pageProps?["productId"]?.ToString();
+            if (!string.IsNullOrWhiteSpace(primaryProductId))
+            {
+                return primaryProductId;
+            }
+
+            var dataProductId = pageProps?["data"]?["productId"]?.ToString();
+            var dataDataId = pageProps?["data"]?["data"]?["id"]?.ToString() ?? productToken?["id"]?.ToString();
+            var slugCandidate = ExtractSlugCandidate(json["query"]?["slug"]);
+            var urlSegment = ExtractNumericSegmentFromUrl(normalizedUrl);
+
+            Log.Warning(
+                "ZitroProvider: falling back to resolve productId; url={Url}; pagePropsProductId={PagePropsProductId}; dataProductId={DataProductId}; dataDataId={DataDataId}; slugCandidate={SlugCandidate}; urlSegment={UrlSegment}",
+                normalizedUrl,
+                primaryProductId,
+                dataProductId,
+                dataDataId,
+                slugCandidate,
+                urlSegment);
+
+            if (!string.IsNullOrWhiteSpace(dataProductId))
+            {
+                return dataProductId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(dataDataId))
+            {
+                return dataDataId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(slugCandidate))
+            {
+                return slugCandidate;
+            }
+
+            return urlSegment;
+        }
+
+        private static string? ExtractSlugCandidate(JToken? slugToken)
+        {
+            if (slugToken == null) return null;
+
+            string? slugValue = slugToken.Type switch
+            {
+                JTokenType.Array => slugToken.FirstOrDefault()?.ToString(),
+                JTokenType.String => slugToken.ToString(),
+                _ => null
+            };
+
+            return IsAllDigits(slugValue) ? slugValue : null;
+        }
+
+        private static string? ExtractNumericSegmentFromUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return null;
+
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                var segment = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                    .FirstOrDefault(IsAllDigits);
+                if (!string.IsNullOrWhiteSpace(segment))
+                {
+                    return segment;
+                }
+            }
+
+            var fallbackSegment = url.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(IsAllDigits);
+            return fallbackSegment;
+        }
+
+        private static bool IsAllDigits(string? value)
+        {
+            return !string.IsNullOrWhiteSpace(value) && value.All(char.IsDigit);
+        }
+
         private List<ProductShopViewModel> ParseVariants(JToken productToken, string sourceUrl, IEnumerable<JToken> flatAttributes)
         {
             var variants = new List<ProductShopViewModel>();
@@ -225,11 +304,25 @@ namespace Crawler.Providers
                         var discount = priceProp?["discount"]?.Value<long?>() ?? 0;
                         var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>() ?? 0;
 
-                        long finalPrice = CalculateFinalPrice(rawPrice, discount, promotionPrice);
+                        var purchasePrice = discount > 0 ? discount : rawPrice;
+                        long finalPrice = promotionPrice > 0 ? promotionPrice : purchasePrice;
                         var stock = priceProp?["stock"]?.Value<int?>() ?? 0;
                         var hasSaleAbility = priceProp?["hasSaleAbility"]?.Value<bool?>() ?? false;
                         var status = hasSaleAbility && stock > 0 ? "Available" : "Unavailable";
                         var discountPercent = rawPrice > 0 ? ToolsHelper.GetPercentage(rawPrice, finalPrice) : 0;
+
+                        var colorDisplay = !string.IsNullOrWhiteSpace(colorName) ? colorName! : colorValue ?? string.Empty;
+                        Log.Information(
+                            "Zitro variant | Color={Color} | Warranty={Warranty} | BasePrice={BasePrice} | DiscountPrice={DiscountPrice} | PromotionPrice={PromotionPrice} | FinalPrice={FinalPrice} | Status={Status} | PartNumber={PartNumber}",
+                            colorDisplay,
+                            warranty,
+                            rawPrice,
+                            discount,
+                            promotionPrice,
+                            finalPrice,
+                            status,
+                            partNumber
+                        );
 
                         variants.Add(new ProductShopViewModel
                         {
@@ -242,8 +335,8 @@ namespace Crawler.Providers
                             Seller = Name,
                             SellerLink = BaseUrl,
                             DeliveryType = status,
-                            Color = !string.IsNullOrWhiteSpace(colorName) ? colorName! : colorValue ?? string.Empty,
-                            Price = finalPrice,
+                            Color = colorDisplay,
+                            Price = purchasePrice,
                             PriceWithDiscount = finalPrice,
                             PriceDiscountPercent = discountPercent,
                             PriceUnit = "IRR",
@@ -261,6 +354,8 @@ namespace Crawler.Providers
                 var status = string.Equals(availabilityMeta, "instock", StringComparison.OrdinalIgnoreCase) ? "Available" : "Unavailable";
                 var priceValue = productToken["price"]?.ToString();
                 long.TryParse(priceValue, out var price);
+                var purchasePrice = price;
+                var finalPrice = price;
 
                 variants.Add(new ProductShopViewModel
                 {
@@ -274,8 +369,8 @@ namespace Crawler.Providers
                     DeliveryType = status,
                     Color = BuildColorFromAttributes(flatAttributes),
                     Warranty = string.Empty,
-                    Price = price,
-                    PriceWithDiscount = price,
+                    Price = purchasePrice,
+                    PriceWithDiscount = finalPrice,
                     PriceDiscountPercent = 0,
                     PriceUnit = "IRR",
                     IsInBox = string.Equals(status, "Available", StringComparison.OrdinalIgnoreCase),
@@ -387,7 +482,7 @@ namespace Crawler.Providers
                 PromotionTo = priceProp?["promotionTo"]?.ToString() ?? priceProp?["bundleToDate"]?.ToString() ?? string.Empty,
                 Status = status,
                 CrawledAt = crawledAt,
-                SourceJson = sourceJson,
+                SourceJson = string.Empty,
                 CrawlingMethod = "NextJs __NEXT_DATA__",
                 ErrorFlag = errorFlag
             };
