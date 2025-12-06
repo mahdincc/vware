@@ -15,6 +15,12 @@ namespace Domains.ViewModels
 
         public string? Warranty { get; set; }
 
+        public string? Guarantee { get; set; }
+
+        public string? PartNumber { get; set; }
+
+        public string? Status { get; set; }
+
         public string Seller { get; set; }
 
         public string SellerLink { get; set; }

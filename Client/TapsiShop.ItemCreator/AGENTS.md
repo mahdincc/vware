@@ -38,6 +38,18 @@
   - `dotnet run --project Client/TapsiShop.ItemCreator/TapsiShop.ItemCreator.csproj -- --list-siblings <simpleProductId>` prints a table of sibling id/sku/price/current/variant for quick end-to-end verification. Prints “No siblings found” when the API returns an empty set.
   - `dotnet run --project Client/TapsiShop.ItemCreator/TapsiShop.ItemCreator.csproj -- --from-url <productUrl> [--fixed-price <price>]` extracts the simpleProductId from the URL, fetches siblings, picks the `IsCurrent` sibling (fallback to first), applies price (fixed override > sibling price > DefaultPrice), and then runs the normal item creation pipeline.
 
+## Public search (SearchView) integration
+- Search uses the public qcommerce gateway: `TapsiShop:PublicBaseAddress`/`PublicBaseUrl` default to `https://qcommercegw.tapsi.shop` with `PublicSearchPath=/View/v3/SearchView`, sent as POST `Content-Type: application/json-patch+json` (no browser-only headers).
+- `--from-search-url "<https://tapsi.shop/search/?categories=...__h&brands=...>"` parses the category ids (strips `__h` suffix), brand ids, optional title/term, and builds a SearchView body with `pageSize=54`, `pageNumber=1`, and `searchOption=3`. The qcommerce response provides simpleProductIds that flow through siblings-details and the standard preparation logic.
+- Every search result simpleProductId still calls siblings-details on vendorgw, applies the fixed/default price rules, and batches into the existing wants-sell-too create-items call with the same authenticated headers as `--from-url`.
+- If SearchView returns a 5xx (e.g., `GetCustomerDefaultAddressQueryHandler` nullables) or zero products, the CLI falls back to downloading the public search page HTML and regex-extracting `/product/{productId}/{simpleProductId}` links, then continues with the same siblings-details + create-items pipeline. Login/cookie handling remains unchanged.
+- SearchView expects a public/guest Authorization token to behave like the browser. Grab it from Chrome DevTools: open tapsi.shop search, Network → XHR/Fetch → `View/v3/SearchView`, copy the Authorization header (`Bearer ...`). Put it under `TapsiShop:PublicSearchAuthorization` (appsettings.Development.json, user-secrets, etc.). Optional overrides: `PublicSearchClientName`/`PublicSearchClientVersion` (defaults `qcommerce.tapsi.shop` / `0.1.38`).
+- Without a valid `PublicSearchAuthorization`, the backend may return 500; the CLI will try the HTML fallback, but JS-rendered pages may contain no product links, yielding “Search returned zero products.”
+- How to test:
+  - `dotnet run --project TapsiShop.ItemCreator.csproj -- --refresh-login` (complete Chrome login to the seller dashboard, press ENTER in the prompt).
+  - `dotnet run --project TapsiShop.ItemCreator.csproj -- --from-search-url "https://tapsi.shop/search/?categories=1041360278614179840__h&brands=1044231568488398848" --fixed-price 21700000`
+  - A successful run prints the parsed search products, created/already-existed counts, and the new ids in the final summary (same format as other modes).
+
 ## Authentication / cookies for create-items
 - The create-items endpoint requires valid authenticated cookies written by `tapsi_shop_login.py` to `vendor_session_cookies.json`.
 - To refresh cookies manually: `dotnet run --project Client/TapsiShop.ItemCreator/TapsiShop.ItemCreator.csproj -- --refresh-login` (runs the Python helper, reloads cookies, and logs count/domains). Ensure Chrome/selenium is available and credentials are supplied via env or appsettings.

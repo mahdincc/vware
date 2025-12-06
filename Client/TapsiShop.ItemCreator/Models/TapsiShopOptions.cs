@@ -28,5 +28,17 @@ namespace TapsiShop.ItemCreator.Models
 
         [Range(1, long.MaxValue, ErrorMessage = "DefaultPrice must be greater than zero.")]
         public long DefaultPrice { get; set; }
+
+        public string PublicBaseAddress { get; set; } = "https://qcommercegw.tapsi.shop";
+
+        public string PublicBaseUrl { get; set; } = "https://qcommercegw.tapsi.shop";
+
+        public string PublicSearchPath { get; set; } = "/View/v3/SearchView";
+
+        public string PublicSearchAuthorization { get; set; } = string.Empty;
+
+        public string PublicSearchClientName { get; set; } = "qcommerce.tapsi.shop";
+
+        public string PublicSearchClientVersion { get; set; } = "0.1.38";
     }
 }

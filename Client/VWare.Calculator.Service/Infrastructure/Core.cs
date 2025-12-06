@@ -416,8 +416,8 @@ public class Core : BaseClass
                 if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                     continue;
 
-                ShopCreator? shopCreator = mapping.shopCreator;
-                int columnLinkIndex = mapping.linkIndex;
+                ShopCreator? shopCreator = mapping.Creator;
+                int columnLinkIndex = mapping.LinkColumn;
 
                 if (shopCreator == null || !shopCreator.IsActive)
                     continue;

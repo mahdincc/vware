@@ -20,6 +20,7 @@
         PershiaMobile = 15,
         SanaHamrah = 16,
         Kalamik = 17,
+        Zitro = 18,
     }
 
     public enum Delivery : int

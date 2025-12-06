@@ -1,1 +1,1 @@
-﻿[ERR] 2025-12-04 20:05:03  No products_clean CSV found in D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service\snappshop_out.
+﻿[ERR] 2025-12-06 14:05:02  No products_clean CSV found in D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service\snappshop_out.

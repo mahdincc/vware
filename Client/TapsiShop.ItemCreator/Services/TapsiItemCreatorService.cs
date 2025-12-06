@@ -21,7 +21,11 @@ namespace TapsiShop.ItemCreator.Services
             _logger = logger;
         }
 
-        public async Task<bool> CreateAsync(IEnumerable<TapsiCreateSourceItem> sources, IReadOnlyList<ProductDetailFailure> productDetailFailures, CancellationToken cancellationToken = default)
+        public async Task<bool> CreateAsync(
+            IEnumerable<TapsiCreateSourceItem> sources,
+            IReadOnlyList<ProductDetailFailure> productDetailFailures,
+            CancellationToken cancellationToken = default,
+            CreateSummaryContext? summaryContext = null)
         {
             var sourceList = sources.ToList();
             if (sourceList.Count == 0)
@@ -29,6 +33,15 @@ namespace TapsiShop.ItemCreator.Services
                 _logger.LogWarning("No source items provided.");
                 return false;
             }
+
+            summaryContext ??= new CreateSummaryContext
+            {
+                TotalInputCount = sourceList.Count,
+                PreparationFailures = new List<PreCreationFailure>()
+            };
+
+            var preparationFailures = summaryContext.PreparationFailures ?? Array.Empty<PreCreationFailure>();
+            var totalInputCount = summaryContext.TotalInputCount ?? sourceList.Count;
 
             var items = new List<TapsiCreateItemRequestItem>();
 
@@ -120,7 +133,16 @@ namespace TapsiShop.ItemCreator.Services
                 }
             }
 
-            LogSummary(sourceList.Count, createdItems, alreadyExistsItems, failedItems, productDetailFailures, result.ExceptionsMessages, result.Messages);
+            LogSummary(
+                totalInputCount,
+                sourceList.Count,
+                createdItems,
+                alreadyExistsItems,
+                failedItems,
+                preparationFailures,
+                productDetailFailures,
+                result.ExceptionsMessages,
+                result.Messages);
 
             return createdItems.Count > 0;
         }
@@ -154,31 +176,50 @@ namespace TapsiShop.ItemCreator.Services
         }
 
         private void LogSummary(
-            int total,
+            int totalInput,
+            int parsedSourceCount,
             List<(string SourceId, string? NewId)> createdItems,
             List<(string SourceId, string Reason)> alreadyExistsItems,
             List<(string SourceId, string Reason)> failedItems,
+            IReadOnlyList<PreCreationFailure> preCreationFailures,
             IReadOnlyList<ProductDetailFailure> productDetailFailures,
             string? exceptionsMessages,
             string[]? messages)
         {
             var createdCount = createdItems.Count;
             var alreadyExistsCount = alreadyExistsItems.Count;
-            var failedCount = failedItems.Count;
+            var preCreationFailureCount = preCreationFailures.Count;
+            var failedCount = failedItems.Count + preCreationFailureCount;
 
             _logger.LogInformation("==== TapsiShop ItemCreator Summary ====");
-            _logger.LogInformation("Total input products: {Total}", total);
-            _logger.LogInformation("Parsed source items: {Parsed}", total);
+            _logger.LogInformation("Total input products: {Total}", totalInput);
+            _logger.LogInformation("Parsed source items: {Parsed}", parsedSourceCount);
             _logger.LogInformation("Created: {Created}", createdCount);
             _logger.LogInformation("Already existed (skipped): {Skipped}", alreadyExistsCount);
             _logger.LogInformation("Failed: {Failed}", failedCount);
 
             Console.WriteLine("==== TapsiShop ItemCreator Summary ====");
-            Console.WriteLine($"Total input products: {total}");
-            Console.WriteLine($"Parsed source items: {total}");
+            Console.WriteLine($"Total input products: {totalInput}");
+            Console.WriteLine($"Parsed source items: {parsedSourceCount}");
             Console.WriteLine($"Created: {createdCount}");
             Console.WriteLine($"Already existed (skipped): {alreadyExistsCount}");
             Console.WriteLine($"Failed: {failedCount}");
+
+            if (preCreationFailures.Count > 0)
+            {
+                _logger.LogInformation("Preparation failures: {Count}", preCreationFailureCount);
+                Console.WriteLine();
+                Console.WriteLine("Preparation failures:");
+                foreach (var failure in preCreationFailures)
+                {
+                    _logger.LogInformation("- SourceId: {SourceId} (reason: {Reason})", failure.SourceId, failure.Reason);
+                    Console.WriteLine($"- SourceId: {failure.SourceId} (reason: {failure.Reason})");
+                    if (!string.IsNullOrWhiteSpace(failure.Context))
+                    {
+                        _logger.LogInformation("  Context: {Context}", failure.Context);
+                    }
+                }
+            }
 
             if (productDetailFailures.Count > 0)
             {

@@ -44,6 +44,10 @@ namespace TapsiShop.ItemCreator.Services
         private readonly string _guestToken;
         private readonly string _clientName;
         private readonly string _clientVersion;
+        private readonly Uri _publicBaseUri;
+        private readonly string _publicClientName;
+        private readonly string _publicClientVersion;
+        private readonly string _publicAuthToken;
         private readonly string? _username;
         private readonly string? _password;
         private readonly Uri _vendorBaseUri;
@@ -104,6 +108,25 @@ namespace TapsiShop.ItemCreator.Services
 
             _clientName = string.IsNullOrWhiteSpace(opts.ClientName) ? "vendor.dartil.com" : opts.ClientName;
             _clientVersion = string.IsNullOrWhiteSpace(opts.ClientVersion) ? "0.1.142" : opts.ClientVersion;
+            var publicBase = !string.IsNullOrWhiteSpace(opts.PublicBaseAddress)
+                ? opts.PublicBaseAddress
+                : opts.PublicBaseUrl;
+            _publicBaseUri = new Uri(string.IsNullOrWhiteSpace(publicBase) ? "https://qcommercegw.tapsi.shop" : publicBase);
+
+            _publicClientName = string.IsNullOrWhiteSpace(opts.PublicSearchClientName)
+                ? "qcommerce.tapsi.shop"
+                : opts.PublicSearchClientName;
+
+            _publicClientVersion = string.IsNullOrWhiteSpace(opts.PublicSearchClientVersion)
+                ? "0.1.38"
+                : opts.PublicSearchClientVersion;
+
+            var publicAuthToken = _guestToken;
+            if (string.IsNullOrWhiteSpace(publicAuthToken))
+            {
+                publicAuthToken = opts.PublicSearchAuthorization;
+            }
+            _publicAuthToken = publicAuthToken ?? string.Empty;
 
             _loginScriptWorkingDirectory = ResolveScriptWorkingDirectory(LoginScriptName, out _loginScriptFullPath);
             _cookieFilePath = Path.Combine(_loginScriptWorkingDirectory, CookieFileName);
@@ -631,12 +654,19 @@ namespace TapsiShop.ItemCreator.Services
             return Directory.GetCurrentDirectory();
         }
 
-        public async Task<TapsiProductDetailResult> GetProductDetailAsync(string hsin, string storeId, CancellationToken cancellationToken = default)
+        public async Task<TapsiProductDetailResult> GetProductDetailAsync(
+            string hsin,
+            string storeId,
+            CancellationToken cancellationToken = default)
         {
-            using var httpRequest = new HttpRequestMessage(HttpMethod.Get, $"/Web/Catalog/product/{hsin}?storeId={Uri.EscapeDataString(storeId)}");
-            if (string.IsNullOrWhiteSpace(_guestToken))
+            if (string.IsNullOrWhiteSpace(hsin) || string.IsNullOrWhiteSpace(storeId))
             {
-                var errorMessage = $"Guest token is not configured. Cannot call product detail endpoint for HSIN={hsin}, StoreId={storeId}.";
+                throw new ArgumentException("hsin and storeId are required for product detail.");
+            }
+
+            if (string.IsNullOrWhiteSpace(_publicAuthToken))
+            {
+                var errorMessage = $"Public/guest token is not configured. Cannot call product detail endpoint for HSIN={hsin}, StoreId={storeId}.";
                 _logger.LogError(errorMessage);
                 return new TapsiProductDetailResult
                 {
@@ -646,9 +676,28 @@ namespace TapsiShop.ItemCreator.Services
                 };
             }
 
-            ApplyDefaultHeaders(httpRequest, _guestToken);
+            var requestUri = new Uri(_publicBaseUri, $"/Web/Catalog/product/{hsin}?storeId={Uri.EscapeDataString(storeId)}");
 
-            _logger.LogInformation("Requesting product detail for HSIN={Hsin}, StoreId={StoreId}.", hsin, storeId);
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Get, requestUri);
+
+            var sanitizedToken = SanitizeBearerToken(_publicAuthToken);
+            if (!string.IsNullOrWhiteSpace(sanitizedToken))
+            {
+                httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", sanitizedToken);
+            }
+
+            httpRequest.Headers.TryAddWithoutValidation("client-name", _publicClientName);
+            httpRequest.Headers.TryAddWithoutValidation("client-version", _publicClientVersion);
+            if (!httpRequest.Headers.Accept.Any())
+            {
+                httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            }
+
+            _logger.LogInformation(
+                "Requesting product detail (public gateway) for HSIN={Hsin}, StoreId={StoreId}. Base={Base}",
+                hsin,
+                storeId,
+                _publicBaseUri);
 
             HttpResponseMessage response;
             try
@@ -657,7 +706,12 @@ namespace TapsiShop.ItemCreator.Services
             }
             catch (HttpRequestException ex)
             {
-                _logger.LogWarning(ex, "Failed to fetch product detail for HSIN={Hsin}, StoreId={StoreId}.", hsin, storeId);
+                _logger.LogWarning(
+                    ex,
+                    "Failed to fetch product detail for HSIN={Hsin}, StoreId={StoreId}.",
+                    hsin,
+                    storeId);
+
                 return new TapsiProductDetailResult
                 {
                     IsSuccess = false,
@@ -668,9 +722,30 @@ namespace TapsiShop.ItemCreator.Services
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                _logger.LogWarning(
+                    "Public product detail returned 401 for HSIN={Hsin}, StoreId={StoreId}. Body={Body}",
+                    hsin,
+                    storeId,
+                    Truncate(body));
+
+                return new TapsiProductDetailResult
+                {
+                    IsSuccess = false,
+                    Error = "unauthorized"
+                };
+            }
+
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Failed to load product detail for HSIN={Hsin}, StoreId={StoreId}. Status={StatusCode}, Body={Body}", hsin, storeId, response.StatusCode, Truncate(body));
+                _logger.LogWarning(
+                    "Failed to load public product detail for HSIN={Hsin}, StoreId={StoreId}. Status={StatusCode}, Body={Body}",
+                    hsin,
+                    storeId,
+                    response.StatusCode,
+                    Truncate(body));
+
                 return new TapsiProductDetailResult
                 {
                     IsSuccess = false,
@@ -681,11 +756,19 @@ namespace TapsiShop.ItemCreator.Services
             TapsiProductDetailResponse? parsed;
             try
             {
-                parsed = JsonSerializer.Deserialize<TapsiProductDetailResponse>(body, ResponseSerializerOptions);
+                parsed = JsonSerializer.Deserialize<TapsiProductDetailResponse>(
+                    body,
+                    ResponseSerializerOptions);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to parse product detail for HSIN={Hsin}, StoreId={StoreId}. Body={Body}", hsin, storeId, Truncate(body));
+                _logger.LogWarning(
+                    ex,
+                    "Failed to parse product detail for HSIN={Hsin}, StoreId={StoreId}. Body={Body}",
+                    hsin,
+                    storeId,
+                    Truncate(body));
+
                 return new TapsiProductDetailResult
                 {
                     IsSuccess = false,
@@ -695,7 +778,12 @@ namespace TapsiShop.ItemCreator.Services
 
             if (parsed?.Success != true)
             {
-                _logger.LogWarning("Product detail indicated failure for HSIN={Hsin}, StoreId={StoreId}. Body={Body}", hsin, storeId, Truncate(body));
+                _logger.LogWarning(
+                    "Product detail indicated failure for HSIN={Hsin}, StoreId={StoreId}. Body={Body}",
+                    hsin,
+                    storeId,
+                    Truncate(body));
+
                 return new TapsiProductDetailResult
                 {
                     IsSuccess = false,
@@ -704,19 +792,14 @@ namespace TapsiShop.ItemCreator.Services
             }
 
             var product = parsed.Data?.UniqueProducts?.FirstOrDefault();
-            if (product == null)
+            if (product == null || string.IsNullOrWhiteSpace(product.Id) || product.FinalPrice == null)
             {
-                _logger.LogWarning("Product detail missing uniqueProducts for HSIN={Hsin}, StoreId={StoreId}. Body={Body}", hsin, storeId, Truncate(body));
-                return new TapsiProductDetailResult
-                {
-                    IsSuccess = false,
-                    Error = "missing product information"
-                };
-            }
+                _logger.LogWarning(
+                    "Product detail missing id or finalPrice for HSIN={Hsin}, StoreId={StoreId}. Body={Body}",
+                    hsin,
+                    storeId,
+                    Truncate(body));
 
-            if (string.IsNullOrWhiteSpace(product.Id) || product.FinalPrice == null)
-            {
-                _logger.LogWarning("Product detail missing id or finalPrice for HSIN={Hsin}, StoreId={StoreId}. Body={Body}", hsin, storeId, Truncate(body));
                 return new TapsiProductDetailResult
                 {
                     IsSuccess = false,

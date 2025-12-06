@@ -90,6 +90,8 @@ builder.Services.AddHttpClient<ITapsiShopClient, TapsiShopClient>((sp, client) =
 builder.Services.AddSingleton<TapsiTapsiApiClient>();
 builder.Services.AddSingleton<TapsiItemCreatorService>();
 builder.Services.AddSingleton<LinkSourceItemProvider>();
+builder.Services.AddHttpClient<ITapsiShopSearchClient, TapsiShopSearchClient>();
+builder.Services.AddSingleton<SimpleProductItemPreparer>();
 
 using var host = builder.Build();
 
@@ -112,10 +114,26 @@ if (args.Length >= 2 && args[0].Equals("--from-url", StringComparison.OrdinalIgn
     Environment.Exit(exitCode);
 }
 
+if (args.Length >= 2 && args[0].Equals("--from-sell-url", StringComparison.OrdinalIgnoreCase))
+{
+    var url = args[1];
+    var exitCode = await RunFromSellUrlAsync(url, args, host.Services);
+    Environment.Exit(exitCode);
+}
+
+if (args.Length >= 2 && args[0].Equals("--from-search-url", StringComparison.OrdinalIgnoreCase))
+{
+    var url = args[1];
+    var exitCode = await RunFromSearchUrlModeAsync(url, args, host.Services);
+    Environment.Exit(exitCode);
+}
+
 string? singleLink = null;
 string? linksFile = null;
 string? publicLink = null;
-string? searchUrl = null;
+string? scraperSearchUrl = null;
+string? fromSellUrl = null;
+string? fromSearchUrl = null;
 string? fixedPriceInput = null;
 long? fixedPriceOverride = null;
 string? listSiblingsId = null;
@@ -149,11 +167,27 @@ for (var i = 0; i < args.Length; i++)
     }
     else if (arg.Equals("--search-url", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
     {
-        searchUrl = args[++i];
+        scraperSearchUrl = args[++i];
     }
     else if (arg.StartsWith("--search-url=", StringComparison.OrdinalIgnoreCase))
     {
-        searchUrl = arg.Substring("--search-url=".Length);
+        scraperSearchUrl = arg.Substring("--search-url=".Length);
+    }
+    else if (arg.Equals("--from-sell-url", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        fromSellUrl = args[++i];
+    }
+    else if (arg.StartsWith("--from-sell-url=", StringComparison.OrdinalIgnoreCase))
+    {
+        fromSellUrl = arg.Substring("--from-sell-url=".Length);
+    }
+    else if (arg.Equals("--from-search-url", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        fromSearchUrl = args[++i];
+    }
+    else if (arg.StartsWith("--from-search-url=", StringComparison.OrdinalIgnoreCase))
+    {
+        fromSearchUrl = arg.Substring("--from-search-url=".Length);
     }
     else if (arg.Equals("--fixed-price", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
     {
@@ -204,12 +238,29 @@ if (!string.IsNullOrWhiteSpace(listSiblingsId))
     Environment.Exit(0);
 }
 
+if (!string.IsNullOrWhiteSpace(fromSellUrl) || !string.IsNullOrWhiteSpace(fromSearchUrl))
+{
+    if (!string.IsNullOrWhiteSpace(fromSellUrl) && !string.IsNullOrWhiteSpace(fromSearchUrl))
+    {
+        const string conflictMessage = "--from-sell-url and --from-search-url cannot be used together.";
+        logger.LogError(conflictMessage);
+        Console.WriteLine(conflictMessage);
+        Environment.Exit(1);
+    }
+
+    var targetUrl = !string.IsNullOrWhiteSpace(fromSellUrl) ? fromSellUrl! : fromSearchUrl!;
+    var exitCode = !string.IsNullOrWhiteSpace(fromSellUrl)
+        ? await RunFromSellUrlAsync(targetUrl, args, host.Services)
+        : await RunFromSearchUrlModeAsync(targetUrl, args, host.Services);
+    Environment.Exit(exitCode);
+}
+
 var sourceItems = new List<TapsiCreateSourceItem>();
 var productDetailFailures = new List<ProductDetailFailure>();
 
 if (!string.IsNullOrWhiteSpace(publicLink))
 {
-    if (!string.IsNullOrWhiteSpace(searchUrl))
+    if (!string.IsNullOrWhiteSpace(scraperSearchUrl))
     {
         const string conflictMessage = "--public-link and --search-url cannot be used together.";
         logger.LogError(conflictMessage);
@@ -226,7 +277,7 @@ if (!string.IsNullOrWhiteSpace(publicLink))
     sourceItems.AddRange(await CreateItemsFromPublicLinkAsync(publicLink, logger, tapsiOptions, fixedPriceOverride));
     logger.LogInformation("Using public link mode.");
 }
-else if (!string.IsNullOrWhiteSpace(searchUrl))
+else if (!string.IsNullOrWhiteSpace(scraperSearchUrl))
 {
     if (!string.IsNullOrWhiteSpace(singleLink) || !string.IsNullOrWhiteSpace(linksFile))
     {
@@ -234,7 +285,7 @@ else if (!string.IsNullOrWhiteSpace(searchUrl))
     }
 
     logger.LogInformation("Launching fetch_search_results.py...");
-    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(searchUrl, logger, tapsiOptions, fixedPriceOverride));
+    sourceItems.AddRange(await CreateItemsFromSearchUrlAsync(scraperSearchUrl, logger, tapsiOptions, fixedPriceOverride));
     logger.LogInformation("Using search URL mode.");
 }
 else
@@ -563,8 +614,8 @@ static async Task<int> RunFromUrlAsync(
 {
     var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.FromUrl");
     var options = services.GetRequiredService<IOptions<TapsiShopOptions>>().Value;
-    var client = services.GetRequiredService<ITapsiShopClient>();
     var creator = services.GetRequiredService<TapsiItemCreatorService>();
+    var preparer = services.GetRequiredService<SimpleProductItemPreparer>();
 
     var fixedPriceOverride = ParseFixedPriceFromArgs(args, logger);
 
@@ -591,49 +642,231 @@ static async Task<int> RunFromUrlAsync(
         return 1;
     }
 
-    logger.LogInformation("Fetching siblings for SimpleProductId={SimpleProductId} derived from URL.", simpleProductId);
-
-    IReadOnlyList<TapsiShopSibling> siblings;
     try
     {
-        siblings = await client.GetSimpleProductSiblingsAsync(simpleProductId, CancellationToken.None);
+        var preparedItem = await preparer.PrepareItemFromSimpleProductAsync(simpleProductId, fixedPriceOverride, logger, CancellationToken.None);
+        var sourceItems = new List<TapsiCreateSourceItem>
+        {
+            preparedItem.Item
+        };
+
+        var productDetailFailures = new List<ProductDetailFailure>();
+
+        var success = await creator.CreateAsync(sourceItems, productDetailFailures, CancellationToken.None);
+        return success ? 0 : 1;
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Failed to fetch siblings for SimpleProductId={SimpleProductId}.", simpleProductId);
-        Console.WriteLine($"Failed to fetch siblings: {ex.Message}");
+        logger.LogError(ex, "Failed to prepare item for SimpleProductId={SimpleProductId}.", simpleProductId);
+        Console.WriteLine($"Failed to prepare item: {ex.Message}");
+        return 1;
+    }
+}
+
+static async Task<int> RunFromSellUrlAsync(
+    string sellUrl,
+    string[] args,
+    IServiceProvider services)
+{
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.FromSellUrl");
+    var creator = services.GetRequiredService<TapsiItemCreatorService>();
+    var preparer = services.GetRequiredService<SimpleProductItemPreparer>();
+
+    var fixedPriceOverride = ParseFixedPriceFromArgs(args, logger);
+
+    if (!Uri.TryCreate(sellUrl, UriKind.Absolute, out var uri))
+    {
+        logger.LogError("Invalid URL provided for --from-sell-url: {Url}", sellUrl);
+        Console.WriteLine($"Invalid URL: {sellUrl}");
         return 1;
     }
 
-    if (siblings.Count == 0)
+    logger.LogInformation("Processing vendor sell URL: {Url}", sellUrl);
+
+    var queryParams = ParseQueryParameters(uri.Query);
+    if (!queryParams.TryGetValue("products", out var productsParam) || string.IsNullOrWhiteSpace(productsParam))
     {
-        logger.LogWarning("No siblings returned for SimpleProductId={SimpleProductId}.", simpleProductId);
-        Console.WriteLine($"No siblings found for SimpleProductId={simpleProductId}.");
+        const string missingProductsMessage = "Missing 'products' query parameter in vendor sell URL.";
+        logger.LogError(missingProductsMessage);
+        Console.WriteLine(missingProductsMessage);
         return 1;
     }
 
-    var selectedSibling = siblings.FirstOrDefault(s => s.IsCurrent) ?? siblings.First();
-    var chosenPrice = ResolvePriceFromSibling(selectedSibling, fixedPriceOverride, options, logger);
-
-    var sourceItems = new List<TapsiCreateSourceItem>
+    var decodedProducts = Uri.UnescapeDataString(productsParam);
+    List<SellUrlProduct>? products;
+    try
     {
-        new()
+        products = JsonSerializer.Deserialize<List<SellUrlProduct>>(decodedProducts, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to parse products payload from sell URL.");
+        Console.WriteLine("Failed to parse products payload from sell URL.");
+        return 1;
+    }
+
+    if (products == null || products.Count == 0)
+    {
+        logger.LogWarning("No products found in vendor sell URL payload.");
+        Console.WriteLine("No products found in vendor sell URL payload.");
+        return 1;
+    }
+
+    var simpleProductIds = products
+        .Where(p => !string.IsNullOrWhiteSpace(p.Id))
+        .Select(p => p.Id!)
+        .Distinct()
+        .ToList();
+
+    logger.LogInformation("Parsed {Count} product(s) from vendor sell URL.", products.Count);
+    logger.LogInformation("SimpleProductIds: {Ids}", simpleProductIds.Count == 0 ? "(none)" : string.Join(", ", simpleProductIds));
+
+    var preparedItems = new List<TapsiCreateSourceItem>();
+    var preparationFailures = new List<PreCreationFailure>();
+
+    foreach (var product in products)
+    {
+        if (string.IsNullOrWhiteSpace(product.Id))
         {
-            SourceSimpleProductId = selectedSibling.SimpleProductId,
-            BaseFinalPrice = chosenPrice
+            preparationFailures.Add(PreCreationFailure.Create("(missing)", "Missing simpleProductId in sell URL entry.", product.Name));
+            continue;
         }
+
+        try
+        {
+            var prepared = await preparer.PrepareItemFromSimpleProductAsync(product.Id, fixedPriceOverride, logger, CancellationToken.None);
+            preparedItems.Add(prepared.Item);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to prepare item for SimpleProductId={SimpleProductId}.", product.Id);
+            preparationFailures.Add(PreCreationFailure.Create(product.Id, ex.Message, product.Name));
+        }
+    }
+
+    if (preparedItems.Count == 0)
+    {
+        logger.LogError("No items prepared from vendor sell URL. Preparation failures: {Count}", preparationFailures.Count);
+        Console.WriteLine("No items prepared from vendor sell URL.");
+        return 1;
+    }
+
+    logger.LogInformation("Prepared {Count} item(s) from vendor sell URL.", preparedItems.Count);
+
+    var summaryContext = new CreateSummaryContext
+    {
+        TotalInputCount = products.Count,
+        PreparationFailures = preparationFailures
     };
 
-    var productDetailFailures = new List<ProductDetailFailure>();
+    var success = await creator.CreateAsync(preparedItems, Array.Empty<ProductDetailFailure>(), CancellationToken.None, summaryContext);
+    return success ? 0 : 1;
+}
+
+static async Task<int> RunFromSearchUrlModeAsync(
+    string searchUrl,
+    string[] args,
+    IServiceProvider services)
+{
+    var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("TapsiShop.ItemCreator.FromSearchUrl");
+    var creator = services.GetRequiredService<TapsiItemCreatorService>();
+    var preparer = services.GetRequiredService<SimpleProductItemPreparer>();
+    var searchClient = services.GetRequiredService<ITapsiShopSearchClient>();
+
+    var fixedPriceOverride = ParseFixedPriceFromArgs(args, logger);
+
+    if (!Uri.TryCreate(searchUrl, UriKind.Absolute, out var uri))
+    {
+        logger.LogError("Invalid URL provided for --from-search-url: {Url}", searchUrl);
+        Console.WriteLine($"Invalid URL: {searchUrl}");
+        return 1;
+    }
+
+    logger.LogInformation("Processing search URL: {Url}", searchUrl);
+
+    var filters = ParseQueryParameters(uri.Query);
+    logger.LogInformation("Search filters: {Filters}", FormatFiltersForLog(filters));
+
+    var searchRequest = BuildSearchRequestFromQuery(filters, searchUrl);
+    logger.LogInformation(
+        "Search request payload: categories=[{Categories}] brands=[{Brands}] term=\"{Term}\" searchOption={SearchOption} pageSize={PageSize} pageNumber={PageNumber}",
+        searchRequest.CategoryIds.Count == 0 ? "(none)" : string.Join(", ", searchRequest.CategoryIds),
+        searchRequest.BrandIds.Count == 0 ? "(none)" : string.Join(", ", searchRequest.BrandIds),
+        searchRequest.Term ?? string.Empty,
+        searchRequest.SearchOption,
+        searchRequest.PageSize,
+        searchRequest.PageNumber);
+
+    IReadOnlyList<TapsiShopSearchProduct> products;
+    try
+    {
+        products = await searchClient.SearchAsync(searchRequest, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Failed to fetch products from search API.");
+        Console.WriteLine("Failed to fetch products from search API. See logs for details.");
+        return 1;
+    }
+
+    if (products.Count == 0)
+    {
+        logger.LogWarning("Search returned zero products for URL: {Url}", searchUrl);
+        Console.WriteLine("Search returned zero products.");
+        return 1;
+    }
+
+    var simpleProductIds = products
+        .Where(p => !string.IsNullOrWhiteSpace(p.SimpleProductId))
+        .Select(p => p.SimpleProductId)
+        .Distinct()
+        .ToList();
 
     logger.LogInformation(
-        "Prepared item from URL. SimpleProductId={Id}, Title={Title}, Variant={Variant}, Price={Price}",
-        selectedSibling.SimpleProductId,
-        selectedSibling.Title,
-        selectedSibling.VariantSummary,
-        chosenPrice);
+        "Search returned {Count} product(s). Attempting to prepare items for {DistinctCount} unique SimpleProductIds.",
+        products.Count,
+        simpleProductIds.Count);
+    logger.LogInformation("SimpleProductIds: {Ids}", simpleProductIds.Count == 0 ? "(none)" : string.Join(", ", simpleProductIds));
 
-    var success = await creator.CreateAsync(sourceItems, productDetailFailures, CancellationToken.None);
+    var preparedItems = new List<TapsiCreateSourceItem>();
+    var preparationFailures = new List<PreCreationFailure>();
+
+    foreach (var product in products)
+    {
+        if (string.IsNullOrWhiteSpace(product.SimpleProductId))
+        {
+            preparationFailures.Add(PreCreationFailure.Create("(missing)", "Missing simpleProductId in search result.", product.Name));
+            continue;
+        }
+
+        try
+        {
+            var prepared = await preparer.PrepareItemFromSimpleProductAsync(product.SimpleProductId, fixedPriceOverride, logger, CancellationToken.None);
+            preparedItems.Add(prepared.Item);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to prepare item for search result SimpleProductId={SimpleProductId}.", product.SimpleProductId);
+            preparationFailures.Add(PreCreationFailure.Create(product.SimpleProductId, ex.Message, product.Name));
+        }
+    }
+
+    if (preparedItems.Count == 0)
+    {
+        logger.LogError("No items prepared from search results. Preparation failures: {Count}", preparationFailures.Count);
+        Console.WriteLine("No items prepared from search results.");
+        return 1;
+    }
+
+    logger.LogInformation("Prepared {Count} item(s) from search results.", preparedItems.Count);
+
+    var summaryContext = new CreateSummaryContext
+    {
+        TotalInputCount = products.Count,
+        PreparationFailures = preparationFailures
+    };
+
+    var success = await creator.CreateAsync(preparedItems, Array.Empty<ProductDetailFailure>(), CancellationToken.None, summaryContext);
     return success ? 0 : 1;
 }
 
@@ -671,38 +904,114 @@ static long? ParseFixedPriceFromArgs(IEnumerable<string> args, ILogger logger)
     return null;
 }
 
+static Dictionary<string, string> ParseQueryParameters(string query)
+{
+    var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    if (string.IsNullOrWhiteSpace(query))
+    {
+        return result;
+    }
+
+    var trimmed = query.TrimStart('?');
+    var pairs = trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries);
+
+    foreach (var pair in pairs)
+    {
+        var parts = pair.Split('=', 2, StringSplitOptions.None);
+        if (parts.Length == 0 || string.IsNullOrWhiteSpace(parts[0]))
+        {
+            continue;
+        }
+
+        var key = Uri.UnescapeDataString(parts[0]);
+        var value = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
+        result[key] = value;
+    }
+
+    return result;
+}
+
+static TapsiShopSearchRequest BuildSearchRequestFromQuery(
+    IReadOnlyDictionary<string, string> filters,
+    string searchUrl)
+{
+    if (filters == null)
+    {
+        throw new ArgumentNullException(nameof(filters));
+    }
+
+    filters.TryGetValue("categories", out var categoriesRaw);
+    filters.TryGetValue("brands", out var brandsRaw);
+
+    var term = filters.TryGetValue("term", out var explicitTerm) && !string.IsNullOrWhiteSpace(explicitTerm)
+        ? explicitTerm
+        : filters.TryGetValue("title", out var titleValue)
+            ? titleValue
+            : string.Empty;
+
+    return new TapsiShopSearchRequest
+    {
+        CategoryIds = ExtractDelimitedIds(categoriesRaw, trimHierarchySuffix: true),
+        BrandIds = ExtractDelimitedIds(brandsRaw, trimHierarchySuffix: false),
+        Term = term ?? string.Empty,
+        FinalExpressDeterminations = new List<string>(),
+        AttributeFilters = new List<object>(),
+        CollectionId = null,
+        StoreId = null,
+        CanDeliverInPerson = false,
+        IsPurchaseCouponOnly = false,
+        PageSize = 54,
+        PageNumber = 1,
+        SearchOption = 3,
+        OriginalSearchUrl = searchUrl
+    };
+}
+
+static List<string> ExtractDelimitedIds(string? raw, bool trimHierarchySuffix)
+{
+    var results = new List<string>();
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return results;
+    }
+
+    var parts = raw.Split(',', StringSplitOptions.RemoveEmptyEntries);
+    foreach (var part in parts)
+    {
+        var value = part.Trim();
+        if (trimHierarchySuffix)
+        {
+            var separatorIndex = value.IndexOf("__", StringComparison.Ordinal);
+            if (separatorIndex > 0)
+            {
+                value = value.Substring(0, separatorIndex);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            results.Add(value);
+        }
+    }
+
+    return results;
+}
+
+static string FormatFiltersForLog(IReadOnlyDictionary<string, string> filters)
+{
+    if (filters.Count == 0)
+    {
+        return "(none)";
+    }
+
+    return string.Join(", ", filters.Select(kvp => $"{kvp.Key}={kvp.Value}"));
+}
+
 static string ExtractSimpleProductId(Uri uri)
 {
     var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
     return segments.Length == 0 ? string.Empty : segments[^1];
-}
-
-static long ResolvePriceFromSibling(
-    TapsiShopSibling sibling,
-    long? fixedPriceOverride,
-    TapsiShopOptions options,
-    ILogger logger)
-{
-    if (fixedPriceOverride.HasValue)
-    {
-        logger.LogInformation("Using fixed price override: {Price}", fixedPriceOverride.Value);
-        return fixedPriceOverride.Value;
-    }
-
-    if (sibling.Price.HasValue && sibling.Price.Value > 0)
-    {
-        logger.LogInformation("Using sibling price: {Price}", sibling.Price.Value);
-        return sibling.Price.Value;
-    }
-
-    if (options.DefaultPrice > 0)
-    {
-        logger.LogInformation("Using default configured price: {Price}", options.DefaultPrice);
-        return options.DefaultPrice;
-    }
-
-    logger.LogWarning("[TapsiShop.ItemCreator] Warning: no price provided (sibling/default). Using 0 as default.");
-    return 0;
 }
 
 static async Task<string> RunPythonScriptAsync(string script, IEnumerable<string> scriptArguments, ILogger logger)
@@ -921,4 +1230,31 @@ internal sealed record ProductInfo
 
     [JsonPropertyName("variants")]
     public List<ProductVariant>? Variants { get; init; }
+}
+
+internal sealed class SellUrlProductCategory
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+}
+
+internal sealed class SellUrlProduct
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("defaultImage")]
+    public string? DefaultImage { get; init; }
+
+    [JsonPropertyName("finalPrice")]
+    public long? FinalPrice { get; init; }
+
+    [JsonPropertyName("category")]
+    public SellUrlProductCategory? Category { get; init; }
 }

@@ -141,7 +141,7 @@ public class Price : BaseClass
                     continue;
                 }
 
-                var shopCreator = mapping.shopCreator;
+                var shopCreator = mapping.Creator;
                 if (shopCreator == null || !shopCreator.IsActive)
                 {
                     result[shop] = null;
@@ -149,8 +149,8 @@ public class Price : BaseClass
                 }
 
                 // لینک و رنگ از همان ردیف شیت
-                var linkValue = data.ElementAtOrDefault(mapping.linkIndex)?.ToString();
-                var colorValue = data.ElementAtOrDefault(mapping.colorIndex)?.ToString();
+                var linkValue = data.ElementAtOrDefault(mapping.LinkColumn)?.ToString();
+                var colorValue = data.ElementAtOrDefault(mapping.ColorColumn)?.ToString();
 
                 if (string.IsNullOrWhiteSpace(linkValue))
                 {
@@ -244,7 +244,7 @@ public class Price : BaseClass
                         continue;
                     }
 
-                    var shopCreator = mapping.shopCreator;
+                    var shopCreator = mapping.Creator;
                     if (shopCreator == null || !shopCreator.IsActive)
                     {
                         // شاپ غیرفعال
@@ -252,15 +252,15 @@ public class Price : BaseClass
                     }
 
                     // ایمنی روی ایندکس‌ها
-                    if (mapping.linkIndex < 0 || mapping.colorIndex < 0)
+                    if (mapping.LinkColumn < 0 || mapping.ColorColumn < 0)
                     {
                         _logger.Warning("{Method}: Invalid mapping indexes for {Shop}.", GetThis(), shop);
                         continue;
                     }
 
                     // سلول لینک و رنگ برای این شاپ
-                    var linkCell = data.ElementAtOrDefault(mapping.linkIndex);
-                    var colorCell = data.ElementAtOrDefault(mapping.colorIndex);
+                    var linkCell = data.ElementAtOrDefault(mapping.LinkColumn);
+                    var colorCell = data.ElementAtOrDefault(mapping.ColorColumn);
 
                     var linkValue = linkCell?.ToString();
                     var colorValue = colorCell?.ToString();
