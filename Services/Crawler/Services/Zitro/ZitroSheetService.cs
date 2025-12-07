@@ -33,7 +33,12 @@ namespace Crawler.Services.Zitro
             });
         }
 
-        public async Task UpsertAsync(IReadOnlyCollection<ZitroProductRow> rows, CancellationToken cancellationToken = default)
+        public async Task UpsertAsync(
+            IReadOnlyCollection<ZitroProductRow> rows,
+            CancellationToken cancellationToken = default,
+            Func<ZitroProductRow, bool>? shouldAppendRow = null,
+            IList<IList<object>>? existingSheetValues = null,
+            IReadOnlyList<int>? existingRowIndexes = null)
         {
             if (rows == null || rows.Count == 0) throw new ArgumentNullException(nameof(rows));
 
@@ -48,16 +53,16 @@ namespace Crawler.Services.Zitro
                 throw new ArgumentException("All rows must share the same Zitro Product Id for upsert.", nameof(rows));
             }
 
-            var range = $"{_options.SheetName}{_options.ColumnRange}";
-            var request = _sheetsService.Spreadsheets.Values.Get(_options.SpreadsheetId, range);
-            var response = await request.ExecuteAsync(cancellationToken);
-            var values = response.Values ?? new List<IList<object>>();
+            var values = existingSheetValues ?? await GetSheetValuesAsync(cancellationToken);
 
             var productId = first.ZitroProductId!.Trim();
-            var existingIndexes = FindRowIndexesByProductId(values, productId);
+            var existingIndexes = existingRowIndexes != null
+                ? existingRowIndexes.ToList()
+                : FindRowIndexesByProductId(values, productId);
 
             var rowsList = rows.ToList();
             var updateCount = Math.Min(existingIndexes.Count, rowsList.Count);
+            var appendPredicate = shouldAppendRow ?? (_ => true);
 
             for (var i = 0; i < updateCount; i++)
             {
@@ -72,9 +77,26 @@ namespace Crawler.Services.Zitro
             for (var i = updateCount; i < rowsList.Count; i++)
             {
                 var row = rowsList[i];
+                if (!appendPredicate(row))
+                {
+                    continue;
+                }
+
                 await AppendRowAsync(row, cancellationToken);
                 _logger.Information("Appended new Zitro product row. ProductId={ProductId}", productId);
             }
+        }
+
+        public async Task<ZitroProductSheetSnapshot> GetProductSnapshotAsync(string productId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(productId))
+            {
+                return new ZitroProductSheetSnapshot(new List<IList<object>>(), Array.Empty<int>(), false);
+            }
+
+            var values = await GetSheetValuesAsync(cancellationToken);
+            var indexes = FindRowIndexesByProductId(values, productId);
+            return new ZitroProductSheetSnapshot(values, indexes.AsReadOnly(), indexes.Count > 0);
         }
 
         private async Task UpdateRowAsync(int sheetRow, ZitroProductRow row, CancellationToken cancellationToken)
@@ -101,6 +123,14 @@ namespace Crawler.Services.Zitro
             var appendRequest = _sheetsService.Spreadsheets.Values.Append(valueRange, _options.SpreadsheetId, range);
             appendRequest.ValueInputOption = SpreadsheetsResource.ValuesResource.AppendRequest.ValueInputOptionEnum.USERENTERED;
             await appendRequest.ExecuteAsync(cancellationToken);
+        }
+
+        private async Task<IList<IList<object>>> GetSheetValuesAsync(CancellationToken cancellationToken)
+        {
+            var range = $"{_options.SheetName}{_options.ColumnRange}";
+            var request = _sheetsService.Spreadsheets.Values.Get(_options.SpreadsheetId, range);
+            var response = await request.ExecuteAsync(cancellationToken);
+            return response.Values ?? new List<IList<object>>();
         }
 
         private static List<int> FindRowIndexesByProductId(IList<IList<object>> rows, string productId)

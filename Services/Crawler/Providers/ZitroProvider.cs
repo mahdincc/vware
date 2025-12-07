@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
@@ -48,6 +49,27 @@ namespace Crawler.Providers
             Options = options;
         }
         #endregion
+        private static HttpRequestMessage CreateBrowserRequest(string url)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7");
+            request.Headers.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
+            request.Headers.TryAddWithoutValidation("Cache-Control", "max-age=0");
+            request.Headers.TryAddWithoutValidation("Upgrade-Insecure-Requests", "1");
+            request.Headers.TryAddWithoutValidation("sec-ch-ua", "\"Chromium\";v=\"142\", \"Google Chrome\";v=\"142\", \"Not_A Brand\";v=\"99\"");
+            request.Headers.TryAddWithoutValidation("sec-ch-ua-mobile", "?0");
+            request.Headers.TryAddWithoutValidation("sec-ch-ua-platform", "\"Windows\"");
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "document");
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
+            request.Headers.TryAddWithoutValidation("Sec-Fetch-User", "?1");
+            request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36");
+            request.Headers.TryAddWithoutValidation("Accept-Encoding", "gzip, deflate, br, zstd");
+            request.Headers.Connection.Add("keep-alive");
+            request.Headers.Referrer = new Uri("https://zitro.ir/shop/category-smartphone");
+
+            return request;
+        }
 
         #region Main Methods
         public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
@@ -88,18 +110,59 @@ namespace Crawler.Providers
         private async Task<ZitroProductParseResult> GetDataHtmlAgilityPackAsync(string url)
         {
             var result = new ZitroProductParseResult();
+            var inputUrl = url;
             try
             {
-                Log.Information("ZitroProvider: input url={InputUrl}", url);
-                var normalizedUrl = NormalizeUrl(url);
+                Log.Information("ZitroProvider: input url={InputUrl}", inputUrl);
+                var normalizedUrl = NormalizeUrl(inputUrl);
                 result.NormalizedUrl = normalizedUrl;
                 Log.Information("ZitroProvider: normalized url={NormalizedUrl}", normalizedUrl);
 
-                var response = await HttpClient.GetAsync(normalizedUrl);
+                using var request = CreateBrowserRequest(normalizedUrl);
+                Log.Debug(
+                    "ZitroProvider: Sending request. InputUrl={InputUrl}, NormalizedUrl={NormalizedUrl}, UserAgent={UserAgent}, Accept={Accept}, Referer={Referer}",
+                    inputUrl,
+                    normalizedUrl,
+                    request.Headers.UserAgent.ToString(),
+                    string.Join(", ", request.Headers.Accept.Select(x => x.ToString())),
+                    request.Headers.Referrer);
+
+                var response = await HttpClient.SendAsync(request);
+                var finalUrl = response.RequestMessage?.RequestUri?.ToString() ?? normalizedUrl;
+                Log.Debug(
+                    "ZitroProvider: Response received. InputUrl={InputUrl}, FinalUrl={FinalUrl}, StatusCode={StatusCode}",
+                    inputUrl,
+                    finalUrl,
+                    response.StatusCode);
+
+                if (response.Headers.Location != null && (int)response.StatusCode is >= 300 and < 400)
+                {
+                    Log.Warning(
+                        "ZitroProvider: Redirect detected. InputUrl={InputUrl}, StatusCode={StatusCode}, Location={Location}",
+                        inputUrl,
+                        response.StatusCode,
+                        response.Headers.Location);
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
                     var err = $"HTTP {(int)response.StatusCode}";
-                    Log.Error("{Method}: Unable to fetch Zitro page. StatusCode={Status}", GetThis(), response.StatusCode);
+
+                    if (response.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        Log.Warning(
+                            "ZitroProvider: Product page is NotFound (404). InputUrl={InputUrl}, FinalUrl={FinalUrl}, BrowserHeadersApplied={BrowserHeadersApplied}",
+                            inputUrl,
+                            finalUrl,
+                            true);
+                    }
+
+                    Log.Error(
+                        "{Method}: Unable to fetch Zitro page. StatusCode={Status}, FinalUrl={FinalUrl}",
+                        GetThis(),
+                        response.StatusCode,
+                        finalUrl);
+
                     result.Success = false;
                     result.ErrorMessage = err;
                     return result;
@@ -300,24 +363,26 @@ namespace Crawler.Providers
                     foreach (var priceProp in priceProps)
                     {
                         var warranty = priceProp?["title"]?.ToString()?.Trim() ?? string.Empty;
-                        var rawPrice = priceProp?["price"]?.Value<long?>() ?? 0;
-                        var discount = priceProp?["discount"]?.Value<long?>() ?? 0;
+                        var basePrice = priceProp?["price"]?.Value<long?>() ?? 0;
+                        var discountPrice = priceProp?["discount"]?.Value<long?>() ?? 0;
                         var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>() ?? 0;
 
-                        var purchasePrice = discount > 0 ? discount : rawPrice;
-                        long finalPrice = promotionPrice > 0 ? promotionPrice : purchasePrice;
+                        var finalPrice = CalculateFinalPrice(basePrice, discountPrice);
+                        var hasValidPrice = finalPrice > 0;
                         var stock = priceProp?["stock"]?.Value<int?>() ?? 0;
                         var hasSaleAbility = priceProp?["hasSaleAbility"]?.Value<bool?>() ?? false;
-                        var status = hasSaleAbility && stock > 0 ? "Available" : "Unavailable";
-                        var discountPercent = rawPrice > 0 ? ToolsHelper.GetPercentage(rawPrice, finalPrice) : 0;
+                        var status = BuildStatus(priceProp, hasValidPrice);
+                        var discountPercent = basePrice > 0 && finalPrice > 0
+                            ? ToolsHelper.GetPercentage(basePrice, finalPrice)
+                            : 0;
 
                         var colorDisplay = !string.IsNullOrWhiteSpace(colorName) ? colorName! : colorValue ?? string.Empty;
                         Log.Information(
                             "Zitro variant | Color={Color} | Warranty={Warranty} | BasePrice={BasePrice} | DiscountPrice={DiscountPrice} | PromotionPrice={PromotionPrice} | FinalPrice={FinalPrice} | Status={Status} | PartNumber={PartNumber}",
                             colorDisplay,
                             warranty,
-                            rawPrice,
-                            discount,
+                            basePrice,
+                            discountPrice,
                             promotionPrice,
                             finalPrice,
                             status,
@@ -336,11 +401,11 @@ namespace Crawler.Providers
                             SellerLink = BaseUrl,
                             DeliveryType = status,
                             Color = colorDisplay,
-                            Price = purchasePrice,
+                            Price = basePrice,
                             PriceWithDiscount = finalPrice,
                             PriceDiscountPercent = discountPercent,
                             PriceUnit = "IRR",
-                            IsInBox = hasSaleAbility && stock > 0,
+                            IsInBox = hasSaleAbility && stock > 0 && hasValidPrice,
                             Status = status,
                             PartNumber = partNumber,
                             Guarantee = warranty
@@ -351,11 +416,15 @@ namespace Crawler.Providers
             else
             {
                 var availabilityMeta = productToken["availability"]?.ToString();
-                var status = string.Equals(availabilityMeta, "instock", StringComparison.OrdinalIgnoreCase) ? "Available" : "Unavailable";
                 var priceValue = productToken["price"]?.ToString();
-                long.TryParse(priceValue, out var price);
-                var purchasePrice = price;
-                var finalPrice = price;
+                long.TryParse(priceValue, out var basePrice);
+                var finalPrice = CalculateFinalPrice(basePrice, 0);
+                var hasValidPrice = finalPrice > 0;
+                var isAvailable = string.Equals(availabilityMeta, "instock", StringComparison.OrdinalIgnoreCase) && hasValidPrice;
+                var status = isAvailable ? "Available" : "Unavailable";
+                var discountPercent = basePrice > 0 && finalPrice > 0
+                    ? ToolsHelper.GetPercentage(basePrice, finalPrice)
+                    : 0;
 
                 variants.Add(new ProductShopViewModel
                 {
@@ -369,11 +438,11 @@ namespace Crawler.Providers
                     DeliveryType = status,
                     Color = BuildColorFromAttributes(flatAttributes),
                     Warranty = string.Empty,
-                    Price = purchasePrice,
+                    Price = basePrice,
                     PriceWithDiscount = finalPrice,
-                    PriceDiscountPercent = 0,
+                    PriceDiscountPercent = discountPercent,
                     PriceUnit = "IRR",
-                    IsInBox = string.Equals(status, "Available", StringComparison.OrdinalIgnoreCase),
+                    IsInBox = isAvailable,
                     Status = status,
                     PartNumber = partNumber,
                     Guarantee = string.Empty
@@ -440,8 +509,8 @@ namespace Crawler.Providers
             var basePrice = priceProp?["price"]?.Value<long?>();
             var discountPrice = priceProp?["discount"]?.Value<long?>();
             var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>();
-            var finalPrice = CalculateFinalPrice(basePrice, discountPrice, promotionPrice);
-            var status = BuildStatus(priceProp);
+            var finalPrice = CalculateFinalPrice(basePrice, discountPrice);
+            var status = BuildStatus(priceProp, finalPrice > 0);
 
             return new ZitroProductRow
             {
@@ -456,8 +525,8 @@ namespace Crawler.Providers
                 ZitroBrandSlug = productToken.Value<string>("brandSlug") ?? string.Empty,
                 ProductUrl = normalizedUrl,
                 TitleFa = productToken.Value<string>("title") ?? string.Empty,
-                ShortDescriptionFa = productToken.Value<string>("shortDescription") ?? string.Empty,
-                DescriptionRaw = productToken.Value<string>("description") ?? string.Empty,
+                ShortDescriptionFa = string.Empty,
+                DescriptionRaw = string.Empty,
                 MainImageUrl = mainImage ?? string.Empty,
                 GalleryImagesJson = galleryJson,
                 AttributesRawJson = attributesRaw,
@@ -488,7 +557,7 @@ namespace Crawler.Providers
             };
         }
 
-        private static string BuildStatus(JToken? priceProp)
+        private static string BuildStatus(JToken? priceProp, bool hasValidPrice)
         {
             if (priceProp == null) return "Unknown";
 
@@ -496,16 +565,15 @@ namespace Crawler.Providers
             var hasSaleAbility = priceProp["hasSaleAbility"]?.Value<bool?>() ?? false;
             var isActive = priceProp["active"]?.Value<bool?>() ?? false;
 
-            if (hasSaleAbility && stock > 0) return "Available";
+            if (hasSaleAbility && stock > 0 && hasValidPrice) return "Available";
             if (isActive) return "Unavailable";
             return "Inactive";
         }
 
-        private static long CalculateFinalPrice(long? basePrice, long? discountPrice, long? promotionPrice)
+        private static long CalculateFinalPrice(long? basePrice, long? discountPrice)
         {
-            if (promotionPrice.HasValue && promotionPrice.Value > 0) return promotionPrice.Value;
             if (discountPrice.HasValue && discountPrice.Value > 0) return discountPrice.Value;
-            if (basePrice.HasValue) return basePrice.Value;
+            if (basePrice.HasValue && basePrice.Value > 0) return basePrice.Value;
             return 0;
         }
 

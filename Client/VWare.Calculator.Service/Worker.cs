@@ -12,14 +12,11 @@ namespace VWare.Calculator.Service
     {
         #region Fields and Variables
         private static readonly Serilog.ILogger _logger = Log.ForContext<Worker>();
-        //private SettingsModel _settings => _settingsMonitor.CurrentValue;
+        private SettingsModel? _settingsValue;
         private SettingsModel _settings
         {
-            get
-            {
-                return _settingsMonitor.CurrentValue;
-            }
-            set;
+            get => _settingsValue ??= _settingsMonitor.CurrentValue;
+            set => _settingsValue = value;
         }
         private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
         private readonly Core _core;

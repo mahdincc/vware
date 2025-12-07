@@ -60,6 +60,8 @@ namespace Crawler.Models.Zitro
         public void PreserveManualFields(IList<object> existingRow)
         {
             VWareId = GetCellValue(existingRow, 0, VWareId);
+            ShortDescriptionFa = GetCellValue(existingRow, 12, ShortDescriptionFa);
+            DescriptionRaw = GetCellValue(existingRow, 13, DescriptionRaw);
             VWareZitroStatus = GetCellValue(existingRow, 39, VWareZitroStatus);
             AutoCrawlingPriority = GetCellValue(existingRow, 40, AutoCrawlingPriority);
             DeliveryCost = GetCellValue(existingRow, 41, DeliveryCost);

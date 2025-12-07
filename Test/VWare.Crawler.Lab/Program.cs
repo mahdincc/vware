@@ -14,11 +14,70 @@ static async Task<int> MainAsync(string[] args)
 
     try
     {
-        var (shopName, urls, showHelp, writeSheet, sheetId, sheetName, credentialsPath) = ParseArgs(args);
+        var (shopName, urls, categoryUrl, maxPages, showHelp, writeSheet, sheetId, sheetName, credentialsPath) = ParseArgs(args);
 
         if (showHelp)
         {
             PrintUsage();
+            return 0;
+        }
+
+        if (string.Equals(shopName, "ZitroCategory", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(categoryUrl))
+            {
+                Console.WriteLine("Missing --category-url argument.");
+                PrintUsage();
+                return 1;
+            }
+
+            if (writeSheet)
+            {
+                if (string.IsNullOrWhiteSpace(sheetId) || string.IsNullOrWhiteSpace(credentialsPath))
+                {
+                    Console.WriteLine("Sheet writing requested but --sheet-id or --credentials is missing.");
+                    return 1;
+                }
+            }
+
+            var categoryProvider = CreateProvider("Zitro") as ZitroProvider;
+            if (categoryProvider is null)
+            {
+                Console.WriteLine("Failed to initialize Zitro provider.");
+                return 1;
+            }
+
+            ZitroSheetService? sheetService = null;
+            if (writeSheet)
+            {
+                var sheetOptions = new ZitroSheetOptions
+                {
+                    SpreadsheetId = sheetId!,
+                    SheetName = string.IsNullOrWhiteSpace(sheetName) ? "Zitro.Products" : sheetName!,
+                    CredentialsPath = credentialsPath!
+                };
+                sheetService = new ZitroSheetService(sheetOptions);
+            }
+
+            var ingestionService = new ZitroCategoryIngestionService(categoryProvider);
+            var ingestionOptions = new ZitroCategoryIngestionOptions
+            {
+                CategoryUrl = categoryUrl!.Trim(),
+                MaxPages = maxPages.GetValueOrDefault(20),
+                WriteToSheet = writeSheet,
+                SheetService = sheetService
+            };
+
+            try
+            {
+                await ingestionService.IngestAsync(ingestionOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"  Error while ingesting category: {ex.Message}");
+                return 1;
+            }
+
             return 0;
         }
 
@@ -88,10 +147,12 @@ static async Task<int> MainAsync(string[] args)
     }
 }
 
-static (string? Shop, List<string> Urls, bool ShowHelp, bool WriteSheet, string? SheetId, string? SheetName, string? CredentialsPath) ParseArgs(string[] args)
+static (string? Shop, List<string> Urls, string? CategoryUrl, int? MaxPages, bool ShowHelp, bool WriteSheet, string? SheetId, string? SheetName, string? CredentialsPath) ParseArgs(string[] args)
 {
     string? shop = null;
     List<string> urls = new();
+    string? categoryUrl = null;
+    int? maxPages = null;
     bool showHelp = false;
     bool writeSheet = false;
     string? sheetId = null;
@@ -121,6 +182,33 @@ static (string? Shop, List<string> Urls, bool ShowHelp, bool WriteSheet, string?
                 else
                 {
                     Console.WriteLine("Missing value for --url.");
+                }
+                break;
+            case "--category-url":
+                if (i + 1 < args.Length)
+                {
+                    categoryUrl = args[++i];
+                }
+                else
+                {
+                    Console.WriteLine("Missing value for --category-url.");
+                }
+                break;
+            case "--max-pages":
+                if (i + 1 < args.Length)
+                {
+                    if (int.TryParse(args[++i], out var pages))
+                    {
+                        maxPages = pages;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid value for --max-pages.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Missing value for --max-pages.");
                 }
                 break;
             case "--write-sheet":
@@ -166,7 +254,7 @@ static (string? Shop, List<string> Urls, bool ShowHelp, bool WriteSheet, string?
         }
     }
 
-    return (shop, urls, showHelp, writeSheet, sheetId, sheetName, credentials);
+    return (shop, urls, categoryUrl, maxPages, showHelp, writeSheet, sheetId, sheetName, credentials);
 }
 
 static IShopFactory? CreateProvider(string shopName)
@@ -284,6 +372,8 @@ static void PrintUsage()
     Console.WriteLine("  --url <Url>          (required, can be provided multiple times)");
     Console.WriteLine("Optional (Zitro sheet sync):");
     Console.WriteLine("  --write-sheet --sheet-id <SpreadSheetId> --credentials <Path> [--sheet-name Zitro.Products]");
+    Console.WriteLine("Optional (Zitro category ingestion):");
+    Console.WriteLine("  --shop ZitroCategory --category-url <Url> [--max-pages <Pages>] [--write-sheet --sheet-id <SpreadSheetId> --credentials <Path> [--sheet-name Zitro.Products]] (max-pages defaults to 20)");
     Console.WriteLine("Example:");
     Console.WriteLine("  dotnet run -- --shop Zitro --url https://zitro.ir/products/6162");
     Console.WriteLine("  dotnet run -- --shop Zitro --url https://zitro.ir/products/6162 --write-sheet --sheet-id <id> --credentials <path-to-json>");

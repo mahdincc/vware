@@ -6,8 +6,12 @@ using GiliX.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Serilog;
+using System.Linq;
+using System.Text.RegularExpressions;
 using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
+
+using ShopEnum = Domains.Enums.Shop;
 
 namespace VWare.Calculator.Service.Infrastructure;
 
@@ -15,9 +19,10 @@ public class Price : BaseClass
 {
     #region Fields and Variables
     private static readonly Serilog.ILogger _logger = Log.ForContext<Price>();
-    private static readonly HashSet<Shop> _supplierShops = Enum.GetValues<Shop>()
-        .Where(s => s != Shop.SnappShop)
+    private static readonly HashSet<ShopEnum> _supplierShops = Enum.GetValues<ShopEnum>()
+        .Where(s => s != ShopEnum.SnappShop)
         .ToHashSet();
+    private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
     private SettingsModel _settings => _settingsMonitor.CurrentValue;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
     private readonly CacheService _cache;
@@ -35,7 +40,7 @@ public class Price : BaseClass
 
     #region Methods
 
-    public async Task<PriceModel?> GetShopPriceAsync(ShopCreator shopCreator, Shop shop, string mainColor, string link, string color)
+    public async Task<PriceModel?> GetShopPriceAsync(ShopCreator shopCreator, ShopEnum shop, string mainColor, string link, string color)
     {
         if (link.IsNullOrEmpty() || link == "-" || link == "_")
         {
@@ -105,7 +110,7 @@ public class Price : BaseClass
         }
     }
 
-    public async Task<Dictionary<Shop, PriceModel?>?> GetPriceListFromCacheAsync(List<object> data)
+    public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromCacheAsync(List<object> data)
     {
         await Task.Delay(1);
 
@@ -115,7 +120,7 @@ public class Price : BaseClass
             return null;
         }
 
-        var result = new Dictionary<Shop, PriceModel?>();
+        var result = new Dictionary<ShopEnum, PriceModel?>();
 
         try
         {
@@ -130,7 +135,7 @@ public class Price : BaseClass
             }
 
             // برای هر شاپ
-            foreach (var shop in Enum.GetValues<Shop>().Where(IsSupplierShop))
+            foreach (var shop in Enum.GetValues<ShopEnum>().Where(IsSupplierShop))
             {
                 PriceModel? priceModel = null;
 
@@ -188,7 +193,7 @@ public class Price : BaseClass
         return result;
     }
 
-    public async Task<Dictionary<Shop, PriceModel?>?> GetPriceListFromDBAsync(List<object> data)
+    public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromDBAsync(List<object> data)
     {
         await Task.Delay(1);
 
@@ -199,7 +204,7 @@ public class Price : BaseClass
             return null;
         }
 
-        var allProce = new Dictionary<Shop, PriceModel?>();
+        var allProce = new Dictionary<ShopEnum, PriceModel?>();
         var dbContext = _dbService.DbContext();
 
         try
@@ -226,14 +231,14 @@ public class Price : BaseClass
             }
 
             // برای هر فروشگاه
-            foreach (var shop in Enum.GetValues<Shop>().Where(IsSupplierShop))
+            foreach (var shop in Enum.GetValues<ShopEnum>().Where(IsSupplierShop))
             {
                 try
                 {
                     // پیش‌فرض: این شاپ داده ندارد / یا قابل استفاده نیست
                     allProce[shop] = null;
 
-                    if (shop == Shop.SnappShop)
+                    if (shop == ShopEnum.SnappShop)
                     {
                         continue;
                     }
@@ -268,7 +273,7 @@ public class Price : BaseClass
                     // اگر لینک خالیه، بی‌خیال این شاپ شو
                     if (string.IsNullOrWhiteSpace(linkValue))
                     {
-                        _logger.Information("{Method}: No link for {Shop}. Row skipped.", GetThis(), shop);
+                            _logger.Information("{Method}: No link for {Shop}. Row skipped.", GetThis(), shop);
                         continue;
                     }
 
@@ -291,6 +296,17 @@ public class Price : BaseClass
                         continue;
                     }
 
+                    int? warrantyFilterMonths = null;
+
+                    if (shop == ShopEnum.Zitro)
+                    {
+                        warrantyFilterMonths = GetZitroWarrantyFilter(data, mapping, normalizedLink);
+                        if (!warrantyFilterMonths.HasValue)
+                        {
+                            continue;
+                        }
+                    }
+
                     // گرفتن محصولات این لینک برای crawler فعلی
                     var productList = await dbContext.Products
                         .Where(q => q.Link == normalizedLink && q.CrawlerId == crawler.Id)
@@ -303,14 +319,23 @@ public class Price : BaseClass
                     }
 
                     // پیدا کردن محصول مناسب (رنگ + IsInBox)
-                    var product = productList.FirstOrDefault(x =>
-                        !string.IsNullOrWhiteSpace(x.Color) &&
-                        x.Color.Contains(color) &&
-                        x.IsInBox);
+                    Domains.Product? product;
+
+                    if (shop == ShopEnum.Zitro)
+                    {
+                        product = SelectZitroProduct(productList, color, warrantyFilterMonths!.Value, normalizedLink);
+                    }
+                    else
+                    {
+                        product = productList.FirstOrDefault(x =>
+                            !string.IsNullOrWhiteSpace(x.Color) &&
+                            x.Color.Contains(color) &&
+                            x.IsInBox);
+                    }
 
                     if (product == null)
                     {
-                        // محصول مناسب پیدا نشد
+                        // ъенэщ ъыЯла ??зЯ ымз
                         continue;
                     }
 
@@ -370,7 +395,7 @@ public class Price : BaseClass
         return allProce;
     }
 
-    private static bool IsSupplierShop(Shop shop) => _supplierShops.Contains(shop);
+    private static bool IsSupplierShop(ShopEnum shop) => _supplierShops.Contains(shop);
 
 
     public long GetLowestPrice(List<ProductShopViewModel> priceList)
@@ -417,8 +442,132 @@ public class Price : BaseClass
             return null;
         }
     }
-   
-    
+
+    private int? GetZitroWarrantyFilter(List<object> data, ShopMapping mapping, string link)
+    {
+        if (mapping.GuaranteeColumn == null)
+        {
+            return null;
+        }
+
+        var warrantyCell = data.ElementAtOrDefault(mapping.GuaranteeColumn.Value);
+        var warrantyRaw = warrantyCell?.ToString()?.Trim();
+
+        if (string.IsNullOrWhiteSpace(warrantyRaw))
+        {
+            _logger.Warning("{Method}: Zitro warranty months missing for Link={Link}. Skipping.", GetThis(), link);
+            return null;
+        }
+
+        var normalized = warrantyRaw.PersianToEnglish();
+        if (int.TryParse(normalized, out var months) && months > 0)
+        {
+            return months;
+        }
+
+        _logger.Warning("{Method}: Zitro warranty months value '{Value}' is invalid for Link={Link}. Skipping.", GetThis(), warrantyRaw, link);
+        return null;
+    }
+
+    private Domains.Product? SelectZitroProduct(List<Domains.Product> productList, string colorFilter, int warrantyFilterMonths, string link)
+    {
+        var normalizedColor = colorFilter?.Trim() ?? string.Empty;
+        var colorMatches = productList
+            .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor))
+            .ToList();
+
+        if (colorMatches.Count == 0)
+        {
+            var availableColors = productList
+                .Select(p => p.Color)
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var availableColorsText = availableColors.Any()
+                ? string.Join(", ", availableColors)
+                : "none";
+
+            _logger.Warning("{Method}: Zitro: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), normalizedColor, link, availableColorsText);
+            return null;
+        }
+
+        var availableVariants = colorMatches.Where(IsZitroVariantAvailable).ToList();
+        if (availableVariants.Count == 0)
+        {
+            _logger.Warning("{Method}: Zitro: Color '{Color}' exists but no available variants on {Link}.", GetThis(), normalizedColor, link);
+            return null;
+        }
+
+        var matchingWarranty = availableVariants
+            .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyFilterMonths)
+            .Where(p => GetZitroPurchasePrice(p).HasValue)
+            .ToList();
+
+        if (matchingWarranty.Count == 0)
+        {
+            var availableMonths = availableVariants
+                .Select(p => ExtractWarrantyMonths(p.Warranty))
+                .Where(m => m.HasValue)
+                .Select(m => m.Value)
+                .Distinct()
+                .OrderBy(m => m)
+                .ToList();
+
+            var availableMonthsText = availableMonths.Any()
+                ? string.Join(", ", availableMonths)
+                : "none";
+
+            _logger.Warning("{Method}: Zitro: Requested warranty {WarrantyMonths} months for color '{Color}' not found on {Link}. Available months: {AvailableMonths}.", GetThis(), warrantyFilterMonths, normalizedColor, link, availableMonthsText);
+            return null;
+        }
+
+        var selected = matchingWarranty
+            .OrderBy(p => GetZitroPurchasePrice(p)!.Value)
+            .First();
+        var purchasePrice = GetZitroPurchasePrice(selected)!.Value;
+        _logger.Information("{Method}: Zitro variant selected. Link={Link}, Color={Color}, WarrantyMonths={WarrantyMonths}, BasePrice={BasePrice}, PurchasePrice={PurchasePrice}.", GetThis(), link, normalizedColor, warrantyFilterMonths, selected.Price, purchasePrice);
+        return selected;
+    }
+
+    private static bool MatchesColor(string variantColor, string colorFilter)
+    {
+        if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
+        {
+            return false;
+        }
+
+        return variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static long? GetZitroPurchasePrice(Domains.Product product)
+    {
+        if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
+        if (product.Price > 0) return product.Price;
+        return null;
+    }
+
+    private static bool IsZitroVariantAvailable(Domains.Product product)
+    {
+        return product.IsInBox && GetZitroPurchasePrice(product).HasValue;
+    }
+
+    private static int? ExtractWarrantyMonths(string? warranty)
+    {
+        if (string.IsNullOrWhiteSpace(warranty))
+        {
+            return null;
+        }
+
+        var normalized = warranty.PersianToEnglish();
+        var match = WarrantyMonthsRegex.Match(normalized);
+        if (match.Success && int.TryParse(match.Value, out var months) && months > 0)
+        {
+            return months;
+        }
+
+        return null;
+    }
+
     #endregion
 }
-

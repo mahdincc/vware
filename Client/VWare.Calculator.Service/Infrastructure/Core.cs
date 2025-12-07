@@ -555,11 +555,22 @@ public class Core : BaseClass
                 {
                     foreach (var link in linkBatchList)
                     {
-                        if (link != null)
+                        if (link == null)
                         {
-                            var url = link.ToString()!.Trim().UrlCorrection();
-                            tasks.Add(Task.Run(() => _price.GetAllShopDataAsync(shopCreator, url)));
+                            continue;
                         }
+
+                        var rawUrl = link.ToString()!.Trim();
+                        if (string.IsNullOrEmpty(rawUrl))
+                        {
+                            continue;
+                        }
+
+                        var url = shop == Domains.Enums.Shop.Zitro
+                            ? rawUrl
+                            : rawUrl.UrlCorrection();
+
+                        tasks.Add(Task.Run(() => _price.GetAllShopDataAsync(shopCreator, url)));
                     }
                     if (tasks.Count > 0)
                     {
