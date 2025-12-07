@@ -64,7 +64,6 @@ namespace Crawler.Providers
             request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
             request.Headers.TryAddWithoutValidation("Sec-Fetch-User", "?1");
             request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36");
-            request.Headers.TryAddWithoutValidation("Accept-Encoding", "gzip, deflate, br, zstd");
             request.Headers.Connection.Add("keep-alive");
             request.Headers.Referrer = new Uri("https://zitro.ir/shop/category-smartphone");
 
@@ -173,8 +172,19 @@ namespace Crawler.Providers
                 doc.LoadHtml(html);
 
                 var nextDataNode = doc.DocumentNode.SelectSingleNode("//script[@id='__NEXT_DATA__']");
-                if (nextDataNode == null || string.IsNullOrWhiteSpace(nextDataNode.InnerText))
+                if (nextDataNode == null)
                 {
+                    var statusCode = response.StatusCode;
+                    var htmlLength = html.Length;
+                    var previewLength = Math.Min(htmlLength, 1000);
+                    var preview = previewLength > 0 ? html[..previewLength] : string.Empty;
+                    Log.Error(
+                        "ZitroProvider: __NEXT_DATA__ script not found. FinalUrl={FinalUrl}, StatusCode={StatusCode}, HtmlLength={HtmlLength}, HtmlPreview={HtmlPreview}",
+                        finalUrl,
+                        statusCode,
+                        htmlLength,
+                        preview);
+
                     var err = "Missing __NEXT_DATA__";
                     Log.Error("{Method}: __NEXT_DATA__ payload not found for Zitro.", GetThis());
                     result.Success = false;
@@ -183,22 +193,37 @@ namespace Crawler.Providers
                 }
 
                 var rawNextData = nextDataNode.InnerText;
-                var json = JObject.Parse(rawNextData);
-                result.RawNextData = JsonConvert.SerializeObject(json, Formatting.None);
-
-                var productToken = json["props"]?["pageProps"]?["data"]?["data"];
-                var productId = ResolveProductId(json, normalizedUrl, productToken);
-
-                if (productToken == null)
+                if (string.IsNullOrWhiteSpace(rawNextData))
                 {
-                    var err = "Missing product data";
-                    Log.Error("{Method}: Product data not found in Zitro payload.", GetThis());
+                    var err = "Empty __NEXT_DATA__ payload";
+                    Log.Error("{Method}: __NEXT_DATA__ payload not found for Zitro.", GetThis());
                     result.Success = false;
                     result.ErrorMessage = err;
                     return result;
                 }
+                var json = JObject.Parse(rawNextData);
+                result.RawNextData = JsonConvert.SerializeObject(json, Formatting.None);
 
-                result.ProductId = productId ?? string.Empty;
+                var pageProps = json["props"]?["pageProps"];
+                var apiData = pageProps?["data"];
+                var productToken = apiData?["data"];
+                var productIdFromPayload = apiData?["productId"]?.ToString();
+
+                if (pageProps == null || apiData == null || productToken == null)
+                {
+                    Log.Error(
+                        "ZitroProvider: Unexpected __NEXT_DATA__ JSON structure. FinalUrl={FinalUrl}",
+                        finalUrl);
+                    result.Success = false;
+                    result.ErrorMessage = "Unexpected __NEXT_DATA__ JSON structure";
+                    return result;
+                }
+
+                var resolvedProductId = ResolveProductId(json, normalizedUrl, productToken);
+                result.ProductId = !string.IsNullOrWhiteSpace(productIdFromPayload)
+                    ? productIdFromPayload
+                    : resolvedProductId ?? string.Empty;
+
                 if (string.IsNullOrWhiteSpace(result.ProductId))
                 {
                     var err = "Missing product id";
@@ -362,29 +387,30 @@ namespace Crawler.Providers
 
                     foreach (var priceProp in priceProps)
                     {
-                        var warranty = priceProp?["title"]?.ToString()?.Trim() ?? string.Empty;
-                        var basePrice = priceProp?["price"]?.Value<long?>() ?? 0;
-                        var discountPrice = priceProp?["discount"]?.Value<long?>() ?? 0;
-                        var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>() ?? 0;
+                        var priceInfo = ComputePriceInfo(priceProp);
+                        if (!priceInfo.HasValidPrice)
+                        {
+                            continue;
+                        }
 
-                        var finalPrice = CalculateFinalPrice(basePrice, discountPrice);
-                        var hasValidPrice = finalPrice > 0;
+                        var warranty = priceProp?["title"]?.ToString()?.Trim() ?? string.Empty;
                         var stock = priceProp?["stock"]?.Value<int?>() ?? 0;
                         var hasSaleAbility = priceProp?["hasSaleAbility"]?.Value<bool?>() ?? false;
-                        var status = BuildStatus(priceProp, hasValidPrice);
-                        var discountPercent = basePrice > 0 && finalPrice > 0
-                            ? ToolsHelper.GetPercentage(basePrice, finalPrice)
+                        var status = BuildStatus(priceProp, priceInfo.HasValidPrice);
+                        var basePriceValue = priceInfo.BasePrice ?? 0;
+                        var discountPercent = basePriceValue > 0 && priceInfo.FinalPrice > 0
+                            ? ToolsHelper.GetPercentage(basePriceValue, priceInfo.FinalPrice)
                             : 0;
-
                         var colorDisplay = !string.IsNullOrWhiteSpace(colorName) ? colorName! : colorValue ?? string.Empty;
+
                         Log.Information(
                             "Zitro variant | Color={Color} | Warranty={Warranty} | BasePrice={BasePrice} | DiscountPrice={DiscountPrice} | PromotionPrice={PromotionPrice} | FinalPrice={FinalPrice} | Status={Status} | PartNumber={PartNumber}",
                             colorDisplay,
                             warranty,
-                            basePrice,
-                            discountPrice,
-                            promotionPrice,
-                            finalPrice,
+                            basePriceValue,
+                            priceInfo.DiscountPrice,
+                            priceInfo.PromotionPrice,
+                            priceInfo.FinalPrice,
                             status,
                             partNumber
                         );
@@ -401,11 +427,11 @@ namespace Crawler.Providers
                             SellerLink = BaseUrl,
                             DeliveryType = status,
                             Color = colorDisplay,
-                            Price = basePrice,
-                            PriceWithDiscount = finalPrice,
+                            Price = basePriceValue,
+                            PriceWithDiscount = priceInfo.FinalPrice,
                             PriceDiscountPercent = discountPercent,
                             PriceUnit = "IRR",
-                            IsInBox = hasSaleAbility && stock > 0 && hasValidPrice,
+                            IsInBox = hasSaleAbility && stock > 0 && priceInfo.HasValidPrice,
                             Status = status,
                             PartNumber = partNumber,
                             Guarantee = warranty
@@ -418,7 +444,7 @@ namespace Crawler.Providers
                 var availabilityMeta = productToken["availability"]?.ToString();
                 var priceValue = productToken["price"]?.ToString();
                 long.TryParse(priceValue, out var basePrice);
-                var finalPrice = CalculateFinalPrice(basePrice, 0);
+                var finalPrice = basePrice > 0 ? basePrice : 0;
                 var hasValidPrice = finalPrice > 0;
                 var isAvailable = string.Equals(availabilityMeta, "instock", StringComparison.OrdinalIgnoreCase) && hasValidPrice;
                 var status = isAvailable ? "Available" : "Unavailable";
@@ -474,18 +500,24 @@ namespace Crawler.Providers
                     {
                         foreach (var priceProp in priceProps)
                         {
-                            rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, colorName, colorValue, priceProp, "OK"));
+                            var priceInfo = ComputePriceInfo(priceProp);
+                            if (!priceInfo.HasValidPrice)
+                            {
+                                continue;
+                            }
+
+                            rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, colorName, colorValue, priceProp, priceInfo, "OK"));
                         }
                     }
                     else
                     {
-                        rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, colorName, colorValue, null, "No priceProperties"));
+                        rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, colorName, colorValue, null, null, "No priceProperties"));
                     }
                 }
             }
             else
             {
-                rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, string.Empty, string.Empty, null, "No properties"));
+                rows.Add(CreateRow(productToken, normalizedUrl, productId, sourceJson, attributesRaw, featurePack, galleryJson, mainImage, crawledAt, string.Empty, string.Empty, null, null, "No properties"));
             }
 
             return rows;
@@ -504,13 +536,11 @@ namespace Crawler.Providers
             string colorName,
             string colorValue,
             JToken? priceProp,
+            PriceInfo? priceInfo,
             string errorFlag)
         {
-            var basePrice = priceProp?["price"]?.Value<long?>();
-            var discountPrice = priceProp?["discount"]?.Value<long?>();
-            var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>();
-            var finalPrice = CalculateFinalPrice(basePrice, discountPrice);
-            var status = BuildStatus(priceProp, finalPrice > 0);
+            var info = priceInfo ?? ComputePriceInfo(priceProp);
+            var status = BuildStatus(priceProp, info.HasValidPrice);
 
             return new ZitroProductRow
             {
@@ -536,10 +566,10 @@ namespace Crawler.Providers
                 ColorName = colorName,
                 ColorValue = colorValue,
                 WarrantyTitle = priceProp?["title"]?.ToString() ?? string.Empty,
-                BasePrice = basePrice,
-                DiscountPrice = discountPrice,
-                PromotionPrice = promotionPrice,
-                FinalPrice = finalPrice,
+                BasePrice = info.BasePrice,
+                DiscountPrice = info.HasValidPrice ? info.DiscountPrice : 0,
+                PromotionPrice = info.HasValidPrice ? info.PromotionPrice : 0,
+                FinalPrice = info.FinalPrice,
                 InsuranceBasePrice = priceProp?["insuranceBasePrice"]?.Value<long?>(),
                 InsurancePrice = priceProp?["insurancePrice"]?.Value<long?>(),
                 MinBuy = priceProp?["minBuy"]?.Value<long?>(),
@@ -570,11 +600,26 @@ namespace Crawler.Providers
             return "Inactive";
         }
 
-        private static long CalculateFinalPrice(long? basePrice, long? discountPrice)
+        private static PriceInfo ComputePriceInfo(JToken? priceProp)
         {
-            if (discountPrice.HasValue && discountPrice.Value > 0) return discountPrice.Value;
-            if (basePrice.HasValue && basePrice.Value > 0) return basePrice.Value;
-            return 0;
+            var basePrice = priceProp?["price"]?.Value<long?>();
+            var discountField = priceProp?["discount"]?.Value<long?>() ?? 0;
+            var promotionPrice = priceProp?["promotionPrice"]?.Value<long?>() ?? 0;
+
+            long discountPrice = discountField > 0
+                ? discountField
+                : (promotionPrice > 0 ? promotionPrice : 0);
+
+            long finalPrice = discountPrice > 0
+                ? discountPrice
+                : (basePrice.HasValue && basePrice.Value > 0 ? basePrice.Value : 0);
+
+            return new PriceInfo(basePrice, discountPrice, promotionPrice, finalPrice);
+        }
+
+        private sealed record PriceInfo(long? BasePrice, long DiscountPrice, long PromotionPrice, long FinalPrice)
+        {
+            public bool HasValidPrice => FinalPrice > 0;
         }
 
         private static string? GetMainImage(JToken productToken)
