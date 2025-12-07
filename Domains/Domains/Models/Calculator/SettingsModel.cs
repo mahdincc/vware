@@ -42,6 +42,7 @@ namespace Domains.Models.Calculator
         public required int SnappShopChecksum { get; set; }
         public required int SnappShopLink { get; set; }
         public required int SnappShopColor { get; set; }
+        public required int SnappShopWarranty { get; set; }
         public required int SnappShopProductCode { get; set; }
         public required int SnappShopProductName { get; set; }
         public required int Mobile140Link { get; set; }

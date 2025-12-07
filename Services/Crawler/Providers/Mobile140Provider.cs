@@ -1,4 +1,5 @@
 ﻿using Crawler.Base;
+using Crawler.Clients;
 using Crawler.Interfaces;
 using Crawler.Models.Domains;
 using Domains.Enums;
@@ -10,6 +11,8 @@ using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Support.UI;
 using SeleniumExtras.WaitHelpers;
 using System;
+using System.Globalization;
+using System.Linq;
 
 namespace Crawler.Providers
 {
@@ -29,23 +32,25 @@ namespace Crawler.Providers
         public string? Username => null;
 
         public string? Password => null;
+
+        private readonly Mobile140ApiClient _mobile140ApiClient;
+
+        public Mobile140Provider(Mobile140ApiClient? mobile140ApiClient = null)
+        {
+            _mobile140ApiClient = mobile140ApiClient ?? new Mobile140ApiClient();
+        }
         #endregion
 
         #region Main Methods
         public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
-            List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
-            switch (options.Method)
+            return options.Method switch
             {
-                case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
-                    break;
-                //case CrawlerMethod.HtmlAgilityPack:
-                //    products = await GetDataHtmlAgilityPackAsync(url, options);
-                //    break;
-            }
-            return products;
+                CrawlerMethod.Api => await GetDataApiAsync(url, options),
+                CrawlerMethod.Selenium => await GetDataSeleniumAsync(url, options),
+                _ => throw new NotSupportedException($"Crawler method {options.Method} is not supported for Mobile140.")
+            };
         }
         #endregion
 
@@ -216,6 +221,215 @@ namespace Crawler.Providers
             }
 
             return products;
+        }
+        #endregion
+
+        #region Api Methods
+        private const string DefaultMobileWarranty = "گارانتی 18 ماهه";
+        private static readonly string[] MobileCategoryIndicators = new[]
+        {
+            "mobile",
+            "-phone",
+            "phone",
+            "گوشی",
+            "موبایل"
+        };
+
+        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options)
+        {
+            var products = new List<ProductShopViewModel>();
+            url = url.UrlCorrection();
+            string? slug = ExtractSlugFromUrl(url);
+            if (string.IsNullOrEmpty(slug))
+            {
+                Serilog.Log.Warning($"{GetThis()}: Unable to extract slug from {url}");
+                return products;
+            }
+
+            int attempts = Math.Max(1, options.RepeatCount);
+            for (int attempt = 1; attempt <= attempts; attempt++)
+            {
+                var response = await _mobile140ApiClient.GetPreviewAsync(slug);
+                if (response?.Data == null)
+                {
+                    if (attempt == attempts)
+                    {
+                        Serilog.Log.Warning($"{GetThis()}: Mobile140 preview returned no data for {url} (slug={slug})");
+                    }
+                    continue;
+                }
+
+                return MapProductToViewModels(response.Data, url, slug);
+            }
+
+            return products;
+        }
+
+        private List<ProductShopViewModel> MapProductToViewModels(Mobile140Product product, string url, string slug)
+        {
+            var viewModels = new List<ProductShopViewModel>();
+            if (product.Variants == null || !product.Variants.Any())
+            {
+                return viewModels;
+            }
+
+            foreach (var variant in product.Variants)
+            {
+                var option = SelectPrimaryCashOption(variant);
+                if (option == null)
+                {
+                    continue;
+                }
+
+                viewModels.Add(MapVariantToProductShopViewModel(product, variant, option, url, slug));
+            }
+
+            return viewModels;
+        }
+
+        private ProductShopViewModel MapVariantToProductShopViewModel(Mobile140Product product, Mobile140Variant variant, Mobile140Option option, string url, string slug)
+        {
+            var colorAttribute = GetAttributeByTitle(variant, "رنگ");
+            var warrantyAttribute = GetAttributeByTitle(variant, "گارانتی");
+            var colorDisplay = NormalizeColorDisplay(colorAttribute);
+            var warranty = ResolveWarranty(product, warrantyAttribute);
+
+            var priceOriginal = option.Amount;
+            var rebateAmount = option.Rebate?.Amount ?? 0;
+            long priceWithDiscount = priceOriginal;
+            int discountPercent = 0;
+            if (rebateAmount > 0 && priceOriginal > 0)
+            {
+                var potentialPrice = priceOriginal - rebateAmount;
+                priceWithDiscount = potentialPrice > 0 ? potentialPrice : priceOriginal;
+                discountPercent = (int)Math.Round((double)rebateAmount * 100 / priceOriginal);
+            }
+
+            bool isAvailable = string.Equals(option.Stock, "inStock", StringComparison.OrdinalIgnoreCase) && option.IsShowPrice;
+
+            var name = !string.IsNullOrWhiteSpace(product.Title) ? product.Title.Trim() : slug;
+            var enName = !string.IsNullOrWhiteSpace(product.EnTitle) ? product.EnTitle.Trim() : BuildFallbackEnName(product.Slug ?? slug);
+            var category = product.Category?.Display ?? product.Category?.Name ?? string.Empty;
+            var brand = product.Brand?.Name ?? product.Brand?.Display ?? string.Empty;
+
+            return new ProductShopViewModel
+            {
+                Link = url,
+                Name = name,
+                EnName = enName,
+                Category = category,
+                Brand = brand,
+                Warranty = warranty,
+                Seller = this.Name,
+                SellerLink = url,
+                DeliveryType = "ارسال",
+                Color = colorDisplay,
+                Price = priceOriginal,
+                PriceWithDiscount = priceWithDiscount,
+                PriceDiscountPercent = discountPercent,
+                PriceUnit = "IRR",
+                IsInBox = isAvailable,
+                Status = option.Stock,
+            };
+        }
+
+        private static Mobile140Option? SelectPrimaryCashOption(Mobile140Variant variant)
+        {
+            return variant.Options?
+                .Where(option => option != null && option.IsShowPrice && option.Type == null)
+                .OrderBy(option => option.Amount)
+                .FirstOrDefault();
+        }
+
+        private static Mobile140Attribute? GetAttributeByTitle(Mobile140Variant variant, string title)
+        {
+            return variant.Attributes?
+                .FirstOrDefault(attr => string.Equals(attr.Title?.Trim(), title, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string NormalizeColorDisplay(Mobile140Attribute? attribute)
+        {
+            var display = attribute?.Display?.Trim();
+            if (!string.IsNullOrEmpty(display))
+            {
+                return display;
+            }
+
+            var name = attribute?.Name?.Trim();
+            return !string.IsNullOrEmpty(name) ? name : string.Empty;
+        }
+
+        private string? ResolveWarranty(Mobile140Product product, Mobile140Attribute? warrantyAttribute)
+        {
+            var display = warrantyAttribute?.Display?.Trim();
+            if (!string.IsNullOrEmpty(display))
+            {
+                return display;
+            }
+
+            var name = warrantyAttribute?.Name?.Trim();
+            if (!string.IsNullOrEmpty(name))
+            {
+                return name;
+            }
+
+            return IsMobileCategory(product) ? DefaultMobileWarranty : null;
+        }
+
+        private bool IsMobileCategory(Mobile140Product product)
+        {
+            var name = product.Category?.Name;
+            var display = product.Category?.Display;
+
+            if (!string.IsNullOrEmpty(name))
+            {
+                var normalizedName = name.ToLowerInvariant();
+                if (MobileCategoryIndicators.Any(keyword => normalizedName.Contains(keyword)))
+                {
+                    return true;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(display))
+            {
+                var normalizedDisplay = display.ToLowerInvariant();
+                if (normalizedDisplay.Contains("گوشی موبایل") || normalizedDisplay.Contains("گوشی"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string BuildFallbackEnName(string? slug)
+        {
+            if (string.IsNullOrWhiteSpace(slug))
+            {
+                return string.Empty;
+            }
+
+            var candidate = slug.Replace("-", " ").Replace("_", " ").Trim();
+            return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(candidate);
+        }
+
+        private static string? ExtractSlugFromUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                if (!Uri.TryCreate("https://mobile140.com" + url, UriKind.Absolute, out uri))
+                {
+                    return null;
+                }
+            }
+
+            var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length == 0)
+            {
+                return null;
+            }
+
+            return segments.Last();
         }
         #endregion
 

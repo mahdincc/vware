@@ -40,7 +40,7 @@ public class Price : BaseClass
 
     #region Methods
 
-    public async Task<PriceModel?> GetShopPriceAsync(ShopCreator shopCreator, ShopEnum shop, string mainColor, string link, string color)
+    public async Task<PriceModel?> GetShopPriceAsync(ShopCreator shopCreator, ShopEnum shop, string mainColor, string link, string color, string? warrantyText, int? warrantyMonthsRequested)
     {
         if (link.IsNullOrEmpty() || link == "-" || link == "_")
         {
@@ -69,27 +69,89 @@ public class Price : BaseClass
             _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
         }
 
-        var product = productList.FirstOrDefault(x => x.Color.Contains(color) && x.IsInBox);
-        if (product == null)
+        var normalizedColor = color.Trim();
+        var candidates = productList
+            .Where(x => !string.IsNullOrWhiteSpace(x.Color) &&
+                        MatchesColor(x.Color, normalizedColor) &&
+                        x.IsInBox &&
+                        GetProductPriceValue(x).HasValue)
+            .ToList();
+
+        if (!candidates.Any())
         {
             //return new PriceModel { shop = shop };
+            var availableColors = productList
+                .Where(p => !string.IsNullOrWhiteSpace(p.Color))
+                .Select(p => p.Color!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var availableColorsText = availableColors.Any()
+                ? string.Join(", ", availableColors)
+                : "none";
+
+            _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), shop, normalizedColor, link, availableColorsText);
             return null;
         }
-        bool isViravin = product.Seller.Trim() == _settings.ViravinNameInSnappShop;
+
+        if (warrantyMonthsRequested.HasValue)
+        {
+            var matches = candidates
+                .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyMonthsRequested.Value)
+                .ToList();
+
+            if (!matches.Any())
+            {
+                var availableMonths = candidates
+                    .Select(p => ExtractWarrantyMonths(p.Warranty))
+                    .Where(m => m.HasValue)
+                    .Select(m => m!.Value)
+                    .Distinct()
+                    .OrderBy(m => m)
+                    .ToList();
+
+                var availableMonthsText = availableMonths.Any()
+                    ? string.Join(", ", availableMonths)
+                    : "none";
+
+                _logger.Warning("{Method}: {Shop}: No variants found for warranty '{WarrantyText}' (months={WarrantyMonths}) on {Link}. Available warranties: {Available}.",
+                    GetThis(), shop, warrantyText ?? string.Empty, warrantyMonthsRequested.Value, link, availableMonthsText);
+                return null;
+            }
+
+            candidates = matches;
+        }
+
+        var selected = candidates
+            .OrderBy(p => GetProductPriceValue(p)!.Value)
+            .FirstOrDefault();
+
+        if (selected == null)
+        {
+            return null;
+        }
+
+        var purchasePrice = GetProductPriceValue(selected)!.Value;
+        if (purchasePrice <= 0)
+        {
+            return null;
+        }
+
+        bool isViravin = selected.Seller.Trim() == _settings.ViravinNameInSnappShop;
         bool isNoCompetitor = (isViravin && productList.Count == 1);
 
         PriceModel priceModel = new PriceModel
         {
             //shop = shop,
-            ProductColor = product.Color,
-            ProductName = product.Name,
-            ProductSeller = product.Seller,
-            ProductWarranty = product.Warranty ?? "",
-            ProductDeliveryType = product.DeliveryType,
+            ProductColor = selected.Color,
+            ProductName = selected.Name,
+            ProductSeller = selected.Seller,
+            ProductWarranty = selected.Warranty ?? "",
+            ProductDeliveryType = selected.DeliveryType,
             IsViravin = isViravin,
             IsNoCompetitor = isNoCompetitor,
-            ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
-            BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
+            ProductPrice = purchasePrice,
+            BuyPrice = purchasePrice
         };
 
         return priceModel;
@@ -127,6 +189,9 @@ public class Price : BaseClass
             // رنگ اصلی SnappShop از شیت
             var mainColorCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopColor);
             var mainColor = mainColorCell?.ToString()?.Trim();
+            var snappWarrantyCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopWarranty);
+            var snappWarrantyText = snappWarrantyCell?.ToString()?.Trim();
+            var warrantyMonthsRequested = ExtractWarrantyMonths(snappWarrantyText);
 
             if (string.IsNullOrWhiteSpace(mainColor))
             {
@@ -176,7 +241,7 @@ public class Price : BaseClass
                 }
 
                 // استفاده از متد موجود که از کش می‌خواند و در صورت نیاز crawl می‌کند
-                priceModel = await GetShopPriceAsync(shopCreator, shop, mainColor, linkValue, color);
+                priceModel = await GetShopPriceAsync(shopCreator, shop, mainColor, linkValue, color, snappWarrantyText, warrantyMonthsRequested);
 
                 result[shop] = priceModel;
             }
@@ -212,6 +277,9 @@ public class Price : BaseClass
             // رنگ اصلی SnappShop از شیت – کاملاً ایمن
             var mainColorCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopColor);
             var mainColor = mainColorCell?.ToString()?.Trim();
+            var snappWarrantyCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopWarranty);
+            var snappWarrantyText = snappWarrantyCell?.ToString()?.Trim();
+            var warrantyMonthsRequested = ExtractWarrantyMonths(snappWarrantyText);
 
             if (string.IsNullOrWhiteSpace(mainColor))
             {
@@ -296,17 +364,6 @@ public class Price : BaseClass
                         continue;
                     }
 
-                    int? warrantyFilterMonths = null;
-
-                    if (shop == ShopEnum.Zitro)
-                    {
-                        warrantyFilterMonths = GetZitroWarrantyFilter(data, mapping, normalizedLink);
-                        if (!warrantyFilterMonths.HasValue)
-                        {
-                            continue;
-                        }
-                    }
-
                     // گرفتن محصولات این لینک برای crawler فعلی
                     var productList = await dbContext.Products
                         .Where(q => q.Link == normalizedLink && q.CrawlerId == crawler.Id)
@@ -321,17 +378,14 @@ public class Price : BaseClass
                     // پیدا کردن محصول مناسب (رنگ + IsInBox)
                     Domains.Product? product;
 
-                    if (shop == ShopEnum.Zitro)
-                    {
-                        product = SelectZitroProduct(productList, color, warrantyFilterMonths!.Value, normalizedLink);
-                    }
-                    else
-                    {
-                        product = productList.FirstOrDefault(x =>
-                            !string.IsNullOrWhiteSpace(x.Color) &&
-                            x.Color.Contains(color) &&
-                            x.IsInBox);
-                    }
+                      if (shop == ShopEnum.Zitro)
+                      {
+                          product = SelectZitroProduct(productList, color, warrantyMonthsRequested, normalizedLink, snappWarrantyText);
+                      }
+                      else
+                      {
+                          product = SelectProductVariantWithWarranty(productList, shop, color, warrantyMonthsRequested, normalizedLink, snappWarrantyText);
+                      }
 
                     if (product == null)
                     {
@@ -395,7 +449,14 @@ public class Price : BaseClass
         return allProce;
     }
 
-    private static bool IsSupplierShop(ShopEnum shop) => _supplierShops.Contains(shop);
+      private static bool IsSupplierShop(ShopEnum shop) => _supplierShops.Contains(shop);
+
+      private static long? GetProductPriceValue(ProductShopViewModel product)
+      {
+          if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
+          if (product.Price > 0) return product.Price;
+          return null;
+      }
 
 
     public long GetLowestPrice(List<ProductShopViewModel> priceList)
@@ -443,96 +504,139 @@ public class Price : BaseClass
         }
     }
 
-    private int? GetZitroWarrantyFilter(List<object> data, ShopMapping mapping, string link)
-    {
-        if (mapping.GuaranteeColumn == null)
-        {
-            return null;
-        }
+      private Domains.Product? SelectZitroProduct(List<Domains.Product> productList, string colorFilter, int? warrantyFilterMonths, string link, string? warrantyText)
+      {
+          var normalizedColor = colorFilter?.Trim() ?? string.Empty;
+          var colorMatches = productList
+              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor))
+              .ToList();
 
-        var warrantyCell = data.ElementAtOrDefault(mapping.GuaranteeColumn.Value);
-        var warrantyRaw = warrantyCell?.ToString()?.Trim();
+          if (colorMatches.Count == 0)
+          {
+              var availableColors = productList
+                  .Select(p => p.Color)
+                  .Where(c => !string.IsNullOrWhiteSpace(c))
+                  .Distinct(StringComparer.OrdinalIgnoreCase)
+                  .ToList();
 
-        if (string.IsNullOrWhiteSpace(warrantyRaw))
-        {
-            _logger.Warning("{Method}: Zitro warranty months missing for Link={Link}. Skipping.", GetThis(), link);
-            return null;
-        }
+              var availableColorsText = availableColors.Any()
+                  ? string.Join(", ", availableColors)
+                  : "none";
 
-        var normalized = warrantyRaw.PersianToEnglish();
-        if (int.TryParse(normalized, out var months) && months > 0)
-        {
-            return months;
-        }
+              _logger.Warning("{Method}: Zitro: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), normalizedColor, link, availableColorsText);
+              return null;
+          }
 
-        _logger.Warning("{Method}: Zitro warranty months value '{Value}' is invalid for Link={Link}. Skipping.", GetThis(), warrantyRaw, link);
-        return null;
-    }
+          var availableVariants = colorMatches.Where(IsZitroVariantAvailable).ToList();
+          if (availableVariants.Count == 0)
+          {
+              _logger.Warning("{Method}: Zitro: Color '{Color}' exists but no available variants on {Link}.", GetThis(), normalizedColor, link);
+              return null;
+          }
 
-    private Domains.Product? SelectZitroProduct(List<Domains.Product> productList, string colorFilter, int warrantyFilterMonths, string link)
-    {
-        var normalizedColor = colorFilter?.Trim() ?? string.Empty;
-        var colorMatches = productList
-            .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor))
-            .ToList();
+          var filteredVariants = availableVariants;
+          if (warrantyFilterMonths.HasValue)
+          {
+              var matchingWarranty = availableVariants
+                  .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyFilterMonths.Value && GetProductPurchasePrice(p).HasValue)
+                  .ToList();
 
-        if (colorMatches.Count == 0)
-        {
-            var availableColors = productList
-                .Select(p => p.Color)
-                .Where(c => !string.IsNullOrWhiteSpace(c))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+              if (matchingWarranty.Count == 0)
+              {
+                  var availableMonths = availableVariants
+                      .Select(p => ExtractWarrantyMonths(p.Warranty))
+                      .Where(m => m.HasValue)
+                      .Select(m => m.Value)
+                      .Distinct()
+                      .OrderBy(m => m)
+                      .ToList();
 
-            var availableColorsText = availableColors.Any()
-                ? string.Join(", ", availableColors)
-                : "none";
+                  var availableMonthsText = availableMonths.Any()
+                      ? string.Join(", ", availableMonths)
+                      : "none";
 
-            _logger.Warning("{Method}: Zitro: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), normalizedColor, link, availableColorsText);
-            return null;
-        }
+                  _logger.Warning("{Method}: Zitro: Requested warranty {WarrantyMonths} months for color '{Color}' not found on {Link}. Available months: {AvailableMonths}.",
+                      GetThis(), warrantyFilterMonths.Value, normalizedColor, link, availableMonthsText);
+                  return null;
+              }
 
-        var availableVariants = colorMatches.Where(IsZitroVariantAvailable).ToList();
-        if (availableVariants.Count == 0)
-        {
-            _logger.Warning("{Method}: Zitro: Color '{Color}' exists but no available variants on {Link}.", GetThis(), normalizedColor, link);
-            return null;
-        }
+              filteredVariants = matchingWarranty;
+          }
 
-        var matchingWarranty = availableVariants
-            .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyFilterMonths)
-            .Where(p => GetZitroPurchasePrice(p).HasValue)
-            .ToList();
+          var selected = filteredVariants
+              .OrderBy(p => GetProductPurchasePrice(p)!.Value)
+              .First();
 
-        if (matchingWarranty.Count == 0)
-        {
-            var availableMonths = availableVariants
-                .Select(p => ExtractWarrantyMonths(p.Warranty))
-                .Where(m => m.HasValue)
-                .Select(m => m.Value)
-                .Distinct()
-                .OrderBy(m => m)
-                .ToList();
+          var purchasePrice = GetProductPurchasePrice(selected)!.Value;
+          _logger.Information("{Method}: Zitro variant selected. Link={Link}, Color={Color}, WarrantyMonths={WarrantyMonths}, BasePrice={BasePrice}, PurchasePrice={PurchasePrice}.",
+              GetThis(), link, normalizedColor, warrantyFilterMonths, selected.Price, purchasePrice);
+          return selected;
+      }
 
-            var availableMonthsText = availableMonths.Any()
-                ? string.Join(", ", availableMonths)
-                : "none";
+      private Domains.Product? SelectProductVariantWithWarranty(List<Domains.Product> productList, ShopEnum shop, string colorFilter, int? warrantyFilterMonths, string link, string? warrantyText)
+      {
+          var normalizedColor = colorFilter?.Trim() ?? string.Empty;
+          var colorMatches = productList
+              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor) && p.IsInBox && GetProductPurchasePrice(p).HasValue)
+              .ToList();
 
-            _logger.Warning("{Method}: Zitro: Requested warranty {WarrantyMonths} months for color '{Color}' not found on {Link}. Available months: {AvailableMonths}.", GetThis(), warrantyFilterMonths, normalizedColor, link, availableMonthsText);
-            return null;
-        }
+          if (colorMatches.Count == 0)
+          {
+              var availableColors = productList
+                  .Select(p => p.Color)
+                  .Where(c => !string.IsNullOrWhiteSpace(c))
+                  .Distinct(StringComparer.OrdinalIgnoreCase)
+                  .ToList();
 
-        var selected = matchingWarranty
-            .OrderBy(p => GetZitroPurchasePrice(p)!.Value)
-            .First();
-        var purchasePrice = GetZitroPurchasePrice(selected)!.Value;
-        _logger.Information("{Method}: Zitro variant selected. Link={Link}, Color={Color}, WarrantyMonths={WarrantyMonths}, BasePrice={BasePrice}, PurchasePrice={PurchasePrice}.", GetThis(), link, normalizedColor, warrantyFilterMonths, selected.Price, purchasePrice);
-        return selected;
-    }
+              var availableColorsText = availableColors.Any()
+                  ? string.Join(", ", availableColors)
+                  : "none";
 
-    private static bool MatchesColor(string variantColor, string colorFilter)
-    {
-        if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
+              _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.",
+                  GetThis(), shop, normalizedColor, link, availableColorsText);
+              return null;
+          }
+
+          var filteredVariants = colorMatches;
+
+          if (warrantyFilterMonths.HasValue)
+          {
+              var matchingWarranty = colorMatches
+                  .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyFilterMonths.Value)
+                  .ToList();
+
+              if (matchingWarranty.Count == 0)
+              {
+                  var availableMonths = colorMatches
+                      .Select(p => ExtractWarrantyMonths(p.Warranty))
+                      .Where(m => m.HasValue)
+                      .Select(m => m.Value)
+                      .Distinct()
+                      .OrderBy(m => m)
+                      .ToList();
+
+                  var availableMonthsText = availableMonths.Any()
+                      ? string.Join(", ", availableMonths)
+                      : "none";
+
+                  _logger.Warning("{Method}: {Shop}: No variants found for warranty '{WarrantyText}' (months={WarrantyMonths}) on {Link}. Available warranties: {Available}.",
+                      GetThis(), shop, warrantyText ?? string.Empty, warrantyFilterMonths.Value, link, availableMonthsText);
+                  return null;
+              }
+
+              filteredVariants = matchingWarranty;
+          }
+
+          var selected = filteredVariants
+              .OrderBy(p => GetProductPurchasePrice(p)!.Value)
+              .FirstOrDefault();
+
+          return selected;
+      }
+
+      private static bool MatchesColor(string variantColor, string colorFilter)
+      {
+          if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
         {
             return false;
         }
@@ -540,17 +644,17 @@ public class Price : BaseClass
         return variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static long? GetZitroPurchasePrice(Domains.Product product)
-    {
-        if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
-        if (product.Price > 0) return product.Price;
-        return null;
-    }
+      private static long? GetProductPurchasePrice(Domains.Product product)
+      {
+          if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
+          if (product.Price > 0) return product.Price;
+          return null;
+      }
 
-    private static bool IsZitroVariantAvailable(Domains.Product product)
-    {
-        return product.IsInBox && GetZitroPurchasePrice(product).HasValue;
-    }
+      private static bool IsZitroVariantAvailable(Domains.Product product)
+      {
+          return product.IsInBox && GetProductPurchasePrice(product).HasValue;
+      }
 
     private static int? ExtractWarrantyMonths(string? warranty)
     {
