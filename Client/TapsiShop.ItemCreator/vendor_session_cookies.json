@@ -1,23 +1,23 @@
 [
   {
     "domain": ".tapsi.shop",
-    "expiry": 1799830568,
+    "expiry": 1799832122,
     "httpOnly": false,
     "name": "_ga_YRGZRL2352",
     "path": "/",
     "sameSite": "Lax",
     "secure": false,
-    "value": "GS2.1.s1765270523$o1$g1$t1765270568$j15$l0$h862100162"
+    "value": "GS2.1.s1765272074$o1$g1$t1765272122$j12$l0$h128616171"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1766998566,
+    "expiry": 1767000120,
     "httpOnly": true,
     "name": "refresh-token",
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "B63C7609D171A69BDDDA9B91E75331BE330DB87AD5136698942D7E7CC28AB05B-1"
+    "value": "47AED3ABAE42EBFEDC4E8AC2981EF2CB46AE5617EE51248A8E8BAD07AFF15CA2-1"
   },
   {
     "domain": "vendor.tapsi.shop",
@@ -30,13 +30,23 @@
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1766998566,
+    "expiry": 1767000120,
     "httpOnly": true,
     "name": "expires-in",
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
     "value": "1728000"
+  },
+  {
+    "domain": "vendor.tapsi.shop",
+    "expiry": 1767000120,
+    "httpOnly": true,
+    "name": "token-type",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": true,
+    "value": "Bearer"
   },
   {
     "domain": "vendor.tapsi.shop",
@@ -49,47 +59,27 @@
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1766998566,
-    "httpOnly": true,
-    "name": "token-type",
-    "path": "/",
-    "sameSite": "Lax",
-    "secure": true,
-    "value": "Bearer"
-  },
-  {
-    "domain": ".tapsi.shop",
-    "expiry": 1799830554,
-    "httpOnly": false,
-    "name": "_ga",
-    "path": "/",
-    "sameSite": "Lax",
-    "secure": false,
-    "value": "GA1.1.1748925488.1765270523"
-  },
-  {
-    "domain": "vendor.tapsi.shop",
-    "expiry": 1767862567,
+    "expiry": 1767864121,
     "httpOnly": true,
     "name": "__Secure-next-auth.session-token.0",
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..oJc0t409XYMS7NZp.b1hLb7MKCgTS3dUbnt5mzEj08omlhppobq2-hpuNomR8t9QqY63_Ply3jecGtklUZI-_Ld9KxF_FXJHXmH_Abj3tnIVVKDbiZKh6N7WCSwldL35MAjtdnJlEwQZor8l-Om5hNe1zZZpe24tG2KUpvF6482Q8eVyHs2jGcT0r7uUo9AuR9Yvihr5WvuTB6n7zinnq4LYuemNzYUY4I5KenzUhSxXqPQe2K2gv3QDmPGXMMEzk9ama2XjWPAEmVDCjb80O-E8PvcB3eSosLHoFSbP0AXZtXDN-TZG_YkbXRcTIjT8BrjfCKtdVdizeZR3V4LnD2oTPjgn4iIso9IVSzuXIeDaY0w1tYkB-_mRAG7mOY2SJXiUTgPQtooN_DY5_AwG6WfdwXgJBswtZigs6-TD4KxBRTzGHUtqJr08_IckqxbVn8eLBaPrMJqgU9Sy4VOhVudoZXU2MqvwKZrwzO45LKTOil4RMRMIxYBprbfT1SVPqvZE1iKqIu1Z-Y0_3TXPQdXBJ3M38NB1FE24mlkM2Dwqb1JMeUido83bFruHBd5ln1g5-dvQht7laMbntwHcDaLq4Xt25JkBAohERuz2q2N8tXp3Z6xDMRZAAK1JdiLv4LWjept-yKTktA9LdSsw43guzPINhbum5Eu3YCaLBvTTOCwYzpQfWqrlTP8Z18hmeoFa6Fx7fD5i2WlwK1Beh22RfCSKUlYXCut6PwRfNlrRT-uJOJSRHDbCQTNf-HRDST5B1p3Vi1B_fzPW28dhERDgRqtbe2vQpL9JEx9vcf3bjt62WoKKQMBG4pJwGdgu3M_BMpn53Klp8bD8kckcTq9UcUsGh9I8i13JFcLDwp-jDCErjQTygEsyq6rw5fPkZEeyQBdPZnDLL-cbTNiZLF8nQlgipxKS4xkelRfrximf7cKlu4vsifFsCenWsep6M4T9vd02fxysVvKHODRguUuxUHrk__Inxuux4K3a3pJsUe7_emKv7Uy8US-KfmZAKYMIPHZE5wNlMFh6GoHM5Qd9l4Im0xYTsVoDC1F2JR12B_LBnhZjJSNnTrNxRQqaO91UZfFdq3qbSUH0CI7d0PNO3HkR3OiFg3ibhzHPaBX4OFIJN57P3TXCx3UamQu5ePu3LohgCrnGfR1dRB7rHrjhyg4tOYuGvSg6sqL8vLCG2JCv8o6gWFeZRluogsi6nAovK13B5DMo-W2SLwHW9yQ5NwR0ZI069nXqmF3CoCMoUuJ3Ar7mDOmoj5x_yvm1PKxyaM0REhN_LBoAYMNAZ9Bi3TsNRfxiXU6JsamNqS35C-VuzY6X1CKBtGaDu2bwKqRmf8hrgfe34qf4qjAmOsrdxA9P3q6RiHsodNJHYJBB4ipbcNlrl1sR0vRmGBamfnPRgpp-lila_X85kXi5kGZ2CKyEpOro54PECyjhinNmfDLpLesw6eYkteNsLuoxt_pL2lXF2f7BpV4AwLSdYx1ZPUumCD2htdtma-WdTX5OzcwHUlP1KnfrsSzYEg-8hZkmyQzPewrWnGWPAy_QFKOzqJXnkhV66N4onAdTuu9B3aVEyLJkZU2ZRmbgSi6Cdy7ju7jG1ZHuQEEz_myPnxxuyKd4nfMiU8DNxp_lqAx8y0h0bUMPip5Ca7w2djy0tpD8GBhqxBYk6kYyuSsEJZwzA3SwCe6JjvoGPIm3CM8VU9Hr7wPiFccLayz3z9mQxEJCUesW46RL6vrqTAxPvqnPPBV6FiuSjuyBtOANU92YKLcvCkQ0hRdVTW2fKoR_1PGa-tfXguJixmg5CBZMiHw2RlrrncIVVfk14ZM86YPsU7i7KFVs9BKkAZsjix8hXBwUUD1ZDa1Ym8HQeNLTdNTIoXXkQyGUON9hvskhRyaIWDPiu4xNHweflbiOncHKS6IQAFNbPdLUOWQfGRIsJK1_igPba6kE67-hyDJB2bcnm401gKYiLWD-Gt5b-Dqgpz-gSFPTiJKFBzZnIAdNFpc_X5uIwxOEiqgE6CnleTHMa9G0QuC6CVus3DRUSsHaCwAD_Z8RVYZdTa78L2_OamO6My5S6iRX3F7okRnKgEL_FXi0ZdM2hxAh05It3MRaMbck2kxvOePIkEAAsOLMDNanRRaCamrJsvbnbBHfv9Xc3JlYJichGuGoHuJ56lWHh4PF3NLRmY4IMOn8Q9MkJFu6aFjXd63dMmAD0UIJCTqjikayaUneTIhL8Z-Lwu1brAmd5-8TkpgJgi2AVJNrELCnRggNuxh_gaHfDAPWB_I_stgXJwz_nyGPlDpgDqwBNuOpQzXi28mPFxrzhSN1MYarrJw-TBNle_duRIiM4_Eo_P7D7GGQTeiVVnxQujtzHyiPGxGix4HbomIC68_2VW2EIN_PAAeAf6RgeIGcwuy6oXCFIZMFQgq3NnlOSQQELlimyAz25DT4X8GYCM2IyfRR2EXZjE3v6ley6Hio7dmyQOIiMbbAialtIyQnBJcKQaTBz7MscaixkTZnr3On1weF2_Xto-kp615AlolOIzOkoW7ULFQVWIRMF18RTn9701ubU_D71QtmJFglniJ8BVoVMZT1Drwg-I1bb2oh4ETghLy0DKqG6WZR8wcpunBXw1qMHuShbSXKpG4pFpSI4VkbMWLO-Z_duejFPNUKyesfXnWCa4bW9VVk285lrASQbPRLL6mAX5o-lFK8oA4XnR-Lpf3nT2D1I0Z1B0sp2FYj5MWDjE-2pNEyeVSucNzSUUhLo_ebNlw5OXTRU27A3-agtKfu7kCBPC9BSSn3TBc2zTZDoRXrDWvgD_0ciH86eolgNuo8XWjDepCCR1GSZh85iaW7cqT8vd5naX_ivdFgQbEzf9L1LWO6qyaC6nfdR1nTkOs-TCpnhpSpOhZC-E-t6V_SQthqrxiHvX0P4haP1tfOqwR6kVPQeCvFrs_MfiyTqMsVd4F678R4EPV5S8_udDXBcIlDAPhkArArUvW_Hr4HLKY75FQJDsaxhVOOmjaTrfqhjrlMXAnV2ptfZnJXvjfgcBy5Yx0MssNOC8-oUi1XU3_eZCQRU5mtC5dV339epe2tfd6_y-QiWxgVykqQr1S1eRb3gcPcIDPDPiw-7pmQE0kQPQVucIBw0dmRYtu9CeB5IRFe2TE-ySUMK4ltypR-tQ_9CPgCN1xZFFi1BwYp7WRlmEm87s8rSuh6TDplSwpe3iZOO4WMFtlyHc1GS3zq5CKE1cOSQkz-Cbt2M6842LOtjzdLgm1rDYTbYzvVGjmbo1op4iRqK4znGR9uJ76rjMzc4KqGD9jDQE_ZhkeSBU6vJRuQYCxCd5gmg2K5L9ZeF5ZBArZ3N_e1a3YI6dT-CkHlGIfNN_YlTvoUxvHRTYlj2yAeTRXcc67LFM1umt8LGOu2D3HMRPfsvEoSwggvrAJta05lzr3OW2QhuZZhZrppjqQgqj9S4tTaLKq3Qz71BaroFvJ0vwQ_pcxN7qPNbMVzhQPJKl-sVf5iQgzH8dloam_31eMYr66gY2dSp0i1p2XBxzooP0fzr_pnh6elIYk0DvTeWsi5lQjldIl1XrmOPWKcWqXlf2KKp-0THZAfjAQSUoZzL69AvwtL0TztuZuc4yogt-rpfX5QB693Cg4TQyKZmzMb6S9zuzwpWbHZJaLJB66_wdalUfal88Hmc_URRiZeQ9h32bE-ENp5UzZHJwa52s6dzwbF0bm7shDxoOs3rN-1oofmfuqFy6d3aW0RKhbZceZHTr8qZacUs16Gw1Qy09zdkZCpyEyPIadYCd3sb2zeeZuyApVWxvQ0h3xrPqjrNsmpjPuZlc8i2HtCN-0P7bqSfHcDOMF_cCmmv5zNBe0cPWMzREkmiDagzorfu0B-dXFwEHMwka-TmD5w"
+    "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..yRCvrvU2brymcKzS.uHpRvH-EMZK-hqyeUk_6ZF3S4MhxoEg5EnFz5vNKLtz4MY7TuatAl0iPCRf9aq7vLI9hoSjATN6w_D7u_KZ8-Er4AelOOVam-f3o31O-_i1AayG7dw3f40YdanIKeaMgRC7TZMgMWLPEN1DT0IxQoTxXStazMQgHQcLvT_1tj3EygAszGmXkFVMwTVURyGQT8MMxGQd7Z4jZrZn32dm72TmQnF7KBWVfEOcd13P-LgzaXo-zifAEYpwEg5JkGkEGz82wESgkTmxvfFbF4vzejkcG4lur1IamgQsPCy24aFyAWbLrjQXPIaQGZbp2jc2lX4-GU12aSQPgEt-JUL-AlzuGpesbfoMJfo0dJ1yv6I055-CWtdLPoX0Iw0rfVVV06nDtOlDrww5FpEuR9IF-Ginir2ndQ3nGeBl_Piqd2PVLbbVcBQKSbuX1JABZAx4CbudokP9VUUUeoS-wtLAyXKv1Q7YGKiSPOYphVpMerxUOpAT4EZ8uDice-GKSxBrFTTBrIB9jWqjCd-IRAO3-ijuDr5dPFOu_c_rIltDhf6yZkCdfoJ4AooT4W9Q8nwFWF_Lbne5s057uxhZpsCbhfulZclj7CdPu5sHRDDTYLqI_HT9iinuerwhiKsDVt2z-Q54r4N082VJygHrxHIpjasFyH-x0aRY9k6QFb32zM-u9WXaiEy66GZuhB520-wNv752Gx7booZu4mfvHszLXhx0lp80pN1IIWhzrZuwGJqrd6v5cfgW6_h3ZYhE4t1id9Btjyv2BRMZW0O4tRUHqStf7PcK_IZVnEbt8kjgkupXczXvCPreesg-E4g9g394O_EiJF8HkbhBkOTa-BNoIeX50jXL2e5YIjSdoLirxZQUh43BqYf57jefNMU9nM_u-9SgPeD2rhWKk3B5fi0V2m3qUprs8g3PxEMeFGPt43qfHRRnnYVD94yIDjWalHdIMInEa08RL8iKywnCWCFqc4DpgIZCFcm0iBLXPvi_Pnuf-jCkSI2otGBJ4NdB1a-trBrRZNWxqR3weotaBcK7ILCGN-WvynychkR41wRlpaT2pr9rBep_7WSXZJCm4kks0laYYMLbShV0JKL4i_-9roJVr9rDkjwywE13pR_LacCclA5FFQVnvZJHG7m5Jya0E1qJoW8ALtbE45OZMmVfK7bTSIsi2d5nc8Eywe9QaWkC_4Pl7qDk3Bj2IEOQNXGlf-J-TzovMxQaINRIxdx2CD4YLKjMBPQttwgtnuWijj1HVJhiWQ5YKrzAsRQ7MQ-ToJIjFO5H0GM8MHZxJbmxJTyYsSU2vzDPET2yyx9gDU3eTLFvWXwiEMcmF07glBFv1opoBhwKd7lgIMaqX1nIbiQGeHUUooXgzbpGhBK_5sFVLDgbZEEOG9U_ZY38GTAIbAJuhi_dmq2DQfKUohMa_7S24XUjonzmhzkREm5A8RNQoh-aVvhQ2YxTr5dIdkSqkkOUDlyUBBP9f-MyUUqAbe6_Tzoix2Z7CDVvfDVRDe5WgV8K5zLd-0ZTnK0DefIqMDwv1XIyxu0_qsgebl6C_8enV0LgjZtZBnH0vP89inXXJcoxms-ZwWb8JpsvrFClbYrwoH-bub5LZf1KPmZo8SpRufxVWbT6FgIJ_CT3UhlFU6T0Eh2ToJJtNlkLKrOiIwlGJKEMnLe27ZrLSwE5TgMOjrqpy9JwQUO09yWpVjSzkinvdHTCBN-ThU9rneazct9spRuydUcPw4QlRwmUemem3xqmc-OcPh2JUGOdpc1YAfTnvy78JKdnaILkv8n0Db-OWluxPoXOhSfU_vNBd-gRfk2TdblF-uqE1DvtmT1sH6zjz6lpRLpg9E_hq3I289zkgJMsIMujACWkHp_Rmg4VWAcQ7Cfb43fCxkvbtdXExcAH4vPQ75R49yeNyuCtb_OSMF-Nzu7Bn6h15kmVQ0YJxODjKYDSbV7H-hE-XN39V0NyB5RQFi7QrET9rIqtIz_D3oV1zq1vDyXlUevRtIbhTexK78PO75cgn6qaIzPGjinz10n_UZqbwXg3JwQUTudwP3C-i8MJf7WqmAncFIwSqfG0WLbPv30-0yF9v1ujIh0Qf9D3SxBMS1HEBq2YGaryAgdsK8E62iHxxp7Mu349Zs9Js6SMXHy6ufAJtoI6ZIbcwPvrdhtSHg80xt55tlD7k8iEWCwRKR7Z-mqXx0j-4c_LT_pO2oIa9v4KoYk8rgVchglPfXIpC12jBrungQNRd_3Kv763e57eHiEKIahvIVY9VhvCLlcYA2LrUIsTyG7d0VE-wBGPZterAbNnFdkddFxTsOfWtjXhr3EMbcvU9ttjLK_mmBR6r8R1pYVNP_Ya_Q8bJD6FSUKq9O9vIwIGfePmNY_U_wKKhab_DyfFiZUBdTyUywWxGmVnovrn1hpN6KyP30hY82-60wzQpHUculuq0dObkqMRWpuQcZdtQIaVpbBx5V5KJuGEeuThgVhygo8mH16TvjhtPg-O7bRF2t4jCE7mMIIOLoOTqQQUpHM6iHYutc3XEf0Wb7-KZMvMiqa9qDT9Igt4YA654ZDg38LPUaJeZaVyPA6efDsVaOLwbaeOqSBp6LGvMiWOeajJHVFEo1xQT3j6sQwbTIAjmbmeqzjYxZWoLlNgcpW4FYpdjCsNrrNYsl7YBr22Hr6jf9e2zLS7oT2M_s_YPrG2MHXCTIdwLcFsKm2yCgBsfrAs6agmq19O9UvGI13lauUf1EItoaAO7raLBgmkTgcsxxexu998XYVh_mjEyQqoWeejWJrWmKBsRAr1YruUghza5dnKBC64FkAvPx-QvP91zISQhXugQLJ_Y5VSkVMWQkh0-GHGKNoraPhULaEEtorgzWGdZ_qlt9Zf08TePmTzYsoTwleYgXxwT4X1LGgdJcpxV3d4LKmNLjgNcBnoeWnSO8WoDDXpbz5S3C_Ad2RDmnXr88qUEbWDpP4M54CH3I9vAFXFvrB7NDdyeW9bNeki3v1tmUZGY_1X4kg3Uo8lqbrYWPFq-LytXv6mUEw_YmsphOafMSYpY9Tokp5uRjv6v4YMtx3ImvhQtDti0TfLxLlhVJo1D_jRMbTqQu71qwHLSqD6avSKZc3PfrkG0Q5NWWuT2Fh6rSSiJrk2vBzuL2jFm9IzbPdLnecSCZxAuzR0LMzZAE5aPoitaSsaLoDKqgMc6HeqHlZaqAHKR-Y-mi7pjymNo9D_zuaYmzhvkw9S5QYdtUj9vNgUNNO0fsoECOSIk748GEFTpTChJOT6qaY9y6oFEDmHzJT7B_SBnyO2wSqxXQVMRPEzWEz7Uw1pcSOp4Bg7SdsgswcS6jl6E4m7GjAQNresk24ACpqPms32D_xXMiu7PjXluTOA5f8VJ_XsYregLcxenCDu_O6iy7if5_NGnp1vRLON1_CufCszoEeDbIHXIGPOfEj0AXBC26i10fXHav3VZgJVww9HdmLFUjOimkEoO73HU7oQzAJ20a-UOk-yGnh3UwXq1rEATHC7Cxo91exO1irG4fb45p9txAvMBe7mBt8fb0MU-prFwNsjR39RB7sEQyt9VW8zuxwJnFKMEC-ZTau4S_vGWl6CWrltvTQ-bCS4Xw0du37-O-F6V21x4dZLuDP2TuW3N-wfbUjcP4Mha8QJwQtwzYVKjfixSdR0bkGf7QpRAYoIqWsNSoYvVON5YqTlBzLDm_BL5V2qn0viPOYuCWBelj_YQH3JNUgAUXW6MU7hK62Nek-rb3f18om5NMXO0B2bEtGOw8KLHcpxuo301WmdWONUNpwzSFjMdawoFP2OWr_3H5628qE9om4nQHP4XfNc5CXuycyygSmE4RUfjtqyG4oiZ86XkhD9234bCCQ2zPhu-onoPKMk"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1766998566,
+    "expiry": 1767000120,
     "httpOnly": true,
     "name": "auth-token",
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFCNEJCQ0EyN0MxREJDNjdGMjdGRDIxMTBGQTUxNTA2NjMxMTExQkFSUzI1NiIsIng1dCI6IkcwdThvbndkdkdmeWY5SVJENlVWQm1NUkVibyIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2lkcy50YXBzaS5zaG9wIiwibmJmIjoxNzY1MjcwNTM4LCJpYXQiOjE3NjUyNzA1MzgsImV4cCI6MTc2Njk5ODUzOCwiYXVkIjoiaHR0cHM6Ly9pZHMudGFwc2kuc2hvcC9yZXNvdXJjZXMiLCJzY29wZSI6WyJvZmZsaW5lX2FjY2VzcyJdLCJhbXIiOlsicHdkIl0sImNsaWVudF9pZCI6InZlbmRvciIsInN1YiI6IjExMjUwNTA3NDY4MTU5MDU3OTIiLCJhdXRoX3RpbWUiOjE3NjUyNzA1MzgsImlkcCI6ImxvY2FsIiwib3NQbGF0Zm9ybSI6IlVua25vd24iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOlsiVmVuZG9yIiwiVmVuZG9yc1dpdGhUb2tlbnMiLCJWZW5kb3JQYW5lbFNlbnNpdGl2ZVVzZXJzIiwiVmVuZG9yUGFuZWxXYXJlSG91c2VVc2VycyIsIlZlbmRvclBhbmVsU2FsZVVzZXJzIiwiVmVuZG9yUGFuZWxSZXBvcnRVc2VycyIsIlZlbmRvclBhbmVsVGVjaG5pY2FsVXNlcnMiLCJWZW5kb3JMb2dpc3RpY1VzZXJzIl0sInByIjoiMTEzMzI3MzI1MDAzMDE1NzgyNCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiIwOTMzNjQ0MTA5NyIsIkFzcE5ldC5JZGVudGl0eS5TZWN1cml0eVN0YW1wIjoiU1VFV1RZR1RGNFdHWkE2VkJOUDUyWUdLNUhXS0JUU0oiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjExMjUwNTA3NDY4MTU5MDU3OTIiLCJwYW5lbFR5cGUiOiJzZWxsZXIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9naXZlbm5hbWUiOiJcdTA2NDVcdTA2NDdcdTA2MkZcdTA2Q0MgXHUwNjIyXHUwNjQyXHUwNjI3XHUwNjJFXHUwNjI3XHUwNjQ2XHUwNkNDIiwiU2VwYXJhdGlvbkdpdmVuTmFtZSI6Ilx1MDY0NVx1MDY0N1x1MDYyRlx1MDZDQyxcdTA2MjJcdTA2NDJcdTA2MjdcdTA2MkVcdTA2MjdcdTA2NDZcdTA2Q0MiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJpbmZvQHZpcmF2aW4uY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbW9iaWxlcGhvbmUiOiIwOTMzNjQ0MTA5NyIsImlzQWR2b2NhdGUiOiJGYWxzZSIsImp0aSI6IjFBQ0ZFQUZCNjcwRTMxMTA4RkZDODkxNkFFMzE2RUI2In0.BIk0PKax9yq3b7RFS7k-fks5ajcmdPsvn6kfXMz1sZJS16lLKUk1cpKRKePDmsxfp-eYvVu-7r_mLuw4RxL1IjhNt4isHy8_9ivKD9732LtZIg4AZ0stmxng0zj_eTHq3eWTuYXp0VB4B1Lj8t2jWcgBdj2mbE7u9YQpdrolvlwXZ1LW0HgC5UWXiUypX6naUh0EiGl7MhuUWKXMEmpz5XjwLlBHO64z1oFcokrjptrFHPcaoFKWGxIxSfAP0Ez77XWZT2sqJWEB6q1mmcnbIZl_tSnTvWVJWbAAXh2OiOf6ZV-EZ5AfVGmS2EIBs8C_YQu5FUrjhLFHn9PhTi-LdQ"
+    "value": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFCNEJCQ0EyN0MxREJDNjdGMjdGRDIxMTBGQTUxNTA2NjMxMTExQkFSUzI1NiIsIng1dCI6IkcwdThvbndkdkdmeWY5SVJENlVWQm1NUkVibyIsInR5cCI6ImF0K2p3dCJ9.eyJpc3MiOiJodHRwczovL2lkcy50YXBzaS5zaG9wIiwibmJmIjoxNzY1MjcyMDkzLCJpYXQiOjE3NjUyNzIwOTMsImV4cCI6MTc2NzAwMDA5MywiYXVkIjoiaHR0cHM6Ly9pZHMudGFwc2kuc2hvcC9yZXNvdXJjZXMiLCJzY29wZSI6WyJvZmZsaW5lX2FjY2VzcyJdLCJhbXIiOlsicHdkIl0sImNsaWVudF9pZCI6InZlbmRvciIsInN1YiI6IjExMjUwNTA3NDY4MTU5MDU3OTIiLCJhdXRoX3RpbWUiOjE3NjUyNzIwOTMsImlkcCI6ImxvY2FsIiwib3NQbGF0Zm9ybSI6IlVua25vd24iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOlsiVmVuZG9yIiwiVmVuZG9yc1dpdGhUb2tlbnMiLCJWZW5kb3JQYW5lbFNlbnNpdGl2ZVVzZXJzIiwiVmVuZG9yUGFuZWxXYXJlSG91c2VVc2VycyIsIlZlbmRvclBhbmVsU2FsZVVzZXJzIiwiVmVuZG9yUGFuZWxSZXBvcnRVc2VycyIsIlZlbmRvclBhbmVsVGVjaG5pY2FsVXNlcnMiLCJWZW5kb3JMb2dpc3RpY1VzZXJzIl0sInByIjoiMTEzMzI3MzI1MDAzMDE1NzgyNCIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWUiOiIwOTMzNjQ0MTA5NyIsIkFzcE5ldC5JZGVudGl0eS5TZWN1cml0eVN0YW1wIjoiU1VFV1RZR1RGNFdHWkE2VkJOUDUyWUdLNUhXS0JUU0oiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjExMjUwNTA3NDY4MTU5MDU3OTIiLCJwYW5lbFR5cGUiOiJzZWxsZXIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9naXZlbm5hbWUiOiJcdTA2NDVcdTA2NDdcdTA2MkZcdTA2Q0MgXHUwNjIyXHUwNjQyXHUwNjI3XHUwNjJFXHUwNjI3XHUwNjQ2XHUwNkNDIiwiU2VwYXJhdGlvbkdpdmVuTmFtZSI6Ilx1MDY0NVx1MDY0N1x1MDYyRlx1MDZDQyxcdTA2MjJcdTA2NDJcdTA2MjdcdTA2MkVcdTA2MjdcdTA2NDZcdTA2Q0MiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJpbmZvQHZpcmF2aW4uY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbW9iaWxlcGhvbmUiOiIwOTMzNjQ0MTA5NyIsImlzQWR2b2NhdGUiOiJGYWxzZSIsImp0aSI6IkQ1NEYzQkE1QUNCMjdCMzE0NDJGMkZBQjI1MDRFQUNGIn0.Qv2vHZ-4zFFeSVgpYRihgDJNsoh_ULXJdXju-cDceUGrD7UFfjvZ5rEWRQsEDZRzD1HJWOfULDawPT34UPoYvI6oXjvYZSco6JQXc9Xfu1HhzyOXgJA59eDLZ3vve_H8W_pbPUX3qTyHUxp4qP94JUsba0Wb0GTH6pl6jAYjWkRBQH0ugNhwxs-3K--1agGkgYwvbzFrl3KaS7FKELn9mR1-34ARuDA9ZitvMgPSj0ZoF5WI3ZuqakxQE9zpF4894H-Q2AKJrRckBxYbpaSjZQMNE0ydJes4OwN1nxPE-o5A4ffqhxlmXSSTCKLgoJXVf6CLMSAydJrGnVfXUKXa8w"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1765356967,
+    "expiry": 1765358521,
     "httpOnly": false,
     "name": "yektanet_session_last_activity",
     "path": "/",
@@ -99,53 +89,63 @@
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1767862567,
+    "expiry": 1767864121,
     "httpOnly": true,
     "name": "__Secure-next-auth.session-token.1",
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "wcv0Rfw3qbQiiv87zr5UV5-Z29O18CgOSJnU0k1gCEu2IqlFqMUc07c8LXuinR-b4Zhe198xbJ8y6B5z45VOmIkkb7ts6QfIFHanyru6wXylPR9gJKZraFr5b-1TtzQOE3mH9ekCFW4U0Kb1TX6BHXisTkasB2TSfCH-MAEsQbr2VVPRYjNY_qJOHLtnCKxrWJExg7GePLt0dUf7LwMbhzpfXf8-OGZ1fVdOZs-WsZKlYH6hMuX6lA6EmG7Xyx3Cy0DICVbir3SMUcn9fMQB6KTmojJhOKQLuKbCg5S05g01svst-a7utHKGqSBVauSxpRwKr6nILfcPLD5hwSrYs3VEX1pidJwqSJQPSA1SkvtQNGryzhQD1d3dAwcapfwrlmR80zHeAg3nm01-wdHmgzjgtZO4QJg90YfhRpCNepZEmzR-tJF8M7JL1jJt1DP_i1UlzMj50kJUzwDqeAYSed_wuKNRDDRKOX65KMzHugvK1qzOl33admEc.QCQ8tISjQIYQHQopf5X91A"
+    "value": "42un45EWR2upfTD3Flm1zUhknvU0etZ3ZZSO1pnXoK-Jn76EBIXnRlpWmZl7Iz7dk893tAzfsTLptcC87IpV5kNmp3LcuVPKmxt_-TEgVGgza43r5Lh4LA3hA_dnku86nvaUfzqlJNoTsVEMk_VCu0FfXG9jjPQmQ7M3wAkGytF2FhY7TaoxC1OpscG5C2S3B0fwSve-Hz5NRlvMkVc5hi_k104EeDHqlo03lTf7PW4XVqwa805bDOFWl4tZjw20Nu7Ms86S9dVetND5Vmar3RZgDMNF8wuNyhKQpLhHgM1SfRZvwI2tLfmdpW9-IqQdfL183m778QXF8g0CWOQkRBgPPJDZ-UmxuWIY8E6Mml0S26JoFtfREfAov7L2a2liQNwoNywl6XppNRvOIgh2JfmjDwUpLyGaWKivT8Ab0oogkOOBa7WLXg9kFHSeqv_RxOy9LvtnKtvZtFBxdFDCnnmK7juRHIH9Og97rNNKik-TXIXoCV1yuYnk.GtF5g2EkLpc3G2rRkJwe6Q"
   },
   {
     "domain": ".tapsi.shop",
-    "expiry": 1773046523,
+    "expiry": 1773048074,
     "httpOnly": false,
     "name": "_gcl_au",
     "path": "/",
     "sameSite": "Lax",
     "secure": false,
-    "value": "1.1.96476405.1765270523"
+    "value": "1.1.483243235.1765272074"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1765272367,
+    "expiry": 1765273921,
     "httpOnly": false,
     "name": "analytics_session_token",
     "path": "/",
     "sameSite": "Lax",
     "secure": false,
-    "value": "04127079-bbe9-0852-1b1a-0df767f019ef"
+    "value": "a0287c80-0a8c-7835-8a86-5c4bae609477"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1796806554,
+    "expiry": 1796808106,
     "httpOnly": false,
     "name": "analytics_token",
     "path": "/",
     "sameSite": "Lax",
     "secure": false,
-    "value": "4b1094c2-8910-f657-a696-4a27c31a74f2"
+    "value": "c8aad8a3-8c79-1a84-f090-9412fce4bf58"
+  },
+  {
+    "domain": ".tapsi.shop",
+    "expiry": 1799832106,
+    "httpOnly": false,
+    "name": "_ga",
+    "path": "/",
+    "sameSite": "Lax",
+    "secure": false,
+    "value": "GA1.1.900111521.1765272074"
   },
   {
     "domain": "vendor.tapsi.shop",
-    "expiry": 1767862522,
+    "expiry": 1767864074,
     "httpOnly": false,
     "name": "_yngt",
     "path": "/",
     "sameSite": "Lax",
     "secure": false,
-    "value": "01KC15477K1XSEFPYMNHKRMVRM"
+    "value": "01KC16KJ2FRJCWM85JS1WC51RM"
   },
   {
     "domain": "vendor.tapsi.shop",
@@ -154,6 +154,6 @@
     "path": "/",
     "sameSite": "Lax",
     "secure": true,
-    "value": "ec92371a41b0c707863b929d07010f56fc10e90465c46070a693a947563b1fd4%7C63ac75afa5f5bfec15e6a0d63bc973edbcf7f141397f258316468d1c3c9aacfa"
+    "value": "f2ad65bf8c089331f8e0f9c11849becd94b2e33ca30ccaae83d5c9d453d4c8c5%7Cb6b415d1a83ada18815992150f969d00067cacda265af021675a723acbcd5236"
   }
 ]
