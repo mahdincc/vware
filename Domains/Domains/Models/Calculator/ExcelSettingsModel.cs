@@ -6,6 +6,8 @@ public class ExcelSettingsModel
 {
     public bool? Active { get; set; } = null;
     public int? RepetitionPerDayInMinutes { get; set; } = null;
+    public int? CrawlAndStoreRepetitionInMinutes { get; set; } = null;
+    public int? SnappShopUpdateRepetitionInMinutes { get; set; } = null;
     public decimal? MinimumProfitPercentage { get; set; } = null;
     public decimal? MaximumProfitPercentage { get; set; } = null;
     public decimal? DiscountPercentage { get; set; } = null;
@@ -17,4 +19,3 @@ public class ExcelSettingsModel
     public int? Stock { get; set; } = null;
     public CalculatorType? Type { get; set; } = null;
 }
-

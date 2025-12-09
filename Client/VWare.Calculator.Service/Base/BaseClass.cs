@@ -108,10 +108,14 @@ public abstract class BaseClass
         public ShopCreator? Creator { get; set; }
     }
 
-    public SettingsModel FinalSetting(SettingsModel settings, ExcelSettingsModel excelSettings)
-    {
-        if (excelSettings.RepetitionPerDayInMinutes != null)
-            settings.Calculator.RepetitionPerDayInMinutes = (int)excelSettings.RepetitionPerDayInMinutes;
+        public SettingsModel FinalSetting(SettingsModel settings, ExcelSettingsModel excelSettings)
+        {
+            if (excelSettings.RepetitionPerDayInMinutes != null)
+                settings.Calculator.RepetitionPerDayInMinutes = (int)excelSettings.RepetitionPerDayInMinutes;
+            if (excelSettings.CrawlAndStoreRepetitionInMinutes != null)
+                settings.Calculator.CrawlAndStoreRepetitionInMinutes = (int)excelSettings.CrawlAndStoreRepetitionInMinutes;
+            if (excelSettings.SnappShopUpdateRepetitionInMinutes != null)
+                settings.Calculator.SnappShopUpdateRepetitionInMinutes = (int)excelSettings.SnappShopUpdateRepetitionInMinutes;
 
         if (excelSettings.MinimumProfitPercentage != null)
             settings.Calculator.MinimumProfitPercentage = (decimal)excelSettings.MinimumProfitPercentage;
@@ -160,6 +164,16 @@ public abstract class BaseClass
                 if (repetitionPerDayInMinutes != null && repetitionPerDayInMinutes[1] != null)
                 {
                     model.RepetitionPerDayInMinutes = int.Parse(repetitionPerDayInMinutes[1].ToString()!);
+                }
+                var crawlAndStoreRepetition = dataList.FirstOrDefault(q => q[0].Equals("CrawlAndStoreRepetitionInMinutes"));
+                if (crawlAndStoreRepetition != null && crawlAndStoreRepetition[1] != null)
+                {
+                    model.CrawlAndStoreRepetitionInMinutes = int.Parse(crawlAndStoreRepetition[1].ToString()!);
+                }
+                var snappShopUpdateRepetition = dataList.FirstOrDefault(q => q[0].Equals("SnappShopUpdateRepetitionInMinutes"));
+                if (snappShopUpdateRepetition != null && snappShopUpdateRepetition[1] != null)
+                {
+                    model.SnappShopUpdateRepetitionInMinutes = int.Parse(snappShopUpdateRepetition[1].ToString()!);
                 }
                 //
                 var minimumProfitPercentage = dataList.FirstOrDefault(q => q[0].Equals("MinimumProfitPercentage"));

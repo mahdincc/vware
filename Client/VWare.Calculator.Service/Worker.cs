@@ -29,6 +29,10 @@ namespace VWare.Calculator.Service
         {
             if (excelSettings.RepetitionPerDayInMinutes != null)
                 settings.Calculator.RepetitionPerDayInMinutes = (int)excelSettings.RepetitionPerDayInMinutes;
+            if (excelSettings.CrawlAndStoreRepetitionInMinutes != null)
+                settings.Calculator.CrawlAndStoreRepetitionInMinutes = (int)excelSettings.CrawlAndStoreRepetitionInMinutes;
+            if (excelSettings.SnappShopUpdateRepetitionInMinutes != null)
+                settings.Calculator.SnappShopUpdateRepetitionInMinutes = (int)excelSettings.SnappShopUpdateRepetitionInMinutes;
 
             if (excelSettings.MinimumProfitPercentage != null)
                 settings.Calculator.MinimumProfitPercentage = (decimal)excelSettings.MinimumProfitPercentage;
@@ -77,6 +81,16 @@ namespace VWare.Calculator.Service
                     if (repetitionPerDayInMinutes != null && repetitionPerDayInMinutes[1] != null)
                     {
                         model.RepetitionPerDayInMinutes = int.Parse(repetitionPerDayInMinutes[1].ToString()!);
+                    }
+                    var crawlAndStoreRepetition = dataList.FirstOrDefault(q => q[0].Equals("CrawlAndStoreRepetitionInMinutes"));
+                    if (crawlAndStoreRepetition != null && crawlAndStoreRepetition[1] != null)
+                    {
+                        model.CrawlAndStoreRepetitionInMinutes = int.Parse(crawlAndStoreRepetition[1].ToString()!);
+                    }
+                    var snappShopUpdateRepetition = dataList.FirstOrDefault(q => q[0].Equals("SnappShopUpdateRepetitionInMinutes"));
+                    if (snappShopUpdateRepetition != null && snappShopUpdateRepetition[1] != null)
+                    {
+                        model.SnappShopUpdateRepetitionInMinutes = int.Parse(snappShopUpdateRepetition[1].ToString()!);
                     }
                     //
                     var minimumProfitPercentage = dataList.FirstOrDefault(q => q[0].Equals("MinimumProfitPercentage"));
@@ -176,51 +190,52 @@ namespace VWare.Calculator.Service
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            //using var scope = _serviceProvider.CreateScope();
-
             if (_settings == null)
             {
                 _logger.Error($"{GetThis()}: Settings not found!");
                 return;
             }
 
+            var nextCrawl = DateTime.UtcNow;
+            var nextSnappUpdate = DateTime.UtcNow;
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    if (_settings.UseGoogleSheetSettings)
+                    await ApplyExcelSettingsAsync();
+
+                    if (_settings.Active)
                     {
-                        var excelList = await _googleSheet.GetGoogleSheetDataAsync("Settings", "", _settings.Calculator.SnappShop.SpreadId);
-                        if (excelList != null)
+                        var crawlInterval = ResolveInterval(
+                            _settings.Calculator.CrawlAndStoreRepetitionInMinutes,
+                            _settings.Calculator.RepetitionPerDayInMinutes);
+                        var snappInterval = ResolveInterval(
+                            _settings.Calculator.SnappShopUpdateRepetitionInMinutes,
+                            _settings.Calculator.RepetitionPerDayInMinutes);
+
+                        var now = DateTime.UtcNow;
+                        if (now >= nextCrawl)
                         {
-                            _settings = FinalSetting(_settings, GetExcelSettings(excelList));
+                            await ExecuteServiceCycleAsync("CrawlingAndPriceStorage", () => _core.RunCrawlAndStoreAsync());
+                            nextCrawl = DateTime.UtcNow + crawlInterval;
                         }
 
-                        if (_settings.Active)
+                        now = DateTime.UtcNow;
+                        if (now >= nextSnappUpdate)
                         {
-                            //var coreService = scope.ServiceProvider.GetRequiredService<Core>();
-                            //await coreService.StartAsync();
-
-                            await _core.StartAsync();
+                            await ExecuteServiceCycleAsync("SnappShopPricingUpdate", () => _core.RunSnappShopUpdateAsync());
+                            nextSnappUpdate = DateTime.UtcNow + snappInterval;
                         }
                     }
                     else
                     {
-                        await _core.StartAsync();
+                        _logger.Warning("{Method}: Worker settings mark service as inactive. Waiting before rechecking.", GetThis());
                     }
-                    
-
-                    await Task.Delay(TimeSpan.FromMinutes(_settings.Calculator.RepetitionPerDayInMinutes), stoppingToken);
                 }
-                catch (TaskCanceledException ex)
+                catch (TaskCanceledException)
                 {
-                    var msg = ex.Message;
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += $", Inner: {ex.InnerException.Message}";
-                    }
-                    _logger.Error($"{GetThis()}: {msg}");
-                    _logger.Error("Worker service is stopping.");
+                    _logger.Error("{Method}: Worker service is stopping.", GetThis());
                     break;
                 }
                 catch (Exception ex)
@@ -230,8 +245,66 @@ namespace VWare.Calculator.Service
                     {
                         msg += $", Inner: {ex.InnerException.Message}";
                     }
-                    _logger.Error($"{GetThis()}: {msg}");
+                    _logger.Error("{Method}: {Message}", GetThis(), msg);
                 }
+
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
+                }
+                catch (TaskCanceledException)
+                {
+                    _logger.Error("{Method}: Worker service is stopping.", GetThis());
+                    break;
+                }
+            }
+        }
+
+        private async Task ApplyExcelSettingsAsync()
+        {
+            if (!_settings.UseGoogleSheetSettings)
+            {
+                return;
+            }
+
+            var excelList = await _googleSheet.GetGoogleSheetDataAsync(
+                "Settings",
+                "",
+                _settings.Calculator.SnappShop.SpreadId);
+
+            if (excelList != null)
+            {
+                _settings = FinalSetting(_settings, GetExcelSettings(excelList));
+            }
+        }
+
+        private static TimeSpan ResolveInterval(int configuredMinutes, int fallbackMinutes)
+        {
+            var effectiveMinutes = configuredMinutes > 0
+                ? configuredMinutes
+                : fallbackMinutes;
+
+            if (effectiveMinutes <= 0)
+            {
+                effectiveMinutes = 1;
+            }
+
+            return TimeSpan.FromMinutes(effectiveMinutes);
+        }
+
+        private async Task ExecuteServiceCycleAsync(string serviceName, Func<Task> work)
+        {
+            var start = DateTime.UtcNow;
+            try
+            {
+                _logger.Information("{Service}: Starting run.", serviceName);
+                await work();
+                var duration = DateTime.UtcNow - start;
+                _logger.Information("{Service}: Completed run (Duration: {Duration}).", serviceName, duration);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "{Service}: Run failed.", serviceName);
             }
         }
     }

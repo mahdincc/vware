@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Calculator;
 using Crawler.Core;
 using Domains.Enums;
@@ -49,6 +51,14 @@ public class Core : BaseClass
     private readonly DbService _dbService;
     #endregion
 
+    private sealed class RunContext
+    {
+        public List<List<object>> FilteredValues { get; } = new();
+        public List<ProductList_Data> ProductListData { get; } = new();
+        public Dictionary<string, (string CategoryId, string? CategoryTitle)> PanelCategoryLookup { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<SnappShopProduct> SnappShopProducts { get; } = new();
+    }
+
     public Core(
         IOptionsMonitor<SettingsModel> settingsMonitor,
         GoogleSheet googleSheet,
@@ -68,309 +78,330 @@ public class Core : BaseClass
     }
 
     #region Main Methods
-    public async Task StartAsync()
+    public Task StartAsync()
     {
+        return ExecuteCorePipelineAsync(runCrawler: true, runCalculator: true);
+    }
+
+    public Task RunCrawlAndStoreAsync()
+    {
+        return ExecuteCorePipelineAsync(runCrawler: true, runCalculator: false);
+    }
+
+    public Task RunSnappShopUpdateAsync()
+    {
+        return ExecuteCorePipelineAsync(runCrawler: false, runCalculator: true);
+    }
+
+    private async Task ExecuteCorePipelineAsync(bool runCrawler, bool runCalculator)
+    {
+        if (!runCrawler && !runCalculator)
+        {
+            return;
+        }
+
         if (_settings == null)
         {
             _logger.Error("{Method}: Settings not found!", GetThis());
             return;
         }
 
-        //// فقط برای سینک اولیه SnappShopProducts از API:
-        //await SaveSnappShopProductsToDB();
-        //return;
+        await ReloadSettingsFromGoogleSheetAsync();
 
-        //// فقط برای ریست استوک همه‌ی محصولات (با احتیاط زیاد):
-        //await ChangeAllProductStockAsync();
-        //return;
-
-        // Override تنظیمات از روی گوگل‌شیت (یا CSV)
-        if (_settings.UseGoogleSheetSettings)
+        var dataList = await LoadSourceDataAsync();
+        if (dataList == null || dataList.Count == 0)
         {
-            var excelList = await _googleSheet.GetGoogleSheetDataAsync(
-                "Settings",
-                "",
-                _settings.Calculator.SnappShop.SpreadId);
+            _logger.Warning("{Method}: No data loaded from Google Sheet or CSV. Aborting run.", GetThis());
+            return;
+        }
 
-            if (excelList != null)
+        var context = await BuildRunContextAsync(dataList);
+        if (context == null)
+        {
+            return;
+        }
+
+        _logger.Warning("{Method}: filteredValues Count after filter: {Count}", GetThis(), context.FilteredValues.Count);
+
+        if (context.FilteredValues.Count == 0)
+        {
+            return;
+        }
+
+        if (runCrawler)
+        {
+            if (_settings.UseDB)
             {
-                var baseSettings = _settingsMonitor.CurrentValue ?? _settings;
-                var sheetOverrides = GetExcelSettings(excelList);
-                _settings = FinalSetting(baseSettings, sheetOverrides);
+                _logger.Warning("{Method}: UseDB is enabled; skipping crawler/cache run.", GetThis());
+            }
+            else
+            {
+                await FillingCacheAsync(context.FilteredValues);
+                await SaveDataToDbAsync();
             }
         }
 
-        try
+        if (runCalculator)
         {
-            List<List<object>>? dataList = null;
-            bool csvConfigured = _settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath);
+            await RunCalculatorByTypeAsync(context);
+        }
+    }
 
-            if (csvConfigured && !File.Exists(_settings.GoogleSheet.CsvPath))
+    private async Task RunCalculatorByTypeAsync(RunContext context)
+    {
+        switch (_settings.Calculator.Type)
+        {
+            case CalculatorType.QaMode:
+                await RunQaModeAsync(context.FilteredValues);
+                break;
+
+            case CalculatorType.QaModeWithCalculate:
+                await RunQaModeWithCalculateAsync(context.FilteredValues);
+                break;
+
+            case CalculatorType.SnappShopBox:
+                await RunBoxCalculatorAsync(context.FilteredValues);
+                break;
+
+            case CalculatorType.AllSite:
+                await RunAllSiteAsync(context.FilteredValues);
+                break;
+
+            case CalculatorType.SnappShopAdmin:
+                await RunSnappShopAdminAsync(context.FilteredValues, context.ProductListData, context.SnappShopProducts, context.PanelCategoryLookup);
+                break;
+
+            case CalculatorType.SnappShopFinal:
+                await RunCalculatorAsync(context.FilteredValues);
+                break;
+
+            case CalculatorType.OnlyData:
+            default:
+                break;
+        }
+    }
+
+    private async Task ReloadSettingsFromGoogleSheetAsync()
+    {
+        if (!_settings.UseGoogleSheetSettings)
+        {
+            return;
+        }
+
+        var excelList = await _googleSheet.GetGoogleSheetDataAsync(
+            "Settings",
+            "",
+            _settings.Calculator.SnappShop.SpreadId);
+
+        if (excelList != null)
+        {
+            var baseSettings = _settingsMonitor.CurrentValue ?? _settings;
+            var sheetOverrides = GetExcelSettings(excelList);
+            _settings = FinalSetting(baseSettings, sheetOverrides);
+        }
+    }
+
+    private async Task<List<List<object>>?> LoadSourceDataAsync()
+    {
+        List<List<object>>? dataList = null;
+        bool csvConfigured = _settings.GoogleSheet.UseCsv && !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath);
+
+        if (csvConfigured && !File.Exists(_settings.GoogleSheet.CsvPath))
+        {
+            _logger.Warning(
+                "{Method}: CSV is enabled but file not found at {Path}. Falling back to Google Sheet.",
+                GetThis(),
+                _settings.GoogleSheet.CsvPath);
+            csvConfigured = false;
+        }
+
+        if (csvConfigured)
+        {
+            _logger.Information(
+                "{Method}: Loading data from CSV file. Path: {Path}",
+                GetThis(),
+                _settings.GoogleSheet.CsvPath);
+            dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+        }
+        else
+        {
+            _logger.Information(
+                "{Method}: Loading data from Google Sheet. Sheet: {Sheet}, SpreadId: {SpreadId}",
+                GetThis(),
+                _settings.GoogleSheet.Name,
+                _settings.GoogleSheet.SpreadId);
+
+            dataList = await _googleSheet.GetGoogleSheetDataAsync(
+                _settings.GoogleSheet.Name,
+                _settings.GoogleSheet.ColumnRange,
+                _settings.GoogleSheet.SpreadId);
+
+            if ((dataList == null || dataList.Count == 0) &&
+                !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath) &&
+                File.Exists(_settings.GoogleSheet.CsvPath))
             {
                 _logger.Warning(
-                    "{Method}: CSV is enabled but file not found at {Path}. Falling back to Google Sheet.",
-                    GetThis(),
-                    _settings.GoogleSheet.CsvPath);
-                csvConfigured = false;
-            }
-
-            if (csvConfigured)
-            {
-                _logger.Information(
-                    "{Method}: Loading data from CSV file. Path: {Path}",
+                    "{Method}: Google Sheet returned no data, falling back to CSV at {Path}.",
                     GetThis(),
                     _settings.GoogleSheet.CsvPath);
 
                 dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
             }
-            else
+        }
+
+        return dataList;
+    }
+
+    private async Task<RunContext?> BuildRunContextAsync(List<List<object>> dataList)
+    {
+        if (dataList == null || dataList.Count == 0)
+        {
+            _logger.Warning("{Method}: No data loaded from Google Sheet or CSV. Aborting run.", GetThis());
+            return null;
+        }
+
+        var statusIndex = _settings.GoogleSheet.ColumnIndex.Status;
+        var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
+        var snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
+
+        var context = new RunContext();
+
+        if (_settings.Calculator.Type == CalculatorType.SnappShopAdmin)
+        {
+            var productLinkSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var productListData = new List<ProductList_Data>();
+
+            if (!_settings.Calculator.SnappShop.UseTokenApi)
             {
-                _logger.Information(
-                    "{Method}: Loading data from Google Sheet. Sheet: {Sheet}, SpreadId: {SpreadId}",
-                    GetThis(),
-                    _settings.GoogleSheet.Name,
-                    _settings.GoogleSheet.SpreadId);
+                var token = await GetSnappShopPanelTokenAsync();
+                var shopCode = _settings.Calculator.SnappShop.ShopCode;
+                SnappShopAdmin.Services.ProductService productService = new();
 
-                dataList = await _googleSheet.GetGoogleSheetDataAsync(
-                    _settings.GoogleSheet.Name,
-                    _settings.GoogleSheet.ColumnRange,
-                    _settings.GoogleSheet.SpreadId
-                );
-
-                if ((dataList == null || dataList.Count == 0) &&
-                    !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath) &&
-                    File.Exists(_settings.GoogleSheet.CsvPath))
+                Dictionary<string, string> categories = new()
                 {
-                    _logger.Warning(
-                        "{Method}: Google Sheet returned no data, falling back to CSV at {Path}.",
-                        GetThis(),
-                        _settings.GoogleSheet.CsvPath);
+                    { "Mobile", "AqZkDJ" },
+                    { "WearableGadget", "5Db1Lq" }
+                };
 
-                    dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
-                }
-            }
-
-            if (dataList == null || dataList.Count == 0)
-            {
-                _logger.Warning("{Method}: No data loaded from Google Sheet or CSV. Aborting run.", GetThis());
-                return;
-            }
-
-            List<ProductList_Data> productListData = new();
-            var panelCategoryLookup = new Dictionary<string, (string CategoryId, string? CategoryTitle)>(StringComparer.OrdinalIgnoreCase);
-            List<SnappShopProduct> snappShopProducts = new();
-
-            var statusIndex = _settings.GoogleSheet.ColumnIndex.Status;
-            var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
-
-            List<List<object>> filteredValues = new();
-
-            if (_settings.Calculator.Type == CalculatorType.SnappShopAdmin)
-            {
-                List<string> productLinkList = new();
-
-                #region SnappShopAdmin – آماده‌سازی لیست لینک‌ها / محصولات
-                string token = await GetSnappShopPanelTokenAsync();
-                string shopCode = _settings.Calculator.SnappShop.ShopCode;
-
-                if (!_settings.Calculator.SnappShop.UseTokenApi)
+                foreach (var categoryId in categories.Values)
                 {
-                    // گرفتن مستقیم از SnappShop
-                    InformationService informationService = new();
-
-                    Dictionary<string, string> categories = new()
+                    var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
+                    if (pList.IsSuccess && pList.Value.Data != null)
                     {
-                        { "Mobile", "AqZkDJ" },
-                        { "WearableGadget", "5Db1Lq" },
-                        // بقیه دسته‌ها در صورت نیاز اضافه شود
-                    };
+                        productListData.AddRange(pList.Value.Data!);
+                        AddPanelCategoriesToLookup(context.PanelCategoryLookup, pList.Value.Data!, categoryId);
 
-                    SnappShopAdmin.Services.ProductService productService = new();
-
-                    foreach (var categoryId in categories.Values)
-                    {
-                        var pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
-                        if (pList.IsSuccess && pList.Value.Data != null)
+                        var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
+                        if (totalPages > 1)
                         {
-                            productListData = productListData.Concat(pList.Value.Data!).ToList();
-                            AddPanelCategoriesToLookup(panelCategoryLookup, pList.Value.Data!, categoryId);
-
-                            // امن: TotalPages ممکن است null باشد
-                            var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
-                            if (totalPages > 1)
+                            for (int i = 2; i <= totalPages; i++)
                             {
-                                for (int i = 2; i <= totalPages; i++)
+                                pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
+                                if (pList.IsSuccess && pList.Value.Data != null)
                                 {
-                                    pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
-                                    if (pList.IsSuccess && pList.Value.Data != null)
-                                    {
-                                        productListData = productListData.Concat(pList.Value.Data!).ToList();
-                                        AddPanelCategoriesToLookup(panelCategoryLookup, pList.Value.Data!, categoryId);
-                                    }
-                                    else
-                                    {
-                                        string msg = "ProductList not found!!!";
-                                        foreach (var err in pList.Errors)
-                                            msg += ", " + err;
-
-                                        _logger.Error("{Method}: {Message}", GetThis(), msg);
-                                    }
+                                    productListData.AddRange(pList.Value.Data!);
+                                    AddPanelCategoriesToLookup(context.PanelCategoryLookup, pList.Value.Data!, categoryId);
+                                }
+                                else
+                                {
+                                    var msg = "ProductList not found!!!";
+                                    foreach (var err in pList.Errors)
+                                        msg += ", " + err;
+                                    _logger.Error("{Method}: {Message}", GetThis(), msg);
                                 }
                             }
                         }
-                        else
-                        {
-                            string msg = "ProductList not found!!!";
-                            foreach (var err in pList.Errors)
-                                msg += ", " + err;
+                    }
+                    else
+                    {
+                        var msg = "ProductList not found!!!";
+                        foreach (var err in pList.Errors)
+                            msg += ", " + err;
+                        _logger.Error("{Method}: {Message}", GetThis(), msg);
+                    }
+                }
+            }
 
-                            _logger.Error("{Method}: {Message}", GetThis(), msg);
+            List<SnappShopProduct> snappShopProducts = new();
+            ApplicationDbContext? dbContext = null;
+            try
+            {
+                dbContext = _dbService.DbContext();
+                snappShopProducts = dbContext.SnappShopProducts
+                    .Where(q => q.IsActive)
+                    .ToList();
+
+                _logger.Warning("{Method}: SnappShopProducts Count: {Count}", GetThis(), snappShopProducts.Count);
+
+                if (snappShopProducts.Any())
+                {
+                    foreach (var product in snappShopProducts)
+                    {
+                        if (!string.IsNullOrWhiteSpace(product.Link))
+                        {
+                            var normalized = NormalizeSnappShopLink(product.Link!);
+                            if (!string.IsNullOrEmpty(normalized))
+                            {
+                                productLinkSet.Add(normalized);
+                            }
                         }
                     }
                 }
 
-                // گرفتن از DB (SnappShopProducts سینک‌شده)
-                ApplicationDbContext? dbContext = null;
-                try
-                {
-                    dbContext = _dbService.DbContext();
+                _logger.Warning("{Method}: productLinkList Count (normalized): {Count}", GetThis(), productLinkSet.Count);
 
-                    snappShopProducts = dbContext.SnappShopProducts
-                        .Where(q => q.IsActive)
-                        .ToList();
+                context.SnappShopProducts.AddRange(snappShopProducts);
+            }
+            catch (Exception ex)
+            {
+                var msg = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
+                Console.WriteLine(msg);
+                _logger.Error("{Method}: {Message}", GetThis(), msg);
+            }
+            finally
+            {
+                dbContext?.Dispose();
+            }
 
-                    _logger.Warning("{Method}: SnappShopProducts Count: {Count}", GetThis(), snappShopProducts.Count);
+            context.ProductListData.AddRange(productListData);
 
-                    if (snappShopProducts.Any())
+            var rows = dataList
+                .Skip(1)
+                .Where(q =>
+                    q != null &&
+                    q.Count > Math.Max(snappShopLinkIndex, statusIndex) &&
+                    !string.IsNullOrWhiteSpace(q[snappShopLinkIndex]?.ToString()) &&
+                    q[statusIndex]?.ToString()?.Trim().ToLower() == "ok");
+
+            if (!_settings.Calculator.SnappShop.UseTokenApi)
+            {
+                context.FilteredValues.AddRange(rows
+                    .Where(q =>
                     {
-                        productLinkList = snappShopProducts
-                            .Where(p => !string.IsNullOrWhiteSpace(p.Link))
-                            .Select(p => NormalizeSnappShopLink(p.Link!))
-                            .Where(s => !string.IsNullOrEmpty(s))
-                            .Distinct()
-                            .ToList();
-                    }
-
-                    _logger.Warning("{Method}: productLinkList Count (normalized): {Count}", GetThis(), productLinkList.Count);
-                }
-                catch (Exception ex)
-                {
-                    string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-                    Console.WriteLine(err);
-                    _logger.Error("{Method}: {Message}", GetThis(), err);
-                }
-                finally
-                {
-                    dbContext?.Dispose();
-                }
-                #endregion
-
-                var snappShopLink = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
-
-                if (!_settings.Calculator.SnappShop.UseTokenApi)
-                {
-                    // وقتی از API خود SnappShop می‌گیریم، لینک CSV باید با URLهای لیست محصولات مچ شود
-                    filteredValues = dataList
-                        .Skip(1)
-                        .Where(q =>
-                            q != null &&
-                            q.Count > Math.Max(snappShopLink, statusIndex) &&
-                            !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
-                            q[statusIndex]?.ToString()?.Trim().ToLower() == "ok" &&
-                            productLinkList.Contains(
-                                NormalizeSnappShopLink(q[snappShopLink]?.ToString())
-                            )
-                        )
-                        .ToList();
-                }
-                else
-                {
-                    // در حالت UseTokenApi لینک CSV را با DB در اینجا فیلتر نمی‌کنیم
-                    // فیلتر کامل داخل RunSnappShopAdminAsync انجام می‌شود
-                    filteredValues = dataList
-                        .Skip(1)
-                        .Where(q =>
-                            q != null &&
-                            q.Count > Math.Max(snappShopLink, statusIndex) &&
-                            !string.IsNullOrWhiteSpace(q[snappShopLink]?.ToString()) &&
-                            q[statusIndex]?.ToString()?.Trim().ToLower() == "ok"
-                        )
-                        .ToList();
-                }
-
-                _logger.Warning("{Method}: filteredValues Count after SnappShopAdmin filter: {Count}",
-                    GetThis(), filteredValues.Count);
+                        var normalized = NormalizeSnappShopLink(q[snappShopLinkIndex]?.ToString());
+                        return !string.IsNullOrEmpty(normalized) && productLinkSet.Contains(normalized);
+                    })
+                    .ToList());
             }
             else
             {
-                // سناریوهای دیگر غیر SnappShopAdmin
-                filteredValues = dataList
-                    .Skip(1)
-                    .Where(q =>
-                        q != null &&
-                        q.Count > Math.Max(snappShopIdIndex, statusIndex) &&
-                        !string.IsNullOrEmpty(q[snappShopIdIndex]?.ToString()?.Trim()) &&
-                        !q[snappShopIdIndex]!.ToString()!.ToLower().Contains("#n/a") &&
-                        q[statusIndex]!.ToString()!.ToLower().Trim().Equals("ok")
-                    )
-                    .ToList();
-            }
-
-            if (!_settings.UseDB)
-            {
-                if (_settings.UseCacheFile)
-                {
-                    if (!_cache.LoadCacheFromFile<List<ProductShopViewModel>>(
-                        @"D:\MyProjects\Viravin\Client\VWare.Calculator.Service\bin\Debug\net9.0\cache-files\cache_1404-05-10_18-09-07.json"))
-                    {
-                        await FillingCacheAsync(filteredValues);
-                    }
-                }
-                else
-                {
-                    await FillingCacheAsync(filteredValues);
-                }
-            }
-
-            switch (_settings.Calculator.Type)
-            {
-                case CalculatorType.QaMode:
-                    await RunQaModeAsync(filteredValues);
-                    break;
-
-                case CalculatorType.QaModeWithCalculate:
-                    await RunQaModeWithCalculateAsync(filteredValues);
-                    break;
-
-                case CalculatorType.SnappShopBox:
-                    await RunBoxCalculatorAsync(filteredValues);
-                    break;
-
-                case CalculatorType.AllSite:
-                    await RunAllSiteAsync(filteredValues);
-                    break;
-
-                case CalculatorType.SnappShopAdmin:
-                    await RunSnappShopAdminAsync(filteredValues, productListData, snappShopProducts, panelCategoryLookup);
-                    break;
-
-                case CalculatorType.SnappShopFinal:
-                    await RunCalculatorAsync(filteredValues);
-                    break;
-
-                case CalculatorType.OnlyData:
-                default:
-                    return;
+                context.FilteredValues.AddRange(rows.ToList());
             }
         }
-        catch (Exception ex)
+        else
         {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                msg += $", Inner: {ex.InnerException.Message}";
-
-            _logger.Error("{Method}: {Message}", GetThis(), msg);
+            context.FilteredValues.AddRange(dataList
+                .Skip(1)
+                .Where(q =>
+                    q != null &&
+                    q.Count > Math.Max(snappShopIdIndex, statusIndex) &&
+                    !string.IsNullOrWhiteSpace(q[snappShopIdIndex]?.ToString()) &&
+                    !q[snappShopIdIndex]!.ToString()!.ToLower().Contains("#n/a") &&
+                    q[statusIndex]?.ToString()?.Trim().ToLower() == "ok")
+                .ToList());
         }
+
+        return context;
     }
 
     public async Task<bool> FillingCacheAsync(List<List<object>> filteredValues)
@@ -2039,9 +2070,4 @@ public class Core : BaseClass
 
     #endregion
 }
-
-
-
-
-
 

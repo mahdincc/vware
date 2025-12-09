@@ -94,6 +94,8 @@ namespace Domains.Models.Calculator
         public required Convertor Convertor { get; set; }
         public required string ExcelFilePath { get; set; }
         public required int RepetitionPerDayInMinutes { get; set; }
+        public required int CrawlAndStoreRepetitionInMinutes { get; set; }
+        public required int SnappShopUpdateRepetitionInMinutes { get; set; }
         public required int BatchSizeForRunTasks { get; set; }
         public required decimal MinimumProfitPercentage { get; set; }
         public required decimal MaximumProfitPercentage { get; set; }
