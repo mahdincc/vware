@@ -637,12 +637,24 @@ public class Price : BaseClass
       private static bool MatchesColor(string variantColor, string colorFilter)
       {
           if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
-        {
-            return false;
-        }
+              return false;
 
-        return variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase);
-    }
+          // Direct match or substring match
+          if (variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
+              return true;
+
+          // Alias match
+          if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
+          {
+              foreach (var alias in aliasList)
+              {
+                  if (variantColor.Contains(alias, StringComparison.OrdinalIgnoreCase))
+                      return true;
+              }
+          }
+
+          return false;
+      }
 
       private static long? GetProductPurchasePrice(Domains.Product product)
       {

@@ -18,6 +18,7 @@ namespace Viravin.TapsiShop.Service
     public class Program
     {
         public static bool IsAutoUpdate { get; private set; }
+        private static readonly TimeSpan PriceUpdateInterval = TimeSpan.FromMinutes(5);
 
         public static async Task Main(string[] args)
         {
@@ -249,6 +250,7 @@ namespace Viravin.TapsiShop.Service
                     Console.WriteLine();
                     Console.WriteLine("Starting to update prices from SnappShop to TapsiShop...");
                     Console.WriteLine();
+
                     CommandLineArgs data = new CommandLineArgs
                     {
                         Count = -1,
@@ -257,7 +259,25 @@ namespace Viravin.TapsiShop.Service
 
                     Log.Information("TapsiShop command selected. Type={CommandType}, Count={Count}", data.Type, data.Count);
 
-                    await DoCalculateAsync(args, data);
+                    // Enable auto-update mode so Worker does not show menu messages
+                    IsAutoUpdate = true;
+
+                    // Infinite loop: update prices every 5 minutes
+                    while (true)
+                    {
+                        Log.Information("Scheduled TapsiShop price update run started.");
+                        await DoCalculateAsync(args, data);
+                        Log.Information("Scheduled TapsiShop price update run completed. Next run in {Minutes} minutes.", PriceUpdateInterval.TotalMinutes);
+
+                        Console.WriteLine();
+                        Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Price update finished.");
+                        Console.WriteLine($"Next run in {PriceUpdateInterval.TotalMinutes} minutes.");
+                        Console.WriteLine("Press Ctrl+C to stop the auto-update loop.");
+                        Console.WriteLine();
+
+                        await Task.Delay(PriceUpdateInterval);
+                    }
+
                     break;
                 case ConsoleKey.N:
                     Console.ResetColor();
@@ -281,7 +301,7 @@ namespace Viravin.TapsiShop.Service
             {
                 Log.Information("TapsiShop host building.");
 
-                IHost app =
+                using IHost app =
                     Host.CreateDefaultBuilder(args)
                     .ConfigureAppConfiguration((context, config) =>
                     {
@@ -378,7 +398,7 @@ namespace Viravin.TapsiShop.Service
             {
                 Log.Information("TapsiShop host building (auto-update).");
 
-                IHost app =
+                using IHost app =
                     Host.CreateDefaultBuilder(args)
                         .ConfigureAppConfiguration((context, config) =>
                         {

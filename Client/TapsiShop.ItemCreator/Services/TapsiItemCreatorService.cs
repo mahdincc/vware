@@ -12,13 +12,16 @@ namespace TapsiShop.ItemCreator.Services
     {
         private readonly TapsiTapsiApiClient _apiClient;
         private readonly ILogger<TapsiItemCreatorService> _logger;
+        private readonly ICreatedItemsStore _createdItemsStore;
 
         public TapsiItemCreatorService(
             TapsiTapsiApiClient apiClient,
-            ILogger<TapsiItemCreatorService> logger)
+            ILogger<TapsiItemCreatorService> logger,
+            ICreatedItemsStore createdItemsStore)
         {
             _apiClient = apiClient;
             _logger = logger;
+            _createdItemsStore = createdItemsStore;
         }
 
         public async Task<bool> CreateAsync(
@@ -75,63 +78,98 @@ namespace TapsiShop.ItemCreator.Services
                     1);
             }
 
-            var request = new TapsiCreateItemRequest
-            {
-                Items = items
-            };
-
-            var result = await _apiClient.CreateItemsAsync(request, cancellationToken);
-
-            _logger.LogInformation(
-                "Tapsi create items response. StatusCode: {StatusCode}, Failed: {Failed}, Success: {Success}, Exceptions: {Exceptions}",
-                result.StatusCode,
-                string.Join(",", result.FailedToCloneProductsIdList ?? Array.Empty<string>()),
-                string.Join(",", result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>()),
-                result.ExceptionsMessages ?? "(none)");
-
-            var failedSet = new HashSet<string>(result.FailedToCloneProductsIdList ?? Array.Empty<string>());
-            var successList = result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>();
-
             var createdItems = new List<(string SourceId, string? NewId)>();
             var failedItems = new List<(string SourceId, string Reason)>();
             var alreadyExistsItems = new List<(string SourceId, string Reason)>();
+            string? lastExceptionsMessage = null;
+            var aggregatedMessages = new List<string>();
 
-            var successIndex = 0;
+            var createdIds = await _createdItemsStore.LoadAsync(cancellationToken);
 
-            foreach (var source in sourceList)
+            foreach (var item in items)
             {
-                if (failedSet.Contains(source.SourceSimpleProductId))
+                var sourceId = item.SourceSimpleProductId;
+                if (long.TryParse(sourceId, out var parsedId) && createdIds.Contains(parsedId))
+                {
+                    var reason = "Already tracked as created.";
+                    _logger.LogInformation("[Dedup] Skipping SourceId={SourceId} because it already exists.", sourceId);
+                    alreadyExistsItems.Add((sourceId, reason));
+                    continue;
+                }
+
+                var singleRequest = new TapsiCreateItemRequest
+                {
+                    Items = new List<TapsiCreateItemRequestItem> { item }
+                };
+
+                _logger.LogInformation("Sending create items request with 1 item(s): {Id}:{Price}", sourceId, item.FinalPrice);
+                var result = await _apiClient.CreateItemsAsync(singleRequest, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(result.ExceptionsMessages))
+                {
+                    lastExceptionsMessage = result.ExceptionsMessages;
+                }
+
+                if (result.Messages != null)
+                {
+                    aggregatedMessages.AddRange(result.Messages.Where(m => !string.IsNullOrWhiteSpace(m)));
+                }
+
+                _logger.LogInformation(
+                    "Tapsi create items response. StatusCode: {StatusCode}, Failed: {Failed}, Success: {Success}, Exceptions: {Exceptions}",
+                    result.StatusCode,
+                    string.Join(",", result.FailedToCloneProductsIdList ?? Array.Empty<string>()),
+                    string.Join(",", result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>()),
+                    result.ExceptionsMessages ?? "(none)");
+
+                var failedSet = new HashSet<string>(result.FailedToCloneProductsIdList ?? Array.Empty<string>());
+                var successList = result.SuccessfullyCloneProductsIdList ?? Array.Empty<string>();
+
+                if (failedSet.Contains(sourceId))
                 {
                     var reason = BuildFailureReason(result);
                     if (IsAlreadyExists(reason))
                     {
-                        alreadyExistsItems.Add((source.SourceSimpleProductId, reason));
+                        alreadyExistsItems.Add((sourceId, reason));
+                        if (long.TryParse(sourceId, out parsedId))
+                        {
+                            createdIds.Add(parsedId);
+                        }
                     }
                     else
                     {
-                        failedItems.Add((source.SourceSimpleProductId, reason));
+                        failedItems.Add((sourceId, reason));
                     }
 
                     continue;
                 }
 
-                if (successIndex < successList.Length)
+                if (successList.Length > 0)
                 {
-                    createdItems.Add((source.SourceSimpleProductId, successList[successIndex]));
-                    successIndex++;
+                    createdItems.Add((sourceId, successList[0]));
+                    if (long.TryParse(sourceId, out parsedId))
+                    {
+                        createdIds.Add(parsedId);
+                    }
+
                     continue;
                 }
 
                 var fallbackReason = BuildFailureReason(result);
                 if (IsAlreadyExists(fallbackReason))
                 {
-                    alreadyExistsItems.Add((source.SourceSimpleProductId, fallbackReason));
+                    alreadyExistsItems.Add((sourceId, fallbackReason));
+                    if (long.TryParse(sourceId, out parsedId))
+                    {
+                        createdIds.Add(parsedId);
+                    }
                 }
                 else
                 {
-                    failedItems.Add((source.SourceSimpleProductId, fallbackReason));
+                    failedItems.Add((sourceId, fallbackReason));
                 }
             }
+
+            await _createdItemsStore.SaveAsync(createdIds, cancellationToken);
 
             LogSummary(
                 totalInputCount,
@@ -141,8 +179,8 @@ namespace TapsiShop.ItemCreator.Services
                 failedItems,
                 preparationFailures,
                 productDetailFailures,
-                result.ExceptionsMessages,
-                result.Messages);
+                lastExceptionsMessage,
+                aggregatedMessages.ToArray());
 
             return createdItems.Count > 0;
         }

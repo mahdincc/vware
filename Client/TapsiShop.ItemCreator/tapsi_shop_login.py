@@ -5,17 +5,17 @@ import time
 from pathlib import Path
 
 from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-
+from selenium.webdriver.support.ui import WebDriverWait
 
 VENDOR_URL = "https://vendor.tapsi.shop"
+LOGIN_URL = f"{VENDOR_URL}/auth/signin/"
 COOKIE_FILE = Path(__file__).with_name("vendor_session_cookies.json")
 
-# Credentials can be supplied via environment variables to avoid hard-coding.
-TAPSI_USERNAME = os.environ.get("TAPSI_USERNAME") or "09336441097"
-TAPSI_PASSWORD = os.environ.get("TAPSI_PASSWORD") or "A1234a1@1"
+TAPSI_USERNAME = os.environ.get("TAPSI_USERNAME")
+TAPSI_PASSWORD = os.environ.get("TAPSI_PASSWORD")
 
 
 def log(msg: str) -> None:
@@ -35,7 +35,7 @@ def has_valid_session(driver: webdriver.Chrome) -> bool:
 
 
 def clear_session_state(driver: webdriver.Chrome) -> None:
-    log("Clearing existing cookies and storage to force a fresh login...")
+    log("Clearing cookies and storage before login...")
     driver.get(VENDOR_URL)
     time.sleep(1)
 
@@ -64,29 +64,46 @@ def capture_and_save_cookies(driver: webdriver.Chrome) -> int:
         return 0
 
     COOKIE_FILE.write_text(json.dumps(cookies_to_save, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    if tapsi_cookies:
-        log(f"Captured {len(tapsi_cookies)} cookies for tapsi.shop domains.")
-    else:
-        log(f"Captured {len(cookies_to_save)} cookies (no tapsi.shop-specific cookies found).")
-
     log(f"Cookies saved to {COOKIE_FILE}")
     return len(cookies_to_save)
 
 
+def has_required_vendor_cookies(driver: webdriver.Chrome) -> bool:
+    cookies = driver.get_cookies() or []
+    names = {cookie.get("name", "") for cookie in cookies}
+    if "auth-token" in names and "refresh-token" in names:
+        return True
+
+    if any(name.startswith("__Secure-next-auth.session-token") for name in names):
+        return True
+
+    if "next-auth.session-token" in names:
+        return True
+
+    return False
+
+
+def find_login_button(driver: webdriver.Chrome):
+    selectors = [
+        "//button[contains(., 'ورود') or contains(., 'login') or contains(., 'Login')]",
+        "//button[@type='submit']",
+    ]
+    for selector in selectors:
+        try:
+            button = driver.find_element(By.XPATH, selector)
+            return button
+        except Exception:
+            continue
+
+    return None
+
+
 def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
-    """
-    Attempt to log in using the fixed username/password.
-    If this fails for any reason, return False so we can fall back to manual.
-    """
-    log("Attempting automatic login with fixed credentials...")
-    driver.get(VENDOR_URL)
+    log("Attempting automatic login with stored credentials...")
+    driver.get(LOGIN_URL)
 
     try:
-        time.sleep(2)
-
         wait = WebDriverWait(driver, 30)
-
         phone_input = wait.until(
             EC.presence_of_element_located(
                 (
@@ -102,58 +119,52 @@ def try_auto_login_with_credentials(driver: webdriver.Chrome) -> bool:
             )
         )
 
-        log("Filling in username and password fields...")
+        log("Filling username and password.")
         phone_input.clear()
         phone_input.send_keys(TAPSI_USERNAME)
 
         password_input.clear()
         password_input.send_keys(TAPSI_PASSWORD)
 
-        log("Trying to submit login form...")
+        login_button = find_login_button(driver)
+        if login_button is None:
+            log("Unable to locate the login button.")
+            return False
+
+        login_button.click()
+
         try:
-            login_button = driver.find_element(
-                By.XPATH,
-                "//button[contains(., 'ورود') or contains(., 'login') or contains(., 'Login')]",
-            )
-            login_button.click()
-        except Exception:
-            from selenium.webdriver.common.keys import Keys
+            wait.until(lambda d: has_valid_session(d))
+        except TimeoutException:
+            log("Login did not redirect away from the login page in time.")
+            return False
 
-            password_input.send_keys(Keys.ENTER)
+        if not has_valid_session(driver):
+            log("Automatic login did not result in a valid session.")
+            return False
 
-        time.sleep(3)
-        try:
-            wait.until(lambda d: "login" not in d.current_url.lower())
-        except Exception:
-            pass
+        if not has_required_vendor_cookies(driver):
+            log("Login succeeded but required vendor cookies are missing.")
+            return False
 
-        if has_valid_session(driver):
-            log("Automatic login succeeded.")
-            saved = capture_and_save_cookies(driver)
-            return saved > 0
-
-        log("Automatic login did not result in a valid session.")
-        return False
-
+        saved = capture_and_save_cookies(driver)
+        return saved > 0
     except Exception as ex:
         log(f"Automatic login failed with exception: {ex}")
         return False
 
 
-def interactive_login_flow(driver: webdriver.Chrome) -> bool:
-    """
-    Fallback: Let the user log in manually in the browser window, then press Enter.
-    """
-    log("Falling back to manual login flow.")
-    driver.get(VENDOR_URL)
+def run_manual_login(driver: webdriver.Chrome) -> bool:
+    log("Switching to manual login mode. Please log in via the opened browser window.")
+    driver.get(LOGIN_URL)
 
-    log(
+    print(
         "\n\n"
         "=====================================================\n"
         "  1) In the opened Chrome window, log into vendor.tapsi.shop\n"
-        "     using your phone number + OTP or password as usual.\n"
+        "     using your credentials or OTP as needed.\n"
         "  2) Wait until the Seller Panel dashboard is fully loaded.\n"
-        "  3) Then come back to this console and press ENTER.\n"
+        "  3) Return to this console and press ENTER.\n"
         "=====================================================\n"
     )
     input("When dashboard is loaded and you are logged in, press ENTER here... ")
@@ -161,7 +172,11 @@ def interactive_login_flow(driver: webdriver.Chrome) -> bool:
     time.sleep(2)
 
     if not has_valid_session(driver):
-        log("It still looks like you are NOT logged in (login page detected). Aborting without saving cookies.")
+        log("Manual login did not reach the dashboard. Aborting.")
+        return False
+
+    if not has_required_vendor_cookies(driver):
+        log("Manual login succeeded but vendor cookies are missing.")
         return False
 
     saved = capture_and_save_cookies(driver)
@@ -169,14 +184,14 @@ def interactive_login_flow(driver: webdriver.Chrome) -> bool:
 
 
 def main() -> None:
-    log("Starting login helper...")
+    log("Starting login helper (automatic mode)...")
+
+    if not TAPSI_USERNAME or not TAPSI_PASSWORD:
+        log("Missing TAPSI_USERNAME or TAPSI_PASSWORD environment variables. Unable to perform automatic login.")
+        sys.exit(2)
 
     options = webdriver.ChromeOptions()
-    # Uncomment for headless:
-    # options.add_argument("--headless=new")
-
     driver = webdriver.Chrome(options=options)
-
     success = False
     try:
         clear_session_state(driver)
@@ -184,19 +199,18 @@ def main() -> None:
         if try_auto_login_with_credentials(driver):
             log("Login helper completed successfully with automatic login.")
             success = True
-            return
-
-        clear_session_state(driver)
-        if interactive_login_flow(driver):
-            log("Login helper completed successfully after manual login.")
-            success = True
         else:
-            log("Login helper finished without capturing valid cookies. Please try again.")
-
+            log("Automatic login failed. Switching to manual login mode...")
+            if run_manual_login(driver):
+                log("Login helper completed successfully after manual login.")
+                success = True
+            else:
+                log("Manual login failed. Please try again.")
     finally:
         time.sleep(2)
         driver.quit()
         log("Chrome closed.")
+
         if not success:
             sys.exit(1)
 

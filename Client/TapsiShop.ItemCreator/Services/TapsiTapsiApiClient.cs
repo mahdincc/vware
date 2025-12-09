@@ -48,8 +48,8 @@ namespace TapsiShop.ItemCreator.Services
         private readonly string _publicClientName;
         private readonly string _publicClientVersion;
         private readonly string _publicAuthToken;
-        private readonly string? _username;
-        private readonly string? _password;
+        private readonly string? _vendorUserName;
+        private readonly string? _vendorPassword;
         private readonly Uri _vendorBaseUri;
         private string? _accessToken;
         private readonly string _loginScriptWorkingDirectory;
@@ -60,6 +60,8 @@ namespace TapsiShop.ItemCreator.Services
 
         private HttpClient _httpClient;
         private CookieContainer _cookieContainer;
+
+        public CookieContainer CookieContainer => _cookieContainer;
 
         private static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
         {
@@ -94,16 +96,16 @@ namespace TapsiShop.ItemCreator.Services
 
             _guestToken = guestToken ?? string.Empty;
 
-            _username = Environment.GetEnvironmentVariable("TAPSI_USERNAME");
-            if (string.IsNullOrWhiteSpace(_username))
+            _vendorUserName = Environment.GetEnvironmentVariable("TAPSI_USERNAME");
+            if (string.IsNullOrWhiteSpace(_vendorUserName))
             {
-                _username = opts.Username;
+                _vendorUserName = opts.VendorUserName;
             }
 
-            _password = Environment.GetEnvironmentVariable("TAPSI_PASSWORD");
-            if (string.IsNullOrWhiteSpace(_password))
+            _vendorPassword = Environment.GetEnvironmentVariable("TAPSI_PASSWORD");
+            if (string.IsNullOrWhiteSpace(_vendorPassword))
             {
-                _password = opts.Password;
+                _vendorPassword = opts.VendorPassword;
             }
 
             _clientName = string.IsNullOrWhiteSpace(opts.ClientName) ? "vendor.dartil.com" : opts.ClientName;
@@ -455,6 +457,29 @@ namespace TapsiShop.ItemCreator.Services
             return await RefreshCookiesFromLoginAsync(_logger, cancellationToken);
         }
 
+        public async Task<string> EnsureVendorAuthorizationAsync(CancellationToken cancellationToken = default)
+        {
+            if (!await EnsureVendorCookiesAsync(_logger, cancellationToken))
+            {
+                throw new InvalidOperationException("Unable to ensure vendor cookies for authentication.");
+            }
+
+            await EnsureAccessTokenAsync(cancellationToken);
+
+            var token = _accessToken;
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new InvalidOperationException("Access token was not populated after authentication.");
+            }
+
+            return token;
+        }
+
+        public void ResetAccessToken()
+        {
+            _accessToken = null;
+        }
+
         private async Task EnsureAccessTokenAsync(CancellationToken cancellationToken)
         {
             if (!string.IsNullOrWhiteSpace(_accessToken))
@@ -522,7 +547,9 @@ namespace TapsiShop.ItemCreator.Services
                 _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             }
 
-            _logger.LogInformation("Fetched accessToken from /api/auth/session and applied Authorization header.");
+            _logger.LogInformation(
+                "[Auth] Fetched accessToken from /api/auth/session and applied Authorization header. TokenLength={TokenLength}",
+                _accessToken.Length);
         }
 
         private async Task<LoginHelperResult> RunLoginHelperAsync(ILogger logger, CancellationToken cancellationToken = default)
@@ -553,19 +580,19 @@ namespace TapsiShop.ItemCreator.Services
 
             startInfo.ArgumentList.Add(_loginScriptFullPath);
 
-            if (!string.IsNullOrWhiteSpace(_username))
+            if (!string.IsNullOrWhiteSpace(_vendorUserName))
             {
-                startInfo.Environment["TAPSI_USERNAME"] = _username;
+                startInfo.Environment["TAPSI_USERNAME"] = _vendorUserName;
             }
 
-            if (!string.IsNullOrWhiteSpace(_password))
+            if (!string.IsNullOrWhiteSpace(_vendorPassword))
             {
-                startInfo.Environment["TAPSI_PASSWORD"] = _password;
+                startInfo.Environment["TAPSI_PASSWORD"] = _vendorPassword;
             }
 
             var commandDisplay = BuildCommandDisplay(startInfo);
             logger.LogInformation("Launching {Script} via: {Command}", LoginScriptName, commandDisplay);
-            logger.LogInformation("A Chrome window will open. Log into vendor.tapsi.shop, wait for the dashboard, then follow prompts in the Python console (press ENTER when ready). Timeout is {TimeoutMs} ms.", LoginHelperTimeoutMs);
+            logger.LogInformation("A Chrome window will open. Automatic login will run using the configured credentials. Timeout is {TimeoutMs} ms.", LoginHelperTimeoutMs);
 
             using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
 
@@ -815,6 +842,12 @@ namespace TapsiShop.ItemCreator.Services
                 SourceSimpleProductId = product.Id,
                 BaseFinalPrice = product.FinalPrice.Value
             };
+        }
+
+        public string? GetPublicAuthToken()
+        {
+            var sanitized = SanitizeBearerToken(_publicAuthToken);
+            return string.IsNullOrWhiteSpace(sanitized) ? null : sanitized;
         }
 
         private void ApplyDefaultHeaders(HttpRequestMessage httpRequest, string? bearerToken)

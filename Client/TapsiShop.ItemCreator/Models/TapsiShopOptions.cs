@@ -14,17 +14,15 @@ namespace TapsiShop.ItemCreator.Models
         [Required(AllowEmptyStrings = false)]
         public string ClientVersion { get; set; } = "0.1.142";
 
-        [Required(AllowEmptyStrings = false)]
-        public string VendorToken { get; set; } = string.Empty;
-
         public string GuestToken { get; set; } = string.Empty;
 
-        public string Username { get; set; } = string.Empty;
-
-        public string Password { get; set; } = string.Empty;
+        [Required(AllowEmptyStrings = false)]
+        public string VendorUserName { get; set; } = string.Empty;
 
         [Required(AllowEmptyStrings = false)]
-        public string StoreId { get; set; } = string.Empty;
+        public string VendorPassword { get; set; } = string.Empty;
+
+        public string? StoreId { get; set; }
 
         [Range(1, long.MaxValue, ErrorMessage = "DefaultPrice must be greater than zero.")]
         public long DefaultPrice { get; set; }
@@ -40,5 +38,17 @@ namespace TapsiShop.ItemCreator.Models
         public string PublicSearchClientName { get; set; } = "qcommerce.tapsi.shop";
 
         public string PublicSearchClientVersion { get; set; } = "0.1.38";
+
+        [Range(1, int.MaxValue, ErrorMessage = "SearchPageSize must be greater than zero.")]
+        public int SearchPageSize { get; set; } = 54;
+
+        [Range(1, int.MaxValue, ErrorMessage = "MaxSearchPages must be greater than zero.")]
+        public int MaxSearchPages { get; set; } = 20;
+
+        [Range(1, int.MaxValue, ErrorMessage = "StorePageSize must be greater than zero.")]
+        public int StorePageSize { get; set; } = 20;
+
+        [Range(1, int.MaxValue, ErrorMessage = "MaxStorePages must be greater than zero.")]
+        public int MaxStorePages { get; set; } = 50;
     }
 }

@@ -69,46 +69,24 @@ namespace TapsiShop.ItemCreator.Services
             }
 
             var requestJson = JsonSerializer.Serialize(request, _serializerOptions);
-            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, _searchPath)
-            {
-                Content = new StringContent(requestJson, Encoding.UTF8, "application/json-patch+json")
-            };
-
-            var clientName = string.IsNullOrWhiteSpace(_options.PublicSearchClientName)
-                ? DefaultPublicClientName
-                : _options.PublicSearchClientName.Trim();
-            var clientVersion = string.IsNullOrWhiteSpace(_options.PublicSearchClientVersion)
-                ? DefaultPublicClientVersion
-                : _options.PublicSearchClientVersion.Trim();
-
-            httpRequest.Headers.TryAddWithoutValidation("client-name", clientName);
-            httpRequest.Headers.TryAddWithoutValidation("client-version", clientVersion);
-
-            if (!string.IsNullOrWhiteSpace(_options.PublicSearchAuthorization))
-            {
-                httpRequest.Headers.TryAddWithoutValidation("Authorization", _options.PublicSearchAuthorization.Trim());
-            }
-
-            if (!httpRequest.Headers.Accept.Contains(MediaTypeWithQualityHeaderValue.Parse("application/json")))
-            {
-                httpRequest.Headers.Accept.Add(MediaTypeWithQualityHeaderValue.Parse("application/json"));
-            }
-
+            var baseAddress = (_httpClient.BaseAddress?.ToString() ?? string.Empty).TrimEnd('/');
             _logger.LogInformation(
                 "Sending search request to {BaseAddress}{Path}. Categories={CategoryCount}, Brands={BrandCount}, Term=\"{Term}\"",
-                _httpClient.BaseAddress,
+                baseAddress,
                 _searchPath,
                 request.CategoryIds?.Count ?? 0,
                 request.BrandIds?.Count ?? 0,
                 request.Term ?? string.Empty);
+            _logger.LogDebug("SearchView request payload: {Payload}", Truncate(requestJson, 500));
 
             HttpResponseMessage? response = null;
             string responseBody = string.Empty;
 
             try
             {
-                response = await _httpClient.SendAsync(httpRequest, cancellationToken);
-                responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                var initialResult = await SendSearchRequestAsync(requestJson, cancellationToken);
+                response = initialResult.Response;
+                responseBody = initialResult.Body;
             }
             catch (HttpRequestException ex)
             {
@@ -125,6 +103,7 @@ namespace TapsiShop.ItemCreator.Services
 
                 throw;
             }
+
             if (response != null && response.IsSuccessStatusCode)
             {
                 try
@@ -201,6 +180,41 @@ namespace TapsiShop.ItemCreator.Services
             return fallbackProducts;
         }
 
+        private async Task<(HttpResponseMessage Response, string Body)> SendSearchRequestAsync(
+            string payload,
+            CancellationToken cancellationToken)
+        {
+            using var httpRequest = CreateSearchRequestMessage(payload);
+            var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            return (response, body);
+        }
+
+        private HttpRequestMessage CreateSearchRequestMessage(string payload)
+        {
+            var httpRequest = new HttpRequestMessage(HttpMethod.Post, _searchPath)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json-patch+json")
+            };
+
+            var clientName = string.IsNullOrWhiteSpace(_options.PublicSearchClientName)
+                ? DefaultPublicClientName
+                : _options.PublicSearchClientName.Trim();
+            var clientVersion = string.IsNullOrWhiteSpace(_options.PublicSearchClientVersion)
+                ? DefaultPublicClientVersion
+                : _options.PublicSearchClientVersion.Trim();
+
+            httpRequest.Headers.TryAddWithoutValidation("client-name", clientName);
+            httpRequest.Headers.TryAddWithoutValidation("client-version", clientVersion);
+
+            if (!httpRequest.Headers.Accept.Contains(MediaTypeWithQualityHeaderValue.Parse("application/json")))
+            {
+                httpRequest.Headers.Accept.Add(MediaTypeWithQualityHeaderValue.Parse("application/json"));
+            }
+
+            return httpRequest;
+        }
+
         private async Task<IReadOnlyList<TapsiShopSearchProduct>> ScrapeFromSearchPageAsync(
             TapsiShopSearchRequest request,
             CancellationToken cancellationToken)
@@ -210,13 +224,14 @@ namespace TapsiShop.ItemCreator.Services
                 throw new ArgumentNullException(nameof(request));
             }
 
-            if (string.IsNullOrWhiteSpace(request.OriginalSearchUrl))
+            var requestUrl = BuildSearchPageUrl(request);
+            if (string.IsNullOrWhiteSpace(requestUrl))
             {
                 _logger.LogWarning("Cannot scrape search page because OriginalSearchUrl is missing.");
                 return Array.Empty<TapsiShopSearchProduct>();
             }
 
-            using var httpRequest = new HttpRequestMessage(HttpMethod.Get, request.OriginalSearchUrl);
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Get, requestUrl);
             string body;
 
             try
@@ -227,18 +242,38 @@ namespace TapsiShop.ItemCreator.Services
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogWarning(
-                        "Search page HTML request returned status {Status} for {Url}.",
-                        $"{(int)response.StatusCode} ({response.StatusCode})",
-                        request.OriginalSearchUrl);
+                    "Search page HTML request returned status {Status} for {Url}.",
+                    $"{(int)response.StatusCode} ({response.StatusCode})",
+                    requestUrl);
                     return Array.Empty<TapsiShopSearchProduct>();
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to fetch search page HTML from {Url}.", request.OriginalSearchUrl);
+                _logger.LogWarning(ex, "Failed to fetch search page HTML from {Url}.", requestUrl);
                 return Array.Empty<TapsiShopSearchProduct>();
             }
 
+            var nextDataIds = ExtractSimpleProductIdsFromNextData(body);
+            if (nextDataIds.Count > 0)
+            {
+                _logger.LogInformation(
+                    "HTML fallback scraping {Url} discovered {Count} simpleProductIds via __NEXT_DATA__.",
+                    requestUrl,
+                    nextDataIds.Count);
+
+                return nextDataIds.Select(id => new TapsiShopSearchProduct
+                {
+                    SimpleProductId = id
+                }).ToList();
+            }
+
+            var regexResults = ExtractSimpleProductIdsWithRegex(body, requestUrl);
+            return regexResults;
+        }
+
+        private List<TapsiShopSearchProduct> ExtractSimpleProductIdsWithRegex(string body, string requestUrl)
+        {
             var matches = Regex.Matches(
                 body,
                 @"https?://[^""']*/product/\d+/\d+|/product/\d+/\d+",
@@ -280,10 +315,94 @@ namespace TapsiShop.ItemCreator.Services
             }
             else
             {
-                _logger.LogWarning("HTML fallback found no simpleProductIds for {Url}.", request.OriginalSearchUrl);
+                _logger.LogWarning("HTML fallback found no simpleProductIds for {Url}.", requestUrl);
             }
 
             return results;
+        }
+
+        private static HashSet<string> ExtractSimpleProductIdsFromNextData(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            const string marker = "<script id=\"__NEXT_DATA__\" type=\"application/json\">";
+            var startIndex = html.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (startIndex < 0)
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            startIndex += marker.Length;
+            var endTag = "</script>";
+            var endIndex = html.IndexOf(endTag, startIndex, StringComparison.OrdinalIgnoreCase);
+            if (endIndex < 0)
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            var json = html.Substring(startIndex, endIndex - startIndex);
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                CollectSimpleProductIds(document.RootElement, ids);
+            }
+            catch (JsonException)
+            {
+                // Parsing failed; fall back to regex.
+            }
+
+            return ids;
+        }
+
+        private static void CollectSimpleProductIds(JsonElement element, ISet<string> ids)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (string.Equals(property.Name, "simpleProductId", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (property.Value.ValueKind == JsonValueKind.String)
+                        {
+                            var value = property.Value.GetString();
+                            if (!string.IsNullOrWhiteSpace(value))
+                            {
+                                ids.Add(value);
+                            }
+                        }
+                    }
+
+                    if (string.Equals(property.Name, "simpleProductIds", StringComparison.OrdinalIgnoreCase)
+                        && property.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in property.Value.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.String)
+                            {
+                                var value = item.GetString();
+                                if (!string.IsNullOrWhiteSpace(value))
+                                {
+                                    ids.Add(value);
+                                }
+                            }
+                        }
+                    }
+
+                    CollectSimpleProductIds(property.Value, ids);
+                }
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                {
+                    CollectSimpleProductIds(item, ids);
+                }
+            }
         }
 
         private List<TapsiShopSearchProduct> ParseProducts(string body)
@@ -494,6 +613,37 @@ namespace TapsiShop.ItemCreator.Services
         private static string EnsureLeadingSlash(string path)
         {
             return string.IsNullOrWhiteSpace(path) ? "/" : path.StartsWith('/') ? path : "/" + path;
+        }
+
+        private static string? BuildSearchPageUrl(TapsiShopSearchRequest request)
+        {
+            if (!string.IsNullOrWhiteSpace(request.OriginalSearchUrl))
+            {
+                return request.OriginalSearchUrl;
+            }
+
+            var queryParts = new List<string>();
+            if (request.CategoryIds?.Count > 0)
+            {
+                queryParts.Add($"categories={Uri.EscapeDataString(string.Join(",", request.CategoryIds))}__h");
+            }
+
+            if (request.BrandIds?.Count > 0)
+            {
+                queryParts.Add($"brands={Uri.EscapeDataString(string.Join(",", request.BrandIds))}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Term))
+            {
+                queryParts.Add($"title={Uri.EscapeDataString(request.Term)}");
+            }
+
+            if (queryParts.Count == 0)
+            {
+                return null;
+            }
+
+            return $"https://tapsi.shop/search?{string.Join("&", queryParts)}";
         }
 
         private static string ResolvePublicBaseAddress(TapsiShopOptions options)
