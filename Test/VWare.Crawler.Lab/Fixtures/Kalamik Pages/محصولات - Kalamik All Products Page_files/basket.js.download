@@ -1,0 +1,208 @@
+function update_basket() {
+    $.ajax({
+        type: 'get',
+        url: site_url + 'ajax.php?basket',
+        dataType: 'json',
+        success: function (response) {
+            html = '';
+            html1 = '';
+            total_price = 0;
+            total_price_pro = 0;
+            total_discount = 0;
+            total_count = 0;
+            i = 0;
+            for (x in response) {
+                html += '<li>';
+                    if (response[x].pic) {
+                        html += '<a href="' + response[x].url + '" class="img__cnt"><img src="' + site_url + 'upload/thumb8/' + response[x].pic + '" alt="' + response[x].title + '" tooltip="' + response[x].title + '"  width="66" height="78"/></a>';
+                    } else {
+                        html += '<a href="' + response[x].url + '" class="img__cnt"><img src="' + template_dir + '/no_image/no_image(70x70).jpg" alt="' + response[x].title + '" tooltip="' + response[x].title + '"  width="" height=""/></a>';
+                    }
+                    html += '<a href="' + response[x].url + '" class="title">' + response[x].title + '</a>';
+                    html += '<span class="count">تعداد : ' + response[x].count + '</span>';
+					if (response[x].color_title) {
+                        html += '<p>';
+                        html += 'رنگ : ' + response[x].color_title + '';
+                        html += '</p>';
+                    }
+                    if (response[x].item_item_name) {
+                        html += '<p>';
+                        html += '' + response[x].attr_name + ' : ' + response[x].item_item_name + '';
+                        html += '</p>';
+                    }
+                    html += '<a href="javascript:void(0);" onclick="$.ham3dBasket({id : \'' + response[x].id + '|' + response[x].price_id + '\',kind : \'remove\'});$(\'.bp_delete\').attr(\'attr_id\',' + response[x].id + '|' + response[x].price_id + ').trigger(\'click\');$(\'#modalbox-wrap\').fadeOut(2000);return false;" class="remove">حذف</a>';
+                    html += '<div class="price_area">';
+                        if (response[x].percent > 0) {
+                            html += '<div class="new_price">' + (putComma(parseInt(response[x].new_price))) + ' تومان</div>';
+                            html += '<div class="old_price"><span>' + (putComma(parseInt(response[x].old_price))) + ' تومان</span></div>';
+                        }else{
+                            html += '<div class="new_price">' + (putComma(parseInt(response[x].old_price))) + ' تومان</div>';
+                        }
+                    html += '</div>';
+                    if (response[x].percent > 0) {
+                        html += '<div class="time_offer">';
+                            html += '<div class="time_offer_top">';
+                                html += '<span class="time_offer_top_right">' + putComma(Math.round(response[x].percent)) + '%</span>';
+                                html += '<span class="time_offer_top_left"><i>تخفیف</i></span>';
+                            html += '</div>';
+                        html += '</div>';
+                    }
+                html += '</li>';
+                if (response[x].percent > 0) {
+                    discount = response[x].percent;
+                    total_price += (response[x].new_price * response[x].count);
+                    total_discount += (response[x].product_main_discount * response[x].count);
+                } else {
+                    total_price += (response[x].old_price * response[x].count);
+                    total_discount += 0;
+                }
+                total_price_pro += (response[x].new_price * response[x].count);
+                total_count += parseInt(response[x].count);
+                i++;
+            }
+            if (total_count <= 0) {
+                html += '<li class="error" style="padding:5px;">سبد خرید شما خالی می باشد.</li>';
+            } else {
+                html1 += '<div class="total_price">جمع کل خرید<span>' + num2fa(total_price) + ' تومان</span></div>';
+                html1 += '<a class="btn" href="' + site_lang + '/order1.html" title=""><span>تسویه حساب</span></a>';
+            }
+            $('ul.shopping-cart-top').html(html);
+            $('div.shopping-cart-bottomm').html(html1);
+            $('.basket-num').html(num2fa(total_count));
+            $('.basket-total-price').html(num2fa(total_price)+' تومان');
+        }
+    });
+}
+
+(function ($) {
+    $.ham3dBasket = function (options) {
+        var defaults = {
+            id: '',
+            kind: 'new',
+            update: 'ok',
+            number: 1,
+            show_modal: 'ok',
+            html: 'محصول جدید به سبد خرید شما افزوده شد',
+            model: 0,
+        };
+        var opts = $.extend(defaults, options);
+        if (opts.kind == 'new') {
+            $.ajax({
+                type: 'post',
+                url: site_url + 'ajax.php?add_cart',
+                dataType: 'json',
+                data: {id: opts.id, number: opts.number, model: opts.model},
+                success: function (data) {
+                    if (data.success == 'ok') {
+                        update_basket();
+                        if (opts.show_modal == 'ok') {
+                            $('.modal').modal('hide');
+                            $(".basket-modal").modal('show');
+                            $('.basket-modal').find('.modal-title').html('سبد خرید');
+                            $('.basket-modal').find('p').html('محصول جدید به سبد خرید شما افزوده شد.');
+                            $('.basket-modal').find('a.shopping').css({display: 'block', width: '150px'});
+                            $('.basket-modal').find('a.checkout').css({display: 'block', width: '120px'});
+                        }
+                        $('.show-error-all-fast').append('<div class="success">' + data.product_success + '</div>');
+                    } else {
+                        if (opts.show_modal == 'ok') {
+                            $('.modal').modal('hide');
+                            $(".basket-modal").modal('show');
+                            $('.basket-modal').find('.modal-title').html('سبد خرید');
+                            $('.basket-modal').find('p').html('موجودی  محصول مورد نظر به اندازه کافی نیست !');
+                            $('.basket-modal').find('a.shopping').css({display: 'block', width: '100%'});
+                            $('.basket-modal').find('a.checkout').css({display: 'none'});
+                        }
+                        $('.show-error-all-fast').append('<div class="error">' + data.product_error + '</div>');
+                    }
+                }
+            });
+        } else if (opts.kind == 'remove') {
+            $.ajax({
+                type: 'post',
+                url: site_url + 'ajax.php?add_cart',
+                dataType: 'json',
+                data: {id: opts.id, number: opts.number, remove_product: 'ok'},
+                success: function (data) {
+                    if (data.success == 'ok') {
+                        update_basket();
+                        if (opts.show_modal == 'ok') {
+                            //$('.basket_link').modal('hide');
+                            $(".basket-modal").modal('show');
+                            $('.basket-modal').find('.modal-title').html('سبد خرید');
+                            $('.basket-modal').find('p').html('محصول از سبد خرید شما حذف شد !');
+                            $('.basket-modal').find('a.shopping').css({display: 'block', width: '100%'});
+                            $('.basket-modal').find('a.checkout').css({display: 'none'});
+                        }
+                    }
+                }
+            });
+        } else if (opts.kind == 'remove_all') {
+            $.ajax({
+                type: 'post',
+                url: site_url + 'ajax.php?add_cart',
+                dataType: 'json',
+                data: {remove_all: 'ok'},
+                success: function (data) {
+                    if (data.success == 'ok') {
+                        update_basket();
+                        if (opts.show_modal == 'ok') {
+                            //$('.basket_link').modal('hide');
+                            $(".basket-modal").modal('show');
+                            $('.basket-modal').find('.modal-title').html('سبد خرید');
+                            $('.basket-modal').find('p').html('محصول از سبد خرید شما حذف شد !');
+                            $('.basket-modal').find('a.shopping').css({display: 'block', width: '100%'});
+                            $('.basket-modal').find('a.checkout').css({display: 'none'});
+                        }
+                    }
+                }
+            });
+        } else if (opts.kind == 'number') {
+            $.ajax({
+                type: 'post',
+                url: site_url + 'ajax.php?add_cart',
+                dataType: 'json',
+                data: {id: opts.id, number: opts.number, update_number: 'ok'},
+                success: function (data) {
+                    if (data.success == 'ok') {
+                        $.ajax({
+                            type: "get",
+                            url: "" + site_lang + "/order1.html&ajax",
+                            cache: false,
+                            success: function (t) {
+                                $("#my_basket_inner").html(t);
+                            }
+                        });
+                        update_basket();
+                        if (opts.show_modal == 'ok') {
+                            $('.modal').modal('hide');
+                            //$(".basket-modal").modal('show');
+                            //$('.basket-modal').find('.modal-title').html('سبد خرید');
+                            //$('.basket-modal').find('p').html('تعداد محصول شما با موفقیت تغییر کرد .');
+                            //$('.basket-modal').find('a.shopping').css({display: 'block', width: '100%'});
+                            //$('.basket-modal').find('a.checkout').css({display: 'none'});
+                        }
+                    } else {
+                        if (opts.show_modal == 'ok') {
+                            $.ajax({
+                                type: "get",
+                                url: "" + site_lang + "/order1.html&ajax",
+                                cache: false,
+                                success: function (t) {
+                                    $("#my_basket_inner").html(t);
+                                }
+                            });
+                            update_basket();
+                            $('.modal').modal('hide');
+                            $(".basket-modal").modal('show');
+                            $('.basket-modal').find('.modal-title').html('سبد خرید');
+                            $('.basket-modal').find('p').html('این تعداد از محصول موجود نمی باشد !');
+                            $('.basket-modal').find('a.shopping').css({display: 'block', width: '100%'});
+                            $('.basket-modal').find('a.checkout').css({display: 'none'});
+                        }
+                    }
+                }
+            });
+        }
+    };
+})(jQuery);	

@@ -1,0 +1,106 @@
+{
+  "shop": "Kalamik",
+  "version": "0.1",
+  "notes": "Selectors derived from saved HTML snapshots. Prefer ld+json Product for price/sku/mpn; use UI for availability (buy button).",
+  "seed": {
+    "categoryLinks": {
+      "type": "css",
+      "selector": "a[data-hrefsend*='/fa/group/']",
+      "attr": "data-hrefsend",
+      "normalize": [
+        "trim",
+        "dedupe",
+        "ensure_https",
+        "ensure_www",
+        "remove_fragment"
+      ]
+    },
+    "productLinks": {
+      "type": "css",
+      "selector": "a[href*='/fa/product/']",
+      "attr": "href",
+      "normalize": [
+        "trim",
+        "dedupe",
+        "ensure_https",
+        "ensure_www",
+        "remove_fragment"
+      ]
+    },
+    "nextPage": {
+      "type": "css",
+      "selector": "link[rel='next']",
+      "attr": "href",
+      "optional": true
+    }
+  },
+  "captchaDetection": {
+    "softIndicators": [
+      {
+        "type": "text",
+        "contains": "کد امنیتی"
+      },
+      {
+        "type": "css_exists",
+        "selector": ".g-recaptcha"
+      },
+      {
+        "type": "css_exists",
+        "selector": "iframe[title*='reCAPTCHA'], iframe[src*='recaptcha']"
+      }
+    ],
+    "hardIndicators": [
+      {
+        "type": "text",
+        "contains": "Google reCAPTCHA"
+      },
+      {
+        "type": "text",
+        "contains": "recaptcha/api2"
+      }
+    ]
+  },
+  "product": {
+    "title": {
+      "primary": {
+        "type": "meta",
+        "selector": "meta[property='og:title']",
+        "attr": "content"
+      },
+      "fallback": {
+        "type": "css",
+        "selector": ".productPageWrap h1, h1",
+        "text": true
+      }
+    },
+    "ldjsonProduct": {
+      "selector": "script[type='application/ld+json']",
+      "match": "\"@type\"\\s*:\\s*\"Product\"",
+      "parse": "json",
+      "fields": {
+        "name": "$.name",
+        "url": "$.url",
+        "sku": "$.sku",
+        "mpn": "$.mpn",
+        "brand": "$.brand.name",
+        "price": "$.offers[0].price",
+        "currency": "$.offers[0].priceCurrency",
+        "availability": "$.offers[0].availability"
+      }
+    },
+    "availability": {
+      "inStock": {
+        "type": "css_exists",
+        "selector": "button.buy_link"
+      },
+      "outOfStock": {
+        "type": "text",
+        "contains_any": [
+          "ناموجود",
+          "اتمام موجودی"
+        ]
+      },
+      "heuristic": "If buy_link exists => InStock. Else if contains 'ناموجود' OR ld+json price==0 => OutOfStock."
+    }
+  }
+}

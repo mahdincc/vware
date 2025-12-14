@@ -80,7 +80,7 @@ namespace Crawler.Tests
             _policy.ResetForTesting();
 
             var delayMs = _policy.CalculateDelayMsForTesting(0d, 1d, 0d);
-            Assert.InRange(delayMs, 9990d, 10010d);
+            Assert.InRange(delayMs, 11990d, 12010d);
         }
 
         [Fact]
@@ -91,18 +91,84 @@ namespace Crawler.Tests
             _policy.ResetForTesting();
 
             var delayMs = _policy.CalculateDelayMsForTesting(0.5d, 0.5d, 5000d);
-            Assert.InRange(delayMs, 17990d, 18010d);
+            Assert.InRange(delayMs, 16990d, 17010d);
         }
 
         [Fact]
-        public void RecordCaptcha_SoftBacksOffWithoutCircuit()
+        public void RecordCaptcha_SingleSoftDoesNotOpenCircuit()
         {
             UseShortDelays();
             _policy.RecordCaptcha("soft-test", CaptchaSeverity.Soft);
 
             Assert.False(_policy.TryGetCircuitState(out _, out _));
-            var backoff = _policy.GetCurrentBackoffMsForTesting();
-            Assert.InRange(backoff, TimeSpan.FromMinutes(5).TotalMilliseconds, TimeSpan.FromMinutes(10).TotalMilliseconds);
+            Assert.Equal(0d, _policy.GetCurrentBackoffMsForTesting());
+        }
+
+        [Fact]
+        public void RecordCaptcha_TwoSoftHitsOpenTierOne()
+        {
+            UseShortDelays();
+            TriggerSoftCaptchaPair();
+
+            Assert.True(_policy.TryGetCircuitState(out var until, out _));
+            Assert.True(until - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(5) - TimeSpan.FromSeconds(30));
+        }
+
+        [Fact]
+        public void RecordCaptcha_TierDurationsRespectEnvOverrides()
+        {
+            Environment.SetEnvironmentVariable("KALAMIK_TIER1_MINUTES", "0.05");
+            UseShortDelays();
+            TriggerSoftCaptchaPair();
+
+            Assert.True(_policy.TryGetCircuitState(out var until, out _));
+            var remaining = until - DateTimeOffset.UtcNow;
+            Assert.InRange(remaining.TotalSeconds, 2, 6);
+        }
+
+        [Fact]
+        public void RecordCaptcha_SecondPairEscalatesTier()
+        {
+            UseShortDelays();
+            TriggerSoftCaptchaPair();
+            CloseCircuit();
+            TriggerSoftCaptchaPair();
+
+            Assert.True(_policy.TryGetCircuitState(out var until, out _));
+            Assert.True(until - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(30) - TimeSpan.FromMinutes(2));
+        }
+
+        [Fact]
+        public void RecordCaptcha_TierThreeUsesEnvOverrides()
+        {
+            Environment.SetEnvironmentVariable("KALAMIK_TIER1_MINUTES", "0.01");
+            Environment.SetEnvironmentVariable("KALAMIK_TIER2_MINUTES", "0.01");
+            Environment.SetEnvironmentVariable("KALAMIK_TIER3_MIN_HOURS", "0.001");
+            Environment.SetEnvironmentVariable("KALAMIK_TIER3_MAX_HOURS", "0.001");
+            UseShortDelays();
+            TriggerSoftCaptchaPair();
+            CloseCircuit();
+            TriggerSoftCaptchaPair();
+            CloseCircuit();
+            TriggerSoftCaptchaPair();
+
+            Assert.True(_policy.TryGetCircuitState(out var until, out _));
+            var remaining = until - DateTimeOffset.UtcNow;
+            Assert.InRange(remaining.TotalSeconds, 2, 6);
+        }
+
+        [Fact]
+        public void RecordCaptcha_ThirdPairTriggersTierThree()
+        {
+            UseShortDelays();
+            TriggerSoftCaptchaPair();
+            CloseCircuit();
+            TriggerSoftCaptchaPair();
+            CloseCircuit();
+            TriggerSoftCaptchaPair();
+
+            Assert.True(_policy.TryGetCircuitState(out var until, out _));
+            Assert.True(until - DateTimeOffset.UtcNow > TimeSpan.FromHours(2) - TimeSpan.FromMinutes(10));
         }
 
         [Fact]
@@ -113,7 +179,9 @@ namespace Crawler.Tests
 
             Assert.True(_policy.TryGetCircuitState(out var until, out var reason));
             Assert.NotNull(reason);
-            Assert.True(until > DateTimeOffset.UtcNow);
+            var remaining = until - DateTimeOffset.UtcNow;
+            Assert.True(remaining > TimeSpan.Zero);
+            Assert.True(remaining > TimeSpan.FromHours(2) - TimeSpan.FromMinutes(5));
         }
 
         [Fact]
@@ -168,6 +236,10 @@ namespace Crawler.Tests
             _policy.ResetForTesting();
             Environment.SetEnvironmentVariable("KALAMIK_DELAY_MIN_SECONDS", null);
             Environment.SetEnvironmentVariable("KALAMIK_DELAY_MAX_SECONDS", null);
+            Environment.SetEnvironmentVariable("KALAMIK_TIER1_MINUTES", null);
+            Environment.SetEnvironmentVariable("KALAMIK_TIER2_MINUTES", null);
+            Environment.SetEnvironmentVariable("KALAMIK_TIER3_MIN_HOURS", null);
+            Environment.SetEnvironmentVariable("KALAMIK_TIER3_MAX_HOURS", null);
         }
 
         private void UseShortDelays()
@@ -175,6 +247,17 @@ namespace Crawler.Tests
             Environment.SetEnvironmentVariable("KALAMIK_DELAY_MIN_SECONDS", "0.001");
             Environment.SetEnvironmentVariable("KALAMIK_DELAY_MAX_SECONDS", "0.001");
             _policy.ResetForTesting();
+        }
+
+        private void TriggerSoftCaptchaPair()
+        {
+            _policy.RecordCaptcha("soft", CaptchaSeverity.Soft);
+            _policy.RecordCaptcha("soft", CaptchaSeverity.Soft);
+        }
+
+        private void CloseCircuit()
+        {
+            _policy.ForceCircuitForTesting(DateTimeOffset.UtcNow.AddSeconds(-1));
         }
     }
 }

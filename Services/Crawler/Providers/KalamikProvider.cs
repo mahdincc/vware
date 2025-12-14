@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -35,9 +36,9 @@ namespace Crawler.Providers
         private static readonly SemaphoreSlim Semaphore = new(1, 1);
         private static readonly SemaphoreSlim SitemapProbeLock = new(1, 1);
         private static readonly Uri SitemapUri = new($"{BaseAddress}sitemap.xml");
-        private readonly object _abortLock = new();
-        private bool _runAborted;
-        private bool _circuitLogEmitted;
+        private readonly object _warmupLock = new();
+        private readonly Random _random = new();
+        private DateTimeOffset _lastWarmupAt = DateTimeOffset.MinValue;
 
         private static readonly string[] OutOfStockIndicators =
         {
@@ -62,10 +63,21 @@ namespace Crawler.Providers
 
         public string? Password => null;
 
+        public IKalamikTelemetrySink? TelemetrySink { get; set; }
+
+        public KalamikProviderBehavior Behavior { get; set; } = KalamikProviderBehavior.Default;
+
+        internal bool HasReusableCookies => CookieContainer.Count > 0;
+
+        private KalamikProviderBehavior ResolveBehavior() => Behavior ?? KalamikProviderBehavior.Default;
+
+        internal CrawlerOptions CreateRunOptions() => NormalizeOptions(Options);
+
         public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
-            var options = Options ?? new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack };
-            return options.Method == CrawlerMethod.Selenium
+            var requestedMethod = Options?.Method ?? CrawlerMethod.HtmlAgilityPack;
+            var options = CreateRunOptions();
+            return requestedMethod == CrawlerMethod.Selenium
                 ? await GetDataSeleniumAsync(url, options)
                 : await GetDataHtmlAgilityPackAsync(url, options);
         }
@@ -78,29 +90,137 @@ namespace Crawler.Providers
 
         private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
         {
-            await EnsureSitemapPreferenceAsync(CancellationToken.None);
-
             var normalizedUrl = Policy.NormalizeUrl(url);
-            if (!Policy.IsUrlAllowed(normalizedUrl))
+            var warmupFailure = await EnsureWarmupSequenceAsync(normalizedUrl, CancellationToken.None);
+            if (warmupFailure != null)
             {
-                Log.Warning("Kalamik URL {Url} is outside the allowed scope; skipping.", normalizedUrl);
-                return MapToProducts(KalamikCrawlResult.FromParseError(normalizedUrl, 0, "URL out of scope"), normalizedUrl);
+                return MapToProducts(warmupFailure, normalizedUrl);
             }
 
-             if (IsRunAborted())
-             {
-                return MapToProducts(KalamikCrawlResult.FromBackoff(normalizedUrl, GetCircuitUntil()), normalizedUrl);
-             }
-
-            var crawlResult = await FetchProductWithRetriesAsync(normalizedUrl, options, CancellationToken.None);
-            Policy.LogSummaryIfIdle();
-
+            var crawlResult = await CrawlProductCoreAsync(normalizedUrl, options, CancellationToken.None);
             if (crawlResult.Status != KalamikCrawlStatus.Success)
             {
                 return MapToProducts(crawlResult, normalizedUrl);
             }
 
             return await BuildProductsAsync(normalizedUrl, crawlResult, CancellationToken.None);
+        }
+
+        internal Task<KalamikCrawlResult> CrawlProductCoreAsync(string url, CrawlerOptions options, CancellationToken cancellationToken)
+        {
+            return CrawlAsync(url, KalamikUrlKind.Product, options, cancellationToken);
+        }
+
+        private async Task<KalamikCrawlResult?> EnsureWarmupSequenceAsync(string normalizedProductUrl, CancellationToken cancellationToken)
+        {
+            var behavior = ResolveBehavior();
+            var hasWarmupTargets = (behavior.WarmupUrls?.Count ?? 0) > 0 || (behavior.ListUrls?.Count ?? 0) > 0;
+            if (!hasWarmupTargets)
+            {
+                return null;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var shouldRun = false;
+            lock (_warmupLock)
+            {
+                shouldRun = now - _lastWarmupAt >= behavior.WarmupReuseWindow;
+            }
+
+            if (!shouldRun)
+            {
+                return null;
+            }
+
+            KalamikCrawlResult? failure = null;
+
+            foreach (var url in behavior.WarmupUrls ?? Array.Empty<string>())
+            {
+                var trimmed = url?.Trim();
+                if (string.IsNullOrWhiteSpace(trimmed))
+                {
+                    continue;
+                }
+
+                var result = await CrawlWarmupAsync(trimmed, KalamikUrlKind.WarmUp, cancellationToken);
+                if (result.Status != KalamikCrawlStatus.Success)
+                {
+                    failure = CloneWarmupFailure(result, normalizedProductUrl, "warmup");
+                    break;
+                }
+            }
+
+            if (failure == null)
+            {
+                foreach (var listUrl in behavior.ListUrls ?? Array.Empty<string>())
+                {
+                    var trimmed = listUrl?.Trim();
+                    if (string.IsNullOrWhiteSpace(trimmed))
+                    {
+                        continue;
+                    }
+
+                    var result = await CrawlWarmupAsync(trimmed, KalamikUrlKind.List, cancellationToken);
+                    if (result.Status != KalamikCrawlStatus.Success)
+                    {
+                        failure = CloneWarmupFailure(result, normalizedProductUrl, "list");
+                        break;
+                    }
+                }
+            }
+
+            if (failure == null)
+            {
+                lock (_warmupLock)
+                {
+                    _lastWarmupAt = now;
+                }
+            }
+
+            return failure;
+        }
+
+        internal Task<KalamikCrawlResult> CrawlWarmupAsync(string url, KalamikUrlKind kind, CancellationToken cancellationToken)
+        {
+            var options = CreateRunOptions();
+            return CrawlAsync(url, kind, options, cancellationToken);
+        }
+
+        private static KalamikCrawlResult CloneWarmupFailure(KalamikCrawlResult source, string normalizedProductUrl, string phase)
+        {
+            return new KalamikCrawlResult
+            {
+                Status = source.Status,
+                Url = normalizedProductUrl,
+                ErrorMessage = string.IsNullOrWhiteSpace(source.ErrorMessage)
+                    ? $"Kalamik {phase} request blocked."
+                    : source.ErrorMessage,
+                RawHtmlLength = source.RawHtmlLength
+            };
+        }
+
+        private async Task<KalamikCrawlResult> CrawlAsync(
+            string url,
+            KalamikUrlKind kind,
+            CrawlerOptions options,
+            CancellationToken cancellationToken)
+        {
+            await EnsureSitemapPreferenceAsync(cancellationToken);
+
+            var normalizedUrl = Policy.NormalizeUrl(url);
+            if (!Policy.IsUrlAllowed(normalizedUrl, kind))
+            {
+                var scopeMessage = kind == KalamikUrlKind.Product ? "URL out of scope" : $"URL out of scope for {kind}";
+                Log.Warning("Kalamik URL {Url} is outside the allowed scope for {Kind}; skipping.", normalizedUrl, kind);
+                return KalamikCrawlResult.FromParseError(normalizedUrl, 0, scopeMessage);
+            }
+
+            var result = kind == KalamikUrlKind.Product
+                ? await FetchProductWithRetriesAsync(normalizedUrl, options, cancellationToken)
+                : await FetchWarmupAsync(normalizedUrl, kind, cancellationToken);
+
+            Policy.LogSummaryIfIdle();
+            return result;
         }
 
         private async Task EnsureSitemapPreferenceAsync(CancellationToken cancellationToken)
@@ -171,6 +291,76 @@ namespace Crawler.Providers
             }
         }
 
+        private async Task<KalamikCrawlResult> FetchWarmupAsync(string url, KalamikUrlKind kind, CancellationToken cancellationToken)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            if (IsCircuitBlocking(out var circuitUntil))
+            {
+                stopwatch.Stop();
+                var backoff = KalamikCrawlResult.FromBackoff(url, circuitUntil);
+                EmitTelemetry(backoff, kind, stopwatch.Elapsed, null, attempt: 1);
+                return backoff;
+            }
+
+            var wait = await Policy.WaitForTurnAsync(KalamikRequestIntent.HtmlDocument, cancellationToken);
+            if (!wait.CanProceed)
+            {
+                stopwatch.Stop();
+                var blocked = KalamikCrawlResult.FromBackoff(url, wait.CircuitUntil);
+                EmitTelemetry(blocked, kind, stopwatch.Elapsed, null, attempt: 1);
+                return blocked;
+            }
+
+            Policy.RegisterAttempt();
+            try
+            {
+                using var response = await GetAsync(url, cancellationToken);
+                var statusCode = response.StatusCode;
+                var body = await response.Content.ReadAsStringAsync(cancellationToken) ?? string.Empty;
+                var bodyLength = body.Length;
+
+                KalamikCrawlResult result;
+                if (!response.IsSuccessStatusCode)
+                {
+                    var retryable = Policy.IsRetryable(statusCode);
+                    Policy.RecordHttpFailure((int)statusCode, countTowardsCircuit: true, retryable);
+                    result = KalamikCrawlResult.FromHttpError(url, (int)statusCode, bodyLength, response.ReasonPhrase);
+                }
+                else
+                {
+                    var detection = Policy.DetectCaptcha(
+                        url,
+                        response.RequestMessage?.RequestUri?.AbsoluteUri,
+                        response.Content.Headers.ContentType?.MediaType,
+                        KalamikRequestIntent.HtmlDocument,
+                        body);
+
+                    if (detection.IsCaptcha)
+                    {
+                        result = HandleCaptchaResult(url, bodyLength, detection);
+                    }
+                    else
+                    {
+                        Policy.RecordSuccess();
+                        result = KalamikCrawlResult.FromWarmupSuccess(url, bodyLength);
+                    }
+                }
+
+                stopwatch.Stop();
+                EmitTelemetry(result, kind, stopwatch.Elapsed, statusCode, attempt: 1);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Policy.RecordHttpFailure(0, countTowardsCircuit: false, retryable: false);
+                Log.Warning(ex, "Kalamik warm-up request failed for {Url}", url);
+                var result = KalamikCrawlResult.FromParseError(url, 0, ex.Message);
+                stopwatch.Stop();
+                EmitTelemetry(result, kind, stopwatch.Elapsed, null, attempt: 1);
+                return result;
+            }
+        }
+
         private async Task<KalamikCrawlResult> FetchProductWithRetriesAsync(
             string url,
             CrawlerOptions options,
@@ -178,17 +368,11 @@ namespace Crawler.Providers
         {
             KalamikCrawlResult? lastResult = null;
             HttpStatusCode? lastStatusCode = null;
-            var maxAttempts = Math.Max(options.RepeatCount + 1, KalamikPolicy.MaxTransientRetries);
+            var attemptLimit = Math.Max(1, Math.Min(options.RepeatCount + 1, KalamikPolicy.MaxProductAttempts));
 
-            for (var attempt = 0; attempt < maxAttempts; attempt++)
+            for (var attempt = 0; attempt < attemptLimit; attempt++)
             {
-                if (IsCircuitBlocking(out var circuitUntil))
-                {
-                    AbortRunDueToCaptcha(circuitUntil);
-                    return KalamikCrawlResult.FromBackoff(url, circuitUntil);
-                }
-
-                var (result, statusCode) = await FetchProductAsync(url, cancellationToken);
+                var (result, statusCode) = await FetchProductAsync(url, attempt + 1, cancellationToken);
                 lastResult = result;
                 lastStatusCode = statusCode;
 
@@ -202,15 +386,10 @@ namespace Crawler.Providers
                 if (result.Status == KalamikCrawlStatus.HttpError &&
                     statusCode.HasValue &&
                     Policy.IsRetryable(statusCode.Value) &&
-                    attempt + 1 < KalamikPolicy.MaxTransientRetries)
+                    attempt + 1 < attemptLimit)
                 {
                     Policy.RecordRetry();
                     continue;
-                }
-
-                if (attempt + 1 >= options.RepeatCount + 1)
-                {
-                    break;
                 }
             }
 
@@ -219,65 +398,91 @@ namespace Crawler.Providers
 
         private async Task<(KalamikCrawlResult Result, HttpStatusCode? StatusCode)> FetchProductAsync(
             string url,
+            int attempt,
             CancellationToken cancellationToken)
         {
+            var stopwatch = Stopwatch.StartNew();
             if (IsCircuitBlocking(out var circuitUntil))
             {
-                AbortRunDueToCaptcha(circuitUntil);
-                return (KalamikCrawlResult.FromBackoff(url, circuitUntil), null);
+                stopwatch.Stop();
+                var backoff = KalamikCrawlResult.FromBackoff(url, circuitUntil);
+                EmitTelemetry(backoff, KalamikUrlKind.Product, stopwatch.Elapsed, null, attempt);
+                return (backoff, null);
             }
 
             var wait = await Policy.WaitForTurnAsync(KalamikRequestIntent.HtmlDocument, cancellationToken);
             if (!wait.CanProceed)
             {
-                AbortRunDueToCaptcha(wait.CircuitUntil);
-                return (KalamikCrawlResult.FromBackoff(url, wait.CircuitUntil), null);
+                stopwatch.Stop();
+                var blocked = KalamikCrawlResult.FromBackoff(url, wait.CircuitUntil);
+                EmitTelemetry(blocked, KalamikUrlKind.Product, stopwatch.Elapsed, null, attempt);
+                return (blocked, null);
             }
 
             Policy.RegisterAttempt();
-            using var response = await GetAsync(url, cancellationToken);
-            var statusCode = response.StatusCode;
-            var body = await response.Content.ReadAsStringAsync(cancellationToken) ?? string.Empty;
-            var bodyLength = body.Length;
-
-            if (!response.IsSuccessStatusCode)
+            try
             {
-                var retryable = Policy.IsRetryable(statusCode);
-                Policy.RecordHttpFailure((int)statusCode, countTowardsCircuit: true, retryable);
-                MaybeAbortDueToCircuit();
-                Log.Warning("{Name}: URL: {Url} returned status {StatusCode}", GetThis(), url, statusCode);
-                return (KalamikCrawlResult.FromHttpError(url, (int)statusCode, bodyLength, response.ReasonPhrase), statusCode);
-            }
+                using var response = await GetAsync(url, cancellationToken);
+                var statusCode = response.StatusCode;
+                var body = await response.Content.ReadAsStringAsync(cancellationToken) ?? string.Empty;
+                var bodyLength = body.Length;
 
-            var detection = Policy.DetectCaptcha(
-                url,
-                response.RequestMessage?.RequestUri?.AbsoluteUri,
-                response.Content.Headers.ContentType?.MediaType,
-                KalamikRequestIntent.HtmlDocument,
-                body);
+                KalamikCrawlResult result;
+                if (!response.IsSuccessStatusCode)
+                {
+                    var retryable = Policy.IsRetryable(statusCode);
+                    Policy.RecordHttpFailure((int)statusCode, countTowardsCircuit: true, retryable);
+                    Log.Warning("{Name}: URL: {Url} returned status {StatusCode}", GetThis(), url, statusCode);
+                    result = KalamikCrawlResult.FromHttpError(url, (int)statusCode, bodyLength, response.ReasonPhrase);
+                }
+                else
+                {
+                    var detection = Policy.DetectCaptcha(
+                        url,
+                        response.RequestMessage?.RequestUri?.AbsoluteUri,
+                        response.Content.Headers.ContentType?.MediaType,
+                        KalamikRequestIntent.HtmlDocument,
+                        body);
 
-            if (detection.IsCaptcha)
-            {
-                var reason = detection.Reason ?? detection.Indicator ?? "captcha";
-                Log.Warning("Kalamik CAPTCHA detected ({Severity}) for {Url}. Reason: {Reason}", detection.Severity, url, reason);
-                return (HandleCaptchaResult(url, bodyLength, detection), statusCode);
-            }
+                    if (detection.IsCaptcha)
+                    {
+                        var reason = detection.Reason ?? detection.Indicator ?? "captcha";
+                        Log.Warning("Kalamik CAPTCHA detected ({Severity}) for {Url}. Reason: {Reason}", detection.Severity, url, reason);
+                        result = HandleCaptchaResult(url, bodyLength, detection);
+                    }
+                    else
+                    {
+                        var parsed = ParseProductHtml(url, body);
+                        if (parsed.Status == KalamikCrawlStatus.Success)
+                        {
+                            Policy.RecordSuccess();
+                        }
+                        else if (parsed.Status == KalamikCrawlStatus.Captcha)
+                        {
+                            Policy.RecordCaptcha("parser-detected", CaptchaSeverity.Soft);
+                        }
+                        else
+                        {
+                            Policy.RecordHttpFailure((int)statusCode, countTowardsCircuit: false, retryable: false);
+                        }
 
-            var parsed = ParseProductHtml(url, body);
-            if (parsed.Status == KalamikCrawlStatus.Success)
-            {
-                Policy.RecordSuccess();
-            }
-            else if (parsed.Status == KalamikCrawlStatus.Captcha)
-            {
-                Policy.RecordCaptcha("parser-detected", CaptchaSeverity.Soft);
-            }
-            else
-            {
-                Policy.RecordHttpFailure((int)statusCode, countTowardsCircuit: false, retryable: false);
-            }
+                        result = parsed;
+                    }
+                }
 
-            return (parsed, statusCode);
+                stopwatch.Stop();
+                EmitTelemetry(result, KalamikUrlKind.Product, stopwatch.Elapsed, statusCode, attempt);
+                return (result, statusCode);
+            }
+            catch (Exception ex)
+            {
+                Policy.RecordHttpFailure(0, countTowardsCircuit: false, retryable: false);
+                Log.Warning(ex, "Kalamik request failed for {Url}", url);
+                var result = KalamikCrawlResult.FromParseError(url, 0, ex.Message);
+                stopwatch.Stop();
+                EmitTelemetry(result, KalamikUrlKind.Product, stopwatch.Elapsed, null, attempt);
+                return (result, null);
+            }
         }
 
         private async Task<List<ProductShopViewModel>> BuildProductsAsync(
@@ -286,6 +491,7 @@ namespace Crawler.Providers
             CancellationToken cancellationToken)
         {
             var products = new List<ProductShopViewModel>();
+            var behavior = ResolveBehavior();
 
             if (crawlResult.ColorOptions.Count == 0)
             {
@@ -293,14 +499,17 @@ namespace Crawler.Providers
                 return products;
             }
 
-            foreach (var color in crawlResult.ColorOptions)
+            var targetColors = SelectVariantTargets(crawlResult.ColorOptions, behavior.VariantMode);
+            if (targetColors.Count == 0)
             {
-                if (IsRunAborted())
-                {
-                    return MapToProducts(KalamikCrawlResult.FromBackoff(url, GetCircuitUntil()), url);
-                }
+                products.Add(CreateBaseProduct(crawlResult, url));
+                return products;
+            }
 
-                var apiResult = await CallApiAsync(url, color.Id, cancellationToken);
+            for (var index = 0; index < targetColors.Count; index++)
+            {
+                var color = targetColors[index];
+                var apiResult = await CallApiAsync(url, color, cancellationToken);
                 if (apiResult.Blocked)
                 {
                     return MapToProducts(KalamikCrawlResult.FromCaptcha(url, crawlResult.RawHtmlLength), url);
@@ -319,9 +528,120 @@ namespace Crawler.Providers
                     product.Status = crawlResult.Available.Value ? "in-stock" : "out-of-stock";
                 }
                 products.Add(product);
+
+                if (behavior.VariantMode == KalamikVariantMode.All && index + 1 < targetColors.Count)
+                {
+                    await DelayBetweenVariantsAsync(behavior, cancellationToken);
+                }
             }
 
             return products;
+        }
+
+        private static IReadOnlyList<KalamikColorOption> SelectVariantTargets(
+            IReadOnlyList<KalamikColorOption> options,
+            KalamikVariantMode mode)
+        {
+            if (options == null || options.Count == 0)
+            {
+                return Array.Empty<KalamikColorOption>();
+            }
+
+            if (mode == KalamikVariantMode.All)
+            {
+                return options;
+            }
+
+            var selected = options.FirstOrDefault(o => o.IsDefault) ?? options[0];
+            return new[] { selected };
+        }
+
+        private async Task DelayBetweenVariantsAsync(KalamikProviderBehavior behavior, CancellationToken cancellationToken)
+        {
+            if (behavior.VariantDelayMax <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            var min = behavior.VariantDelayMin < TimeSpan.Zero ? TimeSpan.Zero : behavior.VariantDelayMin;
+            var max = behavior.VariantDelayMax < min ? min : behavior.VariantDelayMax;
+            if (max <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            var baseMs = min.TotalMilliseconds;
+            var jitterMs = max.TotalMilliseconds - min.TotalMilliseconds;
+            var delayMs = jitterMs > 1d ? baseMs + (_random.NextDouble() * jitterMs) : baseMs;
+            var delay = TimeSpan.FromMilliseconds(delayMs);
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, cancellationToken);
+            }
+        }
+
+        private void EmitTelemetry(
+            KalamikCrawlResult result,
+            KalamikUrlKind kind,
+            TimeSpan duration,
+            HttpStatusCode? statusCode,
+            int attempt,
+            string? color = null,
+            string? warranty = null,
+            string? variantId = null,
+            decimal? overridePrice = null)
+        {
+            var sink = TelemetrySink;
+            if (sink == null)
+            {
+                return;
+            }
+
+            var snapshot = Policy.CaptureHostState();
+            var packet = new KalamikTelemetryPacket
+            {
+                Timestamp = DateTimeOffset.UtcNow,
+                Kind = kind,
+                Outcome = MapOutcome(result),
+                Url = result.Url,
+                Duration = duration,
+                CookieReuse = HasReusableCookies,
+                HostState = snapshot,
+                Attempt = attempt,
+                StatusCode = statusCode,
+                Message = result.ErrorMessage,
+                Price = overridePrice ?? (result.Price.HasValue ? result.Price.Value : (decimal?)null),
+                Available = result.Available,
+                Color = color,
+                Warranty = warranty,
+                VariantId = variantId,
+                VariantTitle = color,
+                Sku = result.Sku,
+                Mpn = result.Mpn,
+                RawHtmlLength = result.RawHtmlLength
+            };
+
+            sink.Publish(packet);
+        }
+
+        private static KalamikLabOutcomeType MapOutcome(KalamikCrawlResult result)
+        {
+            if (result.Status == KalamikCrawlStatus.ParseError &&
+                !string.IsNullOrWhiteSpace(result.ErrorMessage) &&
+                result.ErrorMessage.Contains("out of scope", StringComparison.OrdinalIgnoreCase))
+            {
+                return KalamikLabOutcomeType.OutOfScope;
+            }
+
+            return result.Status switch
+            {
+                KalamikCrawlStatus.Success => KalamikLabOutcomeType.Success,
+                KalamikCrawlStatus.Captcha => KalamikLabOutcomeType.Captcha,
+                KalamikCrawlStatus.Backoff => KalamikLabOutcomeType.Backoff,
+                KalamikCrawlStatus.HttpError => KalamikLabOutcomeType.HttpError,
+                KalamikCrawlStatus.ParseError => KalamikLabOutcomeType.ParseFail,
+                _ => KalamikLabOutcomeType.NetworkError
+            };
         }
 
         private ProductShopViewModel CreateBaseProduct(KalamikCrawlResult crawlResult, string url)
@@ -337,6 +657,7 @@ namespace Crawler.Providers
                 DeliveryType = "Online",
                 Link = url,
                 Warranty = string.Empty,
+                PartNumber = GetFirstNonEmpty(crawlResult.Sku, crawlResult.Mpn),
                 Price = crawlResult.Price ?? 0,
                 PriceWithDiscount = 0,
                 PriceDiscountPercent = 0,
@@ -400,10 +721,6 @@ namespace Crawler.Providers
         {
             var reason = detection.Reason ?? detection.Indicator ?? "captcha";
             Policy.RecordCaptcha(reason, detection.Severity);
-            if (detection.Severity == CaptchaSeverity.Hard)
-            {
-                AbortRunDueToCaptcha();
-            }
         }
 
         internal KalamikCrawlResult ParseProductHtml(string url, string html)
@@ -439,6 +756,9 @@ namespace Crawler.Providers
                 var sku = GetFirstNonEmpty(
                     jsonLd?.Sku,
                     ExtractInnerText(document, "//div[contains(@class,'productPage__data--code')]//span[contains(@class,'code_product')]"));
+                var mpn = GetFirstNonEmpty(
+                    jsonLd?.Mpn,
+                    ExtractInnerText(document, "//span[contains(@class,'code_product')]"));
                 var brand = GetFirstNonEmpty(jsonLd?.Brand, ExtractBrand(document));
                 var price = TryParsePrice(jsonLd?.Price) ?? TryExtractPriceFromPage(document);
                 var available = DetermineAvailability(jsonLd?.Availability, price, document);
@@ -451,6 +771,7 @@ namespace Crawler.Providers
                     category,
                     brand,
                     sku,
+                    mpn,
                     price,
                     available,
                     colors,
@@ -497,17 +818,27 @@ namespace Crawler.Providers
                 return colors;
             }
 
+            var defaultAssigned = false;
             foreach (var colorElement in colorElements)
             {
                 var color = new KalamikColorOption
                 {
                     Title = WebUtility.HtmlDecode(colorElement.GetAttributeValue("data-title", string.Empty)).Trim(),
-                    Id = colorElement.GetAttributeValue("data-val", string.Empty)
+                    Id = colorElement.GetAttributeValue("data-val", string.Empty),
+                    IsDefault = !string.IsNullOrWhiteSpace(colorElement.GetAttributeValue("checked", string.Empty)) ||
+                                colorElement.GetAttributeValue("aria-checked", string.Empty)
+                                    .Equals("true", StringComparison.OrdinalIgnoreCase)
                 };
                 if (!string.IsNullOrWhiteSpace(color.Id))
                 {
                     colors.Add(color);
+                    defaultAssigned |= color.IsDefault;
                 }
+            }
+
+            if (!defaultAssigned && colors.Count > 0)
+            {
+                colors[0].IsDefault = true;
             }
 
             return colors;
@@ -632,6 +963,7 @@ namespace Crawler.Providers
                         Name = productToken.Value<string>("name"),
                         AlternateName = productToken.Value<string>("alternateName"),
                         Sku = productToken.Value<string>("sku"),
+                        Mpn = productToken.Value<string>("mpn"),
                         Price = price,
                         Availability = availability,
                         PriceCurrency = priceCurrency,
@@ -682,7 +1014,7 @@ namespace Crawler.Providers
             return null;
         }
 
-        private async Task<KalamikModel> CallApiAsync(string url, string colorId, CancellationToken cancellationToken)
+        private async Task<KalamikModel> CallApiAsync(string url, KalamikColorOption color, CancellationToken cancellationToken)
         {
             var result = new KalamikModel
             {
@@ -691,21 +1023,37 @@ namespace Crawler.Providers
                 Success = false
             };
 
+            var colorId = color.Id?.Trim();
             var apiUrl = $"{url}?attributesid=0&colorid={colorId}&ajax=ok&action=price_show";
+            var stopwatch = Stopwatch.StartNew();
+
+            if (string.IsNullOrWhiteSpace(colorId))
+            {
+                result.Blocked = true;
+                result.FailureReason = "missing-color-id";
+                var failure = KalamikCrawlResult.FromParseError(apiUrl, 0, result.FailureReason);
+                EmitTelemetry(failure, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
+                return result;
+            }
+
             if (IsCircuitBlocking(out var circuitUntil))
             {
-                AbortRunDueToCaptcha(circuitUntil);
+                stopwatch.Stop();
                 result.Blocked = true;
                 result.FailureReason = "Circuit open";
+                var backoff = KalamikCrawlResult.FromBackoff(apiUrl, circuitUntil);
+                EmitTelemetry(backoff, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
                 return result;
             }
 
             var wait = await Policy.WaitForTurnAsync(KalamikRequestIntent.HtmlDocument, cancellationToken);
             if (!wait.CanProceed)
             {
-                AbortRunDueToCaptcha(wait.CircuitUntil);
+                stopwatch.Stop();
                 result.Blocked = true;
                 result.FailureReason = wait.Reason;
+                var blocked = KalamikCrawlResult.FromBackoff(apiUrl, wait.CircuitUntil);
+                EmitTelemetry(blocked, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
                 return result;
             }
 
@@ -713,11 +1061,14 @@ namespace Crawler.Providers
             try
             {
                 using var response = await GetAsync(apiUrl, cancellationToken);
+                var statusCode = response.StatusCode;
                 if (!response.IsSuccessStatusCode)
                 {
                     Policy.RecordHttpFailure((int)response.StatusCode, countTowardsCircuit: true, retryable: Policy.IsRetryable(response.StatusCode));
-                    MaybeAbortDueToCircuit();
                     result.FailureReason = $"HTTP {(int)response.StatusCode}";
+                    stopwatch.Stop();
+                    var error = KalamikCrawlResult.FromHttpError(apiUrl, (int)response.StatusCode, 0, response.ReasonPhrase);
+                    EmitTelemetry(error, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId);
                     return result;
                 }
 
@@ -730,6 +1081,9 @@ namespace Crawler.Providers
                     ApplyCaptchaPolicy(detection);
                     result.Blocked = true;
                     result.FailureReason = reason;
+                    stopwatch.Stop();
+                    var captchaResult = HandleCaptchaResult(apiUrl, responseBody?.Length ?? 0, detection);
+                    EmitTelemetry(captchaResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId);
                     return result;
                 }
 
@@ -755,13 +1109,26 @@ namespace Crawler.Providers
 
                 result.Success = result.Price > 0;
                 Policy.RecordSuccess();
+                stopwatch.Stop();
+                var telemetryResult = new KalamikCrawlResult
+                {
+                    Status = result.Success ? KalamikCrawlStatus.Success : KalamikCrawlStatus.ParseError,
+                    Url = apiUrl,
+                    Price = result.Price > 0 ? (int?)result.Price : null,
+                    RawHtmlLength = responseBody.Length,
+                    ErrorMessage = result.Success ? null : "variant-price-missing"
+                };
+                var variantPrice = result.Price > 0 ? (decimal?)result.Price : null;
+                EmitTelemetry(telemetryResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId, variantPrice);
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "{Name}: Error fetching Kalamik color price {Url}", GetThis(), apiUrl);
                 Policy.RecordHttpFailure(0, countTowardsCircuit: true, retryable: true);
-                MaybeAbortDueToCircuit();
                 result.FailureReason = ex.Message;
+                stopwatch.Stop();
+                var resultPacket = KalamikCrawlResult.FromParseError(apiUrl, 0, ex.Message);
+                EmitTelemetry(resultPacket, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
             }
 
             return result;
@@ -769,15 +1136,6 @@ namespace Crawler.Providers
 
         private bool IsCircuitBlocking(out DateTimeOffset? until)
         {
-            lock (_abortLock)
-            {
-                if (_runAborted)
-                {
-                    until = GetCircuitUntilUnlocked();
-                    return true;
-                }
-            }
-
             if (Policy.TryGetCircuitState(out var circuitUntil, out _))
             {
                 until = circuitUntil;
@@ -788,63 +1146,30 @@ namespace Crawler.Providers
             return false;
         }
 
-        private DateTimeOffset? GetCircuitUntil()
+        private static DateTimeOffset? GetCircuitUntil()
         {
-            lock (_abortLock)
-            {
-                return GetCircuitUntilUnlocked();
-            }
-        }
-
-        private DateTimeOffset? GetCircuitUntilUnlocked()
-        {
-            if (Policy.TryGetCircuitState(out var until, out _))
-            {
-                return until;
-            }
-
-            return null;
-        }
-
-        private bool IsRunAborted()
-        {
-            lock (_abortLock)
-            {
-                return _runAborted;
-            }
-        }
-
-        private void AbortRunDueToCaptcha(DateTimeOffset? until = null)
-        {
-            lock (_abortLock)
-            {
-                _runAborted = true;
-                if (_circuitLogEmitted)
-                {
-                    return;
-                }
-
-                until ??= GetCircuitUntilUnlocked() ?? DateTimeOffset.UtcNow;
-                Log.Warning("Kalamik aborted due to CAPTCHA; circuit open until {Utc}", until.Value.ToString("O", CultureInfo.InvariantCulture));
-                _circuitLogEmitted = true;
-            }
-        }
-
-        private void MaybeAbortDueToCircuit()
-        {
-            if (Policy.TryGetCircuitState(out var until, out _) && until > DateTimeOffset.UtcNow)
-            {
-                AbortRunDueToCaptcha(until);
-            }
+            return Policy.TryGetCircuitState(out var until, out _) ? until : null;
         }
 
         internal void ResetAbortStateForTesting()
         {
-            lock (_abortLock)
+            lock (_warmupLock)
             {
-                _runAborted = false;
-                _circuitLogEmitted = false;
+                _lastWarmupAt = DateTimeOffset.MinValue;
             }
+        }
+
+        private static CrawlerOptions NormalizeOptions(CrawlerOptions? options)
+        {
+            var repeatCount = options?.RepeatCount ?? 1;
+            return new CrawlerOptions
+            {
+                Method = CrawlerMethod.HtmlAgilityPack,
+                RepeatCount = Math.Max(1, repeatCount),
+                Delay = options?.Delay ?? 0m,
+                ShowChrome = false,
+                BatchSizeForRunTasks = 1
+            };
         }
 
         private static HttpClientHandler CreateHandler()
@@ -958,6 +1283,8 @@ namespace Crawler.Providers
             public string? AlternateName { get; set; }
 
             public string? Sku { get; set; }
+
+            public string? Mpn { get; set; }
 
             public string? Price { get; set; }
 

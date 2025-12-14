@@ -1,9 +1,26 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using Crawler.Infrastructure.Policies;
 using Crawler.Interfaces;
-using Crawler.Models.Zitro;
 using Crawler.Providers;
-using Crawler.Services.Zitro;
+using Crawler.Models.Shops;
 using Domains.Enums;
+using Domains.Models.Calculator;
 using Domains.Models.Crawler;
+using Domains.ViewModels;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Services;
+using Google.Apis.Sheets.v4;
+using Google.Apis.Sheets.v4.Data;
+using Microsoft.Extensions.Configuration;
 using Serilog;
 
 return await MainAsync(args);
@@ -11,372 +28,115 @@ return await MainAsync(args);
 static async Task<int> MainAsync(string[] args)
 {
     ConfigureLogging();
-
-    try
+    var cli = LabCliOptions.Parse(args);
+    if (cli.ShowHelp)
     {
-        var (shopName, urls, categoryUrl, maxPages, showHelp, writeSheet, sheetId, sheetName, credentialsPath) = ParseArgs(args);
-
-        if (showHelp)
-        {
-            PrintUsage();
-            return 0;
-        }
-
-        if (string.Equals(shopName, "ZitroCategory", StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrWhiteSpace(categoryUrl))
-            {
-                Console.WriteLine("Missing --category-url argument.");
-                PrintUsage();
-                return 1;
-            }
-
-            if (writeSheet)
-            {
-                if (string.IsNullOrWhiteSpace(sheetId) || string.IsNullOrWhiteSpace(credentialsPath))
-                {
-                    Console.WriteLine("Sheet writing requested but --sheet-id or --credentials is missing.");
-                    return 1;
-                }
-            }
-
-            var categoryProvider = CreateProvider("Zitro") as ZitroProvider;
-            if (categoryProvider is null)
-            {
-                Console.WriteLine("Failed to initialize Zitro provider.");
-                return 1;
-            }
-
-            ZitroSheetService? sheetService = null;
-            if (writeSheet)
-            {
-                var sheetOptions = new ZitroSheetOptions
-                {
-                    SpreadsheetId = sheetId!,
-                    SheetName = string.IsNullOrWhiteSpace(sheetName) ? "Zitro.Products" : sheetName!,
-                    CredentialsPath = credentialsPath!
-                };
-                sheetService = new ZitroSheetService(sheetOptions);
-            }
-
-            var ingestionService = new ZitroCategoryIngestionService(categoryProvider);
-            var ingestionOptions = new ZitroCategoryIngestionOptions
-            {
-                CategoryUrl = categoryUrl!.Trim(),
-                MaxPages = maxPages.GetValueOrDefault(20),
-                WriteToSheet = writeSheet,
-                SheetService = sheetService
-            };
-
-            try
-            {
-                await ingestionService.IngestAsync(ingestionOptions);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"  Error while ingesting category: {ex.Message}");
-                return 1;
-            }
-
-            return 0;
-        }
-
-        if (urls.Count == 0)
-        {
-            PrintUsage();
-            return 1;
-        }
-
-        if (string.IsNullOrWhiteSpace(shopName))
-        {
-            Console.WriteLine("Missing --shop argument.");
-            PrintUsage();
-            return 1;
-        }
-
-        var provider = CreateProvider(shopName);
-        if (provider is null)
-        {
-            Console.WriteLine($"Unsupported shop '{shopName}'.");
-            return 1;
-        }
-
-        foreach (var url in urls)
-        {
-            if (writeSheet)
-            {
-                if (string.IsNullOrWhiteSpace(sheetId) || string.IsNullOrWhiteSpace(credentialsPath))
-                {
-                    Console.WriteLine("Sheet writing requested but --sheet-id or --credentials is missing.");
-                    return 1;
-                }
-
-                if (provider is not ZitroProvider zitroProvider)
-                {
-                    Console.WriteLine("Sheet writing is only implemented for Zitro.");
-                    return 1;
-                }
-
-                var options = new ZitroSheetOptions
-                {
-                    SpreadsheetId = sheetId!,
-                    SheetName = string.IsNullOrWhiteSpace(sheetName) ? "Zitro.Products" : sheetName!,
-                    CredentialsPath = credentialsPath!
-                };
-
-                var sheetService = new ZitroSheetService(options);
-                var syncService = new ZitroProductSyncService(zitroProvider, sheetService);
-                await ProcessUrlAndSyncAsync(syncService, url);
-            }
-            else
-            {
-                await ProcessUrlAsync(provider, url);
-            }
-        }
-
+        PrintUsage();
         return 0;
     }
-    catch (Exception ex)
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment);
+    var config = configuration.Get<LabRootConfig>() ?? new LabRootConfig();
+    ApplyCliOverrides(config, cli);
+
+    if (string.IsNullOrWhiteSpace(cli.Shop))
     {
-        Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+        Log.Error("Missing --shop argument.");
         return 1;
     }
-    finally
-    {
-        Log.CloseAndFlush();
-    }
-}
 
-static (string? Shop, List<string> Urls, string? CategoryUrl, int? MaxPages, bool ShowHelp, bool WriteSheet, string? SheetId, string? SheetName, string? CredentialsPath) ParseArgs(string[] args)
-{
-    string? shop = null;
-    List<string> urls = new();
-    string? categoryUrl = null;
-    int? maxPages = null;
-    bool showHelp = false;
-    bool writeSheet = false;
-    string? sheetId = null;
-    string? sheetName = null;
-    string? credentials = null;
-
-    for (int i = 0; i < args.Length; i++)
+    if (!Enum.TryParse(cli.Shop, true, out Shop shop))
     {
-        var arg = args[i];
-        switch (arg)
-        {
-            case "--shop":
-                if (i + 1 < args.Length)
-                {
-                    shop = args[++i];
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --shop.");
-                }
-                break;
-            case "--url":
-                if (i + 1 < args.Length)
-                {
-                    urls.Add(args[++i]);
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --url.");
-                }
-                break;
-            case "--category-url":
-                if (i + 1 < args.Length)
-                {
-                    categoryUrl = args[++i];
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --category-url.");
-                }
-                break;
-            case "--max-pages":
-                if (i + 1 < args.Length)
-                {
-                    if (int.TryParse(args[++i], out var pages))
-                    {
-                        maxPages = pages;
-                    }
-                    else
-                    {
-                        Console.WriteLine("Invalid value for --max-pages.");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --max-pages.");
-                }
-                break;
-            case "--write-sheet":
-                writeSheet = true;
-                break;
-            case "--sheet-id":
-                if (i + 1 < args.Length)
-                {
-                    sheetId = args[++i];
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --sheet-id.");
-                }
-                break;
-            case "--sheet-name":
-                if (i + 1 < args.Length)
-                {
-                    sheetName = args[++i];
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --sheet-name.");
-                }
-                break;
-            case "--credentials":
-                if (i + 1 < args.Length)
-                {
-                    credentials = args[++i];
-                }
-                else
-                {
-                    Console.WriteLine("Missing value for --credentials.");
-                }
-                break;
-            case "-h":
-            case "--help":
-                showHelp = true;
-                break;
-            default:
-                Console.WriteLine($"Ignoring unknown argument '{arg}'.");
-                break;
-        }
+        Log.Error("Unsupported shop '{Shop}'.", cli.Shop);
+        return 1;
     }
 
-    return (shop, urls, categoryUrl, maxPages, showHelp, writeSheet, sheetId, sheetName, credentials);
-}
-
-static IShopFactory? CreateProvider(string shopName)
-{
-    if (!Enum.TryParse<Shop>(shopName, true, out var shop))
+    if (!config.Settings.Calculator.TryGetValue(shop.ToString(), out var profile))
     {
-        return null;
+        Log.Error("No calculator profile configured for shop '{Shop}'.", shop);
+        return 1;
     }
 
-    return shop switch
+    var cancellation = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, eventArgs) =>
     {
-        Shop.Zitro => new ZitroProvider(true, new CrawlerOptions
-        {
-            Method = CrawlerMethod.HtmlAgilityPack,
-            Delay = 0m,
-            RepeatCount = 1,
-            ShowChrome = false,
-            BatchSizeForRunTasks = 1
-        }),
-        _ => null
+        eventArgs.Cancel = true;
+        cancellation.Cancel();
     };
+
+    var loadResult = await LoadSeedsAsync(shop, cli, config, cancellation.Token);
+    if (loadResult.Seeds.Count == 0 && loadResult.Skipped.Count == 0)
+    {
+        Log.Error("No crawl targets resolved for {Shop}.", shop);
+        return 1;
+    }
+
+    var outputPath = ResolveOutputPath(cli, config);
+    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+    await using var writer = new LabResultWriter(outputPath, Log.Logger);
+
+    foreach (var skipped in loadResult.Skipped)
+    {
+        writer.WriteEntry(skipped);
+    }
+
+    if (cli.SourceEquals("fixtures"))
+    {
+        if (shop != Shop.Kalamik)
+        {
+            Log.Error("Fixture mode is only supported for Kalamik.");
+            return 1;
+        }
+
+        var provider = new KalamikProvider
+        {
+            IsActive = true,
+            Options = BuildCrawlerOptions(profile)
+        };
+        ConfigureKalamikProvider(provider, config, cli);
+        var fixtureExit = await RunFixtureModeAsync(provider, loadResult.Seeds, writer, cancellation.Token);
+        await writer.WriteSummaryAsync(null, Log.Logger);
+        return fixtureExit;
+    }
+
+    using var envScope = CreateEnvScope(shop, config, cli);
+    var providerInstance = CreateProvider(shop, profile);
+    if (providerInstance is null)
+    {
+        Log.Error("Provider factory missing for shop '{Shop}'.", shop);
+        return 1;
+    }
+
+    switch (providerInstance)
+    {
+        case KalamikProvider kalamik:
+            ConfigureKalamikProvider(kalamik, config, cli);
+            var telemetry = new KalamikLabTelemetryCollector();
+            kalamik.TelemetrySink = telemetry;
+            var kalamikRunner = new KalamikRunner(kalamik, telemetry, writer, Log.Logger);
+            await kalamikRunner.RunAsync(loadResult.Seeds, cancellation.Token);
+            var snapshot = KalamikPolicy.Shared.CaptureSnapshot();
+            await writer.WriteSummaryAsync(snapshot, Log.Logger);
+            break;
+        default:
+            var genericRunner = new GenericRunner(providerInstance, writer, Log.Logger);
+            await genericRunner.RunAsync(loadResult.Seeds, cancellation.Token);
+            await writer.WriteSummaryAsync(null, Log.Logger);
+            break;
+    }
+
+    return 0;
 }
 
-static async Task ProcessUrlAsync(IShopFactory provider, string url)
+static IConfigurationRoot BuildConfiguration(string environment)
 {
-    if (string.IsNullOrWhiteSpace(url))
-    {
-        Console.WriteLine("URL is empty; skipping.");
-        return;
-    }
-
-    Console.WriteLine($"URL: {url}");
-
-    try
-    {
-        var products = await provider.GetDataAsync(url);
-        if (products == null || products.Count == 0)
-        {
-            Console.WriteLine("No variants parsed for this URL.");
-            Console.WriteLine();
-            return;
-        }
-
-        Console.WriteLine($"Parsed {products.Count} variants:");
-        foreach (var product in products)
-        {
-            var warranty = product.Guarantee ?? product.Warranty ?? string.Empty;
-            var status = product.Status ?? string.Empty;
-            var partNumber = product.PartNumber ?? string.Empty;
-
-            Console.WriteLine($"  Color={product.Color} | Warranty={warranty} | Price={product.Price} | Status={status} | PartNumber={partNumber}");
-        }
-    }
-    catch (Exception ex)
-    {
-        Console.Error.WriteLine($"  Error while crawling: {ex.Message}");
-    }
-
-    Console.WriteLine();
-}
-
-static async Task ProcessUrlAndSyncAsync(ZitroProductSyncService syncService, string url)
-{
-    if (string.IsNullOrWhiteSpace(url))
-    {
-        Console.WriteLine("URL is empty; skipping.");
-        return;
-    }
-
-    Console.WriteLine($"URL: {url}");
-
-    try
-    {
-        var result = await syncService.CrawlAndSyncAsync(url);
-        if (!result.Success)
-        {
-            Console.WriteLine($"  Error while crawling/sync: {result.ErrorMessage}");
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
-        {
-            Console.WriteLine($"  Warning: {result.ErrorMessage}");
-        }
-
-        var products = result.Variants;
-        if (products == null || products.Count == 0)
-        {
-            Console.WriteLine("No variants parsed for this URL.");
-            return;
-        }
-
-        Console.WriteLine($"Parsed {products.Count} variants (synced to sheet):");
-        foreach (var product in products)
-        {
-            var warranty = product.Guarantee ?? product.Warranty ?? string.Empty;
-            var status = product.Status ?? string.Empty;
-            var partNumber = product.PartNumber ?? string.Empty;
-
-            Console.WriteLine($"  Color={product.Color} | Warranty={warranty} | Price={product.Price} | Status={status} | PartNumber={partNumber}");
-        }
-    }
-    catch (Exception ex)
-    {
-        Console.Error.WriteLine($"  Error while crawling/sync: {ex.Message}");
-    }
-
-    Console.WriteLine();
-}
-
-static void PrintUsage()
-{
-    Console.WriteLine("Crawler Lab usage:");
-    Console.WriteLine("  --shop <ShopName>    (required, case-insensitive)");
-    Console.WriteLine("  --url <Url>          (required, can be provided multiple times)");
-    Console.WriteLine("Optional (Zitro sheet sync):");
-    Console.WriteLine("  --write-sheet --sheet-id <SpreadSheetId> --credentials <Path> [--sheet-name Zitro.Products]");
-    Console.WriteLine("Optional (Zitro category ingestion):");
-    Console.WriteLine("  --shop ZitroCategory --category-url <Url> [--max-pages <Pages>] [--write-sheet --sheet-id <SpreadSheetId> --credentials <Path> [--sheet-name Zitro.Products]] (max-pages defaults to 20)");
-    Console.WriteLine("Example:");
-    Console.WriteLine("  dotnet run -- --shop Zitro --url https://zitro.ir/products/6162");
-    Console.WriteLine("  dotnet run -- --shop Zitro --url https://zitro.ir/products/6162 --write-sheet --sheet-id <id> --credentials <path-to-json>");
+    return new ConfigurationBuilder()
+        .SetBasePath(AppContext.BaseDirectory)
+        .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+        .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: false)
+        .AddEnvironmentVariables(prefix: "VWARE_LAB_")
+        .Build();
 }
 
 static void ConfigureLogging()
@@ -385,4 +145,1239 @@ static void ConfigureLogging()
         .MinimumLevel.Information()
         .WriteTo.Console()
         .CreateLogger();
+}
+
+static void ApplyCliOverrides(LabRootConfig config, LabCliOptions cli)
+{
+    if (!string.IsNullOrWhiteSpace(cli.SheetName))
+    {
+        config.Settings.GoogleSheet.Name = cli.SheetName!;
+    }
+
+    if (!string.IsNullOrWhiteSpace(cli.SpreadId))
+    {
+        config.Settings.GoogleSheet.SpreadId = cli.SpreadId!;
+    }
+
+    if (!string.IsNullOrWhiteSpace(cli.CredentialsPath))
+    {
+        config.Settings.CredentialsPath = cli.CredentialsPath!;
+    }
+}
+
+static string ResolveOutputPath(LabCliOptions cli, LabRootConfig config)
+{
+    if (!string.IsNullOrWhiteSpace(cli.Output))
+    {
+        return Path.GetFullPath(cli.Output!);
+    }
+
+    return Path.GetFullPath(config.Lab.DefaultOutput);
+}
+
+static (List<CrawlSeed> Seeds, List<LabLogEntry> Skipped) CreateResult(List<CrawlSeed> seeds, List<LabLogEntry> skipped)
+{
+    return (seeds, skipped);
+}
+
+static async Task<(List<CrawlSeed> Seeds, List<LabLogEntry> Skipped)> LoadSeedsAsync(
+    Shop shop,
+    LabCliOptions cli,
+    LabRootConfig config,
+    CancellationToken cancellationToken)
+{
+    var seeds = new List<CrawlSeed>();
+    var skipped = new List<LabLogEntry>();
+    var max = cli.Max ?? config.Lab.MaxRows;
+
+    if (cli.SourceEquals("googlesheet"))
+    {
+        var sheet = config.Settings.GoogleSheet;
+        var client = new GoogleSheetClient(config.Settings.CredentialsPath);
+        IList<IList<object>> values;
+        try
+        {
+            values = await client.ReadAsync(
+                sheet.SpreadId,
+                cli.SheetName ?? sheet.Name,
+                sheet.ColumnRange,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to read Google Sheet.");
+            return CreateResult(seeds, skipped);
+        }
+
+        var linkIndex = GetColumnIndex(sheet.ColumnIndex, $"{shop}Link");
+        if (linkIndex is null)
+        {
+            Log.Error("Link column not defined for {Shop}.", shop);
+            return CreateResult(seeds, skipped);
+        }
+
+        var colorIndex = GetColumnIndex(sheet.ColumnIndex, $"{shop}Color");
+        var warrantyIndex = GetColumnIndex(sheet.ColumnIndex, $"{shop}Warranty");
+        var startRow = Math.Max(sheet.StartIndex, 1);
+        var indexMode = DetectColumnIndexMode(values, startRow, linkIndex.Value, shop);
+        Log.Information("Detected column index mode for {Shop}: {Mode}", shop, indexMode);
+
+        var resolvedIndexes = new List<string>();
+
+        var linkZeroBased = ApplyColumnIndexMode(linkIndex.Value, indexMode);
+        resolvedIndexes.Add($"{shop}Link={linkIndex.Value}(configured)->{linkZeroBased}(effective zero-based)");
+
+        int? colorZeroBased = null;
+        if (colorIndex.HasValue)
+        {
+            colorZeroBased = ApplyColumnIndexMode(colorIndex.Value, indexMode);
+            resolvedIndexes.Add($"{shop}Color={colorIndex.Value}(configured)->{colorZeroBased}(effective zero-based)");
+        }
+
+        int? warrantyZeroBased = null;
+        if (warrantyIndex.HasValue)
+        {
+            warrantyZeroBased = ApplyColumnIndexMode(warrantyIndex.Value, indexMode);
+            resolvedIndexes.Add($"{shop}Warranty={warrantyIndex.Value}(configured)->{warrantyZeroBased}(effective zero-based)");
+        }
+
+        if (resolvedIndexes.Count > 0)
+        {
+            Log.Information("Resolved column indexes for {Shop}: {Columns}", shop, string.Join(", ", resolvedIndexes));
+        }
+
+        var firstRowChecked = false;
+        var firstUrlLogged = false;
+
+        for (var rowIdx = startRow - 1; rowIdx < values.Count && seeds.Count < max; rowIdx++)
+        {
+            var row = values[rowIdx];
+            var sheetRowIndex = rowIdx + 1;
+            var cellValue = GetCellValue(row, linkZeroBased);
+
+            if (!firstRowChecked)
+            {
+                firstRowChecked = true;
+                if (LooksLikeHeaderValue(cellValue, shop))
+                {
+                    Log.Information("Skipping header row {Row} for {Shop} (value='{Value}').", sheetRowIndex, shop, cellValue);
+                    continue;
+                }
+            }
+
+            var url = cellValue?.Trim();
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+            {
+                skipped.Add(LabLogEntry.CreateSkipped(shop, sheetRowIndex, url, "invalid-url", "sheet"));
+                continue;
+            }
+
+            if (!firstUrlLogged)
+            {
+                firstUrlLogged = true;
+                Log.Information("First {Shop} sheet URL resolved at row {Row}: {Url}", shop, sheetRowIndex, url);
+            }
+
+            var color = colorZeroBased.HasValue ? GetCellValue(row, colorZeroBased.Value) : null;
+            var warranty = warrantyZeroBased.HasValue ? GetCellValue(row, warrantyZeroBased.Value) : null;
+
+            seeds.Add(new CrawlSeed
+            {
+                Shop = shop,
+                RowIndex = sheetRowIndex,
+                Url = url.Trim(),
+                ColorHint = color?.Trim(),
+                WarrantyHint = warranty?.Trim(),
+                Source = "sheet"
+            });
+        }
+
+        return CreateResult(seeds, skipped);
+    }
+
+    if (cli.SourceEquals("urls"))
+    {
+        var rowIndex = 1;
+        foreach (var url in cli.Urls)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+            {
+                skipped.Add(LabLogEntry.CreateSkipped(shop, rowIndex++, url, "invalid-url", "cli"));
+                continue;
+            }
+
+            seeds.Add(new CrawlSeed
+            {
+                Shop = shop,
+                RowIndex = rowIndex++,
+                Url = url.Trim(),
+                Source = "cli"
+            });
+
+            if (seeds.Count >= max)
+            {
+                break;
+            }
+        }
+
+        return CreateResult(seeds, skipped);
+    }
+
+    if (cli.SourceEquals("fixtures"))
+    {
+        var root = cli.FixturePath;
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Kalamik Pages");
+        }
+
+        if (File.Exists(root))
+        {
+            seeds.Add(CreateFixtureSeed(shop, root, 1));
+        }
+        else if (Directory.Exists(root))
+        {
+            var files = Directory.EnumerateFiles(root, "*.*", SearchOption.TopDirectoryOnly)
+                .Where(f => f.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
+
+            var row = 1;
+            foreach (var file in files)
+            {
+                seeds.Add(CreateFixtureSeed(shop, file, row++));
+                if (seeds.Count >= max)
+                {
+                    break;
+                }
+            }
+        }
+        else
+        {
+            Log.Error("Fixture path '{Path}' not found.", root);
+        }
+
+        return CreateResult(seeds, skipped);
+    }
+
+    Log.Error("Unsupported source '{Source}'. Use GoogleSheet, Urls, or Fixtures.", cli.Source);
+    return CreateResult(seeds, skipped);
+}
+
+static CrawlSeed CreateFixtureSeed(Shop shop, string path, int row)
+{
+    return new CrawlSeed
+    {
+        Shop = shop,
+        RowIndex = row,
+        Url = $"fixture://{Path.GetFileName(path)}",
+        Source = "fixture",
+        FixturePath = Path.GetFullPath(path)
+    };
+}
+
+static int? GetColumnIndex(GoogleSheetColumnsIndexModel columns, string propertyName)
+{
+    var property = typeof(GoogleSheetColumnsIndexModel).GetProperty(propertyName);
+    if (property == null)
+    {
+        return null;
+    }
+
+    var value = property.GetValue(columns);
+    return value is int index ? index : null;
+}
+
+static string? GetCellValue(IList<object> row, int index)
+{
+    return index < row.Count ? row[index]?.ToString() : null;
+}
+
+static ColumnIndexMode DetectColumnIndexMode(
+    IList<IList<object>> values,
+    int startRow,
+    int configuredIndex,
+    Shop shop)
+{
+    const int detectionWindow = 20;
+    var zeroBasedCount = CountValidUrls(values, startRow, configuredIndex, shop, detectionWindow);
+    var oneBasedIndex = ToZeroBasedColumnIndex(configuredIndex);
+    var oneBasedCount = CountValidUrls(values, startRow, oneBasedIndex, shop, detectionWindow);
+
+    if (oneBasedCount > zeroBasedCount)
+    {
+        return ColumnIndexMode.OneBased;
+    }
+
+    return zeroBasedCount > 0 ? ColumnIndexMode.ZeroBased : ColumnIndexMode.OneBased;
+}
+
+static int CountValidUrls(
+    IList<IList<object>> values,
+    int startRow,
+    int columnIndex,
+    Shop shop,
+    int maxRows)
+{
+    if (columnIndex < 0)
+    {
+        return 0;
+    }
+
+    var start = Math.Max(startRow - 1, 0);
+    var end = Math.Min(values.Count, start + maxRows);
+    var count = 0;
+
+    for (var rowIdx = start; rowIdx < end; rowIdx++)
+    {
+        var row = values[rowIdx];
+        var value = GetCellValue(row, columnIndex)?.Trim();
+        if (IsValidShopUrl(value, shop))
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+static bool IsValidShopUrl(string? value, Shop shop)
+{
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        return false;
+    }
+
+    if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
+    {
+        return false;
+    }
+
+    if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+    {
+        return false;
+    }
+
+    var expectedHost = GetShopDomain(shop);
+    if (string.IsNullOrWhiteSpace(expectedHost))
+    {
+        return true;
+    }
+
+    return uri.Host.Contains(expectedHost, StringComparison.OrdinalIgnoreCase);
+}
+
+static string? GetShopDomain(Shop shop)
+{
+    return shop switch
+    {
+        Shop.Kalamik => "kalamik.com",
+        Shop.Zitro => "zitro.ir",
+        _ => null
+    };
+}
+
+static int ToZeroBasedColumnIndex(int oneBased)
+{
+    return Math.Max(oneBased - 1, 0);
+}
+
+static int ApplyColumnIndexMode(int value, ColumnIndexMode mode)
+{
+    return mode == ColumnIndexMode.ZeroBased
+        ? Math.Max(value, 0)
+        : ToZeroBasedColumnIndex(value);
+}
+
+static bool LooksLikeHeaderValue(string? value, Shop shop)
+{
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        return false;
+    }
+
+    var trimmed = value.Trim();
+    if (trimmed.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+    {
+        return false;
+    }
+
+    var lower = trimmed.ToLowerInvariant();
+    if (lower.Contains("link") || lower.Contains(shop.ToString().ToLowerInvariant()))
+    {
+        return true;
+    }
+
+    return false;
+}
+
+static IShopFactory? CreateProvider(Shop shop, LabShopProfile profile)
+{
+    var options = BuildCrawlerOptions(profile);
+
+    return shop switch
+    {
+        Shop.Kalamik => new KalamikProvider { IsActive = profile.IsActive, Options = options },
+        Shop.Zitro => new ZitroProvider(profile.IsActive, options),
+        _ => null
+    };
+}
+
+static CrawlerOptions BuildCrawlerOptions(LabShopProfile profile)
+{
+    var method = Enum.TryParse(profile.Method, true, out CrawlerMethod parsed)
+        ? parsed
+        : CrawlerMethod.HtmlAgilityPack;
+
+    return new CrawlerOptions
+    {
+        Method = method,
+        Delay = profile.TaskDelay,
+        RepeatCount = profile.NumberCrawlAttempts,
+        ShowChrome = profile.ShowChrome,
+        BatchSizeForRunTasks = profile.BatchSizeForRunTasks
+    };
+}
+
+static void ConfigureKalamikProvider(KalamikProvider provider, LabRootConfig config, LabCliOptions cli)
+{
+    var overrideConfig = config.Lab.Shops.TryGetValue("Kalamik", out var shopOverrides)
+        ? shopOverrides
+        : new LabShopOverrides();
+
+    var behavior = new KalamikProviderBehavior
+    {
+        WarmupUrls = MergeLists(overrideConfig.WarmupUrls, cli.WarmupUrls),
+        ListUrls = MergeLists(overrideConfig.ListUrls, cli.ListUrls),
+        VariantMode = ResolveVariantMode(cli, overrideConfig),
+        VariantDelayMin = ResolveDelay(overrideConfig.VariantDelayMinSeconds, TimeSpan.FromSeconds(2)),
+        VariantDelayMax = ResolveDelay(overrideConfig.VariantDelayMaxSeconds, TimeSpan.FromSeconds(4))
+    };
+
+    provider.Behavior = behavior;
+}
+
+static KalamikVariantMode ResolveVariantMode(LabCliOptions cli, LabShopOverrides overrides)
+{
+    var source = cli.VariantMode ?? overrides.VariantMode;
+    return string.Equals(source, "all", StringComparison.OrdinalIgnoreCase)
+        ? KalamikVariantMode.All
+        : KalamikVariantMode.DefaultOnly;
+}
+
+static TimeSpan ResolveDelay(double? seconds, TimeSpan fallback)
+{
+    return seconds.HasValue && seconds.Value > 0
+        ? TimeSpan.FromSeconds(seconds.Value)
+        : fallback;
+}
+
+static IReadOnlyList<string> MergeLists(IReadOnlyList<string> defaults, IReadOnlyList<string> overrides)
+{
+    if (overrides.Count == 0)
+    {
+        return defaults;
+    }
+
+    return defaults.Concat(overrides).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct().ToArray();
+}
+
+static IDisposable? CreateEnvScope(Shop shop, LabRootConfig config, LabCliOptions cli)
+{
+    if (shop != Shop.Kalamik)
+    {
+        return null;
+    }
+
+    if (!config.Lab.Shops.TryGetValue("Kalamik", out var settings) || settings.Policy is null)
+    {
+        return null;
+    }
+
+    var overrides = new Dictionary<string, string?>();
+    if (settings.Policy.DelayMinSeconds.HasValue)
+    {
+        overrides["KALAMIK_DELAY_MIN_SECONDS"] = settings.Policy.DelayMinSeconds.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    if (settings.Policy.DelayMaxSeconds.HasValue)
+    {
+        overrides["KALAMIK_DELAY_MAX_SECONDS"] = settings.Policy.DelayMaxSeconds.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    if (settings.Policy.Tier1Minutes.HasValue)
+    {
+        overrides["KALAMIK_TIER1_MINUTES"] = settings.Policy.Tier1Minutes.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    if (settings.Policy.Tier2Minutes.HasValue)
+    {
+        overrides["KALAMIK_TIER2_MINUTES"] = settings.Policy.Tier2Minutes.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    if (settings.Policy.Tier3MinHours.HasValue)
+    {
+        overrides["KALAMIK_TIER3_MIN_HOURS"] = settings.Policy.Tier3MinHours.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    if (settings.Policy.Tier3MaxHours.HasValue)
+    {
+        overrides["KALAMIK_TIER3_MAX_HOURS"] = settings.Policy.Tier3MaxHours.Value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    return overrides.Count == 0 ? null : new EnvScope(overrides);
+}
+
+static async Task<int> RunFixtureModeAsync(
+    KalamikProvider provider,
+    IReadOnlyList<CrawlSeed> seeds,
+    LabResultWriter writer,
+    CancellationToken cancellationToken)
+{
+    if (seeds.Count == 0)
+    {
+        Log.Warning("No fixtures found.");
+        return 1;
+    }
+
+    foreach (var seed in seeds)
+    {
+        if (string.IsNullOrWhiteSpace(seed.FixturePath) || !File.Exists(seed.FixturePath))
+        {
+            writer.WriteEntry(LabLogEntry.CreateSkipped(seed.Shop, seed.RowIndex, seed.Url, "fixture-missing", "fixture"));
+            continue;
+        }
+
+        var html = await File.ReadAllTextAsync(seed.FixturePath, cancellationToken);
+        var result = provider.ParseProductHtml(seed.Url, html);
+        var entry = LabLogEntry.FromGeneric(seed, new List<ProductShopViewModel>
+        {
+            new ProductShopViewModel
+            {
+                Link = seed.Url,
+                Price = result.Price ?? 0,
+                Color = result.ColorOptions.FirstOrDefault()?.Title ?? string.Empty,
+                Warranty = string.Empty,
+                Status = result.Available.HasValue ? (result.Available.Value ? "in-stock" : "out-of-stock") : null,
+                PartNumber = result.Sku
+            }
+        }, TimeSpan.Zero);
+        entry.UrlKind = "fixture";
+        entry.Message = result.ErrorMessage;
+        entry.RawHtmlLength = result.RawHtmlLength;
+        writer.WriteEntry(entry);
+    }
+
+    return 0;
+}
+
+static void PrintUsage()
+{
+    Console.WriteLine("VWare Crawler Lab");
+    Console.WriteLine("Usage:");
+    Console.WriteLine("  dotnet run --configuration Release -- --shop Kalamik --source GoogleSheet --sheet \"Robot - Data Model\" --max 50 --output logs\\kalamik-run.jsonl");
+    Console.WriteLine("  dotnet run --configuration Release -- --shop Zitro --source Urls --url https://example.com/product");
+    Console.WriteLine();
+    Console.WriteLine("Arguments:");
+    Console.WriteLine("  --shop <Name>               Required shop key (Kalamik, Zitro, ...).");
+    Console.WriteLine("  --source <GoogleSheet|Urls|Fixtures>   Source for crawl targets (default GoogleSheet).");
+    Console.WriteLine("  --sheet <Name>              Overrides sheet tab name.");
+    Console.WriteLine("  --spread <SpreadId>         Overrides spreadsheet id.");
+    Console.WriteLine("  --credentials <Path>        Overrides Google credential path.");
+    Console.WriteLine("  --max <N>                   Limit number of rows.");
+    Console.WriteLine("  --output <Path>             Output JSONL path.");
+    Console.WriteLine("  --url <Url>                 Adds manual URL (repeatable).");
+    Console.WriteLine("  --fixture <Path>            Fixture file or folder (Fixtures source).");
+    Console.WriteLine("  --variants <default|all>    Controls Kalamik variant fetching.");
+    Console.WriteLine("  --warmup <Url>              Adds warm-up URL override.");
+    Console.WriteLine("  --list <Url>                Adds listing URL override.");
+    Console.WriteLine("  --help                      Show usage.");
+}
+
+internal sealed record LabCliOptions
+{
+    public string? Shop { get; init; }
+    public string Source { get; init; } = "GoogleSheet";
+    public string? SheetName { get; init; }
+    public string? SpreadId { get; init; }
+    public string? CredentialsPath { get; init; }
+    public int? Max { get; init; }
+    public string? Output { get; init; }
+    public string? VariantMode { get; init; }
+    public string? FixturePath { get; init; }
+    public bool ShowHelp { get; init; }
+    public List<string> Urls { get; } = new();
+    public List<string> WarmupUrls { get; } = new();
+    public List<string> ListUrls { get; } = new();
+
+    public bool SourceEquals(string expected) =>
+        string.Equals(Source, expected, StringComparison.OrdinalIgnoreCase);
+
+    public static LabCliOptions Parse(string[] args)
+    {
+        var options = new LabCliOptions();
+        var urls = new List<string>();
+        var warmups = new List<string>();
+        var lists = new List<string>();
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            var arg = args[i];
+            switch (arg)
+            {
+                case "--shop":
+                    options = options with { Shop = ReadNext(args, ref i) };
+                    break;
+                case "--source":
+                    options = options with { Source = ReadNext(args, ref i) ?? "GoogleSheet" };
+                    break;
+                case "--sheet":
+                    options = options with { SheetName = ReadNext(args, ref i) };
+                    break;
+                case "--spread":
+                    options = options with { SpreadId = ReadNext(args, ref i) };
+                    break;
+                case "--credentials":
+                    options = options with { CredentialsPath = ReadNext(args, ref i) };
+                    break;
+                case "--max":
+                    if (int.TryParse(ReadNext(args, ref i), NumberStyles.Integer, CultureInfo.InvariantCulture, out var max))
+                    {
+                        options = options with { Max = max };
+                    }
+                    break;
+                case "--output":
+                    options = options with { Output = ReadNext(args, ref i) };
+                    break;
+                case "--variants":
+                    options = options with { VariantMode = ReadNext(args, ref i) };
+                    break;
+                case "--fixture":
+                    options = options with { FixturePath = ReadNext(args, ref i) };
+                    break;
+                case "--url":
+                    var urlValue = ReadNext(args, ref i);
+                    if (!string.IsNullOrWhiteSpace(urlValue))
+                    {
+                        urls.Add(urlValue!);
+                    }
+                    break;
+                case "--warmup":
+                case "--warmup-url":
+                    var warmup = ReadNext(args, ref i);
+                    if (!string.IsNullOrWhiteSpace(warmup))
+                    {
+                        warmups.Add(warmup!);
+                    }
+                    break;
+                case "--list":
+                case "--list-url":
+                    var list = ReadNext(args, ref i);
+                    if (!string.IsNullOrWhiteSpace(list))
+                    {
+                        lists.Add(list!);
+                    }
+                    break;
+                case "--help":
+                case "-h":
+                    options = options with { ShowHelp = true };
+                    break;
+                default:
+                    Log.Warning("Ignoring unknown argument '{Arg}'.", arg);
+                    break;
+            }
+        }
+
+        options.Urls.AddRange(urls);
+        options.WarmupUrls.AddRange(warmups);
+        options.ListUrls.AddRange(lists);
+        return options;
+    }
+
+    private static string? ReadNext(string[] args, ref int index)
+    {
+        if (index + 1 >= args.Length)
+        {
+            return null;
+        }
+
+        return args[++index];
+    }
+}
+
+internal sealed class LabRootConfig
+{
+    public SettingsSection Settings { get; set; } = new();
+    public LabSection Lab { get; set; } = new();
+}
+
+internal sealed class SettingsSection
+{
+    public string? CredentialsPath { get; set; }
+    public GoogleSheetModel GoogleSheet { get; set; } = null!;
+    public Dictionary<string, LabShopProfile> Calculator { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+internal sealed class LabShopProfile
+{
+    public bool IsActive { get; set; }
+    public string Method { get; set; } = "HtmlAgilityPack";
+    public bool ShowChrome { get; set; }
+    public int NumberCrawlAttempts { get; set; } = 1;
+    public decimal TaskDelay { get; set; }
+    public int BatchSizeForRunTasks { get; set; } = 1;
+}
+
+internal sealed class LabSection
+{
+    public string DefaultSource { get; set; } = "GoogleSheet";
+    public string DefaultOutput { get; set; } = "logs\\lab-run.jsonl";
+    public int MaxRows { get; set; } = 50;
+    public Dictionary<string, LabShopOverrides> Shops { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+internal sealed class LabShopOverrides
+{
+    public List<string> WarmupUrls { get; set; } = new();
+    public List<string> ListUrls { get; set; } = new();
+    public string VariantMode { get; set; } = "DefaultOnly";
+    public double? VariantDelayMinSeconds { get; set; }
+    public double? VariantDelayMaxSeconds { get; set; }
+    public LabPolicyOverrides? Policy { get; set; }
+}
+
+internal sealed class LabPolicyOverrides
+{
+    public double? DelayMinSeconds { get; set; }
+    public double? DelayMaxSeconds { get; set; }
+    public double? Tier1Minutes { get; set; }
+    public double? Tier2Minutes { get; set; }
+    public double? Tier3MinHours { get; set; }
+    public double? Tier3MaxHours { get; set; }
+}
+
+internal enum ColumnIndexMode
+{
+    ZeroBased,
+    OneBased
+}
+
+internal sealed class CrawlSeed
+{
+    public required Shop Shop { get; init; }
+    public required int RowIndex { get; init; }
+    public required string Url { get; init; }
+    public string? ColorHint { get; init; }
+    public string? WarrantyHint { get; init; }
+    public string Source { get; init; } = "sheet";
+    public string? FixturePath { get; init; }
+}
+
+internal sealed record LabRunContext(CrawlSeed Seed);
+
+internal sealed record LabTelemetryEvent(CrawlSeed Seed, KalamikTelemetryPacket Packet);
+
+internal sealed class KalamikLabTelemetryCollector : IKalamikTelemetrySink
+{
+    private readonly List<LabTelemetryEvent> _events = new();
+    private LabRunContext? _current;
+
+    public void SetContext(LabRunContext context) => _current = context;
+
+    public void ClearContext() => _current = null;
+
+    public void Publish(KalamikTelemetryPacket packet)
+    {
+        var context = _current;
+        if (context == null)
+        {
+            return;
+        }
+
+        _events.Add(new LabTelemetryEvent(context.Seed, packet));
+    }
+
+    public IReadOnlyList<LabTelemetryEvent> Drain()
+    {
+        var copy = _events.ToList();
+        _events.Clear();
+        return copy;
+    }
+}
+
+internal sealed class KalamikRunner
+{
+    private readonly KalamikProvider _provider;
+    private readonly KalamikLabTelemetryCollector _telemetry;
+    private readonly LabResultWriter _writer;
+    private readonly ILogger _logger;
+
+    public KalamikRunner(
+        KalamikProvider provider,
+        KalamikLabTelemetryCollector telemetry,
+        LabResultWriter writer,
+        ILogger logger)
+    {
+        _provider = provider;
+        _telemetry = telemetry;
+        _writer = writer;
+        _logger = logger;
+    }
+
+    public async Task RunAsync(IReadOnlyList<CrawlSeed> seeds, CancellationToken cancellationToken)
+    {
+        foreach (var seed in seeds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _telemetry.SetContext(new LabRunContext(seed));
+            try
+            {
+                await _provider.GetDataAsync(seed.Url);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Kalamik run failed for {Url}", seed.Url);
+                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.FixturePath);
+                _writer.WriteEntry(entry);
+            }
+            finally
+            {
+                _telemetry.ClearContext();
+                var events = _telemetry.Drain();
+                foreach (var evt in events)
+                {
+                    var entry = LabLogEntry.FromTelemetry(evt);
+                    _writer.WriteEntry(entry);
+                }
+            }
+        }
+    }
+}
+
+internal sealed class GenericRunner
+{
+    private readonly IShopFactory _provider;
+    private readonly LabResultWriter _writer;
+    private readonly ILogger _logger;
+
+    public GenericRunner(IShopFactory provider, LabResultWriter writer, ILogger logger)
+    {
+        _provider = provider;
+        _writer = writer;
+        _logger = logger;
+    }
+
+    public async Task RunAsync(IReadOnlyList<CrawlSeed> seeds, CancellationToken cancellationToken)
+    {
+        foreach (var seed in seeds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var stopwatch = Stopwatch.StartNew();
+            try
+            {
+                var variants = await _provider.GetDataAsync(seed.Url);
+                stopwatch.Stop();
+                var entry = LabLogEntry.FromGeneric(seed, variants, stopwatch.Elapsed);
+                _writer.WriteEntry(entry);
+            }
+            catch (Exception ex)
+            {
+                stopwatch.Stop();
+                _logger.Error(ex, "Error while running {Shop} on {Url}", _provider.Name, seed.Url);
+                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.FixturePath);
+                entry.ElapsedMs = stopwatch.Elapsed.TotalMilliseconds;
+                _writer.WriteEntry(entry);
+            }
+        }
+    }
+}
+
+internal sealed class LabLogEntry
+{
+    [JsonPropertyName("shop")]
+    public string Shop { get; set; } = string.Empty;
+
+    [JsonPropertyName("rowIndex")]
+    public int RowIndex { get; set; }
+
+    [JsonPropertyName("url")]
+    public string Url { get; set; } = string.Empty;
+
+    [JsonPropertyName("urlKind")]
+    public string UrlKind { get; set; } = "product";
+
+    [JsonPropertyName("outcome")]
+    public string Outcome { get; set; } = string.Empty;
+
+    [JsonPropertyName("source")]
+    public string Source { get; set; } = string.Empty;
+
+    [JsonPropertyName("price")]
+    public decimal? Price { get; set; }
+
+    [JsonPropertyName("available")]
+    public bool? Available { get; set; }
+
+    [JsonPropertyName("availability")]
+    public string? Availability { get; set; }
+
+    [JsonPropertyName("sku")]
+    public string? Sku { get; set; }
+
+    [JsonPropertyName("mpn")]
+    public string? Mpn { get; set; }
+
+    [JsonPropertyName("selectedColor")]
+    public string? SelectedColor { get; set; }
+
+    [JsonPropertyName("selectedWarranty")]
+    public string? SelectedWarranty { get; set; }
+
+    [JsonPropertyName("colorHint")]
+    public string? ColorHint { get; set; }
+
+    [JsonPropertyName("warrantyHint")]
+    public string? WarrantyHint { get; set; }
+
+    [JsonPropertyName("fixturePath")]
+    public string? FixturePath { get; set; }
+
+    [JsonPropertyName("elapsedMs")]
+    public double? ElapsedMs { get; set; }
+
+    [JsonPropertyName("attempt")]
+    public int Attempt { get; set; }
+
+    [JsonPropertyName("httpStatus")]
+    public int? HttpStatus { get; set; }
+
+    [JsonPropertyName("cookieReuse")]
+    public bool CookieReuse { get; set; }
+
+    [JsonPropertyName("hostState")]
+    public string? HostState { get; set; }
+
+    [JsonPropertyName("hostPauseMs")]
+    public double? HostPauseMs { get; set; }
+
+    [JsonPropertyName("circuitUntil")]
+    public DateTimeOffset? CircuitUntil { get; set; }
+
+    [JsonPropertyName("circuitReason")]
+    public string? CircuitReason { get; set; }
+
+    [JsonPropertyName("inflight")]
+    public int? Inflight { get; set; }
+
+    [JsonPropertyName("timestamp")]
+    public DateTimeOffset Timestamp { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    [JsonPropertyName("variantId")]
+    public string? VariantId { get; set; }
+
+    [JsonPropertyName("rawHtmlLength")]
+    public int? RawHtmlLength { get; set; }
+
+    public static LabLogEntry FromTelemetry(LabTelemetryEvent evt)
+    {
+        var packet = evt.Packet;
+        return new LabLogEntry
+        {
+            Shop = evt.Seed.Shop.ToString(),
+            RowIndex = evt.Seed.RowIndex,
+            Url = packet.Url,
+            UrlKind = packet.Kind.ToString().ToLowerInvariant(),
+            Outcome = packet.Outcome.ToString().ToLowerInvariant(),
+            Source = evt.Seed.Source,
+            Price = packet.Price,
+            Available = packet.Available,
+            Availability = packet.Available.HasValue
+                ? packet.Available.Value ? "in-stock" : "out-of-stock"
+                : null,
+            Sku = packet.Sku,
+            Mpn = packet.Mpn,
+            SelectedColor = packet.Color,
+            SelectedWarranty = packet.Warranty,
+            ColorHint = evt.Seed.ColorHint,
+            WarrantyHint = evt.Seed.WarrantyHint,
+            FixturePath = evt.Seed.FixturePath,
+            ElapsedMs = packet.Duration.TotalMilliseconds,
+            Attempt = packet.Attempt,
+            HttpStatus = packet.StatusCode.HasValue ? (int)packet.StatusCode.Value : null,
+            CookieReuse = packet.CookieReuse,
+            HostState = packet.HostState.State.ToString(),
+            HostPauseMs = packet.HostState.RemainingPause?.TotalMilliseconds,
+            CircuitUntil = packet.HostState.CircuitUntil,
+            CircuitReason = packet.HostState.CircuitReason,
+            Inflight = packet.HostState.Inflight,
+            Timestamp = packet.Timestamp,
+            Message = packet.Message,
+            VariantId = packet.VariantId,
+            RawHtmlLength = packet.RawHtmlLength
+        };
+    }
+
+    public static LabLogEntry FromGeneric(CrawlSeed seed, List<ProductShopViewModel> variants, TimeSpan duration)
+    {
+        var first = variants.FirstOrDefault();
+        var outcome = variants.Count > 0 ? "success" : "parsefail";
+        bool? available = null;
+        string? availability = null;
+        if (!string.IsNullOrWhiteSpace(first?.Status))
+        {
+            available = string.Equals(first.Status, "in-stock", StringComparison.OrdinalIgnoreCase);
+            availability = first.Status;
+        }
+
+        return new LabLogEntry
+        {
+            Shop = seed.Shop.ToString(),
+            RowIndex = seed.RowIndex,
+            Url = seed.Url,
+            UrlKind = "product",
+            Outcome = outcome,
+            Source = seed.Source,
+            Price = first?.Price,
+            Available = available,
+            Availability = availability,
+            Sku = first?.PartNumber,
+            SelectedColor = first?.Color,
+            SelectedWarranty = first?.Warranty ?? first?.Guarantee,
+            ColorHint = seed.ColorHint,
+            WarrantyHint = seed.WarrantyHint,
+            FixturePath = seed.FixturePath,
+            ElapsedMs = duration.TotalMilliseconds,
+            Attempt = 1,
+            CookieReuse = false,
+            Timestamp = DateTimeOffset.UtcNow,
+            Message = outcome == "success" ? null : "No variants returned"
+        };
+    }
+
+    public static LabLogEntry CreateError(
+        Shop shop,
+        int rowIndex,
+        string? url,
+        string source,
+        string message,
+        string? colorHint,
+        string? warrantyHint,
+        string? fixturePath)
+    {
+        return new LabLogEntry
+        {
+            Shop = shop.ToString(),
+            RowIndex = rowIndex,
+            Url = url ?? string.Empty,
+            UrlKind = "product",
+            Outcome = "error",
+            Source = source,
+            Message = message,
+            ColorHint = colorHint,
+            WarrantyHint = warrantyHint,
+            FixturePath = fixturePath,
+            Timestamp = DateTimeOffset.UtcNow
+        };
+    }
+
+    public static LabLogEntry CreateSkipped(Shop shop, int rowIndex, string? url, string reason, string source)
+    {
+        return new LabLogEntry
+        {
+            Shop = shop.ToString(),
+            RowIndex = rowIndex,
+            Url = url ?? string.Empty,
+            UrlKind = "product",
+            Outcome = "skipped",
+            Source = source,
+            Message = reason,
+            Timestamp = DateTimeOffset.UtcNow
+        };
+    }
+}
+
+internal sealed class LabResultWriter : IAsyncDisposable
+{
+    private readonly StreamWriter _writer;
+    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+    private readonly ILogger _logger;
+    private int _total;
+    private int _success;
+    private int _captcha;
+    private double _totalMs;
+
+    public LabResultWriter(string path, ILogger logger)
+    {
+        _writer = new StreamWriter(File.Open(path, FileMode.Create, FileAccess.Write, FileShare.Read));
+        _jsonOptions = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+        _logger = logger;
+    }
+
+    public void WriteEntry(LabLogEntry entry)
+    {
+        var json = JsonSerializer.Serialize(entry, _jsonOptions);
+        _writer.WriteLine(json);
+
+        _total++;
+        if (string.Equals(entry.Outcome, "success", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(entry.UrlKind, "product", StringComparison.OrdinalIgnoreCase))
+        {
+            _success++;
+        }
+
+        if (string.Equals(entry.Outcome, "captcha", StringComparison.OrdinalIgnoreCase))
+        {
+            _captcha++;
+        }
+
+        if (entry.ElapsedMs.HasValue)
+        {
+            _totalMs += entry.ElapsedMs.Value;
+        }
+    }
+
+    public async Task WriteSummaryAsync(PolicySnapshot? snapshot, ILogger logger)
+    {
+        _stopwatch.Stop();
+        var total = Math.Max(_total, 1);
+        var avgMs = _totalMs / total;
+        var reqPerMin = _stopwatch.Elapsed.TotalMinutes > 0
+            ? _total / _stopwatch.Elapsed.TotalMinutes
+            : _total;
+
+        var summary = new LabRunSummary
+        {
+            TotalEntries = _total,
+            SuccessCount = _success,
+            CaptchaCount = _captcha,
+            AverageDurationMs = avgMs,
+            RequestsPerMinute = reqPerMin,
+            RunDurationSeconds = _stopwatch.Elapsed.TotalSeconds,
+            CircuitTrips = snapshot?.CircuitTrips ?? 0,
+            CaptchaHits = snapshot?.CaptchaHits ?? 0
+        };
+
+        var json = JsonSerializer.Serialize(summary, _jsonOptions);
+        _writer.WriteLine(json);
+        await _writer.FlushAsync();
+        logger.Information("Run summary: {@Summary}", summary);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _writer.DisposeAsync();
+    }
+}
+
+internal sealed class LabRunSummary
+{
+    [JsonPropertyName("type")]
+    public string Type { get; set; } = "summary";
+
+    [JsonPropertyName("total")]
+    public int TotalEntries { get; set; }
+
+    [JsonPropertyName("success")]
+    public int SuccessCount { get; set; }
+
+    [JsonPropertyName("captcha")]
+    public int CaptchaCount { get; set; }
+
+    [JsonPropertyName("averageMs")]
+    public double AverageDurationMs { get; set; }
+
+    [JsonPropertyName("requestsPerMinute")]
+    public double RequestsPerMinute { get; set; }
+
+    [JsonPropertyName("durationSeconds")]
+    public double RunDurationSeconds { get; set; }
+
+    [JsonPropertyName("circuitTrips")]
+    public int CircuitTrips { get; set; }
+
+    [JsonPropertyName("captchaHits")]
+    public int CaptchaHits { get; set; }
+
+    [JsonPropertyName("successRate")]
+    public string SuccessRate =>
+        TotalEntries == 0 ? "0%" : $"{(double)SuccessCount / TotalEntries:P1}";
+
+    [JsonPropertyName("captchaRate")]
+    public string CaptchaRate =>
+        TotalEntries == 0 ? "0%" : $"{(double)CaptchaCount / TotalEntries:P1}";
+}
+
+internal sealed class EnvScope : IDisposable
+{
+    private readonly Dictionary<string, string?> _previous;
+
+    public EnvScope(Dictionary<string, string?> overrides)
+    {
+        _previous = overrides.ToDictionary(kvp => kvp.Key, kvp => Environment.GetEnvironmentVariable(kvp.Key));
+        foreach (var kvp in overrides)
+        {
+            Environment.SetEnvironmentVariable(kvp.Key, kvp.Value);
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var kvp in _previous)
+        {
+            Environment.SetEnvironmentVariable(kvp.Key, kvp.Value);
+        }
+    }
+}
+
+internal sealed class GoogleSheetClient
+{
+    private readonly SheetsService _service;
+
+    public GoogleSheetClient(string? credentialsPath)
+    {
+        if (string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            throw new InvalidOperationException("Google Sheet credentials path is not configured.");
+        }
+
+        if (!File.Exists(credentialsPath))
+        {
+            throw new FileNotFoundException("Google credential file not found.", credentialsPath);
+        }
+
+        var credential = GoogleCredential.FromFile(credentialsPath)
+            .CreateScoped(SheetsService.Scope.SpreadsheetsReadonly);
+
+        _service = new SheetsService(new BaseClientService.Initializer
+        {
+            HttpClientInitializer = credential,
+            ApplicationName = "VWare.Crawler.Lab"
+        });
+    }
+
+    public async Task<IList<IList<object>>> ReadAsync(
+        string spreadId,
+        string sheetName,
+        string columnRange,
+        CancellationToken cancellationToken)
+    {
+        var range = string.IsNullOrWhiteSpace(columnRange)
+            ? sheetName
+            : $"{sheetName}{columnRange}";
+
+        var request = _service.Spreadsheets.Values.Get(spreadId, range);
+        request.ValueRenderOption = SpreadsheetsResource.ValuesResource.GetRequest.ValueRenderOptionEnum.UNFORMATTEDVALUE;
+        request.MajorDimension = SpreadsheetsResource.ValuesResource.GetRequest.MajorDimensionEnum.ROWS;
+
+        ValueRange response = await request.ExecuteAsync(cancellationToken);
+        return response.Values ?? new List<IList<object>>();
+    }
 }

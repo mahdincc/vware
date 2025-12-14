@@ -73,6 +73,40 @@ namespace Crawler.Tests
             Assert.Equal(html.Length, result.RawHtmlLength);
         }
 
+        [Fact]
+        public void ParseProductHtml_ShouldMarkDefaultColor()
+        {
+            const string url = "https://www.kalamik.com/fa/product/test";
+            var html = @"
+<html>
+  <body>
+    <div class=""productPageSingle"">
+        <span class=""innerPageTitle"">Test Phone</span>
+    </div>
+    <div class=""productPage__item__price"">
+        <span class=""productPage__item__price--new"">
+            <span>100000</span>
+        </span>
+    </div>
+    <div class=""colors"">
+        <label class=""colorBox__label"">
+            <input type=""radio"" data-val=""1"" data-title=""Red"" checked>
+        </label>
+        <label class=""colorBox__label"">
+            <input type=""radio"" data-val=""2"" data-title=""Blue"">
+        </label>
+    </div>
+    <button class=""productPage__item--btn buy_link""></button>
+  </body>
+</html>";
+
+            var result = _provider.ParseProductHtml(url, html);
+
+            Assert.Equal(2, result.ColorOptions.Count);
+            Assert.True(result.ColorOptions[0].IsDefault);
+            Assert.False(result.ColorOptions[1].IsDefault);
+        }
+
         public void Dispose()
         {
             KalamikPolicy.Shared.ResetForTesting();

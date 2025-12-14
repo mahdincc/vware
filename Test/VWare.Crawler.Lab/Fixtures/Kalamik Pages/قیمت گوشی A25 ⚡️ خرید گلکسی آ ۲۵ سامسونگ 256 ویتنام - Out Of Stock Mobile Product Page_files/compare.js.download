@@ -1,0 +1,155 @@
+var now = new Date();
+var time = now.getTime();
+time += 3600 * 1000;
+now.setTime(time);
+function update_basket_compare() {
+    $.ajax({
+        type: 'get',
+        url: site_url + 'ajax.php?compare',
+        dataType: 'json',
+        success: function (response) {
+            $('.show-compare').css('display', 'none');
+            html = '';
+            html2 = '';
+            total_price = 0;
+            total_count = 0;
+            i = 1;
+            for (x in response) {
+                if ($.cookie('list')) {
+                    cook = $.cookie("list");
+                }
+                catid = response[x].maincatid;
+                if (catid === cook) { 
+                    html += '<li  data-idcomparison="' + response[x].id + '">';
+                            html += '<div class="item compare_pic">';
+                            if (response[x].pic) {
+                                html += '<a href="javascript:void(0);"><img src="' + site_url + 'upload/thumb5/' + response[x].pic + '" alt="' + response[x].title + '" /></a>';
+                            } else {
+                                html += '<a href="javascript:void(0);"><img src="' + template_dir + 'no_image/no_image(60x60).jpg" alt="' + response[x].title + '" /></a>';
+                            }
+                            if (response[x].price_id) {
+                                html += '<a class="my_basket_compare_delete2 remove remove_item" data-idcomparison="' + response[x].id + '" href="javascript:void(0);" onclick="$.ham3dBasket_compare({id : \'' + response[x].id + '|' + response[x].price_id + '\',kind : \'remove_compare\'});$(\'#modalbox-wrap\').fadeOut(2000);return false;"><i class="zmdi zmdi-close-circle zmdi-hc-fw"></i></a>';
+                            } else {
+                                html += '<a class="my_basket_compare_delete2 remove remove_item" data-idcomparison="' + response[x].id + '" href="javascript:void(0);" onclick="$.ham3dBasket_compare({id : \'' + response[x].id + '|' + response[x].id + '\',kind : \'remove_compare\'});$(\'#modalbox-wrap\').fadeOut(2000);return false;"><i class="zmdi zmdi-close-circle zmdi-hc-fw"></i></a>';
+                            }
+                            html += '<div class="over">';
+                                if (response[x].pic) {
+                                    html += '<img src="' + site_url + 'upload/thumb6/' + response[x].pic + '" alt="' + response[x].title + '" />';
+                                } else {
+                                    html += '<img src="' + template_dir + 'no_image/no_image(110x110).jpg" alt="' + response[x].title + '" />';
+                                }
+                                html += '' + response[x].title + '';
+                                html += '</div>';
+                            html += '</div>';
+                    html += '</li>';
+                    total_price += (response[x].price * response[x].count);
+                    total_count += response[x].count;
+                    catid = response[x].catid;
+                    i++;
+                }
+            }
+            $.cookie("count", i, {expires: now, path: '/'});
+            if (total_count > 0) {  
+                    html2 += '<a class="compare_btn" href="' + site_lang + '/compare/' + cook + '">مقایسه</a>';
+                            html2 += '<a href="javascript:void(0);" class="remove_all" id="delete_btn_compare_list">';
+                                html2 += '<span class="zmdi zmdi-close zmdi-hc-fw"></span><i>حذف همه</i>';
+                            html2 += '</a>';
+            }
+            if (total_count > 0) {
+                $('.show-compare').css('display', 'block');
+            } else {
+                $('.show-compare').css('display', 'none');
+            }
+            $('.basket_compare_show_order').html(html2);
+            $('.basket_compare_show').html(html);
+            $('.num_compare').html(num2fa(total_count));
+        }
+    });
+}
+
+$(function () {
+    update_basket_compare();
+});
+
+
+
+$(function () {
+    $(document.body).on('click', "#delete_btn_compare_list", function () {
+        $.cookie('compare', '', {expires: now, path: '/'});
+        update_basket_compare();
+    });
+});
+
+(function ($) {
+    $.ham3dBasket_compare = function (options) {
+        var defaults = {
+            id: '',
+            kind: 'new',
+            update: 'ok'
+        };
+        var opts = $.extend(defaults, options);
+
+        function add_basket_compare(opts) {
+
+            count = $.cookie("count");
+            list = $.cookie("list");
+            if (list != 'null') {
+                if (count == '4') {
+                    alert('شما مجاز به انتخاب بیشتر از 3 محصول برای مقایسه نیستید!');
+                }
+                if (count != '4') {
+                    if ($.cookie('compare')) {
+                        compare = $.cookie('compare');
+                        var compare_array = compare.split(',');
+                        var index = jQuery.inArray(opts.id, compare_array);
+                        compare += ',' + opts.id;
+
+                        $.cookie('compare', compare, {expires: now, path: '/'});
+                    } else {
+                        compare = opts.id;
+                        $.cookie('compare', compare, {expires: now, path: '/'});
+                    }
+                }
+            }
+
+            if (opts.update == 'ok') {
+                update_basket_compare();
+            }
+
+        }
+        if (opts.kind == 'new') {
+            if (opts.update == "no") {
+                add_basket_compare(opts);
+            } else {
+                add_basket_compare(opts);
+            }
+
+        } else if (opts.kind == 'remove_compare') {
+            compare = $.cookie("compare");
+            var t = compare.split(",");
+            new_result = new Array;
+            i = 0;
+            for (x in t) {
+                if(t.length == '1'){
+                    new_result=[]
+                }
+                else{
+                    value = $.trim(String(t[x]));
+                    if (value != "") {
+                        if (value != String(opts.id)) {
+                            new_result[i] = value;
+                            i++
+                        }
+                    }
+                }
+            }
+            $.cookie("compare", new_result.join(","), {
+                expires: now,
+                path: "/"
+            });
+            if (opts.update == 'ok') {
+                update_basket_compare();
+            }
+        }
+    }
+})(jQuery);	

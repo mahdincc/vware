@@ -1,0 +1,6 @@
+var site_place = 'user';
+var site_dir = "rtl";
+var site_lang = document.getElementsByName("site_lang")[0].value;
+var site_url = document.getElementsByName("site_url")[0].value;
+var template_dir = document.getElementsByName("template_dir")[0].value;
+var timezone = document.getElementsByName("timezone")[0].value;

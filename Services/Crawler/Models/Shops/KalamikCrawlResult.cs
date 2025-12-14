@@ -31,6 +31,8 @@ namespace Crawler.Models.Shops
 
         public string? Sku { get; init; }
 
+        public string? Mpn { get; init; }
+
         public int? Price { get; init; }
 
         public bool? Available { get; init; }
@@ -50,6 +52,7 @@ namespace Crawler.Models.Shops
             string? category,
             string? brand,
             string? sku,
+            string? mpn,
             int? price,
             bool? available,
             IReadOnlyList<KalamikColorOption> colorOptions,
@@ -65,10 +68,21 @@ namespace Crawler.Models.Shops
                 Category = category,
                 Brand = brand,
                 Sku = sku,
+                Mpn = mpn,
                 Price = price,
                 Available = available,
                 ColorOptions = options,
                 Colors = options.Select(c => c.Title).ToList(),
+                RawHtmlLength = rawHtmlLength
+            };
+        }
+
+        public static KalamikCrawlResult FromWarmupSuccess(string url, int rawHtmlLength)
+        {
+            return new KalamikCrawlResult
+            {
+                Status = KalamikCrawlStatus.Success,
+                Url = url,
                 RawHtmlLength = rawHtmlLength
             };
         }
@@ -125,5 +139,7 @@ namespace Crawler.Models.Shops
         public string Id { get; set; } = string.Empty;
 
         public string Title { get; set; } = string.Empty;
+
+        public bool IsDefault { get; set; }
     }
 }

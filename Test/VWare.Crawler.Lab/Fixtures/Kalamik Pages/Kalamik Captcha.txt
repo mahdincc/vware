@@ -1,0 +1,61 @@
+Captcha
+www.kalamik.com/cap.php
+
+Request:
+Method: GET
+URL
+https://www.kalamik.com/cap.php
+Headers
+Accept:
+image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+PHPSESSID=o457d6mk9qlkpud8tmf5b1ugc7; site_lang=fa; guest=20415; analytics_token=f32d79a0-4ef3-abac-aeac-343f87ad41f7; _yngt_iframe=1; _yngt=01KCBCHAG2DT49A7XGMDDN0CYK; count=1; analytics_session_token=8213299b-50a1-46d1-daab-957b1dd0239a; yektanet_session_last_activity=12/14/2025; compare_inner=650; list=3; viewed_products=634%7C0%2C650%7C0
+Host:
+www.kalamik.com
+Referer:
+https://www.kalamik.com/fa/product/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-galaxy-s25-fe-5g-%D8%B8%D8%B1%D9%81%DB%8C%D8%AA-256-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88-%D8%B1%D9%85-8-%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA-%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+image
+Sec-Fetch-Mode:
+no-cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+
+Response:
+Status: 200 OK
+Headers
+Cache-Control:
+no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+Connection:
+keep-alive
+Content-Type:
+image/png
+Date:
+Sun, 14 Dec 2025 09:10:37 GMT
+Expires:
+Thu, 19 Nov 1981 08:52:00 GMT
+Pragma:
+no-cache
+Server:
+nginx
+Transfer-Encoding:
+chunked
+X-Powered-By:
+PHP/5.6.40
+
+Response Body: HEX
+89 50 4E 47 0D 0A 1A 0A 00 00 00 0D 49 48 44 52 00 00 00 64 00 00 00 1E 08 03 00 00 00 ED 85 4B C1 00 00 00 7E 50 4C 54 45 C8 C8 C8 B5 BA B8 69 83 7B 7C 91 8A 8F 9F 99 56 76 6B 43 68 5C A2 AC A9 86 4C 67 AD 96 A1 6C 1A 41 A0 7D 8E 79 33 54 93 65 7B BA AF B4 8D 8E 96 7A 7B 85 A1 A1 A6 3F 41 53 53 54 64 66 67 74 B4 B4 B7 A6 A5 A8 96 94 99 64 60 6A 53 4F 5A 74 71 79 85 83 89 B7 B6 B8 A2 A1 A1 8F 8D 8D 56 53 53 43 3F 3F 69 66 66 7C 7A 7A B5 B4 B4 30 5B 4D 5F 02 2E 2C 2E 43 43 3E 4B 31 2C 2C B1 B1 B1 12 02 A5 09 00 00 00 01 74 52 4E 53 00 40 E6 D8 66 00 00 01 58 49 44 41 54 48 89 ED 94 DB 6E 83 30 10 44 17 48 0A 01 12 CA 2D 10 70 2E 80 6F FF FF 85 5D 52 09 AF 69 62 55 EA 4B 1F 98 87 10 8F 2D 8E 66 C7 02 60 D3 A6 4D FF 4F D3 38 8C 13 35 58 DF F5 8C 1A 75 55 56 F5 DF 18 0F AD 35 85 B0 8B 52 CA 82 94 52 CA E2 05 E5 64 FE 86 1F 7C 1F BE 87 8C FA 7E 1B A9 D1 AB B6 E9 A9 51 CB 32 AF E4 A7 31 8E E9 37 43 1C 17 06 47 ED DE 43 06 7D B5 8D 4E 9D 6D 23 97 39 80 2C 08 44 24 F3 23 15 4B 94 80 FB 10 7A AE 24 08 B9 0D 66 60 FD 0C 69 3A 33 B0 5C 66 90 17 92 CC 2B 8E F1 E7 60 82 80 CF 1D 04 78 76 72 C7 5A 6E 8B 81 9D B4 58 4B 63 8E 60 23 D8 4A 66 8C 64 7E 3F 09 02 3B 1E 80 17 04 0E CA 38 68 3D 10 03 6F 97 52 1D 31 32 A4 64 B4 94 39 0A 69 E4 19 65 96 A3 7A B8 EA 87 6D 9C D5 C5 5A D7 35 B6 5F 11 23 11 87 84 04 41 79 BE 9B 01 8F 75 F7 97 75 F7 A8 A2 A0 2B 71 8C 52 6B DB 73 DE 2E 6C 5D DF 6D A3 51 ED CF 53 A5 A4 AB 28 8D 13 6B 7B CF 1D 8D C0 2F 83 40 45 AF 17 CE CB 9E 56 C0 F7 4E C6 B4 0E C2 5E 05 81 CC FA B2 9C 44 4C 37 71 58 EE 3B 0C D3 B4 32 18 7B 79 CE 52 1C 59 10 DF 59 C8 A6 4D 9B DE E8 0B EE 81 1A CE D6 FE 8E E9 00 00 00 00 49 45 4E 44 AE 42 60 82

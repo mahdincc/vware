@@ -1,0 +1,78 @@
+matomo.kalatik.com
+
+Request:
+Method: POST
+URL
+https://matomo.kalatik.com/matomo.php?action_name=%D9%85%D8%AD%D8%B5%D9%88%D9%84%D8%A7%D8%AA&idsite=1&rec=1&r=372394&h=14&m=51&s=30&url=https%3A%2F%2Fkalatik.com%2Fproduct&_id=15ea834b078b7570&_idn=0&send_image=0&_refts=0&pdf=1&qt=0&realp=0&wma=0&fla=0&java=0&ag=0&cookie=1&res=1920x1080&pv_id=1E89Re&pf_net=0&pf_srv=282&pf_tfr=2&uadata=%7B%22fullVersionList%22%3A%5B%7B%22brand%22%3A%22Chromium%22%2C%22version%22%3A%22142.0.7444.176%22%7D%2C%7B%22brand%22%3A%22Google%20Chrome%22%2C%22version%22%3A%22142.0.7444.176%22%7D%2C%7B%22brand%22%3A%22Not_A%20Brand%22%2C%22version%22%3A%2299.0.0.0%22%7D%5D%2C%22mobile%22%3Afalse%2C%22model%22%3A%22%22%2C%22platform%22%3A%22Windows%22%2C%22platformVersion%22%3A%2219.0.0%22%7D
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Content-Length:
+0
+Content-Type:
+application/x-www-form-urlencoded; charset=utf-8
+Cookie:
+_ga=GA1.1.10535623.1765711229; _ga_BYCFY5F93J=GS2.1.s1765711229$o1$g1$t1765711290$j60$l0$h1797758699
+Host:
+matomo.kalatik.com
+Origin:
+https://kalatik.com
+Referer:
+https://kalatik.com/product
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+no-cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+
+Response:
+Status: 204 No Content
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://kalatik.com
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Content-Security-Policy:
+default-src * data: 'unsafe-eval' 'unsafe-inline'
+Date:
+Sun, 14 Dec 2025 11:20:55 GMT
+Expires:
+Sun, 14 Dec 2025 11:20:55 GMT
+Keep-Alive:
+timeout=15
+Referrer-Policy:
+no-referrer-when-downgrade
+Server:
+nginx
+Strict-Transport-Security:
+max-age=31536000; includeSubDomains; preload
+X-Check-Inf:
+IR yes no
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-Hosted-By:
+Kimiahost.com
+X-XSS-Protection:
+1; mode=block
+

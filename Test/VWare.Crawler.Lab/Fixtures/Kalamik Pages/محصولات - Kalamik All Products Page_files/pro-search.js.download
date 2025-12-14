@@ -1,0 +1,446 @@
+if ($('#target').length) {
+    $(document).ready(function () {
+        ref_search_url();        
+    });
+}
+if ($('#price-slider-range').length > 0) {
+    var min = parseInt($('#minprice').attr('data-min'));
+    var max = parseInt($('#maxprice').attr('data-max'));
+    var min1 = parseInt($('#minprice').attr('data-min'));
+    var max1 = parseInt($('#maxprice').attr('data-max'));
+    rand = $('#randprice').attr('data-rand');
+    if(rand){
+    var values = rand.split(',');
+    }
+    $(pricer = function () {
+        var slider = $("#price-slider-range").slider({
+            range: true,
+            min: min,
+            isRTL: true,
+            max: max,
+            values: [min, max],
+            slide: function (event, ui) {
+                var includeLeft = event.keyCode != $.ui.keyCode.RIGHT;
+                var includeRight = event.keyCode != $.ui.keyCode.LEFT;
+                var value = findNearest(includeLeft, includeRight, ui.value);
+                if (ui.value == ui.values[0]) {
+                    slider.slider('values', 0, value);
+                } else {
+                    slider.slider('values', 1, value);
+                }
+                $("#price_amountMin").val((putComma(slider.slider('values', 0))));
+                $("#price_amountMax").val((putComma(slider.slider('values', 1))));
+                $("#price-slider-range").addClass("active");
+                return false;
+            },
+            change: function (event, ui) {
+                $('.pagination li a').removeAttr('data-active');
+                $('input[name="page"]').val(1);
+                $("#price_to").val(ui.values[1]).attr('data-title', ui.values[1]);
+                $("#price_from").val(ui.values[0]).attr('data-title', ui.values[0]);                
+                if (min == ui.values[0] && max == ui.values[1]) {
+                    $("#price_to").val('');
+                    $("#price_from").val('');
+                }
+                if ($("#price-slider-range").hasClass("active")) {
+                    showValues();
+                }
+            }
+        });
+        function findNearest(includeLeft, includeRight, value) {
+            var nearest = null;
+            var diff = null;
+            for (var i = 0; i < values.length; i++) {
+                if ((includeLeft && parseInt(values[i]) <= value) || (includeRight && parseInt(values[i]) >= value)) {
+                    var newDiff = Math.abs(value - values[i]);
+                    if (diff == null || newDiff < diff) {
+                        nearest = parseInt(values[i]);
+                        diff = newDiff;
+                    }
+                }
+            }
+            return nearest;
+        }
+        
+        $("#price_amountMin").val((putComma($("#price-slider-range").slider("values", 0))));
+        $("#price_amountMax").val((putComma($("#price-slider-range").slider("values", 1))));
+        
+    });
+}
+
+var lasturl = '';
+
+function ref_search_url() {
+    var e = window.location.href;
+    if (e.match(new RegExp(window.location.pathname))) {
+        urlorg = e.split(window.location.pathname+'?');
+        if(typeof urlorg[1] != 'undefined'){
+            url = urlorg[1];
+            urlArr = url.split('&');
+            setTimeout(function () {ajax_success(urlArr);}, 500);
+        }
+    }
+}
+function ref_search() {
+    e1 = window.location.href;
+    if (e1 != lasturl) {
+        lasturl = e1;
+        $("#target").css('opacity', '0');
+        var myString = serialize_plz();
+        myString = myString.replace(/^&+|&+$/g, '');
+        $.ajax({
+            type: 'GET',
+            dataType: 'text',
+            contentType: 'text/html',
+            url: window.location.pathname.split("&")[0]+ '?' + myString + '&ajax=ok',
+            cache: false,
+            beforeSend: function () {
+                $("#target").css('opacity', '0.08');
+                if (typeof $("#loadercir")[0] == "undefined") {
+                    rol = "right";
+                    var d = '';
+                    d = $('<div id="loadercir"><img src="' + template_dir + 'images/loading.gif" style="display: inline-block; margin-left: 10px;"/></div>').appendTo("body");
+                    d.css("position", "fixed").css("top", "40%").css(rol, "50.5%");
+                }
+            },
+            complete: function () {
+                $("#target").css('opacity', '1');
+            },
+            success: function (data) {
+                $('#loadercir').remove();
+                $("#target").css('opacity', '1').html(data);
+                ref_search_url();
+                $(document).unbind("scroll");
+            }
+        });
+    }
+}
+
+function ajax_success(redata) {
+    $('.my_select a').remove();
+    for (var i = 0; i < redata.length; i++) {
+        if (redata[i].length > 0) {
+            reitem = redata[i].split('=');
+            var item_0 = decodeURIComponent(reitem[0]);
+            var item_1 = decodeURIComponent(reitem[1]);
+            if (reitem[1]) {
+                if (reitem[1].length > 0) {
+                    if (item_0 == 'brand[]') {
+                        var elment_checkbox = $('form.search-live .brand-' + item_1 + '');
+                        if (elment_checkbox.length > 0) {
+                            elment_checkbox.prop('checked', true);
+                            $('.my_select').append('<a data-main="' + elment_checkbox.data('main') + '" data-title="' + elment_checkbox.attr('data-title') + '">' + elment_checkbox.attr('data-main') + ' : ' + elment_checkbox.attr('data-title') + '</a>');
+                        }
+                    }
+                    if (item_0 == 'colors[]') {
+                        var elment_checkbox = $('form.search-live .colors-' + item_1 + '');
+                        if (elment_checkbox.length > 0) {
+                            elment_checkbox.prop('checked', true);
+                            $('.my_select').append('<a data-main="' + elment_checkbox.data('main') + '" data-title="' + elment_checkbox.attr('data-title') + '">' + elment_checkbox.attr('data-main') + ' : ' + elment_checkbox.attr('data-title') + '</a>');
+                        }
+                    }
+                    if (item_0 == 'answer[]') {
+                        var elment_checkbox = $('form.search-live .answer-' + item_1 + '');
+                        if (elment_checkbox.length > 0) {
+                            elment_checkbox.prop('checked', true);
+                            $('.my_select').append('<a data-idd="' + elment_checkbox.attr('data-idd') + '" data-main="' + elment_checkbox.data('main') + '" data-title="' + elment_checkbox.attr('data-title') + '">' + elment_checkbox.attr('data-main') + ' : ' + elment_checkbox.attr('data-title') + '</a>');
+                        }
+                    }
+                    if (item_0 == 'stock') {
+                        var elment_checkbox = $('form.search-live .stocks');
+                        if (elment_checkbox.length > 0) {
+                            elment_checkbox.prop('checked', true);
+                        }
+                    }
+                    if (item_0 == 'discount') {
+                        var elment_checkbox = $('form.search-live .discounts');
+                        if (elment_checkbox.length > 0) {
+                            elment_checkbox.prop('checked', true);
+                        }
+                    }
+
+                    if (item_0 == 'order') {
+                        $('form.search-live input[name="' + item_0 + '"]').val(item_1);
+                        $('.click-order').parent().removeClass('active');
+                        $('form.search-live').find('a[data-action="' + item_1 + '"]').parent().addClass('active');
+                    }
+                    
+                    if (item_0 == 'keyword') {
+                        keyword = $(".filter_search_inp#keyword");
+                        if (keyword.length > 0) {
+                            keyword.val(decodeURIComponent(item_1)).attr('data-title', item_1);
+                            $('.my_select').append('<a data-search="keyword" data-main="' + keyword.data('main') + '" data-title="' + keyword.attr('data-title') + '">' + keyword.attr('data-main') + ' : ' + decodeURIComponent(keyword.attr('data-title')) + '</a>');
+                        }
+
+                    }
+
+                    if (item_0 == 'price_from' || item_0 == 'price_to') {
+                        if (item_0 == 'price_from') {
+                            min1 = parseInt(item_1);
+                            $('#price_from').val(item_1).attr('data-title', item_1);
+                            priceelm = $('#price_from');
+                        } else {
+                            max1 = parseInt(item_1);
+                            $('#price_to').val(item_1).attr('data-title', item_1);
+                            priceelm = $('#price_to');
+                        }
+                        $('.my_select').append('<a class="tag" data-main="' + priceelm.data('main') + '" data-title="' + priceelm.attr('data-title') + '" data-price="' + priceelm.attr('id') + '">' + priceelm.attr('data-main') + ' : ' + putComma(priceelm.attr('data-title')) + ' تومان </a>');
+                    }
+                    
+                }
+            }
+        }
+    }
+    if ($('#price-slider-range').length > 0) {
+        var newArray = new Array();
+        len = redata.length;
+        for (var i = 0; i < len; i++) {
+            if (redata[i].length > 0) {
+                temp = redata[i].split('=');
+                if (temp[0].length > 0) {
+                    newArray.push(temp[0]);
+                }
+            }
+        }
+        if (jQuery.inArray("price_from", newArray) == -1) {
+            min1 = parseInt($('#minprice').attr('data-min'));
+        }
+        if (jQuery.inArray("price_to", newArray) == -1) {
+            max1 = parseInt($('#maxprice').attr('data-max'));
+        }
+
+        if (min == min1) {
+            $('.my_select a[data-price="price_from"]').remove();
+            $("#price_from").val('');
+        }
+        if (max == max1) {
+            $('.my_select a[data-price="price_to"]').remove();
+            $("#price_to").val('');
+        }
+        
+
+        $("#price_amountMin").val((putComma(min1)));
+        $("#price_amountMax").val((putComma(max1)));
+
+    }
+    if ($('.basket_compare_show a.remove').length > 0) {
+        if ($('.basket_compare_show a.remove').attr('data-idcomparison').length > 0) {
+            if ($.cookie("compare")) {
+                compare2 = $.cookie("compare");
+                var t2 = compare2.split(",");
+                new_result2 = new Array;
+                i = 0;
+                for (x in t2) {
+                    value = $.trim(String(t2[x]));
+                    value2 = $.trim(String(value.split("|")));
+                    value3 = value2.split(",");
+                    if (value3 != "") {
+                        $('#target input[data-idcomparison="' + value3[0] + '"]').prop('checked', true);
+                        //$.uniform.update('#target input[data-idcomparison="' + value3[0] + '"]');
+                    }
+                    i++;
+                }
+            }
+        }
+    }
+}
+
+function putComma2(price) {
+    return price.toString().replace(/\B(?=(?:\d{3})+(?!\d))/g, ",");
+}
+
+function showValues() {
+    var ser = serialize_plz().replace('&&', '&');
+    ser = ser.replace(/^&+|&+$/g, '');
+    var ser_ = ser.split("&");
+    var ser__ = [];
+    $.each(ser_, function (x) {
+        v_ = ser_[x].split("=");
+        if (v_[1] != "") {
+            if (v_[0] == "page" && v_[1] == "1") {
+            }else{
+                if (v_[0] == "order" && v_[1] == "price-asc") {
+                }else{
+                    ser__.push(ser_[x]);
+                }
+            }
+        }
+    });
+    ser = ser__.join('&');
+    if(ser != ''){
+        history.pushState(null, null, window.location.pathname.split("&")[0] + '?' + ser);
+    }else{
+        history.pushState(null, null, window.location.pathname.split("&")[0]);
+    }
+    ref_search();
+    return false;
+}
+
+$(document.body).on('click', '.pagination li a', function () {
+    $('.pagination li a').removeAttr('data-active');
+    $(this).attr('data-active', 'true');
+    $('input[name="page"]').val($(this).attr('data-value'));
+    showValues();
+    return false;
+});
+
+$(document.body).on('click', '.click-order', function () {
+    $('.click-order').parent().removeClass('active');
+    $(this).parent().addClass('active');
+    $('input[name="order"]').val($(this).attr('data-action'));
+    showValues();
+    return false;
+});
+
+if ($('#target').length) {
+    $(function () {
+        $(".filter_search_inp#keyword").bind("enterKey", function (e) {
+            $('.pagination li a').removeAttr('data-active');
+            $('input[name="page"]').val(1);
+
+            $(".sidebar_toggle_aside").removeClass("active");
+            $(".site_bg").removeClass("active");
+            $("body").removeClass("overflow_hidden");
+            $(".over_link_r").removeClass("active");
+            $(".over_from_r").removeClass("active");
+
+            showValues();
+        });
+    });
+    $('.filter_search_inp#keyword').keydown(function (e) {
+        if (e.keyCode == 13) {
+            if ($(this).val().length > 0) {
+                $(this).trigger("enterKey");
+                return false;
+            }
+        }
+    });
+    $(".filter_search_btn").off('click').on("click", function (e) {
+        if ($('.filter_search_inp#keyword').val().length > 0) {
+            $('.filter_search_inp#keyword').trigger("enterKey");
+            $('.filter_search_inp#keyword').trigger("click");
+            return false;
+        }
+    });
+}
+
+$(document.body).on('click', '.my_select a', delTag);
+$(document.body).on('click', '.db_show span', delTagquestion);
+
+function delTag() {
+    idd = $(this).attr('data-idd');
+    price = $(this).attr('data-price');
+    search = $(this).attr('data-title');
+    state = $(this).val();
+    if (typeof price !== 'undefined' && price !== false) {
+        if (price == 'price_to') {
+            $('#price_to').val(max);
+            $('.my_select a[data-price="price_to"]').remove();
+        }
+        if (price == 'price_from') {
+            $('#price_from').val(min);
+            $('.my_select a[data-price="price_from"]').remove();
+        }
+    }
+    if (typeof idd !== 'undefined' && idd !== false) {
+        elementdel = $(this);
+        idd = elementdel.attr('data-idd');
+        $(this).remove();
+        $('.my_select').find('a[data-idd="' + idd + '"]').remove();
+        $('.db_show').find('span[data-idd="' + idd + '"]').remove();
+        $('.filter_blc input[data-idd="' + idd + '"]').prop('checked', false);
+        //$.uniform.update('.filter_blc input[data-idd="' + idd + '"]');
+    } else {
+        title = $(this).attr('data-title');
+        $(this).remove();
+        $(':input[data-title="' + title + '"]').prop('checked', false);
+        //$.uniform.update(':input[data-title="' + title + '"]');
+    }
+    if (typeof search !== 'undefined' && search !== false) {
+        $(".filter_search_inp#keyword").val('');
+        $('.my_select a[data-search="keyword"]').remove();
+    }
+    if (typeof state !== 'undefined' && state !== false) {
+        $('#state').val('');
+    }
+    showValues();
+}
+
+function delTagquestion() {
+    elementdel = $(this);
+    idd = elementdel.attr('data-idd');
+    $(this).remove();
+    $('.my_select').find('a[data-idd="' + idd + '"]').remove();
+    $('.db_show').find('span[data-idd="' + idd + '"]').remove();
+    $('.filter_blc input[data-idd="' + idd + '"]').prop('checked', false);
+    //$.uniform.update('.filter_blc input[data-idd="' + idd + '"]');
+    showValues();
+}
+
+if ($.cookie("compare")) {
+    compare2 = $.cookie("compare");
+    var t2 = compare2.split(",");
+    new_result2 = new Array;
+    i = 0;
+    for (x in t2) {
+        value = $.trim(String(t2[x]));
+        value2 = $.trim(String(value.split("|")));
+        value3 = value2.split(",");
+        if (value3 != "") {
+            $('#target input[data-idcomparison="' + value3[0] + '"]').prop('checked', true);
+            //$.uniform.update('#target input[data-idcomparison="' + value3[0] + '"]');
+        }
+        i++;
+    }
+}
+
+$(function () {
+    $(document.body).on('change', 'input.compare', function (event) {
+        event.preventDefault();
+        setTimeout(function () {
+            //$("html, body").animate({scrollTop: $('.show-compare').offset().top - 10}, 1000);
+        }, 300);
+        child = $('.basket_compare_show').find('li [data-idcomparison="' + $(this).attr('data-idcomparison') + '"]').length;
+        if (child > 0) {
+            $.ham3dBasket_compare({id: '' + $(this).attr('data-idcomparison') + '|' + $(this).data('priceid') + '', kind: 'remove_compare'});
+            return false;
+        } else {
+            $.ham3dBasket_compare({id: '' + $(this).attr('data-idcomparison') + '|' + $(this).data('priceid') + '', kind: 'new'});
+            return false;
+        }
+    });
+});
+
+$(document.body).on('click', '.my_basket_compare_delete2', function () {
+    iv = $(this).data('idcomparison');
+    $('#target input[data-idcomparison="' + iv + '"]').prop('checked', false);
+    //$.uniform.update('#target input[data-idcomparison="' + iv + '"]');
+});
+
+$(document.body).on('click', '#delete_btn_compare_list', function () {
+    $(".compare").each(function () {
+        $(".compare").prop('checked', false);
+        //$.uniform.update('.compare');
+    });
+});
+
+function serialize_plz() {
+    var serialize = '';
+    $('form.search-live').each(function () {
+        if ($(this).serialize() === "") {
+            
+        }else{
+            serialize += '&' + $(this).serialize();
+        }
+    });
+    return serialize;
+}
+$('form.search-live').find("input, select").on("change", function () {
+    $('.pagination li a').removeAttr('data-active');
+    $('input[name="page"]').val(1);
+    showValues();
+});
+
+$('form.search-live').on('submit', function () {
+    return false;
+}); 

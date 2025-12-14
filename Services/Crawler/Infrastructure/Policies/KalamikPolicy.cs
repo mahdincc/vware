@@ -6,6 +6,7 @@ using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Crawler.Models.Shops;
 using Serilog;
 
 namespace Crawler.Infrastructure.Policies;
@@ -41,7 +42,7 @@ internal readonly record struct PolicyWaitResult(
         new(false, until, TimeSpan.Zero, until, reason ?? "Circuit open");
 }
 
-internal readonly record struct PolicySnapshot(
+public readonly record struct PolicySnapshot(
     int Attempted,
     int Success,
     int Skipped,
@@ -52,27 +53,49 @@ internal readonly record struct PolicySnapshot(
     string? CircuitReason,
     DateTimeOffset? CircuitOpenUntil);
 
+public enum KalamikCircuitState
+{
+    Closed,
+    HalfOpen,
+    Open
+}
+
+public readonly record struct KalamikHostStateSnapshot(
+    KalamikCircuitState State,
+    DateTimeOffset NextAllowedAt,
+    DateTimeOffset? CircuitUntil,
+    TimeSpan? RemainingPause,
+    string? CircuitReason,
+    double CurrentBackoffMs,
+    int Inflight,
+    int ConsecutiveCaptchas,
+    int CaptchaTierLevel);
+
 internal sealed class KalamikPolicy
 {
     public static KalamikPolicy Shared { get; } = new();
 
     internal const int MaxTransientRetries = 3;
+    internal const int MaxProductAttempts = 2;
 
     private const double DefaultMinDelayMs = 8_000d;
-    private const double DefaultMaxDelayMs = 18_000d;
-    private const double DefaultJitterRatio = 0.25d;
+    private const double DefaultMaxDelayMs = 12_000d;
+    private const double DefaultJitterMinMs = 2_000d;
+    private const double DefaultJitterMaxMs = 4_000d;
     private const int MaxRequestsPerMinute = 6;
     private const int MaxRequestsPerHour = 120;
     private const int BatchSize = 10;
     private const int BatchPauseMs = 90_000;
     private const int FailureThreshold = 2;
-    private const double BackoffBaseDelayMs = 15_000d;
-    private const double BackoffMultiplier = 2d;
-    private const double BackoffMaxMs = 10_800_000d;
+    private const double BackoffBaseDelayMs = 2_000d;
+    private const double BackoffMultiplier = 2.5d;
+    private const double BackoffMaxMs = 10_000d;
     private static readonly TimeSpan CircuitCooldown = TimeSpan.FromHours(6);
-    private static readonly TimeSpan CaptchaCooldown = TimeSpan.FromHours(6);
-    private static readonly TimeSpan SoftCaptchaBackoffMin = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan SoftCaptchaBackoffMax = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan CaptchaTierResetWindow = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan TierOnePause = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan TierTwoPause = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan TierThreeMinPause = TimeSpan.FromHours(2);
+    private static readonly TimeSpan TierThreeMaxPause = TimeSpan.FromHours(6);
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
 
@@ -85,9 +108,13 @@ internal sealed class KalamikPolicy
         HttpStatusCode.GatewayTimeout
     });
 
-    private static readonly string[] IncludePaths =
+    private static readonly string[] ProductPaths =
     {
-        "/fa/product/",
+        "/fa/product/"
+    };
+
+    private static readonly string[] ListPaths =
+    {
         "/fa/category/"
     };
 
@@ -213,7 +240,7 @@ internal sealed class KalamikPolicy
         return builder.Uri.AbsoluteUri.TrimEnd('/');
     }
 
-    public bool IsUrlAllowed(string url)
+    public bool IsUrlAllowed(string url, KalamikUrlKind kind = KalamikUrlKind.Product)
     {
         var uri = EnsureAbsoluteUri(NormalizeUrl(url));
         var path = uri.AbsolutePath;
@@ -222,7 +249,16 @@ internal sealed class KalamikPolicy
             return false;
         }
 
-        return IncludePaths.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        return kind switch
+        {
+            KalamikUrlKind.Product => ProductPaths.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)),
+            KalamikUrlKind.VariantApi => ProductPaths.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)),
+            KalamikUrlKind.List => ListPaths.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)),
+            KalamikUrlKind.WarmUp => path.Equals("/", StringComparison.OrdinalIgnoreCase) ||
+                                     path.Equals("/fa", StringComparison.OrdinalIgnoreCase) ||
+                                     path.Equals("/fa/", StringComparison.OrdinalIgnoreCase),
+            _ => false
+        };
     }
 
     public async Task<PolicyWaitResult> WaitForTurnAsync(KalamikRequestIntent intent, CancellationToken cancellationToken)
@@ -285,6 +321,9 @@ internal sealed class KalamikPolicy
             _state.FailureCount = 0;
             _state.TransientFailureCount = 0;
             _state.CurrentBackoffMs = 0;
+            _state.ConsecutiveCaptchas = 0;
+            _state.CaptchaTierLevel = 0;
+            _state.LastCaptchaCircuitAt = DateTimeOffset.MinValue;
             if (_state.CircuitOpenUntil <= DateTimeOffset.UtcNow)
             {
                 _state.CircuitReason = null;
@@ -312,32 +351,115 @@ internal sealed class KalamikPolicy
         lock (_stateLock)
         {
             _state.CaptchaHits++;
+            _state.ConsecutiveCaptchas++;
+            var now = DateTimeOffset.UtcNow;
 
             if (severity == CaptchaSeverity.Hard)
             {
-                _state.FailureCount++;
-                var until = TripCircuitInternal(normalizedReason, CaptchaCooldown, logDefaultMessage: false);
+                var duration = ResolveTierDuration(3);
+                var until = TripCircuitInternal($"{normalizedReason} (hard)", duration);
+                _state.CaptchaTierLevel = 3;
+                _state.LastCaptchaCircuitAt = now;
+                _state.ConsecutiveCaptchas = 0;
                 MarkRequestComplete();
                 Log.Warning(
-                    "Hard CAPTCHA detected – circuit opened until {Utc}. Reason={Reason}",
+                    "Hard CAPTCHA detected — circuit opened until {Utc}. Reason={Reason}",
                     until.ToString("O", CultureInfo.InvariantCulture),
                     normalizedReason);
                 return;
             }
 
-            var minMs = SoftCaptchaBackoffMin.TotalMilliseconds;
-            var maxMs = SoftCaptchaBackoffMax.TotalMilliseconds;
-            var range = Math.Max(0d, maxMs - minMs);
-            var softBackoffMs = minMs + (range > 0 ? _random.NextDouble() * range : 0d);
-            _state.CurrentBackoffMs = Math.Max(_state.CurrentBackoffMs, softBackoffMs);
-            _state.TransientFailureCount = 0;
-            _state.CircuitReason = "Soft CAPTCHA backoff";
+            if (_state.ConsecutiveCaptchas >= 2)
+            {
+                var tier = DetermineNextTier(now);
+                var duration = ResolveTierDuration(tier);
+                var until = TripCircuitInternal($"{normalizedReason} (tier {tier})", duration);
+                _state.CaptchaTierLevel = tier;
+                _state.LastCaptchaCircuitAt = now;
+                _state.ConsecutiveCaptchas = 0;
+                MarkRequestComplete();
+                Log.Warning(
+                    "Soft CAPTCHA streak triggered tier {Tier} pause ({Duration}). Next allowed at {Utc}",
+                    tier,
+                    duration,
+                    until.ToString("O", CultureInfo.InvariantCulture));
+                if (tier >= 3)
+                {
+                    Log.Error("Kalamik CAPTCHA tier 3 reached — manual intervention recommended.");
+                }
+                return;
+            }
+
+            _state.CircuitReason = normalizedReason;
             MarkRequestComplete();
-            Log.Warning(
-                "Soft CAPTCHA detected – backing off without circuit trip. DelayMs={DelayMs} Reason={Reason}",
-                softBackoffMs,
-                normalizedReason);
+            Log.Warning("Soft CAPTCHA detected — waiting for warm-up before retry. Reason={Reason}", normalizedReason);
         }
+    }
+
+    private int DetermineNextTier(DateTimeOffset now)
+    {
+        if (_state.LastCaptchaCircuitAt == DateTimeOffset.MinValue ||
+            now - _state.LastCaptchaCircuitAt > CaptchaTierResetWindow)
+        {
+            _state.CaptchaTierLevel = 0;
+        }
+
+        return _state.CaptchaTierLevel switch
+        {
+            0 => 1,
+            1 => 2,
+            _ => 3
+        };
+    }
+
+    private TimeSpan ResolveTierDuration(int tier)
+    {
+        if (tier == 1)
+        {
+            return ParseDurationFromEnv("KALAMIK_TIER1_MINUTES", TierOnePause, treatValueAsHours: false);
+        }
+
+        if (tier == 2)
+        {
+            return ParseDurationFromEnv("KALAMIK_TIER2_MINUTES", TierTwoPause, treatValueAsHours: false);
+        }
+
+        var min = ParseDurationFromEnv("KALAMIK_TIER3_MIN_HOURS", TierThreeMinPause, treatValueAsHours: true);
+        var max = ParseDurationFromEnv("KALAMIK_TIER3_MAX_HOURS", TierThreeMaxPause, treatValueAsHours: true);
+        if (max < min)
+        {
+            max = min;
+        }
+
+        return min + CalculateTierThreeJitter(min, max);
+    }
+
+    private static TimeSpan ParseDurationFromEnv(string key, TimeSpan defaultValue, bool treatValueAsHours)
+    {
+        var raw = Environment.GetEnvironmentVariable(key);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return defaultValue;
+        }
+
+        if (!double.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value < 0)
+        {
+            return defaultValue;
+        }
+
+        return treatValueAsHours ? TimeSpan.FromHours(value) : TimeSpan.FromMinutes(value);
+    }
+
+    private TimeSpan CalculateTierThreeJitter(TimeSpan min, TimeSpan max)
+    {
+        var range = max - min;
+        if (range <= TimeSpan.Zero)
+        {
+            return TimeSpan.Zero;
+        }
+
+        var ms = _random.NextDouble() * range.TotalMilliseconds;
+        return TimeSpan.FromMilliseconds(ms);
     }
 
     public void RecordHttpFailure(int statusCode, bool countTowardsCircuit, bool retryable)
@@ -485,14 +607,17 @@ internal sealed class KalamikPolicy
     internal double CalculateDelayMsForTesting(double baseRandom, double jitterRandom, double? overrideBackoff = null)
     {
         var (minMs, maxMs) = ResolveDelayBounds();
+        var baseRatio = Math.Clamp(baseRandom, 0d, 1d);
         var baseMs = minMs.Equals(maxMs)
             ? minMs
-            : minMs + ((maxMs - minMs) * Math.Clamp(baseRandom, 0d, 1d));
+            : minMs + ((maxMs - minMs) * baseRatio);
 
-        var jitterRange = baseMs * DefaultJitterRatio;
-        var jitter = jitterRange > 0
-            ? (Math.Clamp(jitterRandom, 0d, 1d) * 2d - 1d) * jitterRange
-            : 0d;
+        var amplitudeRatio = Math.Abs(Math.Clamp(jitterRandom, 0d, 1d) - 0.5d) * 2d;
+        var jitterAmplitude = DefaultJitterMaxMs.Equals(DefaultJitterMinMs)
+            ? DefaultJitterMinMs
+            : DefaultJitterMinMs + amplitudeRatio * (DefaultJitterMaxMs - DefaultJitterMinMs);
+        var jitterDirection = jitterRandom >= 0.5d ? 1d : -1d;
+        var jitter = jitterAmplitude * jitterDirection;
 
         var backoff = overrideBackoff ?? _state.CurrentBackoffMs;
         return Math.Max(0d, baseMs + jitter + backoff);
@@ -508,7 +633,7 @@ internal sealed class KalamikPolicy
 
     internal (double MinMs, double MaxMs) GetDelayBoundsForTesting() => ResolveDelayBounds();
 
-    internal PolicySnapshot CaptureSnapshot()
+    public PolicySnapshot CaptureSnapshot()
     {
         lock (_stateLock)
         {
@@ -522,6 +647,40 @@ internal sealed class KalamikPolicy
                 _state.NextAllowedAt,
                 _state.CircuitReason,
                 _state.CircuitOpenUntil > DateTimeOffset.MinValue ? _state.CircuitOpenUntil : null);
+        }
+    }
+
+    internal KalamikHostStateSnapshot CaptureHostState()
+    {
+        lock (_stateLock)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var state = KalamikCircuitState.Closed;
+            DateTimeOffset? circuitUntil = null;
+            TimeSpan? pause = null;
+
+            if (_state.CircuitOpenUntil > now)
+            {
+                state = KalamikCircuitState.Open;
+                circuitUntil = _state.CircuitOpenUntil;
+                pause = circuitUntil - now;
+            }
+            else if (_state.CurrentBackoffMs > 0)
+            {
+                state = KalamikCircuitState.HalfOpen;
+                pause = TimeSpan.FromMilliseconds(_state.CurrentBackoffMs);
+            }
+
+            return new KalamikHostStateSnapshot(
+                state,
+                _state.NextAllowedAt,
+                circuitUntil,
+                pause,
+                _state.CircuitReason,
+                _state.CurrentBackoffMs,
+                _state.Inflight,
+                _state.ConsecutiveCaptchas,
+                _state.CaptchaTierLevel);
         }
     }
 
@@ -655,10 +814,12 @@ internal sealed class KalamikPolicy
         var baseMs = minMs.Equals(maxMs)
             ? minMs
             : minMs + _random.NextDouble() * (maxMs - minMs);
-
-        var jitterRange = baseMs * DefaultJitterRatio;
-        var jitter = jitterRange > 0
-            ? (_random.NextDouble() * 2d - 1d) * jitterRange
+        var jitterAmplitude = DefaultJitterMaxMs.Equals(DefaultJitterMinMs)
+            ? DefaultJitterMinMs
+            : DefaultJitterMinMs + _random.NextDouble() * (DefaultJitterMaxMs - DefaultJitterMinMs);
+        var jitterDirection = _random.NextDouble() < 0.5 ? -1d : 1d;
+        var jitter = jitterAmplitude > 0
+            ? jitterAmplitude * jitterDirection
             : 0d;
 
         return Math.Max(0d, baseMs + jitter + _state.CurrentBackoffMs);
@@ -795,6 +956,9 @@ internal sealed class KalamikPolicy
         public int LastSummaryAttempt { get; set; }
         public bool SitemapChecked { get; set; }
         public bool SitemapAvailable { get; set; }
+        public int ConsecutiveCaptchas { get; set; }
+        public int CaptchaTierLevel { get; set; }
+        public DateTimeOffset LastCaptchaCircuitAt { get; set; } = DateTimeOffset.MinValue;
 
         public void Reset()
         {
@@ -818,6 +982,9 @@ internal sealed class KalamikPolicy
             LastSummaryAttempt = 0;
             SitemapChecked = false;
             SitemapAvailable = false;
+            ConsecutiveCaptchas = 0;
+            CaptchaTierLevel = 0;
+            LastCaptchaCircuitAt = DateTimeOffset.MinValue;
         }
     }
 }
