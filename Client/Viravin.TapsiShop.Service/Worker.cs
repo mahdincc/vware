@@ -31,12 +31,13 @@ namespace Viravin.TapsiShop.Service
         private SpreadsheetsResource.ValuesResource _googleSheetValues;
         //private readonly CommandLineArgs _commandLineArgs;
         private readonly CacheService _cache;
-        private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
-        private readonly ITapsiPriceCalculator _priceCalculator;
+        private readonly ITapsiPricingEngine _pricingEngine;
+        private readonly ITapsiPricingInputMapper _pricingInputMapper;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
         private readonly IOptions<GoogleSheetOptions> _googleSheetOptions;
         private readonly IOptions<TapsiApiOptions> _tapsiApiOptions;
         private readonly ClearTapsiStock _clearTapsiStock;
+        private readonly ITapsiAutoUpdateStateStore _stateStore;
 
         private ChromeDriver Driver
         {
@@ -76,11 +77,12 @@ namespace Viravin.TapsiShop.Service
             GoogleSheetsHelper googleSheetsHelper,
             IOptions<SettingsViewModel> settings,
             CacheService cache,
-            ITapsiSupplierPriceProvider supplierPriceProvider,
-            ITapsiPriceCalculator priceCalculator,
+            ITapsiPricingEngine pricingEngine,
+            ITapsiPricingInputMapper pricingInputMapper,
             IOptions<TapsiPricingOptions> pricingOptions,
             IOptions<GoogleSheetOptions> googleSheetOptions,
             ClearTapsiStock clearTapsiStock,
+            ITapsiAutoUpdateStateStore stateStore,
             IOptions<TapsiApiOptions> tapsiApiOptions)
         {
             //, CommandLineArgs commandLineArgs
@@ -90,12 +92,13 @@ namespace Viravin.TapsiShop.Service
             //_hostApplicationLifetime = hostApplicationLifetime;
             //_commandLineArgs = commandLineArgs;
             _cache = cache;
-            _supplierPriceProvider = supplierPriceProvider;
-            _priceCalculator = priceCalculator;
+            _pricingEngine = pricingEngine;
+            _pricingInputMapper = pricingInputMapper;
             _pricingOptions = pricingOptions;
             _googleSheetOptions = googleSheetOptions;
             _clearTapsiStock = clearTapsiStock;
             _tapsiApiOptions = tapsiApiOptions;
+            _stateStore = stateStore;
         }
         #endregion
 
@@ -184,7 +187,9 @@ namespace Viravin.TapsiShop.Service
             int processedRows = 0;
             int skippedRows = 0;
             int failedRows = 0;
+            int skippedUnchanged = 0;
             var pricingOptions = _pricingOptions.Value;
+            var tapsiApiOptions = _tapsiApiOptions.Value;
             if (!pricingOptions.Enabled)
             {
                 _logger.Warning("Tapsi Worker: Pricing is disabled via TapsiPricing.Enabled. Exiting.");
@@ -201,18 +206,33 @@ namespace Viravin.TapsiShop.Service
                 pricingOptions.RoundingStepRial,
                 pricingOptions.OriginalPriceExtraPercent);
 
-            if (pricingOptions.ResetAllStockBeforeUpdate)
-            {
-                _logger.Information("Tapsi Worker: Starting global stock reset to zero for all products.");
-                var resetSuccess = await _clearTapsiStock.ResetAllStockAsync(0);
-                if (!resetSuccess)
-                {
-                    _logger.Error("Tapsi Worker: Global stock reset failed. Aborting price update run.");
-                    await ReturnMenuQuit();
-                    return;
-                }
+            var state = await _stateStore.LoadAsync();
+            state.Skus ??= new Dictionary<string, TapsiSkuState>(StringComparer.OrdinalIgnoreCase);
+            var previousManagedSkus = new HashSet<string>(state.Skus.Keys, StringComparer.OrdinalIgnoreCase);
+            var currentManagedSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var nextStateSkus = new Dictionary<string, TapsiSkuState>(StringComparer.OrdinalIgnoreCase);
 
-                _logger.Information("Tapsi Worker: Global stock reset completed. All products set to stock=0 before applying sheet updates.");
+            if (pricingOptions.ResetAllStockBeforeUpdate && !state.InitialResetDone)
+            {
+                if (tapsiApiOptions.DryRun)
+                {
+                    _logger.Information("Tapsi Worker: Dry-run enabled. Would perform initial global stock reset to zero.");
+                }
+                else
+                {
+                    _logger.Information("Tapsi Worker: Starting initial global stock reset to zero for all products.");
+                    var resetSuccess = await _clearTapsiStock.ResetAllStockAsync(0);
+                    if (!resetSuccess)
+                    {
+                        _logger.Error("Tapsi Worker: Global stock reset failed. Aborting price update run.");
+                        await ReturnMenuQuit();
+                        return;
+                    }
+
+                    state.InitialResetDone = true;
+                    await _stateStore.SaveAsync(state);
+                    _logger.Information("Tapsi Worker: Initial global stock reset completed and state saved. All products set to stock=0 before applying sheet updates.");
+                }
             }
 
             List<Dictionary<ReturnType, List<string>>> messageList = new List<Dictionary<ReturnType, List<string>>>();
@@ -269,56 +289,71 @@ namespace Viravin.TapsiShop.Service
                         newList.Count);
                     foreach (var (row, rowIndexValue) in newList)
                     {
-                        product product = new product();
-                        var tapsiSku = row[_settings.TapsiShopSkuColumn]?.ToString().Trim() ?? string.Empty;
-                        if (tapsiSku.IsNullOrEmpty())
+                        var pricingInput = await _pricingInputMapper.MapAsync(row, rowIndexValue);
+                        if (pricingInput == null)
                         {
-                            _logger.Warning("Tapsi Worker: Skipping row {RowIndex} because SKU is missing.", rowIndexValue);
                             skippedRows++;
+                            progress.Report((double)((index * 100) / totalTasks) / 100);
+                            index++;
                             continue;
                         }
 
-                        var supplierPrice = await _supplierPriceProvider.GetSupplierPriceRialAsync(
-                            tapsiSku,
-                            row);
-                        if (!supplierPrice.HasValue)
-                        {
-                            _logger.Warning(
-                                "Tapsi Worker: Skipping row {RowIndex} SKU={Sku} because no supplier price was found in DB.",
-                                rowIndexValue,
-                                tapsiSku);
-                            skippedRows++;
-                            continue;
-                        }
-
-                        var priceResult = _priceCalculator.Calculate(supplierPrice.Value, tapsiSku);
+                        var priceResult = _pricingEngine.Calculate(pricingInput);
                         if (priceResult == null)
                         {
                             skippedRows++;
+                            progress.Report((double)((index * 100) / totalTasks) / 100);
+                            index++;
                             continue;
                         }
 
-                        var discountedPrice = priceResult.Value.SpecialPriceRial;
+                        currentManagedSkus.Add(pricingInput.Sku);
+
+                        var discountedPrice = priceResult.SpecialPriceRial;
                         var extraPercent = pricingOptions.OriginalPriceExtraPercent;
                         var originalPrice = Math.Round(
                             discountedPrice * (1m + extraPercent / 100m),
                             MidpointRounding.AwayFromZero);
 
-                        product.price = (long)originalPrice;
-                        product.specialprice = (long)discountedPrice;
-                        product.id = tapsiSku;
-                        product.stock = _settings.TapsiShopStock;
+                        var priceValue = (long)originalPrice;
+                        var specialValue = (long)discountedPrice;
+                        var stockValue = pricingInput.Stock;
+
+                        if (state.Skus.TryGetValue(pricingInput.Sku, out var previousState) &&
+                            previousState.Stock == stockValue &&
+                            previousState.Price == priceValue &&
+                            previousState.SpecialPrice == specialValue)
+                        {
+                            skippedUnchanged++;
+                            if (!nextStateSkus.ContainsKey(pricingInput.Sku))
+                            {
+                                nextStateSkus[pricingInput.Sku] = previousState;
+                            }
+
+                            _logger.Information("Tapsi Worker: Skipped unchanged SKU={Sku}.", pricingInput.Sku);
+                            progress.Report((double)((index * 100) / totalTasks) / 100);
+                            index++;
+                            continue;
+                        }
+
+                        product product = new product
+                        {
+                            price = priceValue,
+                            specialprice = specialValue,
+                            id = pricingInput.Sku,
+                            stock = stockValue
+                        };
 
                         products.Add(product);
                         updatedCount++;
                         processedRows++;
                         _logger.Information(
                             "Tapsi pricing: SKU={Sku} discounted price={DiscountedPrice} Rial, original price={OriginalPrice} Rial (+{ExtraPercent}%) from cost {Cost} with ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}. Row={RowIndex}",
-                            tapsiSku,
+                            priceResult.Sku,
                             discountedPrice,
                             originalPrice,
                             extraPercent,
-                            supplierPrice.Value,
+                            priceResult.SupplierPriceRial,
                             pricingOptions.ProfitPercent,
                             pricingOptions.CommissionPercent,
                             rowIndexValue);
@@ -331,12 +366,99 @@ namespace Viravin.TapsiShop.Service
                     {
                         TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
                         tapsiProduct.products = products;
-                        var rtn = await UpdateProductAsync(tapsiProduct);
-                        _logger.Information(
-                            "Tapsi Worker: UpdateProductAsync returned for batch. ProductCount={ProductCount}",
-                            products.Count);
-                        messageList.Add(rtn);
+                        if (tapsiApiOptions.DryRun)
+                        {
+                            _logger.Information("Tapsi Worker: Dry-run enabled. Would send {ProductCount} products in this batch.", products.Count);
+                        }
+                        else
+                        {
+                            var (rtn, sendSuccess) = await UpdateProductAsync(tapsiProduct);
+                            _logger.Information(
+                                "Tapsi Worker: UpdateProductAsync returned for batch. ProductCount={ProductCount}",
+                                products.Count);
+                            messageList.Add(rtn);
+
+                            if (sendSuccess)
+                            {
+                                var now = DateTimeOffset.UtcNow;
+                                foreach (var p in products)
+                                {
+                                    nextStateSkus[p.id] = new TapsiSkuState
+                                    {
+                                        Price = p.price,
+                                        SpecialPrice = p.specialprice,
+                                        Stock = p.stock,
+                                        LastAppliedAt = now
+                                    };
+                                }
+                            }
+                        }
                     }
+                }
+
+                var toDisable = previousManagedSkus
+                    .Except(currentManagedSkus, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                _logger.Information(
+                    "Tapsi Worker: Cycle summary. CurrentManaged={CurrentManaged}, ToUpdate={ToUpdate}, SkippedUnchanged={SkippedUnchanged}, ToDisable={ToDisable}",
+                    currentManagedSkus.Count,
+                    updatedCount,
+                    skippedUnchanged,
+                    toDisable.Count);
+
+                if (toDisable.Count > 0)
+                {
+                    _logger.Information("Tapsi Worker: Disabling {Count} SKUs missing from current sheet.", toDisable.Count);
+                    if (tapsiApiOptions.DryRun)
+                    {
+                        _logger.Information("Tapsi Worker: Dry-run enabled. Would disable SKUs: {SkuList}", string.Join(", ", toDisable));
+                    }
+                    else
+                    {
+                        for (int d = 0; d < toDisable.Count; d += 30)
+                        {
+                            var batch = toDisable.Skip(d).Take(30).ToList();
+                            var disableProducts = new List<product>();
+                            foreach (var sku in batch)
+                            {
+                                var hasPrev = state.Skus.TryGetValue(sku, out var prev);
+                                disableProducts.Add(new product
+                                {
+                                    id = sku,
+                                    stock = 0,
+                                    price = hasPrev ? prev.Price : 0,
+                                    specialprice = hasPrev ? prev.SpecialPrice : 0
+                                });
+                            }
+
+                            var tapsiProduct = new TapsiProductViewModel { products = disableProducts };
+                            var (_, sendSuccess) = await UpdateProductAsync(tapsiProduct);
+                            _logger.Information(
+                                "Tapsi Worker: Disabled batch {BatchIndex} with {BatchSize} SKUs.",
+                                d / 30 + 1,
+                                disableProducts.Count);
+
+                            if (sendSuccess)
+                            {
+                                // Disabled SKUs are intentionally not added to nextStateSkus so they are not considered managed in the next run.
+                            }
+                        }
+                    }
+                }
+
+                foreach (var sku in currentManagedSkus)
+                {
+                    if (!nextStateSkus.ContainsKey(sku) && state.Skus.TryGetValue(sku, out var prevState))
+                    {
+                        nextStateSkus[sku] = prevState;
+                    }
+                }
+
+                if (!tapsiApiOptions.DryRun)
+                {
+                    state.Skus = new Dictionary<string, TapsiSkuState>(nextStateSkus, StringComparer.OrdinalIgnoreCase);
+                    await _stateStore.SaveAsync(state);
                 }
             }
             Console.ResetColor();
@@ -780,11 +902,12 @@ namespace Viravin.TapsiShop.Service
             return result;
         }
 
-        private async Task<Dictionary<ReturnType, List<string>>> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
+        private async Task<(Dictionary<ReturnType, List<string>> Messages, bool Success)> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
         {
             Dictionary<ReturnType, List<string>> messageList = new Dictionary<ReturnType, List<string>>();
             List<string> errorMessageList = new List<string>();
             List<string> successMessageList = new List<string>();
+            bool requestSucceeded = false;
 
             try
             {
@@ -812,7 +935,7 @@ namespace Viravin.TapsiShop.Service
 
                     messageList.Add(ReturnType.Failure, errorMessageList);
                     messageList.Add(ReturnType.Success, successMessageList);
-                    return messageList;
+                    return (messageList, false);
                 }
 
                 if (tapsiApiOptions.DryRun)
@@ -843,7 +966,7 @@ namespace Viravin.TapsiShop.Service
 
                     messageList.Add(ReturnType.Failure, errorMessageList);
                     messageList.Add(ReturnType.Success, successMessageList);
-                    return messageList;
+                    return (messageList, false);
                 }
 
                 _logger.Information(
@@ -869,6 +992,7 @@ namespace Viravin.TapsiShop.Service
                 var response = await client.SendAsync(request);
                 _logger.Information("Tapsi Worker: Tapsi API responded with StatusCode={StatusCode}", response.StatusCode);
                 response.EnsureSuccessStatusCode();
+                requestSucceeded = true;
 
                 var body = await response.Content.ReadAsStringAsync();
                 var result = JsonSerializer.Deserialize<TapsiResultViewModel>(body);
@@ -937,7 +1061,7 @@ namespace Viravin.TapsiShop.Service
 
             messageList.Add(ReturnType.Failure, errorMessageList);
             messageList.Add(ReturnType.Success, successMessageList);
-            return messageList;
+            return (messageList, requestSucceeded);
         }
 
         private async Task SetCustomProductCountAsync(CommandLineArgs dataArg)

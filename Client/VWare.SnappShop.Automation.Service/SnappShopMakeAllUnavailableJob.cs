@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Net.Http;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SnappShopAdmin.Models;
@@ -191,7 +193,15 @@ public sealed class SnappShopMakeAllUnavailableJob
                 filteredCount,
                 collected.Count);
 
-            totalPages = pageModel.Meta?.Pagination?.TotalPages ?? page;
+            var reportedTotalPages = pageModel.Meta?.Pagination?.TotalPages;
+            if (reportedTotalPages.HasValue && reportedTotalPages.Value > 0)
+            {
+                totalPages = Math.Max(totalPages, reportedTotalPages.Value);
+            }
+            else
+            {
+                totalPages = Math.Max(totalPages, page);
+            }
 
             if (maxPages.HasValue && maxPages.Value > 0 && page >= maxPages.Value)
             {
@@ -245,6 +255,47 @@ public sealed class SnappShopMakeAllUnavailableJob
             if (response.Model != null)
             {
                 return response.Model;
+            }
+
+            if (response.DeserializationError)
+            {
+                var payloadNote = string.IsNullOrWhiteSpace(response.PayloadPath)
+                    ? "Payload was not persisted."
+                    : $"Payload saved to {response.PayloadPath}.";
+
+                if (attempt < maxRetries)
+                {
+                    _logger.LogWarning(
+                        "Deserialization failed for shop {ShopCode} page {Page} attempt {Attempt}/{MaxRetries}. {PayloadNote} Retrying after {Delay}ms.",
+                        shopCode,
+                        page,
+                        attempt,
+                        maxRetries,
+                        payloadNote,
+                        delayBetweenPagesMs);
+
+                    if (delayBetweenPagesMs > 0)
+                    {
+                        await Task.Delay(delayBetweenPagesMs, cancellationToken);
+                    }
+
+                    continue;
+                }
+
+                var fallbackModel = TryFallbackParseProducts(response.RawBody, shopCode, page, response.PayloadPath);
+                if (fallbackModel != null)
+                {
+                    return fallbackModel;
+                }
+
+                _logger.LogWarning(
+                    "Skipping shop {ShopCode} page {Page} after {Attempts} failed parse attempts. {PayloadNote}",
+                    shopCode,
+                    page,
+                    attempt,
+                    payloadNote);
+
+                return BuildEmptyProductListPage(page);
             }
 
             var errorCode = response.ErrorCode;
@@ -310,21 +361,282 @@ public sealed class SnappShopMakeAllUnavailableJob
                 var pageModel = JsonConvert.DeserializeObject<ProductAutomationListModel>(body);
                 if (pageModel != null)
                 {
-                    return new ProductPageFetchResult(pageModel, null, string.Empty);
+                    return new ProductPageFetchResult(pageModel, null, string.Empty, false, body, null);
                 }
 
-                return new ProductPageFetchResult(null, null, "SnappShop returned an empty product list payload.");
+                return new ProductPageFetchResult(null, null, "SnappShop returned an empty product list payload.", false, body, null);
             }
             catch (JsonException jsonEx)
             {
-                _logger.LogError(jsonEx, "Failed to deserialize SnappShop product list for shop {ShopCode} page {Page}.", shopCode, page);
-                return new ProductPageFetchResult(null, null, "Failed to parse product list response.");
+                var payloadPath = SaveDeserializeErrorPayload(shopCode, page, body);
+                _logger.LogError(
+                    jsonEx,
+                    "Failed to deserialize SnappShop product list for shop {ShopCode} page {Page}. Payload saved to {PayloadPath}.",
+                    shopCode,
+                    page,
+                    payloadPath ?? "<unknown>");
+                return new ProductPageFetchResult(null, null, "Failed to parse product list response.", true, body, payloadPath);
             }
         }
 
         var error = TryDeserializeApiError(body);
         var message = error?.Message ?? "Problem or Forbidden!";
-        return new ProductPageFetchResult(null, error?.Code, message);
+        return new ProductPageFetchResult(null, error?.Code, message, false, body, null);
+    }
+
+    private string? SaveDeserializeErrorPayload(string shopCode, int page, string body)
+    {
+        try
+        {
+            var basePath = AppContext.BaseDirectory ?? Directory.GetCurrentDirectory();
+            var folder = Path.Combine(basePath, "logs", "snappshop", "deserialize_errors");
+            Directory.CreateDirectory(folder);
+
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmssfff");
+            var fileName = $"{shopCode}_page_{page}_{timestamp}.json";
+            var fullPath = Path.Combine(folder, fileName);
+            File.WriteAllText(fullPath, body);
+            return fullPath;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to persist raw SnappShop payload for shop {ShopCode} page {Page}.",
+                shopCode,
+                page);
+            return null;
+        }
+    }
+
+    private ProductAutomationListModel? TryFallbackParseProducts(string? rawBody, string shopCode, int page, string? payloadPath)
+    {
+        if (string.IsNullOrWhiteSpace(rawBody))
+        {
+            _logger.LogWarning(
+                "Fallback parsing skipped for shop {ShopCode} page {Page}: empty body.",
+                shopCode,
+                page);
+            return null;
+        }
+
+        try
+        {
+            var root = JObject.Parse(rawBody);
+            var dataArray = root["data"] as JArray;
+            var items = new List<ProductAutomationList_Data>();
+
+            if (dataArray != null)
+            {
+                foreach (var token in dataArray.OfType<JObject>())
+                {
+                    var product = new ProductAutomationList_Data
+                    {
+                        Id = token["id"]?.ToString() ?? string.Empty,
+                        Sku = token["sku"]?.ToString(),
+                        Active = SafeToBool(token["active"]),
+                        Capacity = SafeToInt(token["capacity"]),
+                        Stock = SafeToInt(token["stock"]) ?? 0,
+                        WarehouseStock = SafeToInt(token["warehouse_stock"]) ?? 0,
+                        Title = token["title"]?.ToString() ?? string.Empty,
+                        TitleEn = token["title_en"]?.ToString(),
+                        Thumbnail = token["thumbnail"]?.ToString(),
+                        Price = SafeToLong(token["price"]) ?? 0,
+                        Warranty = BuildFallbackWarranty(token["warranty"]),
+                        Discount = token["discount"],
+                        VariationAttributes = null,
+                        CreatedAt = SafeToDate(token["created_at"])
+                    };
+
+                    items.Add(product);
+                }
+            }
+
+            var pagination = BuildFallbackPagination(root["meta"], page);
+            var payloadNote = string.IsNullOrWhiteSpace(payloadPath)
+                ? "See deserialize failure logs for details."
+                : $"Payload saved to {payloadPath}.";
+
+            _logger.LogWarning(
+                "Using fallback parsing for shop {ShopCode} page {Page}. {PayloadNote}",
+                shopCode,
+                page,
+                payloadNote);
+
+            return new ProductAutomationListModel
+            {
+                Status = root["status"]?.Value<bool?>() ?? true,
+                Data = items,
+                Meta = new ProductAutomation_Meta { Pagination = pagination }
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Fallback parsing failed for shop {ShopCode} page {Page}. PayloadPath={PayloadPath}.",
+                shopCode,
+                page,
+                payloadPath ?? "<none>");
+            return null;
+        }
+    }
+
+    private static ProductAutomationListModel BuildEmptyProductListPage(int page)
+    {
+        return new ProductAutomationListModel
+        {
+            Status = false,
+            Data = new List<ProductAutomationList_Data>(),
+            Meta = new ProductAutomation_Meta
+            {
+                Pagination = new ProductAutomation_Meta_Pagination
+                {
+                    Total = 0,
+                    Count = 0,
+                    PerPage = 0,
+                    CurrentPage = page,
+                    TotalPages = page,
+                    Links = new ProductAutomation_Meta_Pagination_Links()
+                }
+            }
+        };
+    }
+
+    private static ProductAutomation_Meta_Pagination BuildFallbackPagination(JToken? metaToken, int page)
+    {
+        var paginationToken = metaToken?["pagination"];
+        var linksToken = paginationToken?["links"];
+
+        return new ProductAutomation_Meta_Pagination
+        {
+            Total = SafeToInt(paginationToken?["total"]) ?? 0,
+            Count = SafeToInt(paginationToken?["count"]) ?? 0,
+            PerPage = SafeToInt(paginationToken?["per_page"]) ?? 0,
+            CurrentPage = SafeToInt(paginationToken?["current_page"]) ?? page,
+            TotalPages = SafeToInt(paginationToken?["total_pages"]) ?? page,
+            Links = new ProductAutomation_Meta_Pagination_Links
+            {
+                Next = linksToken?["next"]?.ToString(),
+                Previous = linksToken?["previous"]?.ToString()
+            }
+        };
+    }
+
+    private static ProductAutomationList_Data_Warranty BuildFallbackWarranty(JToken? warrantyToken)
+    {
+        if (warrantyToken is JObject warrantyObject)
+        {
+            return new ProductAutomationList_Data_Warranty
+            {
+                Id = warrantyObject["id"]?.ToString() ?? string.Empty,
+                Title = warrantyObject["title"]?.ToString() ?? string.Empty,
+                CompanyTitle = warrantyObject["company_title"]?.ToString() ?? string.Empty,
+                Duration = warrantyObject["duration"]?.ToString(),
+                Description = warrantyObject["description"]?.ToString()
+            };
+        }
+
+        return new ProductAutomationList_Data_Warranty
+        {
+            Id = string.Empty,
+            Title = string.Empty,
+            CompanyTitle = string.Empty,
+            Duration = null,
+            Description = null
+        };
+    }
+
+    private static int? SafeToInt(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+        {
+            return null;
+        }
+
+        if (token.Type == JTokenType.Integer)
+        {
+            return token.Value<int>();
+        }
+
+        if (token.Type == JTokenType.Float)
+        {
+            return (int)Math.Round(token.Value<double>());
+        }
+
+        if (int.TryParse(token.ToString(), out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    private static long? SafeToLong(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+        {
+            return null;
+        }
+
+        if (token.Type == JTokenType.Integer)
+        {
+            return token.Value<long>();
+        }
+
+        if (token.Type == JTokenType.Float)
+        {
+            return (long)Math.Round(token.Value<double>());
+        }
+
+        if (long.TryParse(token.ToString(), out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    private static bool SafeToBool(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+        {
+            return false;
+        }
+
+        if (token.Type == JTokenType.Boolean)
+        {
+            return token.Value<bool>();
+        }
+
+        if (bool.TryParse(token.ToString(), out var parsedBool))
+        {
+            return parsedBool;
+        }
+
+        if (token.Type == JTokenType.Integer || token.Type == JTokenType.Float)
+        {
+            return token.Value<double>() != 0;
+        }
+
+        return false;
+    }
+
+    private static DateTime SafeToDate(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null)
+        {
+            return DateTime.MinValue;
+        }
+
+        if (token.Type == JTokenType.Date)
+        {
+            return token.Value<DateTime>();
+        }
+
+        return DateTime.TryParse(token.ToString(), out var parsed)
+            ? parsed
+            : DateTime.MinValue;
     }
 
     private static string BuildPageQuery(int page, bool? activeStatus)
@@ -367,7 +679,13 @@ public sealed class SnappShopMakeAllUnavailableJob
         }
     }
 
-    private sealed record ProductPageFetchResult(ProductAutomationListModel? Model, int? ErrorCode, string ErrorMessage);
+    private sealed record ProductPageFetchResult(
+        ProductAutomationListModel? Model,
+        int? ErrorCode,
+        string ErrorMessage,
+        bool DeserializationError,
+        string? RawBody,
+        string? PayloadPath);
 
     private async Task ExecuteUpdatesAsync(
         ProductService productService,

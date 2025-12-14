@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace SnappShopAdmin.Models;
 
@@ -51,7 +52,7 @@ public class ProductAutomationList_Data
     public ProductAutomationList_Data_Warranty Warranty { get; set; }
 
     [JsonProperty("discount")]
-    public long? Discount { get; set; }
+    public JToken? Discount { get; set; }
 
     [JsonProperty("variation_attributes")]
     public List<ProductAutomationList_Data_VariationAttribute>? VariationAttributes { get; set; }

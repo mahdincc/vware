@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using PersianDate.Standard;
 using Serilog;
 using VWare.Calculator.Service.Cache;
+using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Mapper;
 using VWare.Calculator.Service.Base;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,18 @@ public class Core : BaseClass
     private static readonly HashSet<Domains.Enums.Shop> _supplierShops = Enum.GetValues<Domains.Enums.Shop>()
         .Where(s => s != Domains.Enums.Shop.SnappShop)
         .ToHashSet();
+    private static readonly HashSet<Domains.Enums.Shop> _offlineManualShops = new()
+    {
+        Domains.Enums.Shop.OfflinePurchased,
+        Domains.Enums.Shop.OfflineInput1,
+        Domains.Enums.Shop.OfflineInput2
+    };
+    private static readonly (Domains.Enums.Shop Shop, string SellerName)[] _offlineManualSources =
+    {
+        (Domains.Enums.Shop.OfflinePurchased, "OfflinePurchased"),
+        (Domains.Enums.Shop.OfflineInput1, "OfflineInput1"),
+        (Domains.Enums.Shop.OfflineInput2, "OfflineInput2"),
+    };
 
     private SettingsModel _settings;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
@@ -443,6 +456,11 @@ public class Core : BaseClass
                 Console.WriteLine();
                 Console.WriteLine("Start Shop: " + shop);
                 Console.WriteLine();
+                if (IsOfflineManualShop(shop))
+                {
+                    _logger.Information("{Method}: Skipping offline manual shop during crawling stage: {Shop}", GetThis(), shop);
+                    continue;
+                }
 
                 if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
                     continue;
@@ -628,6 +646,122 @@ public class Core : BaseClass
         }
 
         return result;
+    }
+
+    private async Task UpsertOfflineManualSuppliersAsync(ApplicationDbContext dbContext, Domains.Crawler crawler, List<object> row)
+    {
+        var linkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
+        var colorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
+        var warrantyIndex = _settings.GoogleSheet.ColumnIndex.SnappShopWarranty;
+        var productNameIndex = _settings.GoogleSheet.ColumnIndex.SnappShopProductName;
+
+        var rawLink = row.ElementAtOrDefault(linkIndex)?.ToString()?.Trim();
+        var normalizedLink = rawLink?.UrlCorrection();
+        if (string.IsNullOrWhiteSpace(normalizedLink))
+        {
+            return;
+        }
+
+        var color = row.ElementAtOrDefault(colorIndex)?.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(color))
+        {
+            return;
+        }
+
+        var warrantyText = row.ElementAtOrDefault(warrantyIndex)?.ToString();
+        var productName = row.ElementAtOrDefault(productNameIndex)?.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(productName))
+        {
+            productName = normalizedLink;
+        }
+
+        bool hasChanges = false;
+
+        foreach (var src in _offlineManualSources)
+        {
+            var cell = src.Shop switch
+            {
+                Domains.Enums.Shop.OfflinePurchased => row.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.PurchasedPrice),
+                Domains.Enums.Shop.OfflineInput1 => row.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.OfflineInput1),
+                Domains.Enums.Shop.OfflineInput2 => row.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.OfflineInput2),
+                _ => null
+            };
+
+            var txt = cell?.ToString()?.Replace(",", "").Trim();
+            var existing = await dbContext.Products.FirstOrDefaultAsync(p =>
+                p.Link == normalizedLink &&
+                p.Color == color &&
+                p.Seller == src.SellerName &&
+                p.CrawlerId == crawler.Id);
+
+            if (string.IsNullOrWhiteSpace(txt) || !decimal.TryParse(txt, out var price) || price <= 0)
+            {
+                if (existing != null)
+                {
+                    dbContext.Products.Remove(existing);
+                    hasChanges = true;
+                    _logger.Information(
+                        "{Method}: Removed offline supplier price because cell was empty/invalid. Link={Link}, Color={Color}, Supplier={Supplier}",
+                        GetThis(),
+                        normalizedLink,
+                        color,
+                        src.SellerName);
+                }
+
+                continue;
+            }
+
+            var priceLong = (long)Math.Round(price);
+
+            if (existing != null)
+            {
+                existing.Price = priceLong;
+                existing.PriceWithDiscount = priceLong;
+                existing.PriceDiscountPercent = 0;
+                existing.IsInBox = true;
+                existing.Warranty = warrantyText;
+                existing.Name = string.IsNullOrWhiteSpace(existing.Name) ? productName : existing.Name;
+                existing.EnName ??= productName;
+            }
+            else
+            {
+                Domains.Product product = new()
+                {
+                    Brand = null,
+                    Category = null,
+                    Color = color,
+                    DeliveryType = null,
+                    EnName = productName,
+                    Name = productName,
+                    IsInBox = true,
+                    Link = normalizedLink,
+                    Price = priceLong,
+                    PriceDiscountPercent = 0,
+                    PriceWithDiscount = priceLong,
+                    PriceUnit = null,
+                    Seller = src.SellerName,
+                    SellerLink = null,
+                    Warranty = warrantyText,
+                    IsSystemic = true,
+                    CrawlerId = crawler.Id,
+                };
+                dbContext.Products.Add(product);
+            }
+
+            hasChanges = true;
+            _logger.Information(
+                "{Method}: Upserted offline supplier price. Link={Link}, Color={Color}, Supplier={Supplier}, BuyPrice={Price}",
+                GetThis(),
+                normalizedLink,
+                color,
+                src.SellerName,
+                priceLong);
+        }
+
+        if (hasChanges)
+        {
+            await dbContext.SaveChangesAsync();
+        }
     }
 
     private async Task<bool> SaveDataToDbAsync()
@@ -838,6 +972,7 @@ public class Core : BaseClass
 
         var snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
         var snappShopColorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
+        var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
 
         using var dbContext = _dbService.DbContext();
         var crawler = await dbContext.Crawlers
@@ -897,12 +1032,73 @@ public class Core : BaseClass
                 var rowWatch = Stopwatch.StartNew();
                 try
                 {
+                    await UpsertOfflineManualSuppliersAsync(dbContext, crawler, data);
+
+                    var productCode = data.ElementAtOrDefault(snappShopIdIndex)?.ToString()?.Trim();
+
                     Dictionary<Domains.Enums.Shop, PriceModel?>? priceList =
                         await _price.GetPriceListFromDBAsync(data);
                     if (priceList == null)
                         continue;
 
+                    var lastMarketPrice = await GetLastMarketPriceAsync(dbContext, productCode);
+
+                    var supplierOffers = priceList
+                        .Where(kv => IsSupplierShop(kv.Key) && kv.Value != null && kv.Value.BuyPrice > 0)
+                        .Select(kv => new SupplierPriceItem
+                        {
+                            ProductId = kv.Value!.ProductId,
+                            ProductCode = productCode ?? string.Empty,
+                            CrawlerId = crawler.Id,
+                            Seller = kv.Value!.ProductSeller ?? string.Empty,
+                            Shop = kv.Key,
+                            SupplierPrice = kv.Value!.BuyPrice,
+                            InsertDateTime = null
+                        })
+                        .ToList();
+
+                    var filterResult = SupplierPriceOutlierFilter.Filter(
+                        supplierOffers,
+                        lastMarketPrice);
+
+                    var filteredShops = filterResult.FilteredOffers
+                        .Select(o => o.Shop)
+                        .ToHashSet();
+
+                    foreach (var shopKey in priceList.Keys.Where(IsSupplierShop).ToList())
+                    {
+                        if (!filteredShops.Contains(shopKey))
+                        {
+                            priceList[shopKey] = null;
+                        }
+                    }
+
+                    if (filterResult.RemovedOffers.Count > 0)
+                    {
+                        foreach (var removed in filterResult.RemovedOffers)
+                        {
+                            _logger.Warning(
+                                "{Method}: Removed supplier price outlier. ProductCode={ProductCode}, Seller={Seller}, Price={Price}, Baseline={Baseline}, LastMarketPrice={LastMarketPrice}, Shop={Shop}",
+                                GetThis(),
+                                removed.ProductCode,
+                                removed.Seller,
+                                removed.SupplierPrice,
+                                filterResult.BaselinePrice,
+                                lastMarketPrice,
+                                removed.Shop);
+                        }
+                    }
+
+                    if (filterResult.UsedFallback)
+                    {
+                        _logger.Warning(
+                            "{Method}: Outlier filter fallback: all supplier prices were excluded; using original prices for ProductCode={ProductCode}.",
+                            GetThis(),
+                            productCode ?? string.Empty);
+                    }
+
                     ExtraPriceModel? extraPrice = null;
+                    // ChargerPrice (84) still only populates ExtraPriceModel.ChargerPrice and is independent from manual buy prices.
                     var chargerPriceObj = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
                     if (chargerPriceObj != null && !string.IsNullOrWhiteSpace(chargerPriceObj.ToString()))
                     {
@@ -1590,6 +1786,7 @@ public class Core : BaseClass
     }
 
     private static bool IsSupplierShop(Domains.Enums.Shop shop) => _supplierShops.Contains(shop);
+    private static bool IsOfflineManualShop(Domains.Enums.Shop shop) => _offlineManualShops.Contains(shop);
 
     private async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
     {
@@ -2025,6 +2222,20 @@ public class Core : BaseClass
     #endregion
 
     #region Helpers
+    private async Task<decimal?> GetLastMarketPriceAsync(ApplicationDbContext dbContext, string? productCode)
+    {
+        if (string.IsNullOrWhiteSpace(productCode))
+        {
+            return null;
+        }
+
+        return await dbContext.ProductsPriceUpdate
+            .AsNoTracking()
+            .Where(p => p.ProductCode == productCode && p.IsSystemic)
+            .OrderByDescending(p => p.InsertDateTime)
+            .Select(p => (decimal?)p.Price)
+            .FirstOrDefaultAsync(System.Threading.CancellationToken.None);
+    }
 
     private Task<string> GetSnappShopPanelTokenAsync()
     {
@@ -2070,4 +2281,3 @@ public class Core : BaseClass
 
     #endregion
 }
-

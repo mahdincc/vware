@@ -37,6 +37,9 @@ namespace Domains.Models.Calculator
     public class GoogleSheetColumnsIndexModel
     {
         public required int ChargerPrice { get; set; }
+        public required int PurchasedPrice { get; set; }
+        public required int OfflineInput1 { get; set; }
+        public required int OfflineInput2 { get; set; }
         public required int Status { get; set; }
         public required int SnappShopId { get; set; }
         public required int SnappShopChecksum { get; set; }

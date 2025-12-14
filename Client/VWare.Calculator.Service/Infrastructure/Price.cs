@@ -22,6 +22,12 @@ public class Price : BaseClass
     private static readonly HashSet<ShopEnum> _supplierShops = Enum.GetValues<ShopEnum>()
         .Where(s => s != ShopEnum.SnappShop)
         .ToHashSet();
+    private static readonly HashSet<ShopEnum> _offlineManualShops = new()
+    {
+        ShopEnum.OfflinePurchased,
+        ShopEnum.OfflineInput1,
+        ShopEnum.OfflineInput2
+    };
     private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
     private SettingsModel _settings => _settingsMonitor.CurrentValue;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
@@ -175,6 +181,7 @@ public class Price : BaseClass
     public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromCacheAsync(List<object> data)
     {
         await Task.Delay(1);
+        // TODO: Manual offline buy prices are applied in Core as buyPriceOverride only; persist as a synthetic ManualOffline supplier row or a dedicated column once the DB schema supports it.
 
         if (data == null)
         {
@@ -261,6 +268,7 @@ public class Price : BaseClass
     public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromDBAsync(List<object> data)
     {
         await Task.Delay(1);
+        // Offline manual sheet columns (81/82/83) are persisted as offline suppliers and flow through this standard supplier lookup.
 
         // دقت: اگر کل ردیف null بود، همون اول ردش کن
         if (data == null)
@@ -317,8 +325,9 @@ public class Price : BaseClass
                         continue;
                     }
 
+                    var isOfflineManual = IsOfflineManualShop(shop);
                     var shopCreator = mapping.Creator;
-                    if (shopCreator == null || !shopCreator.IsActive)
+                    if (!isOfflineManual && (shopCreator == null || !shopCreator.IsActive))
                     {
                         // شاپ غیرفعال
                         continue;
@@ -401,6 +410,19 @@ public class Price : BaseClass
 
                     bool isNoCompetitor = isViravin && productList.Count == 1;
 
+                    var selectedSupplierPrice = SelectSupplierPrice(product, shop);
+                    if (!selectedSupplierPrice.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var purchasePrice = selectedSupplierPrice.Value;
+                    if (shop == ShopEnum.GooshiOnline)
+                    {
+                        _logger.Information("{Method}: {Shop}: Using GooshiOnline supplier price from Products.Price (ignoring PriceWithDiscount). Link={Link}, Price={Price}, PriceWithDiscount={PriceWithDiscount}.",
+                            GetThis(), shop, normalizedLink, product.Price, product.PriceWithDiscount);
+                    }
+
                     var priceModel = new PriceModel
                     {
                         shop = shop,
@@ -411,10 +433,10 @@ public class Price : BaseClass
                         ProductDeliveryType = product.DeliveryType ?? string.Empty,
                         IsViravin = isViravin,
                         IsNoCompetitor = isNoCompetitor,
-                        ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
+                        ProductPrice = purchasePrice,
                         ProductLink = product.Link,
                         ProductId = product.Id,
-                        BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
+                        BuyPrice = purchasePrice
                     };
 
                     // این شاپ، قیمت معتبر دارد
@@ -450,6 +472,7 @@ public class Price : BaseClass
     }
 
       private static bool IsSupplierShop(ShopEnum shop) => _supplierShops.Contains(shop);
+      private static bool IsOfflineManualShop(ShopEnum shop) => _offlineManualShops.Contains(shop);
 
       private static long? GetProductPriceValue(ProductShopViewModel product)
       {
@@ -660,6 +683,31 @@ public class Price : BaseClass
       {
           if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
           if (product.Price > 0) return product.Price;
+          return null;
+      }
+
+      internal static long? SelectSupplierPrice(Domains.Product product, ShopEnum shop)
+      {
+          if (product == null)
+          {
+              return null;
+          }
+
+          if (shop == ShopEnum.GooshiOnline)
+          {
+              return product.Price > 0 ? product.Price : null;
+          }
+
+          if (product.PriceWithDiscount > 0)
+          {
+              return product.PriceWithDiscount;
+          }
+
+          if (product.Price > 0)
+          {
+              return product.Price;
+          }
+
           return null;
       }
 

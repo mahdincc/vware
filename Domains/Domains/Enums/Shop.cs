@@ -21,6 +21,9 @@
         SanaHamrah = 16,
         Kalamik = 17,
         Zitro = 18,
+        OfflinePurchased = 19,
+        OfflineInput1 = 20,
+        OfflineInput2 = 21,
     }
 
     public enum Delivery : int

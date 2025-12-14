@@ -345,9 +345,12 @@ namespace Viravin.TapsiShop.Service
 
                           services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                           services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                          services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
+                          services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
                           services.AddSingleton<TapsiTokenManager>();
                           services.AddSingleton<TapsiPriceVerificationService>();
                           services.AddSingleton<ClearTapsiStock>();
+                          services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
                           services.AddSingleton<Worker>();
                       })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -442,9 +445,12 @@ namespace Viravin.TapsiShop.Service
 
                               services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                              services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
+                              services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
                               services.AddSingleton<TapsiTokenManager>();
                               services.AddSingleton<TapsiPriceVerificationService>();
                               services.AddSingleton<ClearTapsiStock>();
+                              services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
                               services.AddSingleton<Worker>();
                           })
                         .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
