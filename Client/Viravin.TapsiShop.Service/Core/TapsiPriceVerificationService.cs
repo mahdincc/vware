@@ -30,9 +30,9 @@ namespace Viravin.TapsiShop.Service.Core
         private const string ProductsEndpointTemplate = "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products/{0}/{1}";
 
         private readonly SettingsViewModel _settings;
-        private readonly ITapsiSupplierPriceProvider _supplierPriceProvider;
+        private readonly ITapsiPricingInputMapper _pricingInputMapper;
+        private readonly ITapsiPricingEngine _pricingEngine;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
-        private readonly ITapsiPriceCalculator _priceCalculator;
         private readonly TapsiTokenManager _tokenManager;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly SpreadsheetsResource.ValuesResource _googleSheetValues;
@@ -42,17 +42,17 @@ namespace Viravin.TapsiShop.Service.Core
         public TapsiPriceVerificationService(
             IOptions<SettingsViewModel> settings,
             GoogleSheetsHelper googleSheetsHelper,
-            ITapsiSupplierPriceProvider supplierPriceProvider,
+            ITapsiPricingInputMapper pricingInputMapper,
+            ITapsiPricingEngine pricingEngine,
             IOptions<TapsiPricingOptions> pricingOptions,
-            ITapsiPriceCalculator priceCalculator,
             TapsiTokenManager tokenManager,
             IHttpClientFactory httpClientFactory,
             IOptions<GoogleSheetOptions> googleSheetOptions)
         {
             _settings = settings.Value;
-            _supplierPriceProvider = supplierPriceProvider;
+            _pricingInputMapper = pricingInputMapper;
+            _pricingEngine = pricingEngine;
             _pricingOptions = pricingOptions;
-            _priceCalculator = priceCalculator;
             _tokenManager = tokenManager;
             _httpClientFactory = httpClientFactory;
             _googleSheetValues = googleSheetsHelper.Service.Spreadsheets.Values;
@@ -80,23 +80,22 @@ namespace Viravin.TapsiShop.Service.Core
                 foreach (var entry in expectedSkuRows)
                 {
                     var sku = entry.Key;
-                    var row = entry.Value;
+                    var (row, rowIndex) = entry.Value;
 
                     if (!tapsiProducts.TryGetValue(sku, out var tapsiItem))
                     {
                         summary.MissingTapsiProductCount++;
                         continue;
                     }
-
-                    var minSupplierPrice = await _supplierPriceProvider.GetSupplierPriceRialAsync(sku, row, cancellationToken);
-                    if (!minSupplierPrice.HasValue)
+                    var pricingInput = await _pricingInputMapper.MapAsync(row, rowIndex, cancellationToken);
+                    if (pricingInput == null)
                     {
                         summary.MissingDbPriceCount++;
                         continue;
                     }
 
-                    var calculation = _priceCalculator.Calculate(minSupplierPrice.Value, sku);
-                    if (calculation == null)
+                    var priceResult = _pricingEngine.Calculate(pricingInput);
+                    if (priceResult == null)
                     {
                         summary.MissingDbPriceCount++;
                         continue;
@@ -105,7 +104,7 @@ namespace Viravin.TapsiShop.Service.Core
                     summary.CheckedSkuCount++;
 
                     var extraPercent = _pricingOptions.Value.OriginalPriceExtraPercent;
-                    var expectedSpecial = calculation.Value.SpecialPriceRial;
+                    var expectedSpecial = priceResult.SpecialPriceRial;
                     var expectedPrice = Math.Round(
                         expectedSpecial * (1m + extraPercent / 100m),
                         MidpointRounding.AwayFromZero);
@@ -118,18 +117,21 @@ namespace Viravin.TapsiShop.Service.Core
                         summary.MismatchCount++;
 
                         var options = _pricingOptions.Value;
+                        var profile = pricingInput.CategoryProfile;
                         _logger.Warning(
-                            "Tapsi verification mismatch: SKU={Sku}, BaseRial={BaseRial}, ExpectedOriginal={ExpectedOriginal}, ExpectedDiscounted={ExpectedDiscounted}, ActualOriginal={ActualOriginal}, ActualDiscounted={ActualDiscounted}, ExtraPercent={ExtraPercent}, ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, MinProfitPercent={MinProfitPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
+                            "Tapsi verification mismatch: SKU={Sku}, CategoryKey={CategoryKey}, Supplier={Supplier}, BaseRial={BaseRial}, ExpectedOriginal={ExpectedOriginal}, ExpectedDiscounted={ExpectedDiscounted}, ActualOriginal={ActualOriginal}, ActualDiscounted={ActualDiscounted}, ExtraPercent={ExtraPercent}, CommissionRate={CommissionRate}, InfrastructureFeeRate={InfrastructureFeeRate}, TargetMarginPercent={TargetMarginPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}.",
                             sku,
-                            minSupplierPrice.Value,
+                            pricingInput.CategoryKey,
+                            pricingInput.ChosenSupplierName,
+                            pricingInput.SupplierPriceRial,
                             expectedPrice,
                             expectedSpecial,
                             actualPrice,
                             actualSpecial,
-                            options.OriginalPriceExtraPercent,
-                            options.ProfitPercent,
-                            options.CommissionPercent,
-                            options.MinProfitPercent,
+                            extraPercent,
+                            profile.CommissionRate,
+                            profile.InfrastructureFeeRate,
+                            profile.TargetMarginPercent,
                             options.FixedCostRial,
                             options.RoundingStepRial);
                     }
@@ -153,9 +155,9 @@ namespace Viravin.TapsiShop.Service.Core
             return summary;
         }
 
-        private async Task<Dictionary<string, List<object>>> LoadExpectedSkuRowsAsync(CancellationToken cancellationToken)
+        private async Task<Dictionary<string, (List<object> Row, int RowIndex)>> LoadExpectedSkuRowsAsync(CancellationToken cancellationToken)
         {
-            var result = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, (List<object> Row, int RowIndex)>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -191,7 +193,7 @@ namespace Viravin.TapsiShop.Service.Core
                         continue;
                     }
 
-                    result[sku] = row;
+                    result[sku] = (row, rowIndex);
                 }
             }
             catch (Exception ex)
@@ -203,11 +205,11 @@ namespace Viravin.TapsiShop.Service.Core
             return result;
         }
 
-        private Task<Dictionary<string, List<object>>> LoadExpectedSkuRowsFromCsvAsync(
-            Dictionary<string, List<object>> seed,
+        private Task<Dictionary<string, (List<object> Row, int RowIndex)>> LoadExpectedSkuRowsFromCsvAsync(
+            Dictionary<string, (List<object> Row, int RowIndex)> seed,
             CancellationToken cancellationToken)
         {
-            var result = new Dictionary<string, List<object>>(seed, StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, (List<object> Row, int RowIndex)>(seed, StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -236,7 +238,7 @@ namespace Viravin.TapsiShop.Service.Core
                         continue;
                     }
 
-                    result[sku] = row;
+                    result[sku] = (row, rowIndex);
                 }
 
                 _logger.Information("Tapsi verification: Loaded {Count} SKUs from CSV fallback.", result.Count);

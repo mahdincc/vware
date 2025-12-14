@@ -39,6 +39,7 @@ namespace Crawler.Providers
         private readonly object _warmupLock = new();
         private readonly Random _random = new();
         private DateTimeOffset _lastWarmupAt = DateTimeOffset.MinValue;
+        private static readonly AsyncLocal<KalamikVariantPreferences?> VariantPreferenceContext = new();
 
         private static readonly string[] OutOfStockIndicators =
         {
@@ -68,6 +69,13 @@ namespace Crawler.Providers
         public KalamikProviderBehavior Behavior { get; set; } = KalamikProviderBehavior.Default;
 
         internal bool HasReusableCookies => CookieContainer.Count > 0;
+
+        public IDisposable PushVariantPreferences(KalamikVariantPreferences? preferences)
+        {
+            return new VariantPreferenceScope(preferences);
+        }
+
+        private KalamikVariantPreferences? CurrentVariantPreferences => VariantPreferenceContext.Value;
 
         private KalamikProviderBehavior ResolveBehavior() => Behavior ?? KalamikProviderBehavior.Default;
 
@@ -114,6 +122,11 @@ namespace Crawler.Providers
         private async Task<KalamikCrawlResult?> EnsureWarmupSequenceAsync(string normalizedProductUrl, CancellationToken cancellationToken)
         {
             var behavior = ResolveBehavior();
+            if (!behavior.EnableWarmup)
+            {
+                return null;
+            }
+
             var hasWarmupTargets = (behavior.WarmupUrls?.Count ?? 0) > 0 || (behavior.ListUrls?.Count ?? 0) > 0;
             if (!hasWarmupTargets)
             {
@@ -150,7 +163,7 @@ namespace Crawler.Providers
                 }
             }
 
-            if (failure == null)
+            if (failure == null && behavior.EnableListTraversal)
             {
                 foreach (var listUrl in behavior.ListUrls ?? Array.Empty<string>())
                 {
@@ -205,7 +218,11 @@ namespace Crawler.Providers
             CrawlerOptions options,
             CancellationToken cancellationToken)
         {
-            await EnsureSitemapPreferenceAsync(cancellationToken);
+            var behavior = ResolveBehavior();
+            if (behavior.EnableSitemapDiscovery)
+            {
+                await EnsureSitemapPreferenceAsync(cancellationToken);
+            }
 
             var normalizedUrl = Policy.NormalizeUrl(url);
             if (!Policy.IsUrlAllowed(normalizedUrl, kind))
@@ -492,6 +509,7 @@ namespace Crawler.Providers
         {
             var products = new List<ProductShopViewModel>();
             var behavior = ResolveBehavior();
+            var preferences = CurrentVariantPreferences;
 
             if (crawlResult.ColorOptions.Count == 0)
             {
@@ -499,7 +517,7 @@ namespace Crawler.Providers
                 return products;
             }
 
-            var targetColors = SelectVariantTargets(crawlResult.ColorOptions, behavior.VariantMode);
+            var targetColors = SelectVariantTargets(crawlResult.ColorOptions, behavior.VariantMode, preferences?.DesiredColorTitle);
             if (targetColors.Count == 0)
             {
                 products.Add(CreateBaseProduct(crawlResult, url));
@@ -509,7 +527,7 @@ namespace Crawler.Providers
             for (var index = 0; index < targetColors.Count; index++)
             {
                 var color = targetColors[index];
-                var apiResult = await CallApiAsync(url, color, cancellationToken);
+                var apiResult = await CallApiAsync(url, color, preferences, cancellationToken);
                 if (apiResult.Blocked)
                 {
                     return MapToProducts(KalamikCrawlResult.FromCaptcha(url, crawlResult.RawHtmlLength), url);
@@ -540,7 +558,8 @@ namespace Crawler.Providers
 
         private static IReadOnlyList<KalamikColorOption> SelectVariantTargets(
             IReadOnlyList<KalamikColorOption> options,
-            KalamikVariantMode mode)
+            KalamikVariantMode mode,
+            string? desiredColorTitle)
         {
             if (options == null || options.Count == 0)
             {
@@ -550,6 +569,12 @@ namespace Crawler.Providers
             if (mode == KalamikVariantMode.All)
             {
                 return options;
+            }
+
+            var preferred = KalamikVariantUtils.FindPreferredColor(options, desiredColorTitle);
+            if (preferred != null)
+            {
+                return new[] { preferred };
             }
 
             var selected = options.FirstOrDefault(o => o.IsDefault) ?? options[0];
@@ -588,6 +613,7 @@ namespace Crawler.Providers
             int attempt,
             string? color = null,
             string? warranty = null,
+            int? warrantyMonths = null,
             string? variantId = null,
             decimal? overridePrice = null)
         {
@@ -614,6 +640,7 @@ namespace Crawler.Providers
                 Available = result.Available,
                 Color = color,
                 Warranty = warranty,
+                WarrantyMonths = warrantyMonths,
                 VariantId = variantId,
                 VariantTitle = color,
                 Sku = result.Sku,
@@ -844,6 +871,26 @@ namespace Crawler.Providers
             return colors;
         }
 
+        private static IReadOnlyList<KalamikWarrantyOption> ExtractWarrantyOptions(HtmlDocument document)
+        {
+            var nodes = document.DocumentNode.SelectNodes("//div[contains(@class,'product-price-load-show')]//select[@id='attr']/option");
+            if (nodes == null || nodes.Count == 0)
+            {
+                return Array.Empty<KalamikWarrantyOption>();
+            }
+
+            var options = new List<KalamikWarrantyOption>();
+            foreach (var node in nodes)
+            {
+                var label = WebUtility.HtmlDecode(node.InnerText).Trim();
+                var isSelected = !string.IsNullOrWhiteSpace(node.GetAttributeValue("selected", string.Empty));
+                var months = KalamikVariantUtils.ExtractWarrantyMonths(label);
+                options.Add(new KalamikWarrantyOption(label, months, isSelected));
+            }
+
+            return options;
+        }
+
         private static bool? DetermineAvailability(string? availabilityFromJsonLd, int? price, HtmlDocument document)
         {
             if (!string.IsNullOrWhiteSpace(availabilityFromJsonLd))
@@ -1014,7 +1061,11 @@ namespace Crawler.Providers
             return null;
         }
 
-        private async Task<KalamikModel> CallApiAsync(string url, KalamikColorOption color, CancellationToken cancellationToken)
+        private async Task<KalamikModel> CallApiAsync(
+            string url,
+            KalamikColorOption color,
+            KalamikVariantPreferences? preferences,
+            CancellationToken cancellationToken)
         {
             var result = new KalamikModel
             {
@@ -1032,7 +1083,7 @@ namespace Crawler.Providers
                 result.Blocked = true;
                 result.FailureReason = "missing-color-id";
                 var failure = KalamikCrawlResult.FromParseError(apiUrl, 0, result.FailureReason);
-                EmitTelemetry(failure, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
+                EmitTelemetry(failure, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
                 return result;
             }
 
@@ -1042,7 +1093,7 @@ namespace Crawler.Providers
                 result.Blocked = true;
                 result.FailureReason = "Circuit open";
                 var backoff = KalamikCrawlResult.FromBackoff(apiUrl, circuitUntil);
-                EmitTelemetry(backoff, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
+                EmitTelemetry(backoff, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
                 return result;
             }
 
@@ -1053,7 +1104,7 @@ namespace Crawler.Providers
                 result.Blocked = true;
                 result.FailureReason = wait.Reason;
                 var blocked = KalamikCrawlResult.FromBackoff(apiUrl, wait.CircuitUntil);
-                EmitTelemetry(blocked, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
+                EmitTelemetry(blocked, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
                 return result;
             }
 
@@ -1068,7 +1119,7 @@ namespace Crawler.Providers
                     result.FailureReason = $"HTTP {(int)response.StatusCode}";
                     stopwatch.Stop();
                     var error = KalamikCrawlResult.FromHttpError(apiUrl, (int)response.StatusCode, 0, response.ReasonPhrase);
-                    EmitTelemetry(error, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId);
+                    EmitTelemetry(error, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
                     return result;
                 }
 
@@ -1083,17 +1134,19 @@ namespace Crawler.Providers
                     result.FailureReason = reason;
                     stopwatch.Stop();
                     var captchaResult = HandleCaptchaResult(apiUrl, responseBody?.Length ?? 0, detection);
-                    EmitTelemetry(captchaResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId);
+                    EmitTelemetry(captchaResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
                     return result;
                 }
 
                 var htmlDocument = new HtmlDocument();
                 htmlDocument.LoadHtml(responseBody);
 
-                var warrantyElement = htmlDocument.DocumentNode.SelectSingleNode("//div[contains(@class,'product-price-load-show')]//select[@id='attr']/option");
-                if (warrantyElement != null)
+                var warrantyOptions = ExtractWarrantyOptions(htmlDocument);
+                var selectedWarranty = KalamikVariantUtils.SelectWarrantyOption(warrantyOptions, preferences?.DesiredWarrantyMonths);
+                if (selectedWarranty != null)
                 {
-                    result.Warranty = warrantyElement.InnerText.Trim();
+                    result.Warranty = selectedWarranty.Label;
+                    result.WarrantyMonths = selectedWarranty.Months;
                 }
 
                 var priceElement = htmlDocument.DocumentNode.SelectSingleNode("//div[contains(@class,'product-price-load-show')]//div[contains(@class,'productPage__item__price')]//span[contains(@class,'productPage__item__price--new')]/span");
@@ -1119,7 +1172,7 @@ namespace Crawler.Providers
                     ErrorMessage = result.Success ? null : "variant-price-missing"
                 };
                 var variantPrice = result.Price > 0 ? (decimal?)result.Price : null;
-                EmitTelemetry(telemetryResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, colorId, variantPrice);
+                EmitTelemetry(telemetryResult, KalamikUrlKind.VariantApi, stopwatch.Elapsed, statusCode, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId, variantPrice);
             }
             catch (Exception ex)
             {
@@ -1128,7 +1181,7 @@ namespace Crawler.Providers
                 result.FailureReason = ex.Message;
                 stopwatch.Stop();
                 var resultPacket = KalamikCrawlResult.FromParseError(apiUrl, 0, ex.Message);
-                EmitTelemetry(resultPacket, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, colorId);
+                EmitTelemetry(resultPacket, KalamikUrlKind.VariantApi, stopwatch.Elapsed, null, attempt: 1, color.Title, result.Warranty, result.WarrantyMonths, colorId);
             }
 
             return result;
@@ -1293,6 +1346,22 @@ namespace Crawler.Providers
             public string? PriceCurrency { get; set; }
 
             public string? Brand { get; set; }
+        }
+
+        private sealed class VariantPreferenceScope : IDisposable
+        {
+            private readonly KalamikVariantPreferences? _previous;
+
+            public VariantPreferenceScope(KalamikVariantPreferences? next)
+            {
+                _previous = VariantPreferenceContext.Value;
+                VariantPreferenceContext.Value = next;
+            }
+
+            public void Dispose()
+            {
+                VariantPreferenceContext.Value = _previous;
+            }
         }
     }
 }

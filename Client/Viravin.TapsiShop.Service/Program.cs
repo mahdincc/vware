@@ -8,6 +8,10 @@ using Viravin.TapsiShop.Service.Core;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.Collections.Generic;
 using Viravin.TapsiShop.Service.Services;
 using Viravin.TapsiShop.Service.Services.Interfaces;
 using System.Globalization;
@@ -341,6 +345,7 @@ namespace Viravin.TapsiShop.Service
                           services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                           services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
                           services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
+                          ConfigureCategoryPricingServices(context, services);
                           services.AddHttpClient();
 
                           services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
@@ -433,15 +438,16 @@ namespace Viravin.TapsiShop.Service
                                          .UseSqlServer(cs);
                               });
 
-                              services.AddSingleton<CacheService>();
-                              services.AddSingleton(typeof(GoogleSheetsHelper));
-                              services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
-                              services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
-                              services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
-                              services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
-                              services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
-                              services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
-                              services.AddHttpClient();
+                             services.AddSingleton<CacheService>();
+                             services.AddSingleton(typeof(GoogleSheetsHelper));
+                             services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                             services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                             services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                             services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                             services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                             services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
+                              ConfigureCategoryPricingServices(context, services);
+                             services.AddHttpClient();
 
                               services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
@@ -582,6 +588,32 @@ namespace Viravin.TapsiShop.Service
             {
                 Log.CloseAndFlush();
             }
+        }
+
+        private static void ConfigureCategoryPricingServices(HostBuilderContext context, IServiceCollection services)
+        {
+            services.Configure<TapsiSupplierSourcingOptions>(context.Configuration.GetSection("TapsiSupplierSourcing"));
+            services.Configure<TapsiCategorySourceOptions>(context.Configuration.GetSection("TapsiCategorySource"));
+            services.Configure<TapsiCategoryPricingOptions>(context.Configuration.GetSection("TapsiCategoryPricing"));
+
+            var mappingsSection = context.Configuration.GetSection("TapsiCategoryMappings");
+            var rawMappings = mappingsSection.Get<Dictionary<string, string>>() ?? new Dictionary<string, string>();
+            var normalizedMappings = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            foreach (var entry in rawMappings)
+            {
+                var key = entry.Key?.Trim();
+                var value = entry.Value?.Trim();
+                if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(value))
+                {
+                    continue;
+                }
+
+                normalizedMappings[key] = value;
+            }
+
+            services.AddSingleton<IReadOnlyDictionary<string, string>>(normalizedMappings);
+            services.AddSingleton<ICategoryProfileResolver, CategoryProfileResolver>();
         }
 
         private static bool TryParseMinScoreArgument(string[] args, out double? minScoreOverride, out string? errorMessage)

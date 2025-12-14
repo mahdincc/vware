@@ -25,6 +25,7 @@ using System.IO;
 using System.Text;
 using System.Linq;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using SnappShopAdmin.Services.Automation;
 using Domains.Models.Crawler;
 using PanelProductService = SnappShopAdmin.Services.ProductService;
@@ -53,6 +54,8 @@ public class Core : BaseClass
         (Domains.Enums.Shop.OfflineInput1, "OfflineInput1"),
         (Domains.Enums.Shop.OfflineInput2, "OfflineInput2"),
     };
+    private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
+    private const string ShopCacheKeySuffix = "|shop";
 
     private SettingsModel _settings;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
@@ -618,6 +621,11 @@ public class Core : BaseClass
                         var url = shop == Domains.Enums.Shop.Zitro
                             ? rawUrl
                             : rawUrl.UrlCorrection();
+                        if (!string.IsNullOrWhiteSpace(url))
+                        {
+                            var shopCacheKey = GetShopCacheKey(url);
+                            _cache.Set(shopCacheKey, shop, DateTimeOffset.Now.AddHours(2));
+                        }
 
                         tasks.Add(Task.Run(() => _price.GetAllShopDataAsync(shopCreator, url)));
                     }
@@ -791,27 +799,74 @@ public class Core : BaseClass
                 {
                     foreach (var data in allData)
                     {
-                        Domains.Product product = new()
+                    Domains.Product product = new()
+                    {
+                        Brand = data.Brand,
+                        Category = data.Category,
+                        Color = data.Color,
+                        DeliveryType = data.DeliveryType,
+                        EnName = data.EnName,
+                        Name = data.Name,
+                        IsInBox = data.IsInBox,
+                        Link = data.Link,
+                        Price = data.Price,
+                        PriceDiscountPercent = data.PriceDiscountPercent,
+                        PriceWithDiscount = data.PriceWithDiscount,
+                        PriceUnit = data.PriceUnit,
+                        Seller = data.Seller,
+                        SellerLink = data.SellerLink,
+                        Warranty = data.Warranty,
+                        IsSystemic = true,
+                        CrawlerId = crawler.Id,
+                    };
+                    dbContext.Products.Add(product);
+
+                    var normalizedProductLink = data.Link?.UrlCorrection();
+                    var variant = await ResolveOrCreateVariantAsync(
+                        dbContext,
+                        _settings.VendorKey,
+                        data.Name,
+                        data.Brand,
+                        data.Category,
+                        data.Color,
+                        data.Warranty);
+
+                    if (variant != null && !string.IsNullOrWhiteSpace(normalizedProductLink))
+                    {
+                        var shopForLink = GetShopFromCache(normalizedProductLink);
+                        var offerShop = shopForLink ?? Domains.Enums.Shop.SnappShop;
+                        if (shopForLink == null)
                         {
-                            Brand = data.Brand,
-                            Category = data.Category,
-                            Color = data.Color,
-                            DeliveryType = data.DeliveryType,
-                            EnName = data.EnName,
-                            Name = data.Name,
-                            IsInBox = data.IsInBox,
-                            Link = data.Link,
+                            _logger.Warning(
+                                "{Method}: No cached shop found for link {Link}; defaulting SupplierOffer.Shop to SnappShop.",
+                                GetThis(),
+                                normalizedProductLink);
+                        }
+
+                        var offer = new SupplierOffer
+                        {
+                            VendorKey = NormalizeVendorKeyForStorage(_settings.VendorKey),
+                            VWareProductVariantId = variant.Id,
+                            Shop = offerShop,
+                            Seller = data.Seller?.Trim(),
+                            Link = normalizedProductLink,
+                            ColorRaw = data.Color,
+                            WarrantyRaw = data.Warranty,
                             Price = data.Price,
-                            PriceDiscountPercent = data.PriceDiscountPercent,
-                            PriceWithDiscount = data.PriceWithDiscount,
-                            PriceUnit = data.PriceUnit,
-                            Seller = data.Seller,
-                            SellerLink = data.SellerLink,
-                            Warranty = data.Warranty,
-                            IsSystemic = true,
-                            CrawlerId = crawler.Id,
+                            PriceWithDiscount = data.PriceWithDiscount > 0 ? data.PriceWithDiscount : null,
+                            CanGetBox = data.IsInBox,
+                            IsInBox = data.IsInBox,
+                            CrawlerRunId = crawler.Id
                         };
-                        dbContext.Products.Add(product);
+
+                        dbContext.SupplierOffers.Add(offer);
+                        _logger.Information(
+                            "{Method}: SupplierOffer persisted. Shop={Shop}, Link={Link}, Price={Price}", 
+                            GetThis(),
+                            offer.Shop,
+                            offer.Link,
+                            offer.Price);
+                    }
                     }
                 }
 
@@ -1330,6 +1385,50 @@ public class Core : BaseClass
                     };
 
                     await dbContext.ProductsPriceUpdate.AddAsync(productPriceUpdate);
+
+                    var normalizedEngineLink = enginePric.Link?.UrlCorrection();
+                    Domains.Product? selectedProduct = null;
+                    if (enginePric.ProductId.HasValue)
+                    {
+                        selectedProduct = await dbContext.Products.FindAsync(enginePric.ProductId.Value);
+                    }
+
+                    var canonicalVariant =
+                        await ResolveVariantForProductAsync(dbContext, selectedProduct);
+                    if (canonicalVariant != null)
+                    {
+                        var selectedOffer = await FindSupplierOfferAsync(
+                            dbContext,
+                            canonicalVariant.Id,
+                            enginePric.Shop,
+                            normalizedEngineLink);
+
+                        var snapshot = new PurchasePriceSnapshot
+                        {
+                            VendorKey = NormalizeVendorKeyForStorage(_settings.VendorKey),
+                            VWareProductVariantId = canonicalVariant.Id,
+                            SelectedOfferId = selectedOffer?.Id,
+                            PurchasePrice = enginePric.PurchasePrice,
+                            Shop = enginePric.Shop,
+                            RunId = priceUpdate.Id
+                        };
+
+                        await dbContext.PurchasePriceSnapshots.AddAsync(snapshot);
+                        _logger.Information(
+                            "{Method}: PurchasePriceSnapshot persisted. VariantId={VariantId}, Price={Price}, Shop={Shop}, OfferId={OfferId}",
+                            GetThis(),
+                            canonicalVariant.Id,
+                            snapshot.PurchasePrice,
+                            snapshot.Shop,
+                            snapshot.SelectedOfferId);
+                    }
+                    else
+                    {
+                        _logger.Warning(
+                            "{Method}: Unable to resolve canonical variant for ProductId={ProductId}. Snapshot skipped.",
+                            GetThis(),
+                            enginePric.ProductId);
+                    }
 
                     int capacity = _settings.Calculator.SnappShop.MaximumOrder;
                     int stock = _settings.Calculator.SnappShop.Stock;
@@ -2277,6 +2376,176 @@ public class Core : BaseClass
         url = url.Trim().TrimEnd('/');
 
         return url;
+    }
+
+    private static string NormalizeForComparison(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+    }
+
+    private static string NormalizeVariantPart(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? "unknown" : value.Trim();
+    }
+
+    private static string BuildVariantKey(string colorKey, int? warrantyMonths)
+    {
+        var warrantyText = warrantyMonths.HasValue ? warrantyMonths.Value.ToString() : "none";
+        return $"{colorKey.ToLowerInvariant()}|{warrantyText}";
+    }
+
+    private static int? ExtractWarrantyMonths(string? warranty)
+    {
+        if (string.IsNullOrWhiteSpace(warranty))
+        {
+            return null;
+        }
+
+        var normalized = warranty.PersianToEnglish();
+        var match = WarrantyMonthsRegex.Match(normalized);
+        if (match.Success && int.TryParse(match.Value, out var months) && months > 0)
+        {
+            return months;
+        }
+
+        return null;
+    }
+
+    private static string GetShopCacheKey(string link)
+    {
+        return $"{link.Trim().ToLowerInvariant()}{ShopCacheKeySuffix}";
+    }
+
+    private Domains.Enums.Shop? GetShopFromCache(string link)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+        {
+            return null;
+        }
+
+        var normalizedLink = link.UrlCorrection();
+        if (string.IsNullOrWhiteSpace(normalizedLink))
+        {
+            return null;
+        }
+
+        return _cache.Get<Domains.Enums.Shop>(GetShopCacheKey(normalizedLink));
+    }
+
+    private string? NormalizeVendorKeyForStorage(string? vendorKey)
+    {
+        return string.IsNullOrWhiteSpace(vendorKey) ? null : vendorKey.Trim();
+    }
+
+    private async Task<VWareProductVariant?> ResolveVariantForProductAsync(ApplicationDbContext dbContext, Domains.Product? product)
+    {
+        if (product == null)
+        {
+            return null;
+        }
+
+        return await ResolveOrCreateVariantAsync(
+            dbContext,
+            _settings.VendorKey,
+            product.Name,
+            product.Brand,
+            product.Category,
+            product.Color,
+            product.Warranty);
+    }
+
+    private async Task<VWareProductVariant?> ResolveOrCreateVariantAsync(
+        ApplicationDbContext dbContext,
+        string? vendorKey,
+        string? title,
+        string? brand,
+        string? category,
+        string? color,
+        string? warranty)
+    {
+        var normalizedVendorKey = NormalizeForComparison(vendorKey);
+        var normalizedTitle = NormalizeForComparison(title);
+        var normalizedBrand = NormalizeForComparison(brand);
+        var normalizedCategory = NormalizeForComparison(category);
+        var normalizedColor = NormalizeVariantPart(color);
+        var warrantyMonths = ExtractWarrantyMonths(warranty);
+        var variantKey = BuildVariantKey(normalizedColor, warrantyMonths);
+
+        var existingProduct = await dbContext.VWareProducts
+            .FirstOrDefaultAsync(p =>
+                string.Equals(p.VendorKey ?? string.Empty, normalizedVendorKey, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.Title ?? string.Empty, normalizedTitle, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.Brand ?? string.Empty, normalizedBrand, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.CategoryKey ?? string.Empty, normalizedCategory, StringComparison.OrdinalIgnoreCase));
+
+        if (existingProduct == null)
+        {
+            existingProduct = new VWareProduct
+            {
+                VendorKey = NormalizeVendorKeyForStorage(vendorKey),
+                Title = normalizedTitle,
+                Brand = normalizedBrand,
+                CategoryKey = normalizedCategory,
+                IsActive = true
+            };
+            dbContext.VWareProducts.Add(existingProduct);
+            _logger.Information(
+                "{Method}: Created canonical product. Title={Title}, Brand={Brand}, Category={Category}, VendorKey={VendorKey}",
+                GetThis(),
+                normalizedTitle,
+                normalizedBrand,
+                normalizedCategory,
+                vendorKey);
+        }
+
+        var existingVariant = await dbContext.VWareProductVariants
+            .FirstOrDefaultAsync(v =>
+                v.ProductId == existingProduct.Id &&
+                string.Equals(v.VariantKey, variantKey, StringComparison.OrdinalIgnoreCase));
+
+        if (existingVariant == null)
+        {
+            existingVariant = new VWareProductVariant
+            {
+                ProductId = existingProduct.Id,
+                Product = existingProduct,
+                ColorKey = normalizedColor,
+                VariantKey = variantKey,
+                WarrantyMonths = warrantyMonths,
+                IsActive = true
+            };
+            dbContext.VWareProductVariants.Add(existingVariant);
+            _logger.Information(
+                "{Method}: Created canonical variant. ProductId={ProductId}, VariantKey={VariantKey}",
+                GetThis(),
+                existingProduct.Id,
+                variantKey);
+        }
+
+        return existingVariant;
+    }
+
+    private async Task<SupplierOffer?> FindSupplierOfferAsync(
+        ApplicationDbContext dbContext,
+        Guid variantId,
+        Domains.Enums.Shop shop,
+        string? link)
+    {
+        var query = dbContext.SupplierOffers
+            .Where(o => o.VWareProductVariantId == variantId && o.Shop == shop);
+
+        if (!string.IsNullOrWhiteSpace(link))
+        {
+            var normalizedLink = link.UrlCorrection();
+            if (!string.IsNullOrWhiteSpace(normalizedLink))
+            {
+                query = query.Where(o => o.Link == normalizedLink);
+            }
+        }
+
+        return await query
+            .OrderByDescending(o => o.InsertDateTime)
+            .FirstOrDefaultAsync();
     }
 
     #endregion

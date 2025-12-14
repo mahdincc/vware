@@ -32,6 +32,12 @@ public class ApplicationDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<SnappShopProduct> SnappShopProducts { get; set; }
+    public DbSet<VWareProduct> VWareProducts { get; set; }
+    public DbSet<VWareProductVariant> VWareProductVariants { get; set; }
+    public DbSet<MarketplaceListing> MarketplaceListings { get; set; }
+    public DbSet<MarketplaceListingVariantMap> MarketplaceListingVariantMaps { get; set; }
+    public DbSet<SupplierOffer> SupplierOffers { get; set; }
+    public DbSet<PurchasePriceSnapshot> PurchasePriceSnapshots { get; set; }
     // برای SnappShopPricingInput نیازی به DbSet پراپرتی نیست؛ با کانفیگ در OnModelCreating مپ می‌شود
     #endregion
 

@@ -39,6 +39,8 @@ namespace Crawler.Models.Shops
 
         public string? Warranty { get; init; }
 
+        public int? WarrantyMonths { get; init; }
+
         public string? VariantId { get; init; }
 
         public string? VariantTitle { get; init; }

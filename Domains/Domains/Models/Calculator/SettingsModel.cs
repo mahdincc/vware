@@ -13,6 +13,7 @@ namespace Domains.Models.Calculator
         public required GoogleSheetModel GoogleSheet { get; set; }
         public required CalculatorModel Calculator { get; set; }
         public required string ViravinNameInSnappShop { get; set; }
+        public string? VendorKey { get; set; }
         public required int LastMonthDay { get; set; }
         public required bool UseCacheFile { get; set; }
         public required bool UseDB { get; set; }

@@ -1,5 +1,5 @@
 using Domains;
-using Domains.Enums;
+using ShopEnum = Domains.Enums.Shop;
 using FluentAssertions;
 using VWare.Calculator.Service.Infrastructure;
 using Xunit;
@@ -22,7 +22,7 @@ public class PriceSelectionTests
             PriceDiscountPercent = 10
         };
 
-        Price.SelectSupplierPrice(product, Shop.GooshiOnline).Should().Be(1_000_000);
-        Price.SelectSupplierPrice(product, Shop.Digikala).Should().Be(900_000);
+        Price.SelectSupplierPrice(product, ShopEnum.GooshiOnline).Should().Be(1_000_000);
+        Price.SelectSupplierPrice(product, ShopEnum.Digikala).Should().Be(900_000);
     }
 }

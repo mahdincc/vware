@@ -1,5 +1,6 @@
 using Application.Persistence;
 using Domains.Enums;
+using GiliX.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Viravin.TapsiShop.Service.Core.Models;
 using Viravin.TapsiShop.Service.Options;
 using ILogger = Serilog.ILogger;
 
@@ -18,6 +20,7 @@ namespace Viravin.TapsiShop.Service.Core
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
+        private readonly TapsiSupplierSourcingOptions _sourcingOptions;
         private readonly SupplierPriceColumnsOptions _columns;
         private readonly ILogger _logger = Log.ForContext<TapsiSupplierPriceProvider>();
         private readonly List<(Shop Shop, int LinkIndex, int ColorIndex)> _supplierColumns;
@@ -25,15 +28,17 @@ namespace Viravin.TapsiShop.Service.Core
         public TapsiSupplierPriceProvider(
             IServiceProvider serviceProvider,
             IOptions<TapsiPricingOptions> pricingOptions,
-            IOptions<SupplierPriceColumnsOptions> columnsOptions)
+            IOptions<SupplierPriceColumnsOptions> columnsOptions,
+            IOptions<TapsiSupplierSourcingOptions> sourcingOptions)
         {
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
             _pricingOptions = pricingOptions ?? throw new ArgumentNullException(nameof(pricingOptions));
             _columns = columnsOptions?.Value ?? new SupplierPriceColumnsOptions();
             _supplierColumns = BuildColumnLookup(_columns);
+            _sourcingOptions = sourcingOptions?.Value ?? new TapsiSupplierSourcingOptions();
         }
 
-        public async Task<decimal?> GetSupplierPriceRialAsync(
+        public async Task<SupplierPriceResult?> GetSupplierPriceAsync(
             string sku,
             IReadOnlyList<object>? sheetRow = null,
             CancellationToken cancellationToken = default)
@@ -74,84 +79,129 @@ namespace Viravin.TapsiShop.Service.Core
                 return null;
             }
 
-            var candidates = new List<(Shop Shop, string Link, string? Color, decimal DbMinPriceToman, Guid ProductId, int Count)>();
+            var candidateAudits = new List<SupplierAuditCandidate>();
+            var priceCandidates = new List<(Shop Shop, decimal PriceToman, string Link)>();
 
             foreach (var supplier in suppliers)
             {
-                _logger.Information(
-                    "SupplierPrice: Checking supplier {SupplierName} for SKU {Sku} link {Link}, color {ColorValue}",
-                    supplier.Shop,
-                    sku,
-                    supplier.Link,
-                    supplier.Color ?? "-");
-
-                var query = db.Products
-                    .AsNoTracking()
-                    .Where(p => p.Link == supplier.Link && p.CrawlerId == crawler.Id && p.IsInBox);
-
-                if (!string.IsNullOrWhiteSpace(supplier.Color))
+                var candidate = new SupplierAuditCandidate
                 {
-                    query = query.Where(p => p.Color != null && p.Color.Contains(supplier.Color));
+                    SupplierName = supplier.Shop.ToString(),
+                    IsActive = IsSupplierActive(supplier.Shop),
+                    LinkPresent = true
+                };
+
+                if (!candidate.IsActive)
+                {
+                    candidate.Notes = "Supplier disabled in configuration.";
+                    candidateAudits.Add(candidate);
+                    continue;
                 }
 
-                var rows = await query
-                    .Select(p => new
-                    {
-                        p.Id,
-                        Price = (decimal)(p.PriceWithDiscount > 0 ? p.PriceWithDiscount : p.Price)
-                    })
-                    .Where(p => p.Price > 0)
-                    .OrderBy(p => p.Price)
+                if (_sourcingOptions.ExcludeSnappShopAsSupplier && supplier.Shop == Shop.SnappShop)
+                {
+                    candidate.Notes = "SnappShop is excluded from Tapsi pricing.";
+                    candidateAudits.Add(candidate);
+                    continue;
+                }
+
+                _logger.Information(
+                    "SupplierPrice: Checking supplier {SupplierName} for SKU {Sku} link {Link}",
+                    supplier.Shop,
+                    sku,
+                    supplier.Link);
+
+                var normalizedLink = NormalizeLink(supplier.Link);
+                if (string.IsNullOrWhiteSpace(normalizedLink))
+                {
+                    candidate.Notes = "Supplier row link could not be normalized.";
+                    candidateAudits.Add(candidate);
+                    continue;
+                }
+
+                var rows = await db.Products
+                    .AsNoTracking()
+                    .Where(p => p.Link == normalizedLink && p.CrawlerId == crawler.Id && p.IsInBox)
                     .ToListAsync(cancellationToken);
 
+                candidate.DbRowsFound = rows.Count > 0;
                 if (rows.Count == 0)
                 {
+                    candidate.Notes = "No matching product rows in VWareDB.";
+                    candidateAudits.Add(candidate);
                     _logger.Warning(
                         "SupplierPrice: No Products row for supplier {SupplierName} link {Link} SKU {Sku}",
                         supplier.Shop,
-                        supplier.Link,
+                        normalizedLink,
                         sku);
                     continue;
                 }
 
-                var min = rows.First();
-                _logger.Information(
-                    "SupplierPrice: Found {Count} Products rows for supplier {SupplierName} link {Link}, DB min price {DbMinPriceToman} Toman",
-                    rows.Count,
-                    supplier.Shop,
-                    supplier.Link,
-                    min.Price);
-
-                candidates.Add((supplier.Shop, supplier.Link, supplier.Color, min.Price, min.Id, rows.Count));
-            }
-
-            if (candidates.Count == 0)
-            {
-                if (_pricingOptions.Value.RequireSupplierPriceFromDb)
+                var selectedProduct = SelectProductVariant(rows, supplier.Color ?? string.Empty, supplier.Shop);
+                if (selectedProduct == null)
                 {
-                    throw new InvalidOperationException($"SupplierPrice: No supplier product found in VWareDB.Products for SKU {sku} across all suppliers while RequireSupplierPriceFromDb=true.");
+                    candidate.Notes = "No variant matched the requested color.";
+                    candidateAudits.Add(candidate);
+                    continue;
                 }
 
-                _logger.Warning("SupplierPrice: No supplier product found for SKU {Sku} across all suppliers.", sku);
+                var priceToman = GetProductPurchasePrice(selectedProduct, supplier.Shop);
+                if (!priceToman.HasValue)
+                {
+                    candidate.Notes = "Selected variant lacked a usable price.";
+                    candidateAudits.Add(candidate);
+                    continue;
+                }
+
+                candidate.MinPriceToman = priceToman.Value;
+                candidateAudits.Add(candidate);
+                priceCandidates.Add((supplier.Shop, priceToman.Value, normalizedLink));
+
+                _logger.Information(
+                    "SupplierPrice: Found {Count} Products rows for supplier {SupplierName} link {Link}, SelectedPrice={Price} Toman",
+                    rows.Count,
+                    supplier.Shop,
+                    normalizedLink,
+                    priceToman.Value);
+            }
+
+            if (priceCandidates.Count == 0)
+            {
+                var reason = _sourcingOptions.RequireAtLeastOneActiveSupplier
+                    ? "RequireAtLeastOneActiveSupplier is true; skipping until an active supplier publishes a price."
+                    : "No valid supplier price available; will skip this row.";
+                var detailSummary = string.Join(", ", candidateAudits.Select(c =>
+                    $"{c.SupplierName}:{(c.DbRowsFound ? (c.MinPriceToman?.ToString() ?? "unknown") : "no-data")}"));
+
+                _logger.Warning(
+                    "SupplierPrice: {Reason} SKU={Sku}. CandidateSummary={DetailSummary}",
+                    reason,
+                    sku,
+                    detailSummary);
+
                 return null;
             }
 
-            var chosen = candidates.OrderBy(c => c.DbMinPriceToman).First();
-            var dbMinPriceToman = chosen.DbMinPriceToman;
-            var supplierPriceRial = dbMinPriceToman * _pricingOptions.Value.SupplierPriceMultiplier;
-            var candidateSummary = string.Join(", ", candidates.Select(c => $"{c.Shop}:{c.DbMinPriceToman} Toman"));
+            var chosen = SelectCandidate(priceCandidates);
+            var candidateSummary = string.Join(", ", priceCandidates.Select(c => $"{c.Shop}:{c.PriceToman} Toman"));
+            var supplierPriceRial = chosen.PriceToman * _pricingOptions.Value.SupplierPriceMultiplier;
 
             _logger.Information(
-                "SupplierPrice: Selected global min supplier price {DbPriceToman} Toman -> {SupplierPriceRial} Rial from supplier {SupplierName} link {Link} for SKU {Sku}. Candidates={SupplierCount}. Prices={CandidateSummary}",
-                dbMinPriceToman,
-                supplierPriceRial,
+                "SupplierPrice: Selected supplier {SupplierName} price {DbPriceToman} Toman -> {SupplierPriceRial} Rial for SKU {Sku}. Candidates={SupplierCount}. Summary={CandidateSummary}",
                 chosen.Shop,
-                chosen.Link,
+                chosen.PriceToman,
+                supplierPriceRial,
                 sku,
-                candidates.Count,
+                priceCandidates.Count,
                 candidateSummary);
 
-            return supplierPriceRial;
+            return new SupplierPriceResult
+            {
+                SupplierPriceRial = supplierPriceRial,
+                ChosenPriceToman = chosen.PriceToman,
+                ChosenSupplierName = chosen.Shop.ToString(),
+                Candidates = candidateAudits
+            };
         }
 
         private static string? GetCell(IReadOnlyList<object> row, int index)
@@ -195,6 +245,11 @@ namespace Viravin.TapsiShop.Service.Core
 
             foreach (var entry in _supplierColumns)
             {
+                if (_sourcingOptions.ExcludeSnappShopAsSupplier && entry.Shop == Shop.SnappShop)
+                {
+                    continue;
+                }
+
                 var linkValue = GetCell(row, entry.LinkIndex);
                 if (string.IsNullOrWhiteSpace(linkValue) || linkValue.Equals("#N/A", StringComparison.OrdinalIgnoreCase))
                 {
@@ -207,7 +262,8 @@ namespace Viravin.TapsiShop.Service.Core
                     colorValue = GetCell(row, _columns.SnappShopColor);
                 }
 
-                suppliers.Add((entry.Shop, linkValue.Trim(), string.IsNullOrWhiteSpace(colorValue) ? null : colorValue.Trim()));
+                var normalizedColor = string.IsNullOrWhiteSpace(colorValue) ? null : colorValue.Trim();
+                suppliers.Add((entry.Shop, linkValue.Trim(), normalizedColor));
             }
 
             if (suppliers.Count == 0)
@@ -216,6 +272,96 @@ namespace Viravin.TapsiShop.Service.Core
             }
 
             return suppliers;
+        }
+
+        private static string? NormalizeLink(string link)
+        {
+            if (string.IsNullOrWhiteSpace(link))
+            {
+                return null;
+            }
+
+            return link.Trim().UrlCorrection();
+        }
+
+        private static Domains.Product? SelectProductVariant(List<Domains.Product> candidates, string? colorFilter, Shop shop)
+        {
+            var normalizedColor = string.IsNullOrWhiteSpace(colorFilter) ? null : colorFilter.Trim();
+            var filtered = candidates
+                .Where(p => MatchesColor(p.Color, normalizedColor))
+                .Select(p => new { Product = p, Price = GetProductPurchasePrice(p, shop) })
+                .Where(p => p.Price.HasValue)
+                .OrderBy(p => p.Price!.Value)
+                .ToList();
+
+            if (filtered.Count == 0)
+            {
+                return null;
+            }
+
+            return filtered.First().Product;
+        }
+
+        private static bool MatchesColor(string? variantColor, string? filterColor)
+        {
+            if (string.IsNullOrWhiteSpace(filterColor))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(variantColor))
+            {
+                return false;
+            }
+
+            if (variantColor.Contains(filterColor, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static decimal? GetProductPurchasePrice(Domains.Product product, Shop shop)
+        {
+            if (shop == Shop.GooshiOnline)
+            {
+                return product.Price > 0 ? product.Price : (decimal?)null;
+            }
+
+            if (product.PriceWithDiscount > 0)
+            {
+                return product.PriceWithDiscount;
+            }
+
+            if (product.Price > 0)
+            {
+                return product.Price;
+            }
+
+            return null;
+        }
+
+        private bool IsSupplierActive(Shop shop)
+        {
+            if (_sourcingOptions.Suppliers.TryGetValue(shop.ToString(), out var toggle))
+            {
+                return toggle.IsActive;
+            }
+
+            return true;
+        }
+
+        private (Shop Shop, decimal PriceToman, string Link) SelectCandidate(List<(Shop Shop, decimal PriceToman, string Link)> candidates)
+        {
+            if (string.IsNullOrWhiteSpace(_sourcingOptions.SelectionStrategy) ||
+                _sourcingOptions.SelectionStrategy.Equals("MinPrice", StringComparison.OrdinalIgnoreCase))
+            {
+                return candidates.OrderBy(c => c.PriceToman).First();
+            }
+
+            _logger.Warning("SupplierPrice: Unknown selection strategy {Strategy}; falling back to MinPrice.", _sourcingOptions.SelectionStrategy);
+            return candidates.OrderBy(c => c.PriceToman).First();
         }
     }
 }

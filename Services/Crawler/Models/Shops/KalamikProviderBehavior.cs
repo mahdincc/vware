@@ -26,5 +26,11 @@ namespace Crawler.Models.Shops
         public KalamikVariantMode VariantMode { get; init; } = KalamikVariantMode.DefaultOnly;
 
         public bool SkipRemainingVariantsOnBlock { get; init; } = true;
+
+        public bool EnableSitemapDiscovery { get; init; } = true;
+
+        public bool EnableListTraversal { get; init; } = true;
+
+        public bool EnableWarmup { get; init; } = true;
     }
 }

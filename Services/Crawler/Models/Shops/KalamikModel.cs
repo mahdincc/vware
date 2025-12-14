@@ -6,6 +6,8 @@
 
         public string Warranty { get; set; } = string.Empty;
 
+        public int? WarrantyMonths { get; set; }
+
         public bool Blocked { get; set; }
 
         public bool Success { get; set; }

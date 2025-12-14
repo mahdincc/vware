@@ -11,10 +11,19 @@ namespace Viravin.TapsiShop.Service.Core
     {
         private readonly IOptions<TapsiPricingOptions> _options;
         private readonly ILogger _logger = Log.ForContext<TapsiPricingEngine>();
+        private readonly CategoryPricingProfile _defaultProfile;
 
-        public TapsiPricingEngine(IOptions<TapsiPricingOptions> options)
+        public TapsiPricingEngine(
+            IOptions<TapsiPricingOptions> options,
+            IOptions<TapsiCategoryPricingOptions> categoryPricingOptions)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
+            if (categoryPricingOptions == null)
+            {
+                throw new ArgumentNullException(nameof(categoryPricingOptions));
+            }
+
+            _defaultProfile = categoryPricingOptions.Value.DefaultProfile ?? new CategoryPricingProfile();
         }
 
         public TapsiPricingResult? Calculate(TapsiPricingInput input)
@@ -41,39 +50,79 @@ namespace Viravin.TapsiShop.Service.Core
 
             var step = options.RoundingStepRial <= 0 ? 1m : options.RoundingStepRial;
 
-            var gross = cost * (1m + options.ProfitPercent / 100m) + options.FixedCostRial;
-            var withCommission = gross * (1m + options.CommissionPercent / 100m);
-            var rounded = Math.Round(withCommission / step, MidpointRounding.AwayFromZero) * step;
+            var profile = input.CategoryProfile ?? _defaultProfile;
+            var infrastructureFee = cost * (profile.InfrastructureFeeRate / 100m);
+            var targetMargin = cost * (profile.TargetMarginPercent / 100m);
+            var extraBuffer = cost * (profile.ExtraBufferPercent / 100m);
+            var gross = cost + infrastructureFee + targetMargin + extraBuffer + options.FixedCostRial;
+            var withCommission = gross * (1m + profile.CommissionRate / 100m);
+            var rounded = RoundToStep(withCommission, step);
 
             var achievedProfitPercent = cost == 0 ? 0 : ((rounded - cost) / cost) * 100m;
 
-            if (achievedProfitPercent < options.MinProfitPercent)
-            {
-                var minimumTarget = cost * (1m + options.MinProfitPercent / 100m);
-                var adjusted = Math.Round(minimumTarget / step, MidpointRounding.AwayFromZero) * step;
+            var adjustedForMin = false;
+            var adjustedForMax = false;
 
+            if (achievedProfitPercent < profile.MinMarginPercent)
+            {
+                var minimumTarget = cost * (1m + profile.MinMarginPercent / 100m);
+                var adjusted = RoundToStep(minimumTarget, step);
                 _logger.Warning(
-                    "Tapsi price calc: Rounded price is below MinProfitPercent. SKU={Sku}, Cost={Cost}, Rounded={Rounded}, AchievedProfit={AchievedProfitPercent}, MinProfitPercent={MinProfitPercent}, Adjusted={Adjusted}",
+                    "Tapsi price calc: Rounded price is below MinMarginPercent. SKU={Sku}, Cost={Cost}, Rounded={Rounded}, AchievedProfit={AchievedProfitPercent}, MinMarginPercent={MinMarginPercent}, Adjusted={Adjusted}",
                     input.Sku,
                     cost,
                     rounded,
                     achievedProfitPercent,
-                    options.MinProfitPercent,
+                    profile.MinMarginPercent,
                     adjusted);
 
                 if (adjusted > rounded)
                 {
                     rounded = adjusted;
                     achievedProfitPercent = cost == 0 ? 0 : ((rounded - cost) / cost) * 100m;
+                    adjustedForMin = true;
                 }
             }
 
+            if (achievedProfitPercent > profile.MaxMarginPercent)
+            {
+                var maximumTarget = cost * (1m + profile.MaxMarginPercent / 100m);
+                var adjusted = RoundToStep(maximumTarget, step);
+
+                _logger.Warning(
+                    "Tapsi price calc: Rounded price is above MaxMarginPercent. SKU={Sku}, Cost={Cost}, Rounded={Rounded}, AchievedProfit={AchievedProfitPercent}, MaxMarginPercent={MaxMarginPercent}, Adjusted={Adjusted}",
+                    input.Sku,
+                    cost,
+                    rounded,
+                    achievedProfitPercent,
+                    profile.MaxMarginPercent,
+                    adjusted);
+
+                if (adjusted < rounded)
+                {
+                    rounded = adjusted;
+                    achievedProfitPercent = cost == 0 ? 0 : ((rounded - cost) / cost) * 100m;
+                    adjustedForMax = true;
+                }
+            }
+
+            if (adjustedForMin || adjustedForMax)
+            {
+                _logger.Information(
+                    "Tapsi price calc: Margin adjustment applied. SKU={Sku}, CategoryKey={CategoryKey}, AchievedProfitPercent={AchievedProfitPercent}",
+                    input.Sku,
+                    input.CategoryKey,
+                    achievedProfitPercent);
+            }
+
             _logger.Information(
-                "Calculated Tapsi price {FinalPrice} from cost {Cost} with ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}, AchievedProfitPercent={AchievedProfitPercent}",
+                "Calculated Tapsi price {FinalPrice} from cost {Cost} with CategoryKey={CategoryKey}, CommissionRate={CommissionRate}, InfrastructureFeeRate={InfrastructureFeeRate}, TargetMarginPercent={TargetMarginPercent}, FixedCostRial={FixedCostRial}, RoundingStepRial={RoundingStepRial}, AchievedProfitPercent={AchievedProfitPercent}",
                 rounded,
                 cost,
-                options.ProfitPercent,
-                options.CommissionPercent,
+                input.CategoryKey,
+                profile.CommissionRate,
+                profile.InfrastructureFeeRate,
+                profile.TargetMarginPercent,
                 options.FixedCostRial,
                 options.RoundingStepRial,
                 achievedProfitPercent);
@@ -90,6 +139,16 @@ namespace Viravin.TapsiShop.Service.Core
                 FinalPriceRial = rounded,
                 SpecialPriceRial = rounded
             };
+        }
+
+        private static decimal RoundToStep(decimal value, decimal step)
+        {
+            if (step <= 0)
+            {
+                return Math.Round(value, MidpointRounding.AwayFromZero);
+            }
+
+            return Math.Round(value / step, MidpointRounding.AwayFromZero) * step;
         }
     }
 }

@@ -219,26 +219,63 @@ static async Task<(List<CrawlSeed> Seeds, List<LabLogEntry> Skipped)> LoadSeedsA
         var colorIndex = GetColumnIndex(sheet.ColumnIndex, $"{shop}Color");
         var warrantyIndex = GetColumnIndex(sheet.ColumnIndex, $"{shop}Warranty");
         var startRow = Math.Max(sheet.StartIndex, 1);
-        var indexMode = DetectColumnIndexMode(values, startRow, linkIndex.Value, shop);
-        Log.Information("Detected column index mode for {Shop}: {Mode}", shop, indexMode);
-
+        var headerResolution = ResolveHeaderColumns(values, shop);
         var resolvedIndexes = new List<string>();
+        ColumnIndexMode? detectedMode = null;
 
-        var linkZeroBased = ApplyColumnIndexMode(linkIndex.Value, indexMode);
-        resolvedIndexes.Add($"{shop}Link={linkIndex.Value}(configured)->{linkZeroBased}(effective zero-based)");
+        ColumnIndexMode EnsureIndexMode()
+        {
+            if (!detectedMode.HasValue)
+            {
+                detectedMode = DetectColumnIndexMode(values, startRow, linkIndex.Value, shop);
+                Log.Information("Detected column index mode for {Shop}: {Mode}", shop, detectedMode.Value);
+            }
+
+            return detectedMode.Value;
+        }
+
+        int UseConfiguredIndex(int configuredIndex, string columnName)
+        {
+            var mode = EnsureIndexMode();
+            var zeroBased = ApplyColumnIndexMode(configuredIndex, mode);
+            resolvedIndexes.Add($"{shop}{columnName}={configuredIndex}(configured)->{zeroBased}(effective zero-based)");
+            return zeroBased;
+        }
+
+        int UseHeaderIndex(HeaderColumnMatch match, string columnName)
+        {
+            resolvedIndexes.Add($"{shop}{columnName}=header:{match.OneBasedIndex}('{match.HeaderText}')");
+            Log.Information("Resolved {Shop}{Column} by header: column {ColumnIndex} (1-based) header '{Header}' -> {ZeroBased} (zero-based)",
+                shop,
+                columnName,
+                match.OneBasedIndex,
+                match.HeaderText,
+                match.ZeroBasedIndex);
+            return match.ZeroBasedIndex;
+        }
+
+        var linkZeroBased = headerResolution.Link is { } linkMatch
+            ? UseHeaderIndex(linkMatch, "Link")
+            : UseConfiguredIndex(linkIndex.Value, "Link");
 
         int? colorZeroBased = null;
-        if (colorIndex.HasValue)
+        if (headerResolution.Color is { } colorMatch)
         {
-            colorZeroBased = ApplyColumnIndexMode(colorIndex.Value, indexMode);
-            resolvedIndexes.Add($"{shop}Color={colorIndex.Value}(configured)->{colorZeroBased}(effective zero-based)");
+            colorZeroBased = UseHeaderIndex(colorMatch, "Color");
+        }
+        else if (colorIndex.HasValue)
+        {
+            colorZeroBased = UseConfiguredIndex(colorIndex.Value, "Color");
         }
 
         int? warrantyZeroBased = null;
-        if (warrantyIndex.HasValue)
+        if (headerResolution.Warranty is { } warrantyMatch)
         {
-            warrantyZeroBased = ApplyColumnIndexMode(warrantyIndex.Value, indexMode);
-            resolvedIndexes.Add($"{shop}Warranty={warrantyIndex.Value}(configured)->{warrantyZeroBased}(effective zero-based)");
+            warrantyZeroBased = UseHeaderIndex(warrantyMatch, "Warranty");
+        }
+        else if (warrantyIndex.HasValue)
+        {
+            warrantyZeroBased = UseConfiguredIndex(warrantyIndex.Value, "Warranty");
         }
 
         if (resolvedIndexes.Count > 0)
@@ -278,16 +315,26 @@ static async Task<(List<CrawlSeed> Seeds, List<LabLogEntry> Skipped)> LoadSeedsA
                 Log.Information("First {Shop} sheet URL resolved at row {Row}: {Url}", shop, sheetRowIndex, url);
             }
 
-            var color = colorZeroBased.HasValue ? GetCellValue(row, colorZeroBased.Value) : null;
-            var warranty = warrantyZeroBased.HasValue ? GetCellValue(row, warrantyZeroBased.Value) : null;
+            var colorTitle = colorZeroBased.HasValue ? GetCellValue(row, colorZeroBased.Value)?.Trim() : null;
+            var warrantyRaw = warrantyZeroBased.HasValue ? GetCellValue(row, warrantyZeroBased.Value)?.Trim() : null;
+            var desiredWarrantyMonths = KalamikVariantUtils.ExtractWarrantyMonths(warrantyRaw);
+
+            Log.Debug("Row {Row} resolved for {Shop}: url={Url}, desiredColor='{Color}', desiredWarrantyMonths={Warranty}",
+                sheetRowIndex,
+                shop,
+                url,
+                string.IsNullOrWhiteSpace(colorTitle) ? "<none>" : colorTitle,
+                desiredWarrantyMonths?.ToString(CultureInfo.InvariantCulture) ?? "<null>");
 
             seeds.Add(new CrawlSeed
             {
                 Shop = shop,
                 RowIndex = sheetRowIndex,
                 Url = url.Trim(),
-                ColorHint = color?.Trim(),
-                WarrantyHint = warranty?.Trim(),
+                DesiredColorTitle = colorTitle,
+                DesiredWarrantyMonths = desiredWarrantyMonths,
+                ColorHint = colorTitle,
+                WarrantyHint = warrantyRaw,
                 Source = "sheet"
             });
         }
@@ -390,6 +437,140 @@ static int? GetColumnIndex(GoogleSheetColumnsIndexModel columns, string property
 static string? GetCellValue(IList<object> row, int index)
 {
     return index < row.Count ? row[index]?.ToString() : null;
+}
+
+static HeaderColumnResolution ResolveHeaderColumns(IList<IList<object>> values, Shop shop)
+{
+    if (values.Count == 0)
+    {
+        return HeaderColumnResolution.Empty;
+    }
+
+    var header = values[0];
+    return shop switch
+    {
+        Shop.Kalamik => ResolveKalamikHeaderColumns(header),
+        _ => HeaderColumnResolution.Empty
+    };
+}
+
+static HeaderColumnResolution ResolveKalamikHeaderColumns(IList<object> headerRow)
+{
+    return new HeaderColumnResolution
+    {
+        Link = FindHeaderMatch(headerRow, KalamikLinkHeaderMatches),
+        Color = FindHeaderMatch(headerRow, KalamikColorHeaderMatches),
+        Warranty = FindHeaderMatch(headerRow, KalamikWarrantyHeaderMatches)
+    };
+}
+
+static HeaderColumnMatch? FindHeaderMatch(IList<object> headerRow, Func<string, bool> predicate)
+{
+    for (var i = 0; i < headerRow.Count; i++)
+    {
+        var text = headerRow[i]?.ToString();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            continue;
+        }
+
+        if (predicate(text))
+        {
+            return new HeaderColumnMatch(i, text.Trim());
+        }
+    }
+
+    return null;
+}
+
+static bool KalamikLinkHeaderMatches(string header)
+{
+    var normalized = NormalizeHeaderToken(header);
+    if (normalized.Contains("kalamiklink") || normalized.Contains("linkkalamik") || normalized.Contains("kalamikurl"))
+    {
+        return true;
+    }
+
+    return ContainsPersianCombo(header, "کالامیک", "لینک");
+}
+
+static bool KalamikColorHeaderMatches(string header)
+{
+    var normalized = NormalizeHeaderToken(header);
+    if (normalized.Contains("kalamikcolor") || normalized.Contains("colorkalamik"))
+    {
+        return true;
+    }
+
+    if (header.Contains("Kalamik Color", StringComparison.OrdinalIgnoreCase))
+    {
+        return true;
+    }
+
+    return ContainsPersianCombo(header, "کالامیک", "رنگ");
+}
+
+static bool KalamikWarrantyHeaderMatches(string header)
+{
+    var normalized = NormalizeHeaderToken(header);
+    if (normalized.Contains("kalamikwarranty") ||
+        normalized.Contains("kalamikguarantee") ||
+        normalized.Contains("kalamikgaranti") ||
+        normalized.Contains("snappshopguarantee") ||
+        normalized.Contains("snappshopgaranti") ||
+        normalized.Contains("snappshopwarranty"))
+    {
+        return true;
+    }
+
+    if (header.Contains("Snappshop Guarantee", StringComparison.OrdinalIgnoreCase))
+    {
+        return true;
+    }
+
+    return ContainsPersianCombo(header, "کالامیک", "گارانتی", "ضمانت");
+}
+
+static bool ContainsPersianCombo(string header, string required, params string[] optional)
+{
+    if (string.IsNullOrWhiteSpace(required))
+    {
+        return false;
+    }
+
+    var lower = header.ToLowerInvariant();
+    if (!lower.Contains(required))
+    {
+        return false;
+    }
+
+    foreach (var token in optional)
+    {
+        if (lower.Contains(token))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static string NormalizeHeaderToken(string header)
+{
+    var lower = header.ToLowerInvariant();
+    var chars = new char[lower.Length];
+    var length = 0;
+    foreach (var ch in lower)
+    {
+        if (char.IsWhiteSpace(ch) || ch == '-' || ch == '_' || ch == ':' || ch == '/')
+        {
+            continue;
+        }
+
+        chars[length++] = ch;
+    }
+
+    return new string(chars, 0, length);
 }
 
 static ColumnIndexMode DetectColumnIndexMode(
@@ -545,12 +726,21 @@ static void ConfigureKalamikProvider(KalamikProvider provider, LabRootConfig con
         ? shopOverrides
         : new LabShopOverrides();
 
+    var isGoogleSheet = cli.SourceEquals("googlesheet");
+    if (isGoogleSheet)
+    {
+        Log.Information("GoogleSheet mode: sitemap discovery disabled");
+        Log.Information("GoogleSheet mode: list traversal disabled");
+    }
+
     var behavior = new KalamikProviderBehavior
     {
         WarmupUrls = MergeLists(overrideConfig.WarmupUrls, cli.WarmupUrls),
         ListUrls = MergeLists(overrideConfig.ListUrls, cli.ListUrls),
         VariantMode = ResolveVariantMode(cli, overrideConfig),
         VariantDelayMin = ResolveDelay(overrideConfig.VariantDelayMinSeconds, TimeSpan.FromSeconds(2)),
+        EnableSitemapDiscovery = !isGoogleSheet,
+        EnableListTraversal = !isGoogleSheet,
         VariantDelayMax = ResolveDelay(overrideConfig.VariantDelayMaxSeconds, TimeSpan.FromSeconds(4))
     };
 
@@ -856,6 +1046,20 @@ internal sealed class LabPolicyOverrides
     public double? Tier3MaxHours { get; set; }
 }
 
+internal sealed class HeaderColumnResolution
+{
+    public HeaderColumnMatch? Link { get; init; }
+    public HeaderColumnMatch? Color { get; init; }
+    public HeaderColumnMatch? Warranty { get; init; }
+
+    public static HeaderColumnResolution Empty { get; } = new HeaderColumnResolution();
+}
+
+internal sealed record HeaderColumnMatch(int ZeroBasedIndex, string HeaderText)
+{
+    public int OneBasedIndex => ZeroBasedIndex + 1;
+}
+
 internal enum ColumnIndexMode
 {
     ZeroBased,
@@ -867,6 +1071,8 @@ internal sealed class CrawlSeed
     public required Shop Shop { get; init; }
     public required int RowIndex { get; init; }
     public required string Url { get; init; }
+    public string? DesiredColorTitle { get; init; }
+    public int? DesiredWarrantyMonths { get; init; }
     public string? ColorHint { get; init; }
     public string? WarrantyHint { get; init; }
     public string Source { get; init; } = "sheet";
@@ -932,12 +1138,23 @@ internal sealed class KalamikRunner
             _telemetry.SetContext(new LabRunContext(seed));
             try
             {
+                KalamikVariantPreferences? preferences = null;
+                if (!string.IsNullOrWhiteSpace(seed.DesiredColorTitle) || seed.DesiredWarrantyMonths.HasValue)
+                {
+                    preferences = new KalamikVariantPreferences
+                    {
+                        DesiredColorTitle = seed.DesiredColorTitle,
+                        DesiredWarrantyMonths = seed.DesiredWarrantyMonths
+                    };
+                }
+
+                using var scope = _provider.PushVariantPreferences(preferences);
                 await _provider.GetDataAsync(seed.Url);
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Kalamik run failed for {Url}", seed.Url);
-                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.FixturePath);
+                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.DesiredWarrantyMonths, seed.FixturePath);
                 _writer.WriteEntry(entry);
             }
             finally
@@ -984,7 +1201,7 @@ internal sealed class GenericRunner
             {
                 stopwatch.Stop();
                 _logger.Error(ex, "Error while running {Shop} on {Url}", _provider.Name, seed.Url);
-                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.FixturePath);
+                var entry = LabLogEntry.CreateError(seed.Shop, seed.RowIndex, seed.Url, seed.Source, ex.Message, seed.ColorHint, seed.WarrantyHint, seed.DesiredWarrantyMonths, seed.FixturePath);
                 entry.ElapsedMs = stopwatch.Elapsed.TotalMilliseconds;
                 _writer.WriteEntry(entry);
             }
@@ -1027,11 +1244,20 @@ internal sealed class LabLogEntry
     [JsonPropertyName("mpn")]
     public string? Mpn { get; set; }
 
-    [JsonPropertyName("selectedColor")]
-    public string? SelectedColor { get; set; }
+    [JsonPropertyName("desiredColorTitle")]
+    public string? DesiredColorTitle { get; set; }
+
+    [JsonPropertyName("desiredWarrantyMonths")]
+    public int? DesiredWarrantyMonths { get; set; }
+
+    [JsonPropertyName("selectedColorTitle")]
+    public string? SelectedColorTitle { get; set; }
 
     [JsonPropertyName("selectedWarranty")]
     public string? SelectedWarranty { get; set; }
+
+    [JsonPropertyName("selectedWarrantyMonths")]
+    public int? SelectedWarrantyMonths { get; set; }
 
     [JsonPropertyName("colorHint")]
     public string? ColorHint { get; set; }
@@ -1099,8 +1325,11 @@ internal sealed class LabLogEntry
                 : null,
             Sku = packet.Sku,
             Mpn = packet.Mpn,
-            SelectedColor = packet.Color,
+            DesiredColorTitle = evt.Seed.DesiredColorTitle ?? evt.Seed.ColorHint,
+            DesiredWarrantyMonths = evt.Seed.DesiredWarrantyMonths,
+            SelectedColorTitle = packet.Color,
             SelectedWarranty = packet.Warranty,
+            SelectedWarrantyMonths = packet.WarrantyMonths,
             ColorHint = evt.Seed.ColorHint,
             WarrantyHint = evt.Seed.WarrantyHint,
             FixturePath = evt.Seed.FixturePath,
@@ -1144,7 +1373,9 @@ internal sealed class LabLogEntry
             Available = available,
             Availability = availability,
             Sku = first?.PartNumber,
-            SelectedColor = first?.Color,
+            DesiredColorTitle = seed.DesiredColorTitle ?? seed.ColorHint,
+            DesiredWarrantyMonths = seed.DesiredWarrantyMonths,
+            SelectedColorTitle = first?.Color,
             SelectedWarranty = first?.Warranty ?? first?.Guarantee,
             ColorHint = seed.ColorHint,
             WarrantyHint = seed.WarrantyHint,
@@ -1165,6 +1396,7 @@ internal sealed class LabLogEntry
         string message,
         string? colorHint,
         string? warrantyHint,
+        int? desiredWarrantyMonths,
         string? fixturePath)
     {
         return new LabLogEntry
@@ -1176,6 +1408,8 @@ internal sealed class LabLogEntry
             Outcome = "error",
             Source = source,
             Message = message,
+            DesiredColorTitle = colorHint,
+            DesiredWarrantyMonths = desiredWarrantyMonths,
             ColorHint = colorHint,
             WarrantyHint = warrantyHint,
             FixturePath = fixturePath,
@@ -1201,6 +1435,8 @@ internal sealed class LabLogEntry
 
 internal sealed class LabResultWriter : IAsyncDisposable
 {
+    private const int FlushInterval = 25;
+
     private readonly StreamWriter _writer;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
@@ -1241,6 +1477,22 @@ internal sealed class LabResultWriter : IAsyncDisposable
         if (entry.ElapsedMs.HasValue)
         {
             _totalMs += entry.ElapsedMs.Value;
+        }
+        if (_total % FlushInterval == 0)
+        {
+            _writer.Flush();
+            var elapsed = _stopwatch.Elapsed;
+            var reqPerMin = elapsed.TotalMinutes > 0
+                ? _total / elapsed.TotalMinutes
+                : _total;
+            _logger.Information(
+                "Progress {Shop}: processed={Processed} success={Success} captcha={Captcha} elapsed={Elapsed:hh\\:mm\\:ss} reqPerMin={ReqPerMin:F1}",
+                entry.Shop,
+                _total,
+                _success,
+                _captcha,
+                elapsed,
+                reqPerMin);
         }
     }
 

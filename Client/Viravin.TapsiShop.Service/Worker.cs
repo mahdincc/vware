@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OpenQA.Selenium.Chrome;
 using Serilog;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Viravin.TapsiShop.Service.Cache;
@@ -347,16 +348,26 @@ namespace Viravin.TapsiShop.Service
                         products.Add(product);
                         updatedCount++;
                         processedRows++;
+                        var suppliersSummary = pricingInput.SupplierCandidates.Any()
+                            ? string.Join(", ", pricingInput.SupplierCandidates.Select(candidate =>
+                                $"{candidate.SupplierName}(active={candidate.IsActive},link={candidate.LinkPresent},dbRows={candidate.DbRowsFound},price={(candidate.MinPriceToman?.ToString("0", CultureInfo.InvariantCulture) ?? "n/a")})"))
+                            : "none";
+                        var profileKey = pricingInput.CategoryProfile?.CategoryKey ?? pricingInput.CategoryKey;
+
                         _logger.Information(
-                            "Tapsi pricing: SKU={Sku} discounted price={DiscountedPrice} Rial, original price={OriginalPrice} Rial (+{ExtraPercent}%) from cost {Cost} with ProfitPercent={ProfitPercent}, CommissionPercent={CommissionPercent}. Row={RowIndex}",
-                            priceResult.Sku,
-                            discountedPrice,
-                            originalPrice,
-                            extraPercent,
+                            "Tapsi pricing audit: HSIN={Hsin}, SKU={Sku}, CategoryName={CategoryName}, CategoryKey={CategoryKey}, ProfileKey={ProfileKey}, Suppliers={Suppliers}, ChosenSupplier={ChosenSupplier}, ChosenPriceToman={ChosenPriceToman}, SupplierCostRial={SupplierCostRial}, SpecialPrice={SpecialPrice}, OriginalPrice={OriginalPrice}, Stock={Stock}",
+                            pricingInput.Hsin ?? string.Empty,
+                            pricingInput.Sku,
+                            pricingInput.RawCategoryName ?? string.Empty,
+                            pricingInput.CategoryKey,
+                            profileKey,
+                            suppliersSummary,
+                            pricingInput.ChosenSupplierName,
+                            pricingInput.ChosenSupplierPriceToman,
                             priceResult.SupplierPriceRial,
-                            pricingOptions.ProfitPercent,
-                            pricingOptions.CommissionPercent,
-                            rowIndexValue);
+                            specialValue,
+                            priceValue,
+                            pricingInput.Stock);
 
                         progress.Report((double)((index * 100) / totalTasks) / 100);
                         index++;
