@@ -699,11 +699,11 @@ public class Core : BaseClass
             };
 
             var txt = cell?.ToString()?.Replace(",", "").Trim();
+            // Find any existing offline/manual supplier product regardless of CrawlerId
             var existing = await dbContext.Products.FirstOrDefaultAsync(p =>
                 p.Link == normalizedLink &&
                 p.Color == color &&
-                p.Seller == src.SellerName &&
-                p.CrawlerId == crawler.Id);
+                p.Seller == src.SellerName);
 
             if (string.IsNullOrWhiteSpace(txt) || !decimal.TryParse(txt, out var price) || price <= 0)
             {
@@ -731,6 +731,8 @@ public class Core : BaseClass
                 existing.PriceDiscountPercent = 0;
                 existing.IsInBox = true;
                 existing.Warranty = warrantyText;
+                // Ensure offline/manual supplier rows are not attributed to an active crawler run
+                existing.CrawlerId = null;
                 existing.Name = string.IsNullOrWhiteSpace(existing.Name) ? productName : existing.Name;
                 existing.EnName ??= productName;
             }
@@ -754,7 +756,8 @@ public class Core : BaseClass
                     SellerLink = null,
                     Warranty = warrantyText,
                     IsSystemic = true,
-                    CrawlerId = crawler.Id,
+                    // Offline/manual supplier rows should not be tied to the active crawler id
+                    CrawlerId = null,
                 };
                 dbContext.Products.Add(product);
             }

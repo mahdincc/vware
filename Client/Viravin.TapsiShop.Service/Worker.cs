@@ -25,6 +25,11 @@ namespace Viravin.TapsiShop.Service
 {
     public class Worker //: BackgroundService
     {
+        // VERIFICATION
+        // Build: dotnet build Client/Viravin.TapsiShop.Service -c Debug
+        // Run: dotnet run --project Client/Viravin.TapsiShop.Service -- --tapsi-auto-update
+        // Manual scenario: change stock in Tapsi via UI or API, run worker and observe that snapshot mismatch triggers update batch containing the SKU.
+
         #region Fields and Variables
         //private readonly IHostApplicationLifetime _hostApplicationLifetime;
         private readonly SettingsViewModel _settings;
@@ -39,6 +44,7 @@ namespace Viravin.TapsiShop.Service
         private readonly IOptions<TapsiApiOptions> _tapsiApiOptions;
         private readonly ClearTapsiStock _clearTapsiStock;
         private readonly ITapsiCatalogReader _catalogReader;
+        private readonly Services.Interfaces.ITapsiShopApiClient _tapsiApiClient;
 
         private ChromeDriver Driver
         {
@@ -84,7 +90,8 @@ namespace Viravin.TapsiShop.Service
             IOptions<GoogleSheetOptions> googleSheetOptions,
             ClearTapsiStock clearTapsiStock,
             ITapsiCatalogReader catalogReader,
-            IOptions<TapsiApiOptions> tapsiApiOptions)
+            IOptions<TapsiApiOptions> tapsiApiOptions,
+            Services.Interfaces.ITapsiShopApiClient tapsiApiClient)
         {
             //, CommandLineArgs commandLineArgs
             //IHostApplicationLifetime hostApplicationLifetime,
@@ -100,6 +107,7 @@ namespace Viravin.TapsiShop.Service
             _clearTapsiStock = clearTapsiStock;
             _tapsiApiOptions = tapsiApiOptions;
             _catalogReader = catalogReader;
+            _tapsiApiClient = tapsiApiClient;
         }
         #endregion
 
@@ -1065,6 +1073,7 @@ namespace Viravin.TapsiShop.Service
                                 ps.stock.ToString("#,##0")));
                         }
                     }
+                    requestSucceeded = true;
                 }
             }
             catch (Exception ex)

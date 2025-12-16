@@ -119,13 +119,15 @@ namespace Viravin.TapsiShop.Service.Core
                     continue;
                 }
 
-                var rows = await db.Products
+                // Select the latest crawled product row for this (Link, CrawlerId) as required
+                var latestRow = await db.Products
                     .AsNoTracking()
                     .Where(p => p.Link == normalizedLink && p.CrawlerId == crawler.Id && p.IsInBox)
-                    .ToListAsync(cancellationToken);
+                    .OrderByDescending(p => p.InsertDateTime)
+                    .FirstOrDefaultAsync(cancellationToken);
 
-                candidate.DbRowsFound = rows.Count > 0;
-                if (rows.Count == 0)
+                candidate.DbRowsFound = latestRow != null;
+                if (latestRow == null)
                 {
                     candidate.Notes = "No matching product rows in VWareDB.";
                     candidateAudits.Add(candidate);
@@ -137,19 +139,36 @@ namespace Viravin.TapsiShop.Service.Core
                     continue;
                 }
 
-                var selectedProduct = SelectProductVariant(rows, supplier.Color ?? string.Empty, supplier.Shop);
-                if (selectedProduct == null)
+                // Freshness guard: skip if the latest row is older than configured freshness window (30 minutes)
+                var nowUtc = GiliX.Common.Utility.Now;
+                var age = nowUtc - latestRow.InsertDateTime;
+                if (age > TimeSpan.FromMinutes(30))
                 {
-                    candidate.Notes = "No variant matched the requested color.";
+                    candidate.Notes = "Latest product row is stale.";
                     candidateAudits.Add(candidate);
+                    _logger.Warning(
+                        "SupplierPrice: STALE_SUPPLIER_PRICE - Supplier={SupplierName} SKU={Sku} Link={Link} InsertDateTime={InsertDateTime} Age={Age}",
+                        supplier.Shop,
+                        sku,
+                        normalizedLink,
+                        latestRow.InsertDateTime,
+                        age);
                     continue;
                 }
 
+                // Use the latest row as the selected product (per strict selection rules)
+                var selectedProduct = latestRow;
                 var priceToman = GetProductPurchasePrice(selectedProduct, supplier.Shop);
                 if (!priceToman.HasValue)
                 {
-                    candidate.Notes = "Selected variant lacked a usable price.";
+                    candidate.Notes = "Latest product row lacked a usable price.";
                     candidateAudits.Add(candidate);
+                    _logger.Warning(
+                        "SupplierPrice: Selected latest product row for supplier {SupplierName} link {Link} SKU {Sku} but it had no usable price. InsertDateTime={InsertDateTime}",
+                        supplier.Shop,
+                        normalizedLink,
+                        sku,
+                        selectedProduct.InsertDateTime);    
                     continue;
                 }
 
@@ -158,11 +177,12 @@ namespace Viravin.TapsiShop.Service.Core
                 priceCandidates.Add((supplier.Shop, priceToman.Value, normalizedLink));
 
                 _logger.Information(
-                    "SupplierPrice: Found {Count} Products rows for supplier {SupplierName} link {Link}, SelectedPrice={Price} Toman",
-                    rows.Count,
+                    "SupplierPrice: Selected latest Products row for supplier {SupplierName} link {Link} SKU {Sku} SelectedPrice={Price} Toman InsertDateTime={InsertDateTime}",
                     supplier.Shop,
                     normalizedLink,
-                    priceToman.Value);
+                    sku,
+                    priceToman.Value,
+                    selectedProduct.InsertDateTime);
             }
 
             if (priceCandidates.Count == 0)

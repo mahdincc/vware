@@ -359,9 +359,7 @@ namespace Viravin.TapsiShop.Service
                           services.AddSingleton<ClearTapsiStock>();
                            // state persistence removed; use live catalog snapshot instead
                            // services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
-                           // register TapsiCatalogReader and TapsiShopApiClient
-                           services.AddHttpClient<TapsiShopApiClient>();
-                           services.AddSingleton<ITapsiCatalogReader, TapsiCatalogReader>();
+                           // TapsiCatalogReader and ITapsiShopApiClient are registered by AddTapsiCatalogReader()
                           services.AddSingleton<Worker>();
                       })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -454,6 +452,8 @@ namespace Viravin.TapsiShop.Service
                              services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                               ConfigureCategoryPricingServices(context, services);
                              services.AddHttpClient();
+                             // register tapsi catalog reader and typed client for auto-update path
+                             services.AddTapsiCatalogReader();
 
                               services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
