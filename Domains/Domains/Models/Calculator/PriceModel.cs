@@ -9,6 +9,8 @@ namespace Domains.Models.Calculator
         public Int64 ProductPrice { get; set; }
 
         public decimal BuyPrice { get; set; }
+
+        public decimal? PriceWithDiscount { get; set; }
         
         public string ProductName { get; set; }
         
@@ -26,6 +28,10 @@ namespace Domains.Models.Calculator
         public bool IsNoCompetitor { get; set; }
 
         public string ProductLink { get; set; }
+
+        public bool IsInBox { get; set; }
+
+        public bool CanGetBox { get; set; }
 
         public System.Guid? ProductId { get; set; } = null;
     }

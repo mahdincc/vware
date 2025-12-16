@@ -346,7 +346,9 @@ namespace Viravin.TapsiShop.Service
                           services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
                           services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                           ConfigureCategoryPricingServices(context, services);
-                          services.AddHttpClient();
+                           services.AddHttpClient();
+                           // register tapsi catalog reader
+                           services.AddTapsiCatalogReader();
 
                           services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
                           services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
@@ -355,7 +357,11 @@ namespace Viravin.TapsiShop.Service
                           services.AddSingleton<TapsiTokenManager>();
                           services.AddSingleton<TapsiPriceVerificationService>();
                           services.AddSingleton<ClearTapsiStock>();
-                          services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
+                           // state persistence removed; use live catalog snapshot instead
+                           // services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
+                           // register TapsiCatalogReader and TapsiShopApiClient
+                           services.AddHttpClient<TapsiShopApiClient>();
+                           services.AddSingleton<ITapsiCatalogReader, TapsiCatalogReader>();
                           services.AddSingleton<Worker>();
                       })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -456,7 +462,7 @@ namespace Viravin.TapsiShop.Service
                               services.AddSingleton<TapsiTokenManager>();
                               services.AddSingleton<TapsiPriceVerificationService>();
                               services.AddSingleton<ClearTapsiStock>();
-                              services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
+                           // legacy state store removed: services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
                               services.AddSingleton<Worker>();
                           })
                         .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration

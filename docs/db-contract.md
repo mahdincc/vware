@@ -5,3 +5,40 @@
 - **Supplier offers & snapshots**: Raw crawled data land in `SupplierOffers` so every supplier/link combination is preserved. After filtering/outlier logic, the calculator writes the chosen price into `PurchasePriceSnapshots`, referencing the winning `SupplierOffer` and tagging the run. Services (Tapsi/Snapp) consume the latest snapshot for the mapped variant to derive their sell prices.
 
 Together these tables let SnappShop and TapsiShop look up the same purchase price via `MarketplaceListing -> MarketplaceListingVariantMap -> VWareProductVariant -> PurchasePriceSnapshots`, without re-crawling or depending on each other’s marketplace identifiers.
+
+
+## Migration Verification Snippets
+
+Run the following SQL (against `VWareDB`) when investigating migration drift:
+
+```sql
+-- Pending migrations per database
+SELECT [MigrationId]
+FROM [dbo].[__EFMigrationsHistory]
+ORDER BY [Applied];
+
+-- Ensure BuyBox exists before/after migrations
+SELECT COL_LENGTH('dbo.SnappShopProducts', 'BuyBox') AS BuyBoxColumnLength;
+
+-- Confirm canonical tables got created
+SELECT [t].[name]
+FROM sys.tables AS t
+WHERE t.name IN (
+    'VWareProducts',
+    'VWareProductVariants',
+    'MarketplaceListings',
+    'MarketplaceListingVariantMap',
+    'SupplierOffers',
+    'PurchasePriceSnapshots'
+);
+```
+
+## EF Tooling (Design-time Factory)
+
+The new factory resolves `ConnectionStrings__DefaultConnection` (or `VWARE_CONNECTION_STRING`) before reading `Client/VWare.Calculator.Service/appsettings.json`, so EF Core CLI can connect without booting `VWare.Calculator.Service`. Run the tooling directly against the persistence project:
+
+```powershell
+set ConnectionStrings__DefaultConnection="Server=localhost;Database=VWareDB;Trusted_Connection=True;TrustServerCertificate=True;"
+dotnet ef migrations list --project Domains/Persistence --context ApplicationDbContext
+dotnet ef database update --project Domains/Persistence --context ApplicationDbContext
+```

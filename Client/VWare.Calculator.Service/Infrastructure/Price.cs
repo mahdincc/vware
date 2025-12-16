@@ -148,7 +148,7 @@ public class Price : BaseClass
 
         PriceModel priceModel = new PriceModel
         {
-            //shop = shop,
+            shop = shop,
             ProductColor = selected.Color,
             ProductName = selected.Name,
             ProductSeller = selected.Seller,
@@ -157,7 +157,11 @@ public class Price : BaseClass
             IsViravin = isViravin,
             IsNoCompetitor = isNoCompetitor,
             ProductPrice = purchasePrice,
-            BuyPrice = purchasePrice
+            BuyPrice = purchasePrice,
+            PriceWithDiscount = selected.PriceWithDiscount > 0 ? selected.PriceWithDiscount : (decimal?)null,
+            ProductLink = selected.Link,
+            IsInBox = selected.IsInBox,
+            CanGetBox = selected.IsInBox
         };
 
         return priceModel;
@@ -434,9 +438,12 @@ public class Price : BaseClass
                         IsViravin = isViravin,
                         IsNoCompetitor = isNoCompetitor,
                         ProductPrice = purchasePrice,
+                        BuyPrice = purchasePrice,
+                        PriceWithDiscount = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : (decimal?)null,
                         ProductLink = product.Link,
                         ProductId = product.Id,
-                        BuyPrice = purchasePrice
+                        IsInBox = product.IsInBox,
+                        CanGetBox = product.IsInBox
                     };
 
                     // این شاپ، قیمت معتبر دارد

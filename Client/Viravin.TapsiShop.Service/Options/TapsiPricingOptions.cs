@@ -32,5 +32,11 @@ namespace Viravin.TapsiShop.Service.Options
 
         /// <summary>Run a global stock reset before each price update.</summary>
         public bool ResetAllStockBeforeUpdate { get; set; } = true;
+
+        /// <summary>
+        /// When true use the net-of-fees formula (sale-based netting) instead of legacy cost-based formula.
+        /// Default false for backward compatibility.
+        /// </summary>
+        public bool UseNetOfFeesFormula { get; set; } = false;
     }
 }

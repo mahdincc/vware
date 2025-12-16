@@ -1,6 +1,7 @@
 using Application.Persistence;
 using Domains.Models.Calculator;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Serilog;
 using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
@@ -61,7 +62,7 @@ namespace VWare.Calculator.Service
                     .UseSerilog((hostingContext, services, loggerConfiguration) =>
                     {
                         loggerConfiguration
-                            .ReadFrom.Configuration(hostingContext.Configuration) // «ê— Serilog  Ê appsettings »Êœ° «“‘ »ŒÊ«‰
+                            .ReadFrom.Configuration(hostingContext.Configuration) // «êÔøΩ Serilog ÔøΩÔøΩ appsettings ÔøΩÔøΩœ° ÔøΩÔøΩÔøΩ ÔøΩÔøΩÔøΩÔøΩÔøΩ
                             .Enrich.FromLogContext()
                             .WriteTo.Console()
                             .WriteTo.File(
@@ -78,6 +79,23 @@ namespace VWare.Calculator.Service
                      })
                     .Build();
 
+                var configuration = app.Services.GetRequiredService<IConfiguration>();
+                if (configuration.GetValue<bool>("Settings:EnableAutomaticDatabaseMigration"))
+                {
+                    try
+                    {
+                        using var scope = app.Services.CreateScope();
+                        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                        Log.Information("Calculator: Applying automatic database migrations.");
+                        await dbContext.Database.MigrateAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error(ex, "Calculator: Automatic database migration failed.");
+                        throw;
+                    }
+                }
+
                 await app.RunAsync();
             }
             catch (Exception ex)
@@ -91,3 +109,5 @@ namespace VWare.Calculator.Service
         }
     }
 }
+
+

@@ -1,33 +1,35 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Dynamic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using Calculator;
 using Crawler.Core;
+using Domains;
 using Domains.Enums;
 using Domains.Models.Calculator;
+using Domains.Models.Crawler;
 using Domains.ViewModels;
+using Domains.ViewModels.TapsiShop;
 using GiliX.Common;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PersianDate.Standard;
 using Serilog;
+using SnappShopAdmin.Enums;
+using SnappShopAdmin.Models;
+using SnappShopAdmin.Services;
+using SnappShopAdmin.Services.Automation;
+using Application.Persistence;
+using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Mapper;
-using VWare.Calculator.Service.Base;
-using Microsoft.EntityFrameworkCore;
-using SnappShopAdmin.Services;
-using SnappShopAdmin.Models;
-using Domains;
-using SnappShopAdmin.Enums;
-using Application.Persistence;
-using Domains.ViewModels.TapsiShop;
-using System.Dynamic;
-using System.IO;
-using System.Text;
-using System.Linq;
-using System.Diagnostics;
-using System.Text.RegularExpressions;
-using SnappShopAdmin.Services.Automation;
-using Domains.Models.Crawler;
 using PanelProductService = SnappShopAdmin.Services.ProductService;
 using AutomationProductService = SnappShopAdmin.Services.Automation.ProductService;
 
@@ -65,6 +67,7 @@ public class Core : BaseClass
     private readonly CacheService _cache;
     private readonly Excel _excel;
     private readonly DbService _dbService;
+    private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
     #endregion
 
     private sealed class RunContext
@@ -566,7 +569,7 @@ public class Core : BaseClass
                 }
             }
 
-            await dbContext.SaveChangesAsync();
+            await SaveChangesHandlingVariantConflictsAsync(dbContext);
             result = true;
         }
         catch (Exception ex)
@@ -766,10 +769,10 @@ public class Core : BaseClass
                 priceLong);
         }
 
-        if (hasChanges)
-        {
-            await dbContext.SaveChangesAsync();
-        }
+            if (hasChanges)
+            {
+                await SaveChangesHandlingVariantConflictsAsync(dbContext);
+            }
     }
 
     private async Task<bool> SaveDataToDbAsync()
@@ -870,7 +873,7 @@ public class Core : BaseClass
                     }
                 }
 
-                await dbContext.SaveChangesAsync();
+                await SaveChangesHandlingVariantConflictsAsync(dbContext);
             }
 
             result = true;
@@ -886,6 +889,7 @@ public class Core : BaseClass
         }
         finally
         {
+            _runVariantCache = null;
             dbContext.Dispose();
         }
         return result;
@@ -1030,6 +1034,7 @@ public class Core : BaseClass
         var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
 
         using var dbContext = _dbService.DbContext();
+        _runVariantCache = new Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>();
         var crawler = await dbContext.Crawlers
             .AsNoTracking()
             .FirstOrDefaultAsync(q => q.IsActive, System.Threading.CancellationToken.None);
@@ -1048,6 +1053,8 @@ public class Core : BaseClass
         panelCategoryLookup ??= new Dictionary<string, (string CategoryId, string? CategoryTitle)>(StringComparer.OrdinalIgnoreCase);
         var panelProductsByLink = BuildPanelProductLookup(productListData);
         var pendingCategoryUpdates = new Dictionary<string, (string? CategoryId, string? CategoryTitle)>();
+        var vendorKeyForRun = NormalizeVendorKeyForStorage(_settings.VendorKey);
+        var persistedSupplierOffers = new Dictionary<string, SupplierOffer>();
 
         var healthRecord = new CrawlerHealthRecord
         {
@@ -1119,6 +1126,8 @@ public class Core : BaseClass
                     var filteredShops = filterResult.FilteredOffers
                         .Select(o => o.Shop)
                         .ToHashSet();
+
+                    var supplierCandidates = BuildSupplierCandidates(priceList, filteredShops, crawler.Id);
 
                     foreach (var shopKey in priceList.Keys.Where(IsSupplierShop).ToList())
                     {
@@ -1386,7 +1395,6 @@ public class Core : BaseClass
 
                     await dbContext.ProductsPriceUpdate.AddAsync(productPriceUpdate);
 
-                    var normalizedEngineLink = enginePric.Link?.UrlCorrection();
                     Domains.Product? selectedProduct = null;
                     if (enginePric.ProductId.HasValue)
                     {
@@ -1397,15 +1405,30 @@ public class Core : BaseClass
                         await ResolveVariantForProductAsync(dbContext, selectedProduct);
                     if (canonicalVariant != null)
                     {
-                        var selectedOffer = await FindSupplierOfferAsync(
-                            dbContext,
-                            canonicalVariant.Id,
-                            enginePric.Shop,
-                            normalizedEngineLink);
+                        SupplierCandidate? selectedCandidate = supplierCandidates
+                            .FirstOrDefault(candidate =>
+                                candidate.Shop == enginePric.Shop &&
+                                candidate.Price == (decimal)enginePric.PurchasePrice);
+
+                        SupplierOffer? selectedOffer = null;
+                        foreach (var candidate in supplierCandidates)
+                        {
+                            var offer = PersistSupplierOffer(
+                                dbContext,
+                                canonicalVariant.Id,
+                                vendorKeyForRun,
+                                candidate,
+                                persistedSupplierOffers);
+
+                            if (selectedCandidate != null && candidate == selectedCandidate)
+                            {
+                                selectedOffer = offer;
+                            }
+                        }
 
                         var snapshot = new PurchasePriceSnapshot
                         {
-                            VendorKey = NormalizeVendorKeyForStorage(_settings.VendorKey),
+                            VendorKey = vendorKeyForRun,
                             VWareProductVariantId = canonicalVariant.Id,
                             SelectedOfferId = selectedOffer?.Id,
                             PurchasePrice = enginePric.PurchasePrice,
@@ -1414,13 +1437,28 @@ public class Core : BaseClass
                         };
 
                         await dbContext.PurchasePriceSnapshots.AddAsync(snapshot);
+                        var hasSelectedOffer = selectedOffer != null;
                         _logger.Information(
-                            "{Method}: PurchasePriceSnapshot persisted. VariantId={VariantId}, Price={Price}, Shop={Shop}, OfferId={OfferId}",
+                            "{Method}: PurchasePriceSnapshot persisted. VariantId={VariantId}, Shop={Shop}, PurchasePrice={Price}, HasSelectedOffer={HasOffer}, SelectedOfferId={OfferId}",
                             GetThis(),
                             canonicalVariant.Id,
-                            snapshot.PurchasePrice,
                             snapshot.Shop,
+                            snapshot.PurchasePrice,
+                            hasSelectedOffer,
                             snapshot.SelectedOfferId);
+
+                        if (!hasSelectedOffer && enginePric.PurchasePrice > 0)
+                        {
+                            var reason = supplierCandidates.Count == 0
+                                ? "No supplier candidates survived filtering."
+                                : "No persisted candidate matched the chosen shop/price.";
+                            _logger.Warning(
+                                "{Method}: PurchasePriceSnapshot for VariantId={VariantId} has no SelectedOfferId. Reason={Reason}, PurchasePrice={Price}",
+                                GetThis(),
+                                canonicalVariant.Id,
+                                reason,
+                                snapshot.PurchasePrice);
+                        }
                     }
                     else
                     {
@@ -1497,7 +1535,7 @@ public class Core : BaseClass
 
                         if (resultUpdate != null && resultUpdate.IsSuccess)
                         {
-                            await dbContext.SaveChangesAsync();
+                            await SaveChangesHandlingVariantConflictsAsync(dbContext);
                             Console.WriteLine("Insert: " + productPriceUpdate.Id);
                             indxUpdate++;
                         }
@@ -1547,12 +1585,12 @@ public class Core : BaseClass
                     }
                 }
 
-                await dbContext.SaveChangesAsync();
+                await SaveChangesHandlingVariantConflictsAsync(dbContext);
             }
 
             if (_settings.Calculator.SnappShop.UseTokenApi && ProductsUpdateList.Count > 0)
             {
-                await dbContext.SaveChangesAsync();
+                await SaveChangesHandlingVariantConflictsAsync(dbContext);
 
                 ProductsUpdateList = ProductsUpdateList
                     .Where(p => !string.IsNullOrWhiteSpace(p.Id))
@@ -2275,7 +2313,7 @@ public class Core : BaseClass
                                 allSnappShopProducts[snappShopProduct.UniqId] = snappShopProduct;
                             }
 
-                            await dbContext.SaveChangesAsync();
+                            await SaveChangesHandlingVariantConflictsAsync(dbContext);
 
                             Console.WriteLine($"upsert Product # {index} - {product.Id}");
                             index++;
@@ -2334,6 +2372,79 @@ public class Core : BaseClass
             .OrderByDescending(p => p.InsertDateTime)
             .Select(p => (decimal?)p.Price)
             .FirstOrDefaultAsync(System.Threading.CancellationToken.None);
+    }
+
+    private async Task SaveChangesHandlingVariantConflictsAsync(ApplicationDbContext dbContext)
+    {
+        while (true)
+        {
+            try
+            {
+                await dbContext.SaveChangesAsync();
+                return;
+            }
+            catch (DbUpdateException dbUpdateEx) when (IsSqlUniqueConstraintViolation(dbUpdateEx))
+            {
+                if (!await TryResolveVariantConflictsAsync(dbContext))
+                {
+                    throw;
+                }
+            }
+        }
+    }
+
+    private static bool IsSqlUniqueConstraintViolation(DbUpdateException dbUpdateEx)
+    {
+        return dbUpdateEx.InnerException is SqlException sqlEx &&
+               (sqlEx.Number == 2601 || sqlEx.Number == 2627);
+    }
+
+    private async Task<bool> TryResolveVariantConflictsAsync(ApplicationDbContext dbContext)
+    {
+        var addedVariantEntries = dbContext.ChangeTracker
+            .Entries<VWareProductVariant>()
+            .Where(e => e.State == EntityState.Added)
+            .ToList();
+
+        if (addedVariantEntries.Count == 0)
+        {
+            return false;
+        }
+
+        var resolvedAny = false;
+
+        foreach (var entry in addedVariantEntries)
+        {
+            var variantKeyUpper = (entry.Entity.VariantKey ?? string.Empty).ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(variantKeyUpper))
+            {
+                continue;
+            }
+
+            var existingVariant = await dbContext.VWareProductVariants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v =>
+                    v.ProductId == entry.Entity.ProductId &&
+                    (v.VariantKey ?? string.Empty).ToUpper() == variantKeyUpper);
+
+            if (existingVariant == null)
+            {
+                continue;
+            }
+
+            entry.State = EntityState.Detached;
+            dbContext.Entry(existingVariant).State = EntityState.Unchanged;
+
+            if (_runVariantCache != null)
+            {
+                var cacheKey = (existingVariant.ProductId, variantKeyUpper);
+                _runVariantCache[cacheKey] = existingVariant;
+            }
+
+            resolvedAny = true;
+        }
+
+        return resolvedAny;
     }
 
     private Task<string> GetSnappShopPanelTokenAsync()
@@ -2432,9 +2543,9 @@ public class Core : BaseClass
         return _cache.Get<Domains.Enums.Shop>(GetShopCacheKey(normalizedLink));
     }
 
-    private string? NormalizeVendorKeyForStorage(string? vendorKey)
+    private string NormalizeVendorKeyForStorage(string? vendorKey)
     {
-        return string.IsNullOrWhiteSpace(vendorKey) ? null : vendorKey.Trim();
+        return string.IsNullOrWhiteSpace(vendorKey) ? string.Empty : vendorKey.Trim();
     }
 
     private async Task<VWareProductVariant?> ResolveVariantForProductAsync(ApplicationDbContext dbContext, Domains.Product? product)
@@ -2470,14 +2581,20 @@ public class Core : BaseClass
         var normalizedColor = NormalizeVariantPart(color);
         var warrantyMonths = ExtractWarrantyMonths(warranty);
         var variantKey = BuildVariantKey(normalizedColor, warrantyMonths);
+        var normalizedVendorKeyUpper = normalizedVendorKey.ToUpperInvariant();
+        var normalizedTitleUpper = normalizedTitle.ToUpperInvariant();
+        var normalizedBrandUpper = normalizedBrand.ToUpperInvariant();
+        var normalizedCategoryUpper = normalizedCategory.ToUpperInvariant();
+        var normalizedVariantKeyUpper = variantKey.ToUpperInvariant();
 
         var existingProduct = await dbContext.VWareProducts
             .FirstOrDefaultAsync(p =>
-                string.Equals(p.VendorKey ?? string.Empty, normalizedVendorKey, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(p.Title ?? string.Empty, normalizedTitle, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(p.Brand ?? string.Empty, normalizedBrand, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(p.CategoryKey ?? string.Empty, normalizedCategory, StringComparison.OrdinalIgnoreCase));
+                (p.VendorKey ?? string.Empty).ToUpper() == normalizedVendorKeyUpper &&
+                (p.Title ?? string.Empty).ToUpper() == normalizedTitleUpper &&
+                (p.Brand ?? string.Empty).ToUpper() == normalizedBrandUpper &&
+                (p.CategoryKey ?? string.Empty).ToUpper() == normalizedCategoryUpper);
 
+        var matchedProduct = existingProduct != null;
         if (existingProduct == null)
         {
             existingProduct = new VWareProduct
@@ -2498,12 +2615,34 @@ public class Core : BaseClass
                 vendorKey);
         }
 
+        var variantCacheKey = (existingProduct.Id, normalizedVariantKeyUpper);
+        if (_runVariantCache != null && _runVariantCache.TryGetValue(variantCacheKey, out var cachedVariant))
+        {
+            return cachedVariant;
+        }
+
+        var trackedVariant = dbContext.VWareProductVariants.Local.FirstOrDefault(v =>
+            v.ProductId == existingProduct.Id &&
+            string.Equals((v.VariantKey ?? string.Empty).ToUpperInvariant(), normalizedVariantKeyUpper, StringComparison.Ordinal));
+
+        if (trackedVariant != null)
+        {
+            if (_runVariantCache != null)
+            {
+                _runVariantCache[variantCacheKey] = trackedVariant;
+            }
+
+            return trackedVariant;
+        }
+
         var existingVariant = await dbContext.VWareProductVariants
             .FirstOrDefaultAsync(v =>
                 v.ProductId == existingProduct.Id &&
-                string.Equals(v.VariantKey, variantKey, StringComparison.OrdinalIgnoreCase));
+                (v.VariantKey ?? string.Empty).ToUpper() == normalizedVariantKeyUpper);
 
-        if (existingVariant == null)
+        var matchedVariant = existingVariant != null;
+
+        if (!matchedVariant)
         {
             existingVariant = new VWareProductVariant
             {
@@ -2522,31 +2661,139 @@ public class Core : BaseClass
                 variantKey);
         }
 
+        if (_runVariantCache != null)
+        {
+            _runVariantCache[variantCacheKey] = existingVariant;
+        }
+
+        _logger.Debug(
+            "{Method}: Canonical product resolved [{ProductAction}] and variant resolved [{VariantAction}] for VendorKey={VendorKey}, Title={Title}, Brand={Brand}, Category={Category}, VariantKey={VariantKey}",
+            GetThis(),
+            matchedProduct ? "matched" : "created",
+            matchedVariant ? "matched" : "created",
+            normalizedVendorKey,
+            normalizedTitle,
+            normalizedBrand,
+            normalizedCategory,
+            variantKey);
+
         return existingVariant;
     }
 
-    private async Task<SupplierOffer?> FindSupplierOfferAsync(
-        ApplicationDbContext dbContext,
-        Guid variantId,
-        Domains.Enums.Shop shop,
-        string? link)
+    private static List<SupplierCandidate> BuildSupplierCandidates(
+        Dictionary<Domains.Enums.Shop, PriceModel?> priceList,
+        HashSet<Domains.Enums.Shop> filteredShops,
+        Guid crawlerRunId)
     {
-        var query = dbContext.SupplierOffers
-            .Where(o => o.VWareProductVariantId == variantId && o.Shop == shop);
+        var candidates = new List<SupplierCandidate>();
 
-        if (!string.IsNullOrWhiteSpace(link))
+        if (priceList == null || filteredShops == null)
         {
-            var normalizedLink = link.UrlCorrection();
-            if (!string.IsNullOrWhiteSpace(normalizedLink))
+            return candidates;
+        }
+
+        foreach (var kv in priceList)
+        {
+            if (!filteredShops.Contains(kv.Key) || kv.Value == null)
             {
-                query = query.Where(o => o.Link == normalizedLink);
+                continue;
+            }
+
+            var candidate = CreateSupplierCandidate(kv.Key, kv.Value, crawlerRunId);
+            if (candidate != null)
+            {
+                candidates.Add(candidate);
             }
         }
 
-        return await query
-            .OrderByDescending(o => o.InsertDateTime)
-            .FirstOrDefaultAsync();
+        return candidates;
     }
+
+    private static SupplierCandidate? CreateSupplierCandidate(
+        Domains.Enums.Shop shop,
+        PriceModel priceModel,
+        Guid crawlerRunId)
+    {
+        var rawLink = priceModel.ProductLink?.Trim();
+        if (string.IsNullOrWhiteSpace(rawLink))
+        {
+            return null;
+        }
+
+        var normalizedLink = rawLink.UrlCorrection();
+        if (string.IsNullOrWhiteSpace(normalizedLink))
+        {
+            return null;
+        }
+
+        return new SupplierCandidate(
+            shop,
+            priceModel.ProductSeller?.Trim() ?? string.Empty,
+            normalizedLink,
+            priceModel.ProductColor ?? string.Empty,
+            priceModel.ProductWarranty ?? string.Empty,
+            (decimal)priceModel.ProductPrice,
+            priceModel.PriceWithDiscount,
+            priceModel.CanGetBox,
+            priceModel.IsInBox,
+            crawlerRunId);
+    }
+
+    private SupplierOffer PersistSupplierOffer(
+        ApplicationDbContext dbContext,
+        Guid variantId,
+        string vendorKey,
+        SupplierCandidate candidate,
+        IDictionary<string, SupplierOffer> cache)
+    {
+        var key = BuildSupplierOfferKey(variantId, candidate);
+        if (cache.TryGetValue(key, out var existing))
+        {
+            return existing;
+        }
+
+        var offer = new SupplierOffer
+        {
+            VendorKey = vendorKey,
+            VWareProductVariantId = variantId,
+            Shop = candidate.Shop,
+            Seller = candidate.Seller,
+            Link = candidate.Link,
+            ColorRaw = candidate.ColorRaw,
+            WarrantyRaw = candidate.WarrantyRaw,
+            Price = candidate.Price,
+            PriceWithDiscount = candidate.PriceWithDiscount,
+            CanGetBox = candidate.CanGetBox,
+            IsInBox = candidate.IsInBox,
+            CrawlerRunId = candidate.CrawlerRunId
+        };
+
+        dbContext.SupplierOffers.Add(offer);
+        cache[key] = offer;
+        return offer;
+    }
+
+    private static string BuildSupplierOfferKey(Guid variantId, SupplierCandidate candidate)
+    {
+        var priceKey = candidate.Price.ToString(CultureInfo.InvariantCulture);
+        var discountKey = candidate.PriceWithDiscount.HasValue
+            ? candidate.PriceWithDiscount.Value.ToString(CultureInfo.InvariantCulture)
+            : "null";
+
+        return $"{variantId}_{candidate.Shop}_{candidate.Link}_{candidate.ColorRaw}_{candidate.WarrantyRaw}_{priceKey}_{discountKey}";
+    }
+
+    private sealed record SupplierCandidate(
+        Domains.Enums.Shop Shop,
+        string Seller,
+        string Link,
+        string ColorRaw,
+        string WarrantyRaw,
+        decimal Price,
+        decimal? PriceWithDiscount,
+        bool CanGetBox,
+        bool IsInBox,
+        Guid CrawlerRunId);
 
     #endregion
 }

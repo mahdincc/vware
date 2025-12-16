@@ -11,39 +11,60 @@ namespace Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<decimal>(
-                name: "BuyBox",
-                table: "SnappShopProducts",
-                type: "decimal(18,2)",
-                nullable: true);
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'BuyBox') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ADD [BuyBox] decimal(18,2) NULL;
+END");
 
-            migrationBuilder.AddColumn<decimal>(
-                name: "Price",
-                table: "SnappShopProducts",
-                type: "decimal(18,2)",
-                nullable: false,
-                defaultValue: 0m);
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Price') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ADD [Price] decimal(18,2) NULL;
+    UPDATE [dbo].[SnappShopProducts]
+    SET [Price] = 0
+    WHERE [Price] IS NULL;
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ALTER COLUMN [Price] decimal(18,2) NOT NULL;
+END");
 
-            migrationBuilder.AddColumn<string>(
-                name: "ShopCode",
-                table: "SnappShopProducts",
-                type: "nvarchar(max)",
-                nullable: false,
-                defaultValue: "");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'ShopCode') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ADD [ShopCode] nvarchar(max) NULL;
+    UPDATE [dbo].[SnappShopProducts]
+    SET [ShopCode] = ''
+    WHERE [ShopCode] IS NULL;
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ALTER COLUMN [ShopCode] nvarchar(max) NOT NULL;
+END");
 
-            migrationBuilder.AddColumn<int>(
-                name: "Stock",
-                table: "SnappShopProducts",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Stock') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ADD [Stock] int NULL;
+    UPDATE [dbo].[SnappShopProducts]
+    SET [Stock] = 0
+    WHERE [Stock] IS NULL;
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ALTER COLUMN [Stock] int NOT NULL;
+END");
 
-            migrationBuilder.AddColumn<int>(
-                name: "WarehouseStock",
-                table: "SnappShopProducts",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'WarehouseStock') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ADD [WarehouseStock] int NULL;
+    UPDATE [dbo].[SnappShopProducts]
+    SET [WarehouseStock] = 0
+    WHERE [WarehouseStock] IS NULL;
+    ALTER TABLE [dbo].[SnappShopProducts]
+    ALTER COLUMN [WarehouseStock] int NOT NULL;
+END");
 
             migrationBuilder.CreateTable(
                 name: "MarketplaceListings",
@@ -284,25 +305,40 @@ namespace Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "VWareProducts");
 
-            migrationBuilder.DropColumn(
-                name: "BuyBox",
-                table: "SnappShopProducts");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'BuyBox') IS NOT NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    DROP COLUMN [BuyBox];
+END");
 
-            migrationBuilder.DropColumn(
-                name: "Price",
-                table: "SnappShopProducts");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Price') IS NOT NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    DROP COLUMN [Price];
+END");
 
-            migrationBuilder.DropColumn(
-                name: "ShopCode",
-                table: "SnappShopProducts");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'ShopCode') IS NOT NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    DROP COLUMN [ShopCode];
+END");
 
-            migrationBuilder.DropColumn(
-                name: "Stock",
-                table: "SnappShopProducts");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Stock') IS NOT NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    DROP COLUMN [Stock];
+END");
 
-            migrationBuilder.DropColumn(
-                name: "WarehouseStock",
-                table: "SnappShopProducts");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'WarehouseStock') IS NOT NULL
+BEGIN
+    ALTER TABLE [dbo].[SnappShopProducts]
+    DROP COLUMN [WarehouseStock];
+END");
         }
     }
 }

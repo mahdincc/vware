@@ -69,7 +69,7 @@ namespace Viravin.Calculator.Infrastructure
 
             PriceModel priceModel = new PriceModel
             {
-                //shop = shop,
+                shop = shop,
                 ProductColor = product.Color,
                 ProductName = product.Name,
                 ProductSeller = product.Seller,
@@ -77,7 +77,12 @@ namespace Viravin.Calculator.Infrastructure
                 ProductDeliveryType = product.DeliveryType,
                 IsViravin = isViravin,
                 IsNoCompetitor = isNoCompetitor,
-                ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price
+                ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
+                BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
+                PriceWithDiscount = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : (decimal?)null,
+                ProductLink = product.Link,
+                IsInBox = product.IsInBox,
+                CanGetBox = product.IsInBox
             };
 
             return priceModel;
@@ -164,7 +169,11 @@ namespace Viravin.Calculator.Infrastructure
                             IsViravin = isViravin,
                             IsNoCompetitor = isNoCompetitor,
                             ProductPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
-                            ProductLink = product.Link
+                            BuyPrice = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : product.Price,
+                            PriceWithDiscount = product.PriceWithDiscount > 0 ? product.PriceWithDiscount : (decimal?)null,
+                            ProductLink = product.Link,
+                            IsInBox = product.IsInBox,
+                            CanGetBox = product.IsInBox
                         };
                         allProce.Add(shop, priceModel);
                     }

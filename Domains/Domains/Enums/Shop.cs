@@ -24,6 +24,7 @@
         OfflinePurchased = 19,
         OfflineInput1 = 20,
         OfflineInput2 = 21,
+        TapsiShop = 22,
     }
 
     public enum Delivery : int

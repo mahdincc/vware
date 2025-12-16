@@ -38,7 +38,7 @@ namespace Viravin.TapsiShop.Service
         private readonly IOptions<GoogleSheetOptions> _googleSheetOptions;
         private readonly IOptions<TapsiApiOptions> _tapsiApiOptions;
         private readonly ClearTapsiStock _clearTapsiStock;
-        private readonly ITapsiAutoUpdateStateStore _stateStore;
+        private readonly ITapsiCatalogReader _catalogReader;
 
         private ChromeDriver Driver
         {
@@ -83,7 +83,7 @@ namespace Viravin.TapsiShop.Service
             IOptions<TapsiPricingOptions> pricingOptions,
             IOptions<GoogleSheetOptions> googleSheetOptions,
             ClearTapsiStock clearTapsiStock,
-            ITapsiAutoUpdateStateStore stateStore,
+            ITapsiCatalogReader catalogReader,
             IOptions<TapsiApiOptions> tapsiApiOptions)
         {
             //, CommandLineArgs commandLineArgs
@@ -99,7 +99,7 @@ namespace Viravin.TapsiShop.Service
             _googleSheetOptions = googleSheetOptions;
             _clearTapsiStock = clearTapsiStock;
             _tapsiApiOptions = tapsiApiOptions;
-            _stateStore = stateStore;
+            _catalogReader = catalogReader;
         }
         #endregion
 
@@ -207,33 +207,26 @@ namespace Viravin.TapsiShop.Service
                 pricingOptions.RoundingStepRial,
                 pricingOptions.OriginalPriceExtraPercent);
 
-            var state = await _stateStore.LoadAsync();
-            state.Skus ??= new Dictionary<string, TapsiSkuState>(StringComparer.OrdinalIgnoreCase);
-            var previousManagedSkus = new HashSet<string>(state.Skus.Keys, StringComparer.OrdinalIgnoreCase);
+            // load live snapshot from Tapsi instead of local state file
+            IReadOnlyDictionary<string, TapsiCatalogItem> currentCatalog;
+            try
+            {
+                currentCatalog = await _catalogReader.GetCurrentBySkuAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi Worker: Failed to fetch Tapsi product snapshot. Aborting run to avoid partial updates.");
+                await ReturnMenuQuit();
+                return;
+            }
+
+            var previousManagedSkus = new HashSet<string>(currentCatalog.Keys, StringComparer.OrdinalIgnoreCase);
             var currentManagedSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var nextStateSkus = new Dictionary<string, TapsiSkuState>(StringComparer.OrdinalIgnoreCase);
 
-            if (pricingOptions.ResetAllStockBeforeUpdate && !state.InitialResetDone)
+            if (pricingOptions.ResetAllStockBeforeUpdate)
             {
-                if (tapsiApiOptions.DryRun)
-                {
-                    _logger.Information("Tapsi Worker: Dry-run enabled. Would perform initial global stock reset to zero.");
-                }
-                else
-                {
-                    _logger.Information("Tapsi Worker: Starting initial global stock reset to zero for all products.");
-                    var resetSuccess = await _clearTapsiStock.ResetAllStockAsync(0);
-                    if (!resetSuccess)
-                    {
-                        _logger.Error("Tapsi Worker: Global stock reset failed. Aborting price update run.");
-                        await ReturnMenuQuit();
-                        return;
-                    }
-
-                    state.InitialResetDone = true;
-                    await _stateStore.SaveAsync(state);
-                    _logger.Information("Tapsi Worker: Initial global stock reset completed and state saved. All products set to stock=0 before applying sheet updates.");
-                }
+                _logger.Information("Tapsi Worker: ResetAllStockBeforeUpdate is enabled but state persistence removed. Skipping initial reset.");
             }
 
             List<Dictionary<ReturnType, List<string>>> messageList = new List<Dictionary<ReturnType, List<string>>>();
@@ -320,18 +313,14 @@ namespace Viravin.TapsiShop.Service
                         var specialValue = (long)discountedPrice;
                         var stockValue = pricingInput.Stock;
 
-                        if (state.Skus.TryGetValue(pricingInput.Sku, out var previousState) &&
-                            previousState.Stock == stockValue &&
-                            previousState.Price == priceValue &&
-                            previousState.SpecialPrice == specialValue)
+                        // compare against live snapshot
+                        if (currentCatalog.TryGetValue(pricingInput.Sku, out var current) &&
+                            current.Stock == stockValue &&
+                            (long)current.PriceRial == priceValue &&
+                            (long)current.PriceRial == specialValue)
                         {
                             skippedUnchanged++;
-                            if (!nextStateSkus.ContainsKey(pricingInput.Sku))
-                            {
-                                nextStateSkus[pricingInput.Sku] = previousState;
-                            }
-
-                            _logger.Information("Tapsi Worker: Skipped unchanged SKU={Sku}.", pricingInput.Sku);
+                            _logger.Information("Tapsi Worker: Skipped unchanged SKU={Sku} based on Tapsi snapshot.", pricingInput.Sku);
                             progress.Report((double)((index * 100) / totalTasks) / 100);
                             index++;
                             continue;
@@ -389,20 +378,21 @@ namespace Viravin.TapsiShop.Service
                                 products.Count);
                             messageList.Add(rtn);
 
-                            if (sendSuccess)
-                            {
-                                var now = DateTimeOffset.UtcNow;
-                                foreach (var p in products)
-                                {
-                                    nextStateSkus[p.id] = new TapsiSkuState
+                                    if (sendSuccess)
                                     {
-                                        Price = p.price,
-                                        SpecialPrice = p.specialprice,
-                                        Stock = p.stock,
-                                        LastAppliedAt = now
-                                    };
-                                }
-                            }
+                                        var now = DateTimeOffset.UtcNow;
+                                        foreach (var p in products)
+                                        {
+                                            // maintain in-memory nextStateSkus for reporting
+                                            nextStateSkus[p.id] = new TapsiSkuState
+                                            {
+                                                Price = p.price,
+                                                SpecialPrice = p.specialprice,
+                                                Stock = p.stock,
+                                                LastAppliedAt = now
+                                            };
+                                        }
+                                    }
                         }
                     }
                 }
@@ -433,14 +423,27 @@ namespace Viravin.TapsiShop.Service
                             var disableProducts = new List<product>();
                             foreach (var sku in batch)
                             {
-                                var hasPrev = state.Skus.TryGetValue(sku, out var prev);
-                                disableProducts.Add(new product
+                                // use snapshot if available otherwise use defaults
+                                if (currentCatalog.TryGetValue(sku, out var current))
                                 {
-                                    id = sku,
-                                    stock = 0,
-                                    price = hasPrev ? prev.Price : 0,
-                                    specialprice = hasPrev ? prev.SpecialPrice : 0
-                                });
+                                    disableProducts.Add(new product
+                                    {
+                                        id = sku,
+                                        stock = 0,
+                                        price = (long)current.PriceRial,
+                                        specialprice = (long)current.PriceRial
+                                    });
+                                }
+                                else
+                                {
+                                    disableProducts.Add(new product
+                                    {
+                                        id = sku,
+                                        stock = 0,
+                                        price = 0,
+                                        specialprice = 0
+                                    });
+                                }
                             }
 
                             var tapsiProduct = new TapsiProductViewModel { products = disableProducts };
@@ -460,17 +463,19 @@ namespace Viravin.TapsiShop.Service
 
                 foreach (var sku in currentManagedSkus)
                 {
-                    if (!nextStateSkus.ContainsKey(sku) && state.Skus.TryGetValue(sku, out var prevState))
+                    if (!nextStateSkus.ContainsKey(sku) && currentCatalog.TryGetValue(sku, out var current))
                     {
-                        nextStateSkus[sku] = prevState;
+                        nextStateSkus[sku] = new TapsiSkuState
+                        {
+                            Price = (long)current.PriceRial,
+                            SpecialPrice = (long)current.PriceRial,
+                            Stock = current.Stock,
+                            LastAppliedAt = DateTimeOffset.UtcNow
+                        };
                     }
                 }
 
-                if (!tapsiApiOptions.DryRun)
-                {
-                    state.Skus = new Dictionary<string, TapsiSkuState>(nextStateSkus, StringComparer.OrdinalIgnoreCase);
-                    await _stateStore.SaveAsync(state);
-                }
+                // no local state persistence; snapshot-driven run only
             }
             Console.ResetColor();
             progress.Dispose();

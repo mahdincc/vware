@@ -45,10 +45,32 @@ namespace Viravin.TapsiShop.Service.Services
 
         public async Task<TapsiProductsResponse> GetProductsAsync(int page, int pageSize, CancellationToken cancellationToken = default)
         {
-            var url = $"Web/Hub/vendors/v1/products/{page}/{pageSize}";
+            var url = $"/Web/Hub/vendors/v1/products/{page}/{pageSize}";
             _logger.LogDebug("Requesting TapsiShop products page {Page} pageSize {PageSize}", page, pageSize);
 
-            using var response = await _httpClient.GetAsync(url, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            // required headers per Tapsi docs
+            if (!string.IsNullOrWhiteSpace(_options.Token))
+            {
+                // set header on request explicitly rather than relying on DefaultRequestHeaders
+                request.Headers.Remove("TapsiShop.Hub.Authorization");
+                request.Headers.Add("TapsiShop.Hub.Authorization", _options.Token);
+            }
+            request.Headers.Remove("client-name");
+            request.Headers.Add("client-name", "VWare.TapsiShop.Client");
+            request.Headers.Remove("client-version");
+            request.Headers.Add("client-version", "1.0.0.0");
+            request.Headers.Remove("accept");
+            request.Headers.Add("accept", "text/plain");
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                // log endpoint and header names (exclude token value)
+                _logger.LogError("TapsiShop products request unauthorized. Endpoint={Url}, Headers=[client-name,client-version,accept,TapsiShop.Hub.Authorization]");
+                response.EnsureSuccessStatusCode();
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(cancellationToken);
