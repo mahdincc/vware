@@ -1,0 +1,928 @@
+request:
+
+Method: POST
+URL
+https://apix.snappshop.ir/landing/v2?lat=35.77331&lng=51.418591
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjhjZWViN2EyZjkyMWY1NGE5OWVmZjJlNjNlNzJjM2E4IiwiZXhwIjoxNzY4NTU2OTY4LCJuYmYiOjE3NjU5NjQ5NjgsImlhdCI6MTc2NTk2NDk2OCwianRpIjoiOGNlZWI3YTJmOTIxZjU0YTk5ZWZmMmU2M2U3MmMzYTgifQ.WXx92ClE4-6JtgFvy14PpG3UuATHCvxx3aSysbbMO94
+Connection:
+keep-alive
+Content-Length:
+49
+Content-Type:
+application/json
+Host:
+apix.snappshop.ir
+Origin:
+https://snappshop.ir
+Referer:
+https://snappshop.ir/
+s-device:
+TABLET
+s-device-source:
+shop
+S-Session-Id:
+3b084680-56c0-4c8e-97b5-020b08d1e897
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+uuid:
+c7ed0282-db78-45ba-a4dc-20f2ff1f6a0a
+X-Origin:
+https://snappshop.ir
+
+Request body:
+{
+  "slug": "samsung",
+  "render": 4,
+  "page_type": "brand"
+}
+
+Response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+*
+Access-Control-Allow-Origin:
+https://snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Wed, 17 Dec 2025 12:00:18 GMT
+Server:
+Sotoon CDN
+Source:
+LANDING
+Strict-Transport-Security:
+max-age=31536000
+Trace_id:
+60f7667a-6905-455d-b36f-c3de371549d0
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+Via:
+Snapp!-Shop
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1035
+X-ZRK-US:
+200
+
+Response body:
+
+{
+  "status": true,
+  "data": {
+    "has_service": true,
+    "menus": null,
+    "page": {
+      "hash_id": "KgN7X0",
+      "page_type": "BRAND",
+      "title": "سامسونگ - خرید محصولات سامسونگ با بهترین قیمت | اسنپ شاپ",
+      "description": "خرید جدیدترین و محبوب ترین محصولات سامسونگ از فروشگاه آنلاین اسنپ شاپ | بهترین قیمت | پشتیبانی 24 ساعته | ارسال سریع",
+      "canonical_url": "",
+      "redirect_url": "",
+      "no_index": false,
+      "status_code": 200,
+      "device": "DESKTOP",
+      "platform": "\"Windows\"",
+      "source": "shop"
+    },
+    "structure": [
+      {
+        "id": "JqlK0Z",
+        "section_type": "brand_info",
+        "title": "سامسونگ",
+        "image": {
+          "src": "https://cdn.snappshop.ir/brands/f4/28/9cfa0cff-0d98-4fa8-85a7-b0528e11f428.jpg",
+          "alt": "Samsung"
+        },
+        "background_color": "#2c4477",
+        "color": "#ffffff",
+        "rating": 0,
+        "performance": {
+          "color": "",
+          "title": ""
+        }
+      },
+      {
+        "id": "dq6e01",
+        "section_type": "plp",
+        "sort": [
+          {
+            "id": "x0QZq8",
+            "title": "کمترین قیمت",
+            "is_selected": false
+          },
+          {
+            "id": "lgwWgo",
+            "title": "بیشترین قیمت",
+            "is_selected": false
+          },
+          {
+            "id": "60rdDw",
+            "title": "پیشنهاد خریداران",
+            "is_selected": false
+          },
+          {
+            "id": "50aLgW",
+            "title": "پرفروش ترین",
+            "is_selected": false
+          },
+          {
+            "id": "5DzQq4",
+            "title": "بیشترین تخفیف",
+            "is_selected": false
+          }
+        ],
+        "filter": [
+          {
+            "filter_id": "colors",
+            "filter_type": "color_picker",
+            "title": "رنگ",
+            "items": [
+              {
+                "code": "#000000",
+                "id": "x0QZq8",
+                "is_selected": false,
+                "title": "مشکی"
+              },
+              {
+                "code": "#FFFFFF",
+                "id": "60rdDw",
+                "is_selected": false,
+                "title": "سفید"
+              },
+              {
+                "code": "#C0C0C0",
+                "id": "J0Wxq8",
+                "is_selected": false,
+                "title": "نقره‌ای-طوسی"
+              },
+              {
+                "code": "#0000FF",
+                "id": "5DzQq4",
+                "is_selected": false,
+                "title": "آبی"
+              },
+              {
+                "code": "#FFFF00",
+                "id": "lgwWgo",
+                "is_selected": false,
+                "title": "زرد"
+              }
+            ]
+          },
+          {
+            "filter_id": "is_express",
+            "filter_type": "boolean",
+            "title": "ارسال سریع",
+            "icon_name": "transit",
+            "is_emphasize": true
+          },
+          {
+            "filter_id": "price",
+            "filter_type": "range_select",
+            "title": "محدوده قیمت",
+            "items": [
+              {
+                "from": {
+                  "default_value": 0,
+                  "minimum_value": 0,
+                  "title": "ارزانترین"
+                },
+                "to": {
+                  "default_value": 162800000,
+                  "maximum_value": 162800000,
+                  "title": "گرانترین"
+                }
+              }
+            ]
+          },
+          {
+            "filter_id": "is_available",
+            "filter_type": "boolean",
+            "title": "موجود"
+          },
+          {
+            "filter_id": "has_discount",
+            "filter_type": "boolean",
+            "title": "دارای تخفیف"
+          }
+        ],
+        "pagination": {
+          "current_page": 0,
+          "total": 3143,
+          "total_pages": 262,
+          "count": 12,
+          "per_page": 12
+        },
+        "sub_categories": [
+          {
+            "id": "AqZkDJ",
+            "is_selected": false,
+            "title": "موبایل",
+            "href": "/brand/samsung?category_chips=AqZkDJ",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "KgN24g",
+            "is_selected": false,
+            "title": "شارژر موبایل و تبلت",
+            "href": "/brand/samsung?category_chips=KgN24g",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "LDxZy0",
+            "is_selected": false,
+            "title": "باتری موبایل و تبلت",
+            "href": "/brand/samsung?category_chips=LDxZy0",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "rg3QqA",
+            "is_selected": false,
+            "title": "تبلت",
+            "href": "/brand/samsung?category_chips=rg3QqA",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "k0Xxz0",
+            "is_selected": false,
+            "title": "کابل و تبدیل",
+            "href": "/brand/samsung?category_chips=k0Xxz0",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "ygGAWq",
+            "is_selected": false,
+            "title": "قاب و کاور موبایل",
+            "href": "/brand/samsung?category_chips=ygGAWq",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "JqlK0Z",
+            "is_selected": false,
+            "title": "هدفون، هدست و هندزفری",
+            "href": "/brand/samsung?category_chips=JqlK0Z",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "nqPlzq",
+            "is_selected": false,
+            "title": "حافظه SSD",
+            "href": "/brand/samsung?category_chips=nqPlzq",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "5DzpQ0",
+            "is_selected": false,
+            "title": "مانیتور",
+            "href": "/brand/samsung?category_chips=5DzpQ0",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "5Db1Lq",
+            "is_selected": false,
+            "title": "ساعت هوشمند",
+            "href": "/brand/samsung?category_chips=5Db1Lq",
+            "target": "",
+            "rel": ""
+          }
+        ],
+        "items": [
+          {
+            "id": "lB349P",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/7b/18/9fbb9044-e46c-4e49-aea4-3dbf55267b18.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "J0WmyD",
+                "title": "بنفش",
+                "code": "#6D244B"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 11500000,
+              "discounted_price": 10995000,
+              "discount": 5,
+              "start_at": "2025-12-17 14:43:00",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-25751584",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "O3BwnO",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/d4/63/a044c54d-7709-4b52-87d4-5468dfead463.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 20000000,
+              "discounted_price": 17500000,
+              "discount": 13,
+              "start_at": "2025-12-16 17:33:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-1539944944",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "MOZpJn",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/ba/45/a06ab6ff-99af-4cad-bf34-805b0a84ba45.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "kqE3g8",
+                "title": "صورتی",
+                "code": "#ec6597"
+              },
+              {
+                "id": "g8PpBg",
+                "title": "خاکستری روشن",
+                "code": "#bcbec7"
+              },
+              {
+                "id": "qP33Q0",
+                "title": "سبز زیتونی",
+                "code": "#747C19"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 44200000,
+              "discounted_price": 42950000,
+              "discount": 3,
+              "start_at": "2025-12-17 14:30:00",
+              "end_at": "2026-03-20 23:59:00"
+            },
+            "href": "/product/snp-990875369",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "Vond4Z",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/b5/79/9d96bba0-8ad4-4df5-b7a1-e2861e61b579.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "DLllLD",
+                "title": "سبز روشن",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 16500000,
+              "discounted_price": 15900000,
+              "discount": 4,
+              "start_at": "2025-12-17 14:23:10",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-612178763",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "NExkpr",
+            "title": "گوشی موبایل سامسونگ مدل گلکسی A06 دو سیم کارت ظرفیت 64 گیگابایت رم ۴ گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/6e/c7/9d5a7cc4-e5b9-4f68-bc9e-dfdcb1166ec7.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل گلکسی A06 دو سیم کارت ظرفیت 64 گیگابایت رم ۴ گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "q6Wk3D",
+                "title": "طلایی",
+                "code": "#F8D900"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "0rdbQD",
+                "title": "آبی سفید",
+                "code": "#D4DDF4"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 10800000,
+              "discounted_price": 10355000,
+              "discount": 5,
+              "start_at": "2025-12-17 13:32:10",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-1972082104",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "LZ9BR5",
+            "title": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/a0/90/9d6efb32-2104-4275-befa-f51605dfa090.jpg",
+              "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "EqO1gy",
+                "title": "سفید",
+                "code": "#FFFFFF"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "خرید قسطی",
+            "price": {
+              "price": 5075000
+            },
+            "href": "/product/snp-426782204",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "9jBmVp",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/89/e6/a044d358-eca5-460f-8fa6-71cea2d489e6.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 26000000,
+              "discounted_price": 24500000,
+              "discount": 6,
+              "start_at": "2025-12-16 18:02:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-1306317103",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "YRe96K",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/6a/33/9fedd98b-32f5-42a0-81d9-84efb34d6a33.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "PD1k06",
+                "title": "یاسی",
+                "code": "#D7BDE2"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 15000000,
+              "discounted_price": 12650000,
+              "discount": 16,
+              "start_at": "2025-12-17 12:50:35",
+              "end_at": "2026-05-11 23:59:00"
+            },
+            "href": "/product/snp-1397596603",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "wKXz17",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 6 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/a9/3e/a044d35e-0cbd-4c50-b387-e7e78011a93e.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 6 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 22000000,
+              "discounted_price": 20980000,
+              "discount": 5,
+              "start_at": "2025-12-17 10:09:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-90620650",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "KlPJKl",
+            "title": "گوشی موبايل سامسونگ Galaxy A56 5G ظرفیت 128 گیگابایت رم 8 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/ff/db/9ea227da-0993-40a6-8de4-1b26f954ffdb.jpg",
+              "alt": "گوشی موبايل سامسونگ Galaxy A56 5G ظرفیت 128 گیگابایت رم 8 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "kqE3g8",
+                "title": "صورتی",
+                "code": "#ec6597"
+              },
+              {
+                "id": "g8PpBg",
+                "title": "خاکستری روشن",
+                "code": "#bcbec7"
+              },
+              {
+                "id": "qP33Q0",
+                "title": "سبز زیتونی",
+                "code": "#747C19"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 40000000,
+              "discounted_price": 36000000,
+              "discount": 10,
+              "start_at": "2025-12-17 14:40:40",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-1671742012",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "a8PbK5",
+            "title": "پاوربانک سامسونگ مدل EB-P5300 ظرفیت 20000 میلی آمپر ساعت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/03/fa/a01a5006-ee1d-4ba9-b8c3-22e4d72a03fa.jpg",
+              "alt": "پاوربانک سامسونگ مدل EB-P5300 ظرفیت 20000 میلی آمپر ساعت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "5Do501",
+                "title": "سرمه ای",
+                "code": "#1d294f"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "خرید قسطی",
+            "price": {
+              "price": 2300000
+            },
+            "href": "/product/snp-913787558",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "maQ6Zx",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت رم 4 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/e6/20/9d96c472-6b36-41aa-893f-ddeb79abe620.webp",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت رم 4 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "DLllLD",
+                "title": "سبز روشن",
+                "code": "#7fcd40"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 16500000
+            },
+            "href": "/product/snp-544307488",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "g3eb8q",
+        "section_type": "html",
+        "title": "برند - سامسونگ",
+        "description": "",
+        "show_more_url": "/product-list/g3eb8q",
+        "data": "<h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">درباره برند Samsung</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent;\">برند سامسونگ یکی از بزرگ‌ترین و معتبرترین شرکت‌های الکترونیکی جهان است که در سال 1938 در کره جنوبی تاسیس شد. این شرکت با تمرکز بر نوآوری و فناوری، از تجارت‌های کوچک به یک غول فناوری جهانی تبدیل شده است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">انواع محصولات برند سامسونگ</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent;\">سامسونگ به دلیل تولید محصولات متنوع و باکیفیت، در صنایع مختلف جایگاه ویژه‌ای در دنیا دارد. این محصولات شامل لوازم خانگی، تجهیزات دیجیتال، و ابزارهای پیشرفته است که زندگی روزمره را راحت‌تر می‌کنند. در ادامه برخی از مهم‌ترین محصولات سامسونگ را معرفی می‌کنیم:</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">- تلویزیون سامسونگ:</strong><span style=\"background-color: transparent;\"> با بهره‌گیری از فناوری‌هایی مانند QLED و OLED، تصاویر با وضوح بالا و رنگ‌های زنده را ارائه می‌دهد. تلویزیون‌های هوشمند سامسونگ جایگاه ویژه‌ای در بازار تکنولوژی دارند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong>- </strong><a href=\"https://snappshop.ir/category/mobile/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>گوشی سامسونگ</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> با طراحی مدرن و قدرت سخت‌افزاری بالا، یکی از پرطرفدارترین گوشی‌های دنیا است. گوشی هوشمند سامسونگ همیشه جز 3 برند برتر دنیا بوده است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">- لوازم برقی آشپزخانه:</strong><span style=\"background-color: transparent;\"> از یخچال‌های هوشمند تا مایکروویوهای پیشرفته، سامسونگ در این حوزه محصولات با کیفیتی ارائه می‌دهد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">- ماشین لباسشویی سامسونگ:</strong><span style=\"background-color: transparent;\"> با ویژگی‌هایی مثل شستشوی سریع و هوشمند در کنار مصرف کم انرژی، گزینه‌ای ایده‌آل برای خانواده‌ها است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">- ماشین ظرفشویی سامسونگ:</strong><span style=\"background-color: transparent;\"> طراحی بسیار زیبا، مصرف بهینه آب و عملکرد عالی از ویژگی‌های بارز این دستگاه‌ها است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong>- </strong><a href=\"https://snappshop.ir/category/tablet/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>تبلت سامسونگ</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> این تبلت‌ها با نمایشگرهای باکیفیت و عملکرد قوی برای کار و سرگرمی مناسب هستند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">- </strong><a href=\"https://snappshop.ir/category/smartwatch/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>گلکسی واچ</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> با قابلیت‌های متنوع در حوزه سلامت و ورزش، این ساعت هوشمند انتخابی عالی برای کاربران است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong>- </strong><a href=\"https://snappshop.ir/category/headphones-headsets/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>هدفون سامسونگ</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> این محصولات با فناوری حذف نویز و صدای شفاف، تجربه‌ای عالی در گوش دادن به موسیقی ارائه می‌دهند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong>- </strong><a href=\"https://snappshop.ir/category/computer-ssd/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>SSD سامسونگ</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> هاردهای پرسرعت سامسونگ برای کاربردهای حرفه‌ای و ذخیره‌سازی امن طراحی شده‌اند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong>- </strong><a href=\"https://snappshop.ir/category/home-kitchen\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\"><strong>محصولات خانه و آشپزخانه</strong></a><strong style=\"background-color: transparent;\">:</strong><span style=\"background-color: transparent;\"> شامل طیف وسیعی از محصولات هوشمند و مدرن که برای مدیریت بهتر خانه طراحی شده‌اند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">محصولات برند Samsung ساخت کجاست؟</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent;\">محصولات سامسونگ در کشورهای مختلف از جمله کره جنوبی، چین، ویتنام و هند تولید می‌شوند. این توزیع تولید باعث تنوع و دسترسی آسان‌تر محصولات در بازارهای جهانی شده است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">ویژگی های محصولات برند سامسونگ</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent;\">محصولات سامسونگ به دلایل مختلفی بین خانواده‌ها محبوب هستند. مهم‌ترین ویژگی‌های این محصولات عبارتند از:</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">کیفیت ساخت بالا:</strong><span style=\"background-color: transparent;\"> مواد اولیه مرغوب و فناوری پیشرفته کیفیت برتر محصولات را تضمین می‌کند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">نوآوری در فناوری:</strong><span style=\"background-color: transparent;\"> سامسونگ با معرفی فناوری‌های نوین مثل صفحه‌نمایش‌های خمیده و هوش مصنوعی پیشرو است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">طراحی مدرن و جذاب:</strong><span style=\"background-color: transparent;\"> محصولات سامسونگ ترکیبی از زیبایی و عملکرد عالی هستند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">تنوع گسترده:</strong><span style=\"background-color: transparent;\"> از تلویزیون تا لوازم آشپزخانه، سامسونگ نیازهای متنوع کاربران را پوشش می‌دهد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">طول عمر بالا:</strong><span style=\"background-color: transparent;\"> محصولات سامسونگ به دلیل دوام و کیفیت بالا، گزینه‌ای اقتصادی برای خرید هستند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">پشتیبانی و خدمات پس از فروش:</strong><span style=\"background-color: transparent;\"> سامسونگ خدمات گسترده‌ای برای رضایت مشتریان ارائه می‌دهد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">محصولات هوشمند:</strong><span style=\"background-color: transparent;\"> بسیاری از محصولات این برند از جمله لوازم خانگی سامسونگ قابلیت اتصال به اینترنت را دارند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">عوامل موثر بر قیمت محصولات سامسونگ</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent;\">عوامل متعددی بر قیمت محصولات سامسونگ تاثیر می‌گذارند. این عوامل عبارتند از:</span></p><ol><li class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">نوع محصول:</strong><span style=\"background-color: transparent;\"> برای مثال، تلویزیون‌های پیشرفته و هوشمند سامسونگ قیمت بالاتری دارند.</span></li><li class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">فناوری‌های به‌کاررفته:</strong><span style=\"background-color: transparent;\"> محصولات مجهز به فناوری‌هایی مانند هوش مصنوعی یا صفحه‌نمایش‌های خاص، گران‌تر هستند.</span></li><li class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">منطقه تولید:</strong><span style=\"background-color: transparent;\"> هزینه‌های تولید و توزیع در کشورهای مختلف می‌تواند بر قیمت نهایی تاثیر بگذارد.</span></li><li class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">کیفیت و دوام:</strong><span style=\"background-color: transparent;\"> مواد اولیه مرغوب و طراحی‌های مقاوم هزینه محصولات را افزایش می‌دهند.</span></li></ol><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent;\">خرید انواع محصولات برند سامسونگ</strong></h2><p class=\"ql-align-justify ql-direction-rtl\"><span style=\"background-color: transparent;\">محصولات سامسونگ به دلیل کیفیت بالا، تنوع گسترده و استفاده از فناوری روز دنیا، از محبوب‌ترین انتخاب‌های کاربران هستند. این محصولات نسبت به رقبا برتری‌هایی همچون دوام بیشتر، طراحی شیک و قابلیت‌های هوشمند دارند. </span><a href=\"https://snappshop.ir/category/digital\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\">خرید کالای دیجیتال</a><span style=\"background-color: transparent;\"> و </span><a href=\"https://snappshop.ir/product-category/home-appliances-installment\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent;\">لوازم خانگی قسطی</a><span style=\"background-color: transparent;\"> از برند سامسونگ از فروشگاه‌های معتبری همچون اسنپ شاپ، تجربه‌ای مطمئن و آسان خواهد بود. </span>خرید از فروشگاه‌ آنلاین اسنپ شاپ این امکان را فراهم می‌کند که با شرایط قسطی، محصولات سامسونگ را با قیمتی مناسب تهیه کنید.</p>"
+      }
+    ],
+    "top_banner": null
+  }
+}

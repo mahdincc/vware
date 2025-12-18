@@ -1,0 +1,2552 @@
+Request:
+
+Method: POST
+URL
+https://apix.snappshop.ir/landing/v2?lat=35.77331&lng=51.418591
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjhjZWViN2EyZjkyMWY1NGE5OWVmZjJlNjNlNzJjM2E4IiwiZXhwIjoxNzY4NTU2OTY4LCJuYmYiOjE3NjU5NjQ5NjgsImlhdCI6MTc2NTk2NDk2OCwianRpIjoiOGNlZWI3YTJmOTIxZjU0YTk5ZWZmMmU2M2U3MmMzYTgifQ.WXx92ClE4-6JtgFvy14PpG3UuATHCvxx3aSysbbMO94
+Connection:
+keep-alive
+Content-Length:
+51
+Content-Type:
+application/json
+Host:
+apix.snappshop.ir
+Origin:
+https://snappshop.ir
+Referer:
+https://snappshop.ir/
+s-device:
+TABLET
+s-device-source:
+shop
+S-Session-Id:
+c796e49a-5795-4665-8f58-5e3576ddd17a
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+uuid:
+c7ed0282-db78-45ba-a4dc-20f2ff1f6a0a
+X-Origin:
+https://snappshop.ir
+
+Request Body:
+{
+  "slug": "mobile",
+  "render": 4,
+  "page_type": "category"
+}
+
+Response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+*
+Access-Control-Allow-Origin:
+https://snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Wed, 17 Dec 2025 09:52:13 GMT
+Server:
+Sotoon CDN
+Source:
+LANDING
+Strict-Transport-Security:
+max-age=31536000
+Trace_id:
+25fdf88a-c1de-49e7-bf9e-ed751d15473b
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+Via:
+Snapp!-Shop
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1026
+X-ZRK-US:
+200
+
+Response Body:
+{
+  "status": true,
+  "data": {
+    "has_service": true,
+    "menus": null,
+    "page": {
+      "hash_id": "4DBAJq",
+      "page_type": "CATEGORY",
+      "title": "خرید گوشی موبایل اسنپ! جدیدترین انواع گوشی روز",
+      "description": "خرید انواع گوشی اسنپ! با بهترین قیمت و گارانتی معتبر | بررسی و خرید جدیدترین موبایل هوشمند از بین برندهای معتبر | پشتیبانی 24 ساعته و ارسال سریع",
+      "canonical_url": "",
+      "redirect_url": "",
+      "no_index": false,
+      "status_code": 200,
+      "json_ld": [
+        {
+          "@type": "BreadcrumbList",
+          "@context": "https://www.schema.org",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "اسنپ شاپ",
+              "item": {
+                "@type": "Corporation",
+                "@id": "https://snappshop.ir/"
+              }
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "دیجیتال",
+              "item": "https://snappshop.ir/category/digital"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "موبایل",
+              "item": "https://snappshop.ir/category/mobile"
+            }
+          ]
+        }
+      ],
+      "device": "MOBILE",
+      "platform": "",
+      "source": "shop"
+    },
+    "structure": [
+      {
+        "id": "Bge1gJ",
+        "section_type": "bread_crumbs",
+        "items": [
+          {
+            "href": "/",
+            "id": "",
+            "rel": "",
+            "target": "",
+            "title": "اسنپ شاپ"
+          },
+          {
+            "href": "/category/digital",
+            "id": "x0QZq8",
+            "rel": "",
+            "target": "",
+            "title": "دیجیتال"
+          },
+          {
+            "href": "/category/mobile",
+            "id": "AqZkDJ",
+            "rel": "",
+            "target": "",
+            "title": "موبایل"
+          }
+        ]
+      },
+      {
+        "id": "6gAWqw",
+        "section_type": "category_info",
+        "title": "موبایل",
+        "image": {
+          "src": "https://cdn.snappshop.ir/",
+          "alt": "موبایل"
+        },
+        "background_color": "#22a958",
+        "color": "#ffffff"
+      },
+      {
+        "id": "dq6e01",
+        "section_type": "plp",
+        "sort": [
+          {
+            "id": "x0QZq8",
+            "title": "کمترین قیمت",
+            "is_selected": false
+          },
+          {
+            "id": "lgwWgo",
+            "title": "بیشترین قیمت",
+            "is_selected": false
+          },
+          {
+            "id": "60rdDw",
+            "title": "پیشنهاد خریداران",
+            "is_selected": false
+          },
+          {
+            "id": "50aLgW",
+            "title": "پرفروش ترین",
+            "is_selected": false
+          },
+          {
+            "id": "5DzQq4",
+            "title": "بیشترین تخفیف",
+            "is_selected": false
+          }
+        ],
+        "filter": [
+          {
+            "filter_id": "brands",
+            "filter_type": "multiple_select",
+            "title": "برند",
+            "items": [
+              {
+                "id": "04lL30",
+                "is_selected": false,
+                "second_title": "Samsung",
+                "title": "سامسونگ"
+              },
+              {
+                "id": "gR9GMD",
+                "is_selected": false,
+                "second_title": "Xiaomi",
+                "title": "شیائومی"
+              },
+              {
+                "id": "DoJ5eq",
+                "is_selected": false,
+                "second_title": "Hanofer",
+                "title": "هانوفر"
+              },
+              {
+                "id": "qEjB8D",
+                "is_selected": false,
+                "second_title": "TCH",
+                "title": "تی سی اچ"
+              },
+              {
+                "id": "qPx7Rq",
+                "is_selected": false,
+                "second_title": "Honor",
+                "title": "آنر"
+              },
+              {
+                "id": "09l59g",
+                "is_selected": false,
+                "second_title": "Daria",
+                "title": "داریا"
+              },
+              {
+                "id": "gAYLPg",
+                "is_selected": false,
+                "second_title": "Apple",
+                "title": "اپل"
+              },
+              {
+                "id": "qO571g",
+                "is_selected": false,
+                "second_title": "Nokia",
+                "title": "نوکیا"
+              },
+              {
+                "id": "gAdYLD",
+                "is_selected": false,
+                "second_title": "Zhivaco",
+                "title": "ژیواکو"
+              },
+              {
+                "id": "5DjVoD",
+                "is_selected": false,
+                "second_title": "Dox",
+                "title": "داکس"
+              },
+              {
+                "id": "gNZG4g",
+                "is_selected": false,
+                "second_title": "Realme",
+                "title": "ریلمی"
+              },
+              {
+                "id": "x0Q6Bq",
+                "is_selected": false,
+                "second_title": "Huawei",
+                "title": "هوآوی"
+              },
+              {
+                "id": "qnj2Yq",
+                "is_selected": false,
+                "second_title": "General Luxe",
+                "title": "جنرال لوکس"
+              },
+              {
+                "id": "0WOvR0",
+                "is_selected": false,
+                "second_title": "HMD",
+                "title": "اچ ام دی"
+              },
+              {
+                "id": "0aG7LD",
+                "is_selected": false,
+                "second_title": "Motorola",
+                "title": "موتورولا"
+              },
+              {
+                "id": "0a877g",
+                "is_selected": false,
+                "second_title": "Tcl",
+                "title": "تی سی ال"
+              },
+              {
+                "id": "gGd520",
+                "is_selected": false,
+                "second_title": "Nothing",
+                "title": "ناتینگ"
+              },
+              {
+                "id": "DbkLJg",
+                "is_selected": false,
+                "second_title": "Bloom Plus",
+                "title": "بلووم پلاس"
+              },
+              {
+                "id": "gejEZ0",
+                "is_selected": false,
+                "second_title": "Otel",
+                "title": "اتل"
+              },
+              {
+                "id": "qlxAPq",
+                "is_selected": false,
+                "second_title": "Vocal",
+                "title": "وکال"
+              },
+              {
+                "id": "09P89g",
+                "is_selected": false,
+                "second_title": "Red Tone",
+                "title": "رد تون"
+              },
+              {
+                "id": "D1WpA0",
+                "is_selected": false,
+                "second_title": "Middcell",
+                "title": "میدسل"
+              },
+              {
+                "id": "Dzb2QD",
+                "is_selected": false,
+                "second_title": "Htc",
+                "title": "اچ تی سی"
+              },
+              {
+                "id": "0a4V7g",
+                "is_selected": false,
+                "second_title": "Hope",
+                "title": "هوپ"
+              },
+              {
+                "id": "DB915q",
+                "is_selected": false,
+                "second_title": "Tecno",
+                "title": "تکنو"
+              },
+              {
+                "id": "g3eMQq",
+                "is_selected": false,
+                "second_title": "Sony",
+                "title": "سونی"
+              },
+              {
+                "id": "0V58Xg",
+                "is_selected": false,
+                "second_title": "Kgtel",
+                "title": "کاجیتل"
+              },
+              {
+                "id": "DB3e7g",
+                "is_selected": false,
+                "second_title": "Glx",
+                "title": "جی ال ایکس"
+              },
+              {
+                "id": "023xNq",
+                "is_selected": false,
+                "second_title": "Orod",
+                "title": "ارد"
+              },
+              {
+                "id": "g8PyQg",
+                "is_selected": false,
+                "second_title": "Doogee",
+                "title": "دوجی"
+              },
+              {
+                "id": "ql891q",
+                "is_selected": false,
+                "second_title": "LG",
+                "title": "ال جی"
+              },
+              {
+                "id": "g81ea0",
+                "is_selected": false,
+                "second_title": "Gplus",
+                "title": "جی پلاس"
+              },
+              {
+                "id": "gvRO6g",
+                "is_selected": false,
+                "second_title": "Oneplus",
+                "title": "وان پلاس"
+              },
+              {
+                "id": "VgmLLD",
+                "is_selected": false,
+                "second_title": "Energizer",
+                "title": "انرجایزر"
+              },
+              {
+                "id": "0rGrdq",
+                "is_selected": false,
+                "second_title": "Caterpillar",
+                "title": "کاترپیلار"
+              },
+              {
+                "id": "0Mnbwq",
+                "is_selected": false,
+                "second_title": "Black View",
+                "title": "بلک ویو"
+              },
+              {
+                "id": "Dza2Kq",
+                "is_selected": false,
+                "second_title": "Infinix",
+                "title": "اینفینیکس"
+              },
+              {
+                "id": "gNvwVg",
+                "is_selected": false,
+                "second_title": "OPPO",
+                "title": "اوپو"
+              },
+              {
+                "id": "q6WdzD",
+                "is_selected": false,
+                "second_title": "Asus",
+                "title": "ایسوس"
+              },
+              {
+                "id": "qEnw8D",
+                "is_selected": false,
+                "second_title": "Microsoft",
+                "title": "مایکروسافت"
+              },
+              {
+                "id": "50a2Lq",
+                "is_selected": false,
+                "second_title": "Inoi",
+                "title": "اینوی"
+              },
+              {
+                "id": "09l79g",
+                "is_selected": false,
+                "second_title": "Renso",
+                "title": "رنسو"
+              },
+              {
+                "id": "gvPloq",
+                "is_selected": false,
+                "second_title": "Tecno Mobile",
+                "title": "تکنو موبایل"
+              },
+              {
+                "id": "gvPOBq",
+                "is_selected": false,
+                "second_title": "Wiko",
+                "title": "ویکو"
+              },
+              {
+                "id": "qZ37kD",
+                "is_selected": false,
+                "second_title": "Wiwu",
+                "title": "ویوو"
+              },
+              {
+                "id": "g3vPQD",
+                "is_selected": false,
+                "second_title": "Google",
+                "title": "گوگل"
+              },
+              {
+                "id": "BgepyD",
+                "is_selected": false,
+                "second_title": "Hyundai",
+                "title": "هیوندای"
+              },
+              {
+                "id": "gAl8PD",
+                "is_selected": false,
+                "second_title": "Oppo",
+                "title": "اپو"
+              },
+              {
+                "id": "gy2vy0",
+                "is_selected": false,
+                "second_title": "Ruggear",
+                "title": "راگ گیر"
+              },
+              {
+                "id": "Bgek1q",
+                "is_selected": false,
+                "second_title": "Duru",
+                "title": "دورو"
+              },
+              {
+                "id": "VgmXdD",
+                "is_selected": false,
+                "second_title": "Blue",
+                "title": "بلو"
+              },
+              {
+                "id": "DBGPYg",
+                "is_selected": false,
+                "second_title": "Marshal",
+                "title": "مارشال"
+              },
+              {
+                "id": "0QZkoq",
+                "is_selected": false,
+                "second_title": "Alcatel",
+                "title": "آلکاتل"
+              },
+              {
+                "id": "gwAZ4q",
+                "is_selected": false,
+                "second_title": "Blackberry",
+                "title": "بلک بری"
+              },
+              {
+                "id": "gpOW4D",
+                "is_selected": false,
+                "second_title": "Lenovo",
+                "title": "لنوو"
+              },
+              {
+                "id": "qZPkog",
+                "is_selected": false,
+                "second_title": "Vira",
+                "title": "ویرا"
+              },
+              {
+                "id": "qn33eD",
+                "is_selected": false,
+                "second_title": "Cat",
+                "title": "کت"
+              },
+              {
+                "id": "0Xm2Aq",
+                "is_selected": false,
+                "second_title": "Lava",
+                "title": "لاوا"
+              },
+              {
+                "id": "gRxjlq",
+                "is_selected": false,
+                "second_title": "Alphamob",
+                "title": "آلفا موب"
+              },
+              {
+                "id": "ql8zBq",
+                "is_selected": false,
+                "second_title": "Others",
+                "title": "متفرقه"
+              }
+            ]
+          },
+          {
+            "filter_id": "colors",
+            "filter_type": "color_picker",
+            "title": "رنگ",
+            "items": [
+              {
+                "code": "#000000",
+                "id": "x0QZq8",
+                "is_selected": false,
+                "title": "مشکی"
+              },
+              {
+                "code": "#00FF00",
+                "id": "50aLgW",
+                "is_selected": false,
+                "title": "سبز"
+              },
+              {
+                "code": "#0000FF",
+                "id": "5DzQq4",
+                "is_selected": false,
+                "title": "آبی"
+              },
+              {
+                "code": "#C0C0C0",
+                "id": "J0Wxq8",
+                "is_selected": false,
+                "title": "نقره‌ای-طوسی"
+              },
+              {
+                "code": "#FFFF00",
+                "id": "lgwWgo",
+                "is_selected": false,
+                "title": "زرد"
+              },
+              {
+                "code": "#FFFFFF",
+                "id": "60rdDw",
+                "is_selected": false,
+                "title": "سفید"
+              },
+              {
+                "code": "#FFC0CB",
+                "id": "5gv6g8",
+                "is_selected": false,
+                "title": "صورتی"
+              },
+              {
+                "code": "#800080",
+                "id": "EqO1gy",
+                "is_selected": false,
+                "title": "بنفش"
+              }
+            ]
+          },
+          {
+            "filter_id": "is_express",
+            "filter_type": "boolean",
+            "title": "ارسال سریع",
+            "icon_name": "transit",
+            "is_emphasize": true
+          },
+          {
+            "filter_id": "price",
+            "filter_type": "range_select",
+            "title": "محدوده قیمت",
+            "items": [
+              {
+                "from": {
+                  "default_value": 0,
+                  "minimum_value": 0,
+                  "title": "ارزانترین"
+                },
+                "to": {
+                  "default_value": 179900000,
+                  "maximum_value": 179900000,
+                  "title": "گرانترین"
+                }
+              }
+            ]
+          },
+          {
+            "filter_id": "is_available",
+            "filter_type": "boolean",
+            "title": "موجود"
+          },
+          {
+            "filter_id": "has_discount",
+            "filter_type": "boolean",
+            "title": "دارای تخفیف"
+          },
+          {
+            "filter_id": "0XVJPD",
+            "filter_type": "radio_select",
+            "title": "رزولوشن دوربین اصلی",
+            "items": [
+              {
+                "id": "gp25P7",
+                "is_selected": false,
+                "title": "50 مگاپیکسل"
+              },
+              {
+                "id": "gvdRkL",
+                "is_selected": false,
+                "title": "108 مگاپیکسل"
+              },
+              {
+                "id": "0kJbdJ",
+                "is_selected": false,
+                "title": "13 مگاپیکسل"
+              },
+              {
+                "id": "ge8Zna",
+                "is_selected": false,
+                "title": "0.3 مگاپیکسل"
+              },
+              {
+                "id": "ge8ko4",
+                "is_selected": false,
+                "title": "200 مگاپیکسل"
+              },
+              {
+                "id": "DxRZ6P",
+                "is_selected": false,
+                "title": "48 مگاپیکسل"
+              },
+              {
+                "id": "ge8LvB",
+                "is_selected": false,
+                "title": "0.08 مگاپیکسل"
+              },
+              {
+                "id": "0Xnnzz",
+                "is_selected": false,
+                "title": "2 مگاپیکسل"
+              },
+              {
+                "id": "qZ81BQ",
+                "is_selected": false,
+                "title": "32 مگاپیکسل"
+              },
+              {
+                "id": "gexyJ8",
+                "is_selected": false,
+                "title": "12 مگاپیکسل"
+              },
+              {
+                "id": "DoRAYa",
+                "is_selected": false,
+                "title": "16 مگاپیکسل"
+              }
+            ]
+          },
+          {
+            "filter_id": "0KP1nq",
+            "filter_type": "radio_select",
+            "title": "فناوری فوکوس",
+            "items": [
+              {
+                "id": "0XaJ5z",
+                "is_selected": false,
+                "title": "PDAF"
+              },
+              {
+                "id": "qnrXBm",
+                "is_selected": false,
+                "title": "AutoFocus"
+              },
+              {
+                "id": "02jBoZ",
+                "is_selected": false,
+                "title": "Dual Pixel"
+              },
+              {
+                "id": "gAlEzy",
+                "is_selected": false,
+                "title": "Phase Detection"
+              }
+            ]
+          },
+          {
+            "filter_id": "qlnNQg",
+            "filter_type": "multiple_select",
+            "title": "شبکه های ارتباطی",
+            "items": [
+              {
+                "id": "DBbx5D",
+                "is_selected": false,
+                "title": "2G"
+              },
+              {
+                "id": "0klQbq",
+                "is_selected": false,
+                "title": "4G"
+              },
+              {
+                "id": "q7VEO0",
+                "is_selected": false,
+                "title": "5G"
+              },
+              {
+                "id": "g8Nmvq",
+                "is_selected": false,
+                "title": "3G"
+              }
+            ]
+          },
+          {
+            "filter_id": "gR9dxD",
+            "filter_type": "radio_select",
+            "title": "پشتیبانی از کارت حافظه",
+            "items": [
+              {
+                "id": "DxrkMy",
+                "is_selected": false,
+                "title": "microSD"
+              },
+              {
+                "id": "gyl9JD",
+                "is_selected": false,
+                "title": "دارد"
+              },
+              {
+                "id": "DoZWaq",
+                "is_selected": false,
+                "title": "ندارد"
+              },
+              {
+                "id": "Dj4Xab",
+                "is_selected": false,
+                "title": "فاقد پشتیبانی از کارت حافظه"
+              },
+              {
+                "id": "qZ4aL7",
+                "is_selected": false,
+                "title": "MicroSDHC"
+              },
+              {
+                "id": "q7wK5w",
+                "is_selected": false,
+                "title": "شیار مجزا کارت حافظه"
+              }
+            ]
+          },
+          {
+            "filter_id": "aD59bD",
+            "filter_type": "radio_select",
+            "title": "حافظه داخلی",
+            "items": [
+              {
+                "id": "gAlEdW",
+                "is_selected": false,
+                "title": "128 گیگابایت"
+              },
+              {
+                "id": "gmJXQE",
+                "is_selected": false,
+                "title": "256 گیگابایت"
+              },
+              {
+                "id": "gR2JrW",
+                "is_selected": false,
+                "title": "64 گیگابایت"
+              },
+              {
+                "id": "qEnkPQ",
+                "is_selected": false,
+                "title": "512 گیگابایت"
+              },
+              {
+                "id": "09xezg",
+                "is_selected": false,
+                "title": "دارد"
+              },
+              {
+                "id": "qP3wzG",
+                "is_selected": false,
+                "title": "32 مگابایت"
+              },
+              {
+                "id": "02oPxq",
+                "is_selected": false,
+                "title": "ندارد"
+              },
+              {
+                "id": "0QE2yA",
+                "is_selected": false,
+                "title": "4 گیگابایت"
+              },
+              {
+                "id": "D1v3Bn",
+                "is_selected": false,
+                "title": "8 گیگابایت"
+              },
+              {
+                "id": "qExXlk",
+                "is_selected": false,
+                "title": "16 گیگابایت"
+              },
+              {
+                "id": "D1mbBm",
+                "is_selected": false,
+                "title": "128 مگابایت"
+              },
+              {
+                "id": "DYxJlr",
+                "is_selected": false,
+                "title": "32 گیگابایت"
+              },
+              {
+                "id": "0rdzkd",
+                "is_selected": false,
+                "title": "4 مگابایت"
+              },
+              {
+                "id": "DovGe7",
+                "is_selected": false,
+                "title": "16 مگابایت"
+              },
+              {
+                "id": "0rd7oQ",
+                "is_selected": false,
+                "title": "۱۲۸ گیگابایت"
+              },
+              {
+                "id": "geGJNZ",
+                "is_selected": false,
+                "title": "چهار مگابایت"
+              },
+              {
+                "id": "DzpMm3",
+                "is_selected": false,
+                "title": "یک ترابایت"
+              },
+              {
+                "id": "gvd7np",
+                "is_selected": false,
+                "title": "4 مگابیت"
+              },
+              {
+                "id": "qlLk4Y",
+                "is_selected": false,
+                "title": "۳۲ مگابایت"
+              },
+              {
+                "id": "DBnJdy",
+                "is_selected": false,
+                "title": "۵۱۲ گیگابایت"
+              },
+              {
+                "id": "DYRnbN",
+                "is_selected": false,
+                "title": "بدون حافظه داخلی"
+              },
+              {
+                "id": "qO3b26",
+                "is_selected": false,
+                "title": "512"
+              },
+              {
+                "id": "DBnmda",
+                "is_selected": false,
+                "title": "8 مگابایت"
+              },
+              {
+                "id": "0WnpRx",
+                "is_selected": false,
+                "title": "24 مگابایت"
+              },
+              {
+                "id": "g8W7BO",
+                "is_selected": false,
+                "title": "2 مگابایت"
+              },
+              {
+                "id": "09jVPW",
+                "is_selected": false,
+                "title": "1 ترابایت"
+              },
+              {
+                "id": "qPdLBM",
+                "is_selected": false,
+                "title": "۴ مگابایت"
+              },
+              {
+                "id": "q6Q7wX",
+                "is_selected": false,
+                "title": "۱۶ مگابایت"
+              },
+              {
+                "id": "gyb7Nk",
+                "is_selected": false,
+                "title": "128 گيگابايت"
+              },
+              {
+                "id": "gexmEZ",
+                "is_selected": false,
+                "title": "64MGB"
+              },
+              {
+                "id": "023vxZ",
+                "is_selected": false,
+                "title": "کمتر از 128 MB"
+              },
+              {
+                "id": "gAnxmo",
+                "is_selected": false,
+                "title": "256 مگابایت"
+              },
+              {
+                "id": "DLPLXL",
+                "is_selected": false,
+                "title": "چهار گیگابایت"
+              },
+              {
+                "id": "0Wn489",
+                "is_selected": false,
+                "title": "یک گیگ"
+              },
+              {
+                "id": "gmkk6M",
+                "is_selected": false,
+                "title": "164 مگابایت"
+              },
+              {
+                "id": "0QERrk",
+                "is_selected": false,
+                "title": "64 مگابایت"
+              },
+              {
+                "id": "qEekb9",
+                "is_selected": false,
+                "title": "۶۴ گیگابایت"
+              },
+              {
+                "id": "0kVy4E",
+                "is_selected": false,
+                "title": "دارای درگاه کارت حافظه"
+              },
+              {
+                "id": "DLPEB4",
+                "is_selected": false,
+                "title": "32 مگابایت / 32 مگابایت رم"
+              },
+              {
+                "id": "0MaJB2",
+                "is_selected": false,
+                "title": "32"
+              },
+              {
+                "id": "Db8RZm",
+                "is_selected": false,
+                "title": "32G"
+              },
+              {
+                "id": "0QERBk",
+                "is_selected": false,
+                "title": "28 مگابایت"
+              },
+              {
+                "id": "0aRoOO",
+                "is_selected": false,
+                "title": "32 مگابایت، پشتیبانی از کارت حافظه جانبی"
+              },
+              {
+                "id": "DzzMJx",
+                "is_selected": false,
+                "title": "حافظه داخلی : : 64 مگابایت مقدار رم: : 16 mb"
+              },
+              {
+                "id": "qONJBx",
+                "is_selected": false,
+                "title": "حافظه 64 مگابایت رم 32 مگابایت ا Samsung B311 V 64/32 MB"
+              },
+              {
+                "id": "qZ8JQr",
+                "is_selected": false,
+                "title": "257 گیگابایت"
+              },
+              {
+                "id": "09X7az",
+                "is_selected": false,
+                "title": "نامشخص"
+              },
+              {
+                "id": "0dky3L",
+                "is_selected": false,
+                "title": "512 ترابایت"
+              },
+              {
+                "id": "DoRLpb",
+                "is_selected": false,
+                "title": "256 گیگ"
+              },
+              {
+                "id": "gGwEl6",
+                "is_selected": false,
+                "title": "10 کیلوبایت"
+              },
+              {
+                "id": "gRNJXE",
+                "is_selected": false,
+                "title": "موبایل 256 گیگابایت، تبلن 128 گیگابایت"
+              }
+            ]
+          },
+          {
+            "filter_id": "rg3V2D",
+            "filter_type": "radio_select",
+            "title": "بلوتوث",
+            "items": [
+              {
+                "id": "qPwvw0",
+                "is_selected": false,
+                "title": "دارد"
+              },
+              {
+                "id": "0rO7b2",
+                "is_selected": false,
+                "title": "4.2"
+              }
+            ]
+          },
+          {
+            "filter_id": "EqOPKD",
+            "filter_type": "radio_select",
+            "title": "سیستم عامل",
+            "items": [
+              {
+                "id": "geGJwB",
+                "is_selected": false,
+                "title": "Android"
+              },
+              {
+                "id": "0MaJZL",
+                "is_selected": false,
+                "title": "اندروید"
+              },
+              {
+                "id": "D5e7vr",
+                "is_selected": false,
+                "title": "iOS"
+              },
+              {
+                "id": "Dzmopq",
+                "is_selected": false,
+                "title": "بدون سیستم عامل"
+              },
+              {
+                "id": "0r35Lz",
+                "is_selected": false,
+                "title": "ندارد"
+              },
+              {
+                "id": "qPdL2G",
+                "is_selected": false,
+                "title": "MIUI 12"
+              },
+              {
+                "id": "DzzMwl",
+                "is_selected": false,
+                "title": "One UI 3.1"
+              },
+              {
+                "id": "04Y739",
+                "is_selected": false,
+                "title": "اندروید 12"
+              },
+              {
+                "id": "qZ8JEj",
+                "is_selected": false,
+                "title": "MIUI 12.5"
+              },
+              {
+                "id": "DBnJy9",
+                "is_selected": false,
+                "title": "Andriod"
+              },
+              {
+                "id": "gNe5LD",
+                "is_selected": false,
+                "title": "فاقد سیستم عامل"
+              },
+              {
+                "id": "DLPEO3",
+                "is_selected": false,
+                "title": "KaiOS"
+              },
+              {
+                "id": "g35BZZ",
+                "is_selected": false,
+                "title": "MIUI 11"
+              },
+              {
+                "id": "DzzMVK",
+                "is_selected": false,
+                "title": "اندروید 13"
+              },
+              {
+                "id": "02NBOA",
+                "is_selected": false,
+                "title": "One UI 4.1"
+              },
+              {
+                "id": "0WnJEw",
+                "is_selected": false,
+                "title": "اندروید 14"
+              },
+              {
+                "id": "qONJvO",
+                "is_selected": false,
+                "title": "MIUI 13"
+              },
+              {
+                "id": "gwj7B7",
+                "is_selected": false,
+                "title": "جاوا"
+              },
+              {
+                "id": "0WnJl9",
+                "is_selected": false,
+                "title": "فاقد سیستم‌عامل"
+              },
+              {
+                "id": "q7w79n",
+                "is_selected": false,
+                "title": "ios 13"
+              },
+              {
+                "id": "g8W7d4",
+                "is_selected": false,
+                "title": "Android 11"
+              },
+              {
+                "id": "0QER9y",
+                "is_selected": false,
+                "title": "اندروید 11"
+              },
+              {
+                "id": "0dkyn4",
+                "is_selected": false,
+                "title": "اندروید 10"
+              },
+              {
+                "id": "ge8JnZ",
+                "is_selected": false,
+                "title": "iOS 15"
+              },
+              {
+                "id": "0KzEPK",
+                "is_selected": false,
+                "title": "ios"
+              },
+              {
+                "id": "ge8Jld",
+                "is_selected": false,
+                "title": "اندروید 15"
+              },
+              {
+                "id": "gvd7Yk",
+                "is_selected": false,
+                "title": "iOS 17"
+              },
+              {
+                "id": "gRNJdr",
+                "is_selected": false,
+                "title": "iOS 13"
+              },
+              {
+                "id": "gvd78X",
+                "is_selected": false,
+                "title": "One UI 2.0"
+              },
+              {
+                "id": "DLPE4a",
+                "is_selected": false,
+                "title": "IOS"
+              },
+              {
+                "id": "gRNJeM",
+                "is_selected": false,
+                "title": "اندروید 5.1"
+              },
+              {
+                "id": "g35BER",
+                "is_selected": false,
+                "title": "iOS 16"
+              },
+              {
+                "id": "023LrX",
+                "is_selected": false,
+                "title": "Microsoft Windows"
+              },
+              {
+                "id": "q6Q723",
+                "is_selected": false,
+                "title": "android 12"
+              },
+              {
+                "id": "q7w7lN",
+                "is_selected": false,
+                "title": "Android 14"
+              },
+              {
+                "id": "DzzM3p",
+                "is_selected": false,
+                "title": "اندروید ۱۳"
+              },
+              {
+                "id": "0kVynz",
+                "is_selected": false,
+                "title": "Windows Phone"
+              },
+              {
+                "id": "Db8RnY",
+                "is_selected": false,
+                "title": "Android 10"
+              },
+              {
+                "id": "0rd7n2",
+                "is_selected": false,
+                "title": "HarmonyOS 2.0"
+              },
+              {
+                "id": "09X7Kp",
+                "is_selected": false,
+                "title": "One UI 4"
+              },
+              {
+                "id": "gmkXn9",
+                "is_selected": false,
+                "title": "One UI 3.0"
+              },
+              {
+                "id": "qlLkn3",
+                "is_selected": false,
+                "title": "iOS ۱۴.۱"
+              },
+              {
+                "id": "qnzXob",
+                "is_selected": false,
+                "title": "iOS 14"
+              },
+              {
+                "id": "gRNJVr",
+                "is_selected": false,
+                "title": "نامشخص"
+              },
+              {
+                "id": "0aRo27",
+                "is_selected": false,
+                "title": "Android 13 و رابط کاربری One UI 5.1"
+              },
+              {
+                "id": "gmkXMG",
+                "is_selected": false,
+                "title": "اندروید 12 و رابط کاربری 3.0 Realme UI (این نسخه برای زمانی است که این گوشی معرفی شده است و ممکن است در هنگام خرید شما، آپدیت جدیدتری برای آن آمده باشد و به اندروید ورژن بالاتر ارتقا پیدا کند.)"
+              },
+              {
+                "id": "0VmJM6",
+                "is_selected": false,
+                "title": "اندروید 13 با رابط کاربری Realme UI 4.0"
+              },
+              {
+                "id": "0WnJMY",
+                "is_selected": false,
+                "title": "Android 14 ،Oxygen 14"
+              },
+              {
+                "id": "0aRoM7",
+                "is_selected": false,
+                "title": "اندروید 14 (Upside Down Cake)"
+              },
+              {
+                "id": "qPdLE6",
+                "is_selected": false,
+                "title": "Android OS"
+              },
+              {
+                "id": "0KzE6p",
+                "is_selected": false,
+                "title": "Android 13 با رابط کاربری MIUI 14"
+              },
+              {
+                "id": "gAnEen",
+                "is_selected": false,
+                "title": "android"
+              },
+              {
+                "id": "qEekrw",
+                "is_selected": false,
+                "title": "KaiOS در زمان عرضه"
+              },
+              {
+                "id": "gGwEzQ",
+                "is_selected": false,
+                "title": "بدون سیستم عامل (Feature Phone)"
+              },
+              {
+                "id": "DYBJy3",
+                "is_selected": false,
+                "title": "android 14"
+              },
+              {
+                "id": "Dj1X2X",
+                "is_selected": false,
+                "title": "BREW 3.1.5 SP03"
+              },
+              {
+                "id": "0QERm7",
+                "is_selected": false,
+                "title": "دارد"
+              },
+              {
+                "id": "gmkXY8",
+                "is_selected": false,
+                "title": "اندروید EMUI 14.2 (International)"
+              },
+              {
+                "id": "qEek8k",
+                "is_selected": false,
+                "title": "اندروید ۱۱"
+              },
+              {
+                "id": "0WnJaw",
+                "is_selected": false,
+                "title": "اندروید 6.0 مارشمالو"
+              },
+              {
+                "id": "0rd71K",
+                "is_selected": false,
+                "title": "Symbian"
+              },
+              {
+                "id": "DzzMep",
+                "is_selected": false,
+                "title": "اندروید 2.3"
+              },
+              {
+                "id": "qPdLA3",
+                "is_selected": false,
+                "title": "Andriod Jelly Bean 4.2"
+              },
+              {
+                "id": "02NBp6",
+                "is_selected": false,
+                "title": "Samsung OS (نسخه اختصاصی سامسونگ برای گوشی‌های ساده)"
+              },
+              {
+                "id": "09X7Rv",
+                "is_selected": false,
+                "title": "اختصاصی ساده سامسونگ (Samsung OS)"
+              },
+              {
+                "id": "gAnEaN",
+                "is_selected": false,
+                "title": "اندروید 5.1 (Lollipop)"
+              },
+              {
+                "id": "0WnJYw",
+                "is_selected": false,
+                "title": "ساده"
+              }
+            ]
+          },
+          {
+            "filter_id": "4DBGdg",
+            "filter_type": "multiple_select",
+            "title": "حسگرها",
+            "items": [
+              {
+                "id": "qOQ5Og",
+                "is_selected": false,
+                "title": "شتاب سنج"
+              },
+              {
+                "id": "g3ovZg",
+                "is_selected": false,
+                "title": "مجاورت"
+              },
+              {
+                "id": "qZ23jq",
+                "is_selected": false,
+                "title": "روشنایی"
+              }
+            ]
+          },
+          {
+            "filter_id": "Kq7xdD",
+            "filter_type": "radio_select",
+            "title": "باتری قابل تعویض",
+            "items": [
+              {
+                "id": "0alGeg",
+                "is_selected": false,
+                "title": "ندارد"
+              },
+              {
+                "id": "0r8G2D",
+                "is_selected": false,
+                "title": "دارد"
+              }
+            ]
+          },
+          {
+            "filter_id": "KgN24g",
+            "filter_type": "radio_select",
+            "title": "درگاه ارتباطی",
+            "items": [
+              {
+                "id": "0M5nn0",
+                "is_selected": false,
+                "title": "USB Type - C"
+              },
+              {
+                "id": "gRr93g",
+                "is_selected": false,
+                "title": "microUSB"
+              }
+            ]
+          },
+          {
+            "filter_id": "ngypwD",
+            "filter_type": "radio_select",
+            "title": "تعداد سیم کارت",
+            "items": [
+              {
+                "id": "gNeRKD",
+                "is_selected": false,
+                "title": "دو سیم کارت"
+              },
+              {
+                "id": "qEnk99",
+                "is_selected": false,
+                "title": "دو عدد"
+              },
+              {
+                "id": "0X3Ebg",
+                "is_selected": false,
+                "title": "تک سیم کارت"
+              },
+              {
+                "id": "gGJEQ6",
+                "is_selected": false,
+                "title": "یک عدد"
+              },
+              {
+                "id": "qnk4eD",
+                "is_selected": false,
+                "title": "سه سیم کارت"
+              }
+            ]
+          },
+          {
+            "filter_id": "VgmRQ0",
+            "filter_type": "radio_select",
+            "title": "دوربین اصلی",
+            "items": [
+              {
+                "id": "02oxJq",
+                "is_selected": false,
+                "title": "۵۰ مگاپیکسل"
+              },
+              {
+                "id": "q6NYAq",
+                "is_selected": false,
+                "title": "۴۸ مگاپیکسل"
+              },
+              {
+                "id": "Dolx6g",
+                "is_selected": false,
+                "title": "۱۲ مگاپیکسل"
+              },
+              {
+                "id": "qlmwJD",
+                "is_selected": false,
+                "title": "۱۳ مگاپیکسل"
+              },
+              {
+                "id": "g3ojOg",
+                "is_selected": false,
+                "title": "۶۴ مگاپیکسل"
+              },
+              {
+                "id": "qZ2nVq",
+                "is_selected": false,
+                "title": "۱۰۸ مگاپیکسل"
+              },
+              {
+                "id": "gvoMo0",
+                "is_selected": false,
+                "title": "۲ مگاپیکسل"
+              },
+              {
+                "id": "0dExyq",
+                "is_selected": false,
+                "title": "۴ مگاپیکسل"
+              },
+              {
+                "id": "gmBGP0",
+                "is_selected": false,
+                "title": "۸ مگاپیکسل"
+              },
+              {
+                "id": "DYv6ng",
+                "is_selected": false,
+                "title": "ندارد"
+              },
+              {
+                "id": "gA5xLg",
+                "is_selected": false,
+                "title": "۱۶ مگاپیکسل"
+              },
+              {
+                "id": "0VOlEq",
+                "is_selected": false,
+                "title": "VGA"
+              },
+              {
+                "id": "gG5j8q",
+                "is_selected": false,
+                "title": "۲۰۰ مگاپیکسل"
+              },
+              {
+                "id": "0K5xQD",
+                "is_selected": false,
+                "title": "۵ مگاپیکسل"
+              },
+              {
+                "id": "0rOmNQ",
+                "is_selected": false,
+                "title": "۰.۳ مگاپیکسل"
+              },
+              {
+                "id": "0rGaMK",
+                "is_selected": false,
+                "title": "یک دوربین 64 مگاپیکسل"
+              },
+              {
+                "id": "qOQ2Lg",
+                "is_selected": false,
+                "title": "۲۵ مگاپیکسل"
+              },
+              {
+                "id": "09x1Wg",
+                "is_selected": false,
+                "title": "3.2 مگاپیکسل"
+              },
+              {
+                "id": "gpx87g",
+                "is_selected": false,
+                "title": "۲۰ مگاپیکسل"
+              },
+              {
+                "id": "0Vom5K",
+                "is_selected": false,
+                "title": "32 مگاپیکسل"
+              },
+              {
+                "id": "gy6JP0",
+                "is_selected": false,
+                "title": "۴۰ مگاپیکسل"
+              },
+              {
+                "id": "gy2bLl",
+                "is_selected": false,
+                "title": "24 مگاپیکسل"
+              },
+              {
+                "id": "04odKg",
+                "is_selected": false,
+                "title": "۱.۳ مگاپیکسل"
+              },
+              {
+                "id": "qE54Qq",
+                "is_selected": false,
+                "title": "۲۱ مگاپیکسل"
+              },
+              {
+                "id": "ql8VlK",
+                "is_selected": false,
+                "title": "100 مگاپیکسل"
+              },
+              {
+                "id": "0WAyKy",
+                "is_selected": false,
+                "title": "QVGA"
+              },
+              {
+                "id": "04ljB7",
+                "is_selected": false,
+                "title": "54 مگاپیکسل"
+              }
+            ]
+          },
+          {
+            "filter_id": "w021Xg",
+            "filter_type": "radio_select",
+            "title": "فناوری صفحه نمایش",
+            "items": [
+              {
+                "id": "qPw1Q0",
+                "is_selected": false,
+                "title": "IPS LED LCD"
+              },
+              {
+                "id": "Dzmjkq",
+                "is_selected": false,
+                "title": "AMOLED"
+              },
+              {
+                "id": "0alxJg",
+                "is_selected": false,
+                "title": "TFT LCD"
+              },
+              {
+                "id": "D1vBJW",
+                "is_selected": false,
+                "title": "Super AMOLED"
+              },
+              {
+                "id": "0WZ42g",
+                "is_selected": false,
+                "title": "OLED"
+              },
+              {
+                "id": "gR2JnW",
+                "is_selected": false,
+                "title": "TFT"
+              },
+              {
+                "id": "0QXRzk",
+                "is_selected": false,
+                "title": "IPS"
+              },
+              {
+                "id": "0aGpP7",
+                "is_selected": false,
+                "title": "PLS"
+              },
+              {
+                "id": "g8PKwv",
+                "is_selected": false,
+                "title": "IPS LCD"
+              },
+              {
+                "id": "0r8KpD",
+                "is_selected": false,
+                "title": "LED LCD"
+              },
+              {
+                "id": "0K46dK",
+                "is_selected": false,
+                "title": "LCD"
+              },
+              {
+                "id": "0a6olZ",
+                "is_selected": false,
+                "title": "Super Retina XDR OLED"
+              },
+              {
+                "id": "qPlLyA",
+                "is_selected": false,
+                "title": "Dynamic AMOLED 2X"
+              },
+              {
+                "id": "0QdEnk",
+                "is_selected": false,
+                "title": "LTPO OLED"
+              },
+              {
+                "id": "0ManE3",
+                "is_selected": false,
+                "title": "Dynamic LTPO AMOLED 2X"
+              },
+              {
+                "id": "qnzbPe",
+                "is_selected": false,
+                "title": "LTPO Super Retina XDR OLED"
+              },
+              {
+                "id": "qZPjOQ",
+                "is_selected": false,
+                "title": "P - OLED"
+              },
+              {
+                "id": "042YjZ",
+                "is_selected": false,
+                "title": "Dynamic AMOLED"
+              },
+              {
+                "id": "D1mden",
+                "is_selected": false,
+                "title": "Foldable Dynamic AMOLED"
+              },
+              {
+                "id": "0WAJky",
+                "is_selected": false,
+                "title": "Liquid Retina"
+              },
+              {
+                "id": "DbGRWY",
+                "is_selected": false,
+                "title": "Super AMOLED Plus"
+              },
+              {
+                "id": "gAlE1n",
+                "is_selected": false,
+                "title": "PLS IPS"
+              },
+              {
+                "id": "qPlLyN",
+                "is_selected": false,
+                "title": "LTPO AMOLED"
+              },
+              {
+                "id": "0MYJVB",
+                "is_selected": false,
+                "title": "Retina IPS LCD"
+              },
+              {
+                "id": "qEeYV6",
+                "is_selected": false,
+                "title": "LTPS"
+              },
+              {
+                "id": "qPdY2M",
+                "is_selected": false,
+                "title": "PLS TFT"
+              }
+            ]
+          },
+          {
+            "filter_id": "w02XDY",
+            "filter_type": "radio_select",
+            "title": "مدل",
+            "items": [
+              {
+                "id": "gwW7EB",
+                "is_selected": false,
+                "title": "iPhone 13 Pro Max XA"
+              },
+              {
+                "id": "D5j1Kr",
+                "is_selected": false,
+                "title": "Redmi Note 12 Pro Speed"
+              },
+              {
+                "id": "DzazJw",
+                "is_selected": false,
+                "title": "(آمریکا و کانادا) A2275 - USA / Canada"
+              }
+            ]
+          }
+        ],
+        "pagination": {
+          "current_page": 0,
+          "total": 3421,
+          "total_pages": 286,
+          "count": 12,
+          "per_page": 12
+        },
+        "sub_categories": [
+          {
+            "id": "lgwWgo",
+            "is_selected": false,
+            "title": "تبلت و کتابخوان",
+            "href": "/category/tablet-ebook-reader",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "J0Wxq8",
+            "is_selected": false,
+            "title": "لپ تاپ و لوازم جانبی",
+            "href": "/category/laptop-notebook",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "60rdDw",
+            "is_selected": false,
+            "title": "کامپیوتر و تجهیزات جانبی",
+            "href": "/category/computers",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "50aLgW",
+            "is_selected": false,
+            "title": "گجت های پوشیدنی",
+            "href": "/category/wearable-gadgets",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "5DzQq4",
+            "is_selected": false,
+            "title": "کنسول بازی",
+            "href": "/category/gaming-consoles",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "nqPRgO",
+            "is_selected": false,
+            "title": "دوربین",
+            "href": "/category/camera",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "EqO1gy",
+            "is_selected": false,
+            "title": "ماشین های اداری",
+            "href": "/category/office-machines",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "AqZkDJ",
+            "is_selected": true,
+            "title": "موبایل",
+            "href": "/category/mobile",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "5gv6g8",
+            "is_selected": false,
+            "title": "لوازم جانبی موبایل و تبلت",
+            "href": "/category/mobile-tablet-accessories",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "qExA90",
+            "is_selected": false,
+            "title": "سیم‌ کارت و سرویس‌ های اینترنت",
+            "href": "/category/sim-card",
+            "target": "",
+            "rel": ""
+          },
+          {
+            "id": "gwAO4q",
+            "is_selected": false,
+            "title": "تجهیزات امنیتی و نظارتی",
+            "href": "/category/security-surveillance-equipment",
+            "target": "",
+            "rel": ""
+          }
+        ],
+        "items": [
+          {
+            "id": "23kWLW",
+            "title": "گوشی موبایل شیائومی مدل Redmi Note 14 4G دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/b3/79/9e3fea4f-0bbb-43e6-b102-b9c1e8d2b379.jpg",
+              "alt": "گوشی موبایل شیائومی مدل Redmi Note 14 4G دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 23999000,
+              "discounted_price": 21700000,
+              "discount": 10,
+              "start_at": "2025-12-17 09:09:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-23706193",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "lB349P",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/7b/18/9fbb9044-e46c-4e49-aea4-3dbf55267b18.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A07 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "J0WmyD",
+                "title": "بنفش",
+                "code": "#6D244B"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 13000000,
+              "discounted_price": 11200000,
+              "discount": 14,
+              "start_at": "2025-12-17 13:06:00",
+              "end_at": "2025-12-18 23:59:00"
+            },
+            "href": "/product/snp-25751584",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "1m6oPe",
+            "title": "گوشی موبایل شیائومی مدل Poco C71 دو سیم کارت ظرفیت 128 گیگابایت رم 4 گیگابایت نسخه گلوبال",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/51/1e/9ff47ac8-e9ec-486f-a35f-503a3e09511e.jpg",
+              "alt": "گوشی موبایل شیائومی مدل Poco C71 دو سیم کارت ظرفیت 128 گیگابایت رم 4 گیگابایت نسخه گلوبال"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "q6Wk3D",
+                "title": "طلایی",
+                "code": "#F8D900"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 12200000,
+              "discounted_price": 11250000,
+              "discount": 8,
+              "start_at": "2025-12-17 10:29:09",
+              "end_at": "2025-12-18 23:59:00"
+            },
+            "href": "/product/snp-117371492",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "O3BwnO",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/d4/63/a044c54d-7709-4b52-87d4-5468dfead463.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 20000000,
+              "discounted_price": 17500000,
+              "discount": 13,
+              "start_at": "2025-12-16 17:33:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-1539944944",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "MOZpJn",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/ba/45/a06ab6ff-99af-4cad-bf34-805b0a84ba45.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "kqE3g8",
+                "title": "صورتی",
+                "code": "#ec6597"
+              },
+              {
+                "id": "g8PpBg",
+                "title": "خاکستری روشن",
+                "code": "#bcbec7"
+              },
+              {
+                "id": "qP33Q0",
+                "title": "سبز زیتونی",
+                "code": "#747C19"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 42000000
+            },
+            "href": "/product/snp-990875369",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "Vond4Z",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/b5/79/9d96bba0-8ad4-4df5-b7a1-e2861e61b579.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A16 4G دو سیم کارت ظرفیت 128 گیگابایت و رم 4 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "DLllLD",
+                "title": "سبز روشن",
+                "code": "#7fcd40"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 19000000,
+              "discounted_price": 16085000,
+              "discount": 16,
+              "start_at": "2025-12-17 10:43:00",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-612178763",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "R3BvMW",
+            "title": "گوشی موبایل شیائومی مدل Poco C85 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/6c/aa/a044c0fd-08f2-4b0e-87e4-c434cfb56caa.jpg",
+              "alt": "گوشی موبایل شیائومی مدل Poco C85 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "J0WmyD",
+                "title": "بنفش",
+                "code": "#6D244B"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 18000000,
+              "discounted_price": 16090000,
+              "discount": 11,
+              "start_at": "2025-12-16 17:41:00",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-393468628",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "NE8GV1",
+            "title": "گوشی موبایل شیائومی مدل Redmi Note 14s دو سیم کارت ظرفیت 256 گیگابایت رم 8 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/fb/1c/9ef0f63d-2fd3-4e1e-8b98-32b7eb24fb1c.webp",
+              "alt": "گوشی موبایل شیائومی مدل Redmi Note 14s دو سیم کارت ظرفیت 256 گیگابایت رم 8 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "PD1k06",
+                "title": "یاسی",
+                "code": "#D7BDE2"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 28999000,
+              "discounted_price": 23875000,
+              "discount": 18,
+              "start_at": "2025-12-17 10:39:30",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-1521775890",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "xdnzdp",
+            "title": "گوشی موبایل شیائومی مدل Redmi A5 4G ظرفیت 128 گیگابایت رم 4 گیگابایت نسخه گلوبال",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/05/51/9f5f5193-f987-49f2-8ef4-dfb3d1610551.jpg",
+              "alt": "گوشی موبایل شیائومی مدل Redmi A5 4G ظرفیت 128 گیگابایت رم 4 گیگابایت نسخه گلوبال"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "q6Wk3D",
+                "title": "طلایی",
+                "code": "#F8D900"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "E047g8",
+                "title": "سبز",
+                "code": "#7fcd40"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 13000000,
+              "discounted_price": 10970000,
+              "discount": 16,
+              "start_at": "2025-12-16 09:06:32",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-851545475",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "jw74Nb",
+            "title": "گوشی موبایل شیائومی مدل Poco C71 دو سیم کارت ظرفیت 64 گیگابایت و رم 3 گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/77/01/9f6f7c49-c213-43cd-8500-537862877701.jpg",
+              "alt": "گوشی موبایل شیائومی مدل Poco C71 دو سیم کارت ظرفیت 64 گیگابایت و رم 3 گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "q6Wk3D",
+                "title": "طلایی",
+                "code": "#F8D900"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 11000000,
+              "discounted_price": 9360000,
+              "discount": 15,
+              "start_at": "2025-12-16 17:42:00",
+              "end_at": "2025-12-21 23:59:00"
+            },
+            "href": "/product/snp-968985491",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "NExkpr",
+            "title": "گوشی موبایل سامسونگ مدل گلکسی A06 دو سیم کارت ظرفیت 64 گیگابایت رم ۴ گیگابایت",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/6e/c7/9d5a7cc4-e5b9-4f68-bc9e-dfdcb1166ec7.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل گلکسی A06 دو سیم کارت ظرفیت 64 گیگابایت رم ۴ گیگابایت"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "q6Wk3D",
+                "title": "طلایی",
+                "code": "#F8D900"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              },
+              {
+                "id": "0rdbQD",
+                "title": "آبی سفید",
+                "code": "#D4DDF4"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 12500000,
+              "discounted_price": 10360000,
+              "discount": 18,
+              "start_at": "2025-12-17 11:55:00",
+              "end_at": "2025-12-18 23:59:00"
+            },
+            "href": "/product/snp-1972082104",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          },
+          {
+            "id": "9jBmVp",
+            "title": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت ویتنام",
+            "image": {
+              "src": "https://cdn.snappshop.ir/products/89/e6/a044d358-eca5-460f-8fa6-71cea2d489e6.jpg",
+              "alt": "گوشی موبایل سامسونگ مدل Galaxy A17 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت ویتنام"
+            },
+            "colors": [
+              {
+                "id": "70K5DJ",
+                "title": "مشکی",
+                "code": "#000000"
+              },
+              {
+                "id": "0kxLdq",
+                "title": "خاکستری",
+                "code": "#767b8d"
+              },
+              {
+                "id": "609y09",
+                "title": "آبی",
+                "code": "#5CC4EE"
+              }
+            ],
+            "is_fake": false,
+            "in_campaign": {
+              "campaign_name": "",
+              "start_date": "",
+              "end_date": ""
+            },
+            "badge": "",
+            "price": {
+              "price": 26000000,
+              "discounted_price": 24500000,
+              "discount": 6,
+              "start_at": "2025-12-16 18:02:00",
+              "end_at": "2026-01-20 23:59:00"
+            },
+            "href": "/product/snp-1306317103",
+            "rel": "",
+            "target": "",
+            "parent_category_name": "",
+            "vendor_name": "",
+            "state": {
+              "rate_count": 0,
+              "rate": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "Jql7P0",
+        "section_type": "html",
+        "title": "دسته بندی - موبایل",
+        "description": "cat-9",
+        "show_more_url": "/product-list/Jql7P0",
+        "data": "<h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">خرید گوشی اسنپ</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">انتخاب گوشی هوشمند، با توجه به تنوع مدل‌ ها و برندها، کمی گیج‌ کننده است. با مقایسه مشخصات فنی و قیمت‌ ها، می‌ توانید بهترین گوشی متناسب با نیاز و بودجه‌ تان را پیدا کنید. خرید گوشی از فروشگاه موبایلی معتبر همچون اسنپ شاپ، تضمین‌ کننده یک تجربه خرید مطمئن، سریع و راحت است.&nbsp;</span></p><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">با خرید از این فروشگاه، نه تنها از تخفیف‌ ها و پیشنهاد‌های ویژه برای خرید گوشی و تجهیزات جانبی مانند </span><a href=\"https://snappshop.ir/category/mobile-tablet-screen-protector\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گلس گوشی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> برخوردار خواهید شد، بلکه می‌ توانید از امکان </span><a href=\"https://snappshop.ir/product-category/mobile-installment\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">خرید قسطی گوشی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> نیز استفاده کنید.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">قیمت موبایل</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">قیمت گوشی‌ ها بسته به ویژگی‌ ها و قابلیت‌ های مختلف متغیر است. عواملی مانند برند، امکانات، طراحی و کیفیت ساخت بر قیمت گوشی‌ ها تاثیرگذار هستند. در نظر داشته باشد که فروشگاه موردنظر امکاناتی همچون </span><a href=\"https://snappshop.ir/campaign/bnpl\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">خرید اقساطی</a> را نیز داشته باشد. در این صورت،<span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> مبلغ هر قسط بر اساس قیمت گوشی شما در نظر گرفته خواهد شد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">برندهای مهم گوشی</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">در این قسمت به بررسی برندهای موفق در زمینه تولید گوشی هوشمند می‌ پردازیم.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی شیائومی</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر به دنبال امکانات و قیمت مناسب هستید، خرید </span><a href=\"https://snappshop.ir/category/mobile/xiaomi\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی شیائومی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> را به شما پیشنهاد می‌ کنیم. موبایل‌ های این برند به دلیل قیمت مناسب و امکانات پیشرفته، یکی از محبوب‌ ترین انتخاب‌ ها در بازار موبایل است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل سامسونگ</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">کمپانی سامسونگ یکی از برندهایی است که با ارائه تنوع بالایی از مدل‌ ها و فناوری‌ های پیشرفته، همواره یکی از بهترین گزینه‌ ها برای کاربران بوده است. </span><a href=\"https://snappshop.ir/category/mobile/samsung\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی سامسونگ</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> با کیفیت بالایی ساخته شده و با طراحی‌ های جذاب، به انتخاب بسیاری از افراد تبدیل شده است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">آیفون</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر با دنیای </span><a href=\"https://snappshop.ir/category/digital\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(0, 102, 204);\">کالای دیجیتال</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> آشنا باشید، حتما شهرت گوشی‌ های اپل را نیز شنیده‌ اید. </span><span style=\"background-color: transparent; color: rgb(0, 102, 204);\">خرید </span><a href=\"https://snappshop.ir/category/mobile/apple\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(0, 102, 204);\">گوشی آیفون</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> برای کاربرانی که به دنبال کیفیت و عملکرد بی‌نظیر هستند، مناسب است. آیفون با سیستم عامل iOS و اکوسیستم اپل، تجربه کاربری متفاوتی را ارائه می‌ دهد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">- </span><a href=\"https://snappshop.ir/product-category/iphone-13\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(0, 102, 204);\">خرید آیفون 13</a></p><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">- </span><a href=\"https://snappshop.ir/product-category/iphone-16\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(0, 102, 204);\">خرید آیفون 16</a></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی پوکو</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل‌ های هوشمند پوکو به دلیل قیمت مناسب و عملکرد قوی، گزینه‌ ای عالی برای کاربرانی به شمار می‌ روند که به دنبال گوشی با کیفیت و اقتصادی هستند. پوکو با ارائه مدل‌ های متنوع، بازار موبایل را تحت تاثیر قرار داده است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی موتورولا</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">مجموعه موتورولا با تاریخچه طولانی و نوآوری‌ های متنوع در تولید </span><a href=\"https://snappshop.ir/category/mobile/motorola\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی موتورولا</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">، یکی از گزینه‌ های محبوب در بین کاربران به شمار می‌ رود. موتورولا با ارائه گوشی‌ های مقاوم و با دوام، همواره در بین بهترین‌ ها بوده است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی هواوی</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">با خرید </span><a href=\"https://snappshop.ir/category/mobile/huawei\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی هواوی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> تکنولوژی و امکانات در عین قیمت مناسب را برای خود رقم بزنید. هواوی با ارائه مدل‌ های مختلف در رده‌ های قیمتی متفاوت، به نیازهای مختلف کاربران پاسخ می‌ دهد.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل جی پلاس</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر به دنبال یک موبایل ایرانی با قیمت و امکانات عالی هستید، خرید </span><a href=\"https://snappshop.ir/category/mobile/gplus\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی جی پلاس</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> را به شما پیشنهاد می‌ کنیم. این مجموعه با ارائه گوشی‌ های مقرون‌ به‌ صرفه و با کیفیت، به سرعت جایگاه خود را در بازار موبایل پیدا کرده است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی نوکیا</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">این شرکت با سابقه‌ ای طولانی و محبوبیت جهانی در تولید </span><a href=\"https://snappshop.ir/category/mobile/nokia\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی نوکیا</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">، همچنان یکی از برندهای معتبر در بازار موبایل است که با ارائه گوشی‌ های مقاوم و با دوام، هنوز هم انتخاب اول بسیاری از کاربران محسوب می‌ شود.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل آنر</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"color: rgb(0, 0, 0);\">محصولات تولید شده توسط برند آنر انتخابی هوشمندانه برای کسانی هستند که به دنبال یک گوشی با کیفیت و قیمت مناسب هستند. </span><a href=\"https://snappshop.ir/category/mobile/honor\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"color: rgb(17, 85, 204);\">گوشی آنر</a><span style=\"color: rgb(0, 0, 0);\"> با داشتن قیمت مناسب به همراه تکنولوژی‌ های روز دنیا، می‌ تواند انتخاب مناسبی برای شما باشد!</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی موبایل ناتینگ</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">به دنبال یک گوشی متفاوت هستید؟ </span><a href=\"https://snappshop.ir/category/mobile/nothing\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی ناتینگ</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> با طراحی‌ های نوآورانه و قابلیت‌ های منحصر به فرد، گزینه‌ ای جدید و جذاب در بازار موبایل است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل گوگل پیکسل</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">کمپانی گوگل با تولید مجموعه گوشی‌ های خود با نام پیکسل، انقلاب جدیدی در صنعت تولید موبایل ایجاد کرد. </span><a href=\"https://snappshop.ir/category/mobile/google\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی گوگل</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> با سیستم عامل اندروید خالص و امکانات پیشرفته، گزینه‌ ای ایده‌ آل برای علاقمندان به تکنولوژی و کیفیت بالاست.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">موبایل وان پلاس</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر به دنبال گوشی هوشمندی هستید که هم قدرتمند باشد و هم طراحی جذابی داشته باشد، </span><a href=\"https://snappshop.ir/category/mobile/oneplus\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی وان پلاس</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> با ارائه عملکردی روان و طراحی مینیمال، انتخابی عالی برای شما هستند.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی موبایل ال جی</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">با انتخاب </span><a href=\"https://snappshop.ir/category/mobile/lg\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">گوشی ال جی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">، به خانواده بزرگ کاربران این برند می‌ پیوندید. ال جی با سال‌ ها تجربه در تولید محصولات الکترونیکی، گوشی‌ هایی با کیفیت بالا و طراحی‌ های نوآورانه ارائه می‌ دهد که پاسخگوی نیازهای هر کاربری است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">انواع مدل‌ های گوشی</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های موبایل بر اساس قابلیت هوشمند بودن به دو دسته زیر تقسیم می‌ شوند.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های لمسی هوشمند</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">این دسته موبایل‌ ها با سیستم‌ عامل‌ های پیشرفته و قابلیت‌ های متنوع، گزینه‌ ای عالی برای افراد مختلف هستند. گوشی‌ های هوشمند با مجهز بودن به امکاناتی مانند صفحه نمایش لمسی، دوربین‌ های پیشرفته و اپلیکیشن‌ های متنوع، تجربه کاربری بی‌ نظیری را ارائه می‌ دهند.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی ساده غیرهوشمند</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر طرفدار روش‌ های ساده ارتباطی هستید، گوشی‌ های ساده غیرهوشمند انتخاب ایده‌ آل شماست. این گوشی‌ ها با دوام بالا و قیمت مقرون‌ به‌ صرفه، گزینه‌ ای مناسب برای کاربران سنتی و کسانی که نیاز به امکانات پیشرفته ندارند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">انواع گوشی بر اساس قیمت</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">شما می‌ توانید با توجه به بودجه خود از میان دسته‌ بندی‌ های مختلف در سایت خرید گوشی، گزینه مناسب خود را انتخاب کنید.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های پرچمدار</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">با گوشی‌ های پرچمدار، از آخرین دستاوردهای تکنولوژی بهره‌ مند شوید. این گوشی‌ ها با عملکرد روان، دوربین‌ های حرفه‌ ای و قابلیت‌ های هوشمند، تجربه کاربری شما را به سطح جدیدی ارتقا می‌ دهند. گوشی‌ های پرچمدار با ترکیب قدرتمندترین سخت‌ افزار، نوآورانه‌ ترین فناوری‌ ها و طراحی‌ های چشم‌ نواز، تجربه‌ ای بی‌ نظیر از دنیای موبایل را برای شما به ارمغان می‌ آورند.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های میان رده</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اگر به دنبال گوشی هوشمندی هستید که هم نیازهای روزمره‌ تان را برآورده کند و هم هزینه زیادی برایتان نداشته باشد، گوشی‌ های میان‌ رده بهترین گزینه هستند. این گوشی‌ ها برای کاربرانی که به دنبال ویژگی‌ های پیشرفته‌ گوشی‌ های پرچمدار نیستند، با داشتن امکانات کاربردی و قیمت مناسب، انتخابی هوشمندانه است.</span></p><h3 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های اقتصادی</strong></h3><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">گوشی‌ های اقتصادی با قیمت پایین‌ تر و امکانات پایه، مناسب برای افرادی هستند که به دنبال یک گوشی ارزان و کاربردی هستند. این گوشی‌ ها با وجود قیمت پایین، عملکرد مناسبی ارائه می‌ دهند و برای کاربران با بودجه محدود گزینه‌ ای مناسب هستند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">عوامل موثر بر قیمت گوشی</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">عواملی مانند برند، امکانات، طراحی و کیفیت ساخت بر قیمت گوشی‌ ها در فروشگاه موبایل تاثیرگذار هستند. بررسی دقیق این عوامل به شما کمک می‌ کند تا بهترین انتخاب را داشته باشید. همچنین، نوآوری‌ های تکنولوژیکی و قابلیت‌ های منحصربه‌ فرد نیز می‌ توانند بر قیمت گوشی‌ ها تاثیر بگذارند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">نکات مهم هنگام خرید گوشی</strong></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">از آنجایی که موبایل می‌ تواند به عنوان یکی از مهم‌ ترین وسایل شخصی افراد به شمار رود، در هنگام خرید آن نیز باید به برخی نکات توجه کنیم.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">نمایشگر:</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> کیفیت و اندازه نمایشگر از جمله مواردی است که باید به آن توجه کنید. نمایشگر با رزولوشن بالا و رنگ‌ های واقعی تجربه بصری بهتری را فراهم می‌ کند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">پردازنده: </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">سریع و کارآمد بودن پردازنده باعث می‌ شود که گوشی بدون لگ و کندی عمل کند و تجربه کاربری بهتری را ارائه دهد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">دوربین‌های اصلی و سلفی: </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">دوربین‌ هایی با مگاپیکسل بالا و قابلیت‌ های پیشرفته مانند عکاسی در نور کم و فیلم‌ برداری 4K تجربه عکاسی و فیلم‌ برداری حرفه‌ ای را فراهم می‌ کنند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">عمر و ظرفیت باتری: </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">باتری با ظرفیت بالا و عمر طولانی، تجربه کاربری بهتری را فراهم می‌ کند. باتری با ظرفیت مناسب باعث می‌ شود که گوشی شما برای مدت طولانی‌ تری بدون نیاز به شارژ مجدد کار کند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">سخت افزار: </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">کیفیت و کارایی سخت‌ افزار گوشی از دیگر موارد مهم است. سخت‌ افزار قوی و با کیفیت باعث می‌ شود که گوشی شما برای مدت طولانی‌ تری بدون مشکل کار کند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">نرم‌ افزار:</strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> به‌ روزرسانی‌ های منظم و سیستم‌ عامل به‌ روز اهمیت بالایی دارند. نرم‌ افزار به‌ روز باعث می‌ شود که گوشی شما همیشه با آخرین قابلیت‌ ها و امکانات کار کند.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><strong style=\"background-color: transparent; color: rgb(0, 0, 0);\">سیستم عامل: </strong><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">انتخاب سیستم‌ عامل مناسب با نیازهای شما می‌ تواند تجربه کاربری بهتری را فراهم کند. سیستم‌ عامل‌ های مختلف امکانات و قابلیت‌ های متفاوتی ارائه می‌ دهند و انتخاب مناسب می‌ تواند تجربه کاربری شما را بهبود بخشد.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><h2 class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">از کدام سایت فروشگاهی گوشی بخریم؟</span></h2><p class=\"ql-direction-rtl ql-align-justify\"><span style=\"background-color: transparent; color: rgb(0, 0, 0);\">اسنپ شاپ مقصدی مطمئن برای خرید گوشی و لوازم جانبی آن است. با تنوع بالای مدل‌ ها و برندهای مختلف، می‌ توانید گوشی دلخواه خود را با بهترین قیمت پیدا کنید. این مجموعه&nbsp; با تنوع محصولات، قیمت‌ های مناسب، امکان خرید قسطی و تحویل سریع، خرید گوشی و خرید لوازم جانبی گوشی آن مانند </span><a href=\"https://snappshop.ir/category/mobile-tablet-covers\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"background-color: transparent; color: rgb(17, 85, 204);\">قاب گوشی</a><span style=\"background-color: transparent; color: rgb(0, 0, 0);\"> را برای شما آسان و لذت‌ بخش کرده است.</span></p><p class=\"ql-direction-rtl ql-align-justify\"><br></p><p class=\"ql-direction-rtl ql-align-justify\"><a href=\"https://snappshop.ir/category/mobile-tablet-accessories\" rel=\"noopener noreferrer\" target=\"_blank\">لوازم جانبی موبایل</a> | <a href=\"https://snappshop.ir/category/mobile/apple\" rel=\"noopener noreferrer\" target=\"_blank\">گوشی آیفون</a> | <a href=\"https://snappshop.ir/category/mobile/daria\" rel=\"noopener noreferrer\" target=\"_blank\">گوشی داریا</a> | <a href=\"https://snappshop.ir/category/mobile/realme\" rel=\"noopener noreferrer\" target=\"_blank\">موبایل ریلمی</a> | <a href=\"https://snappshop.ir/category/mobile/xiaomi\" rel=\"noopener noreferrer\" target=\"_blank\">گوشی شیائومی</a> | <a href=\"https://snappshop.ir/category/mobile/samsung\" rel=\"noopener noreferrer\" target=\"_blank\">گوشی سامسونگ</a> | <a href=\"https://snappshop.ir/product-category/budget-phone\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"color: rgb(0, 102, 204);\">گوشی اقتصادی</a><span style=\"color: rgb(0, 0, 0);\"> | </span><a href=\"https://snappshop.ir/product-category/midrange-phone\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"color: rgb(0, 102, 204);\">گوشی میان رده</a><span style=\"color: rgb(0, 0, 0);\"> | </span><a href=\"https://snappshop.ir/product-category/flagship-phone\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"color: rgb(0, 102, 204);\">گوشی پرچم دار</a> | <a href=\"https://snappshop.ir/product-category/iphone-mobile-installment\" rel=\"noopener noreferrer\" target=\"_blank\" style=\"color: rgb(0, 102, 204);\">آیفون قسطی</a></p>"
+      }
+    ],
+    "top_banner": null
+  }
+}

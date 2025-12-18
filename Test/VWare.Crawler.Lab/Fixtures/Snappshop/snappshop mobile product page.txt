@@ -1,0 +1,815 @@
+Request:
+
+Method: GET
+URL
+https://snappshop.ir/product/snp-1539944944
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+device_source=shop; user-probability=34; uuid=c7ed0282-db78-45ba-a4dc-20f2ff1f6a0a; guest-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjhjZWViN2EyZjkyMWY1NGE5OWVmZjJlNjNlNzJjM2E4IiwiZXhwIjoxNzY4NTU2OTY4LCJuYmYiOjE3NjU5NjQ5NjgsImlhdCI6MTc2NTk2NDk2OCwianRpIjoiOGNlZWI3YTJmOTIxZjU0YTk5ZWZmMmU2M2U3MmMzYTgifQ.WXx92ClE4-6JtgFvy14PpG3UuATHCvxx3aSysbbMO94; guest-user-address=%7B%22label%22%3A%22default-deliver-to%22%2C%22address%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%D8%8C%20%D8%AC%D8%B1%D8%AF%D9%86%20-%20%D9%BE%D8%A7%D8%B1%DA%A9%20%D9%85%D9%84%D8%AA%D8%8C%20%D8%A8%D9%84%D9%88%D8%A7%D8%B1%20%D9%86%D9%84%D8%B3%D9%88%D9%86%20%D9%85%D8%A7%D9%86%D8%AF%D9%84%D8%A7%D8%8C%20%D8%B3%DB%8C%D8%AF%20%D8%B1%D8%B6%D8%A7%20%D8%B3%D8%B9%DB%8C%D8%AF%DB%8C%20%D8%A8%D8%B9%D8%AF%20%D8%A7%D8%B2%20%D9%85%D9%87%D8%B1%D8%AF%D8%A7%D8%AF%22%2C%22city%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22latitude%22%3A35.77331%2C%22longitude%22%3A51.418591%2C%22province%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22userSelectedCity%22%3Atrue%7D; _ga=GA1.1.627279297.1765965010; _ym_uid=1765965012886191890; _ym_d=1765965012; analytics_token=8291be42-6f51-0b2a-0a04-682180084a57; analytics_session_token=41d14664-a156-6cc4-430f-ec9afebb557a; yektanet_session_last_activity=12/17/2025; _yngt_iframe=1; _ym_isad=2; _yngt=01KCKRABXYEEHW4SSZ4X9ZSXKT; _ga_GXH1401J3D=GS2.1.s1765965010$o1$g1$t1765966047$j59$l0$h1937748097
+Host:
+snappshop.ir
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+
+Response:
+
+Status: 200 OK
+Headers
+'X-DNS-Prefetch-Control:
+on
+Accept-Ranges:
+bytes
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+text/html
+Date:
+Wed, 17 Dec 2025 10:06:58 GMT
+Etag:
+W/"693ebd05-b9e5"
+Last-Modified:
+Sun, 14 Dec 2025 13:35:01 GMT
+Permissions-Policy:
+fullscreen=(self "https://snappshop.ir"), geolocation=(self "https://snappshop.ir"), web-share=(self "https://snappshop.ir")
+Referrer-Policy:
+strict-origin-when-cross-origin
+Server:
+Sotoon CDN
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Via:
+Snapp!-Shop
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-Xss-Protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1029
+X-ZRK-US:
+200
+
+Response Body:
+
+<!DOCTYPE html>
+<html lang="fa-IR">
+
+<head>
+  <meta charSet="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="next-head-count" content="2" />
+  <link rel="preconnect" href="https://snappshop.ir" />
+  <link rel="preconnect" href="https://cdn.snappshop.ir" />
+  <link rel="preconnect" href="https://apix.snappshop.ir" />
+  <link rel="preconnect" href="https://static.hotjar.com" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://www.clarity.ms" crossorigin="anonymous" />
+  <script id="datalayer-base">
+    (function() {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        originalLocation: document.location.protocol + '//' + document.location.hostname + document.location.pathname + document.location.search
+      });
+      window.dataLayer.push({
+        non_interaction: true,
+        transport: 'beacon'
+      });
+      window.dataLayer.push({
+        "gtm.blocklist": []
+      });
+      window.dataLayer.push({
+        'gtm.start': new Date().getTime(),
+        event: 'gtm.js'
+      });
+    })();
+  </script>
+  <link rel="preload" href="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/css/9c8048fc5ae79362.css" as="style" crossorigin="" />
+  <link rel="stylesheet" href="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/css/9c8048fc5ae79362.css" crossorigin="" data-n-g="" />
+  <link rel="preload" href="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/css/89c9e4a4aac79509.css" as="style" crossorigin="" />
+  <link rel="stylesheet" href="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/css/89c9e4a4aac79509.css" crossorigin="" data-n-p="" /><noscript data-n-css=""></noscript>
+  <script defer="" crossorigin="" nomodule="" src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/polyfills-c67a75d1b6f99dc8.js"></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/webpack-f05a3d371098ba45.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/framework-fee8a7e75612eda8.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/main-e6a95dec20cfc598.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/pages/_app-5617035228f080ab.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/8929-d22770b97ac628b8.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/2715-c953ecafed02a0d0.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/7466-bd35d5e883c32126.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/2210-c6d513652a8bc853.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/5354-46718f17c6554812.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/2142-3cb633ce30c256da.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/chunks/pages/product/%5Bproduct-id%5D/%5B%5B...slug%5D%5D-cc241a5bd8e60b00.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/MAapAQK1mPw_qcmtkc8yl/_buildManifest.js" defer="" crossorigin=""></script>
+  <script src="https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33/_next/static/MAapAQK1mPw_qcmtkc8yl/_ssgManifest.js" defer="" crossorigin=""></script>
+</head>
+
+<body class="body-1 text-gray-900"><img src="data:image/webp;base64,UklGRrIOAABXRUJQVlA4WAoAAAAQAAAAzwcA5wMAQUxQSGQAAAABBxARERASJP4/bySi/xn/+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+8/8FVlA4ICgOAADwqgGdASrQB+gDP/3+/3+/uzayIAgD8D+JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D31gAP7/hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" alt="background" style="width:100%;height:500px;position:fixed;top:0;z-index:-100" /><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KGN4XTZ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <div id="__next"></div>
+  <script id="__NEXT_DATA__" type="application/json" crossorigin="">
+    {
+      "props": {
+        "pageProps": {},
+        "__lang": "fa-IR",
+        "__namespaces": {
+          "common": {
+            "title": "فروشگاه اینترنتی اسنپ‌شاپ | خرید از فروشگاههای سطح شهر با امکان ارسال سریع",
+            "co-title": "فروشگاه آنلاین اسنپ",
+            "snapp-co-title": "فروشگاه آنلاین اسنپ",
+            "snapp-ir-title": "فروشگاه آنلاین اسنپ",
+            "description": "اسنپ شاپ | فروشگاه اینترنتی اسنپ، سرویس ارسال سریع انواع محصولات آرایشی و بهداشتی، خانه و آشپزخانه، فرهنگ و هنر، دیجیتال و مد و پوشاک در شهرهای تهران، اصفهان، مشهد، شیراز و ...",
+            "co-description": "خرید انواع محصولات از بهترین برندها در فروشگاه آنلاین اسنپ",
+            "snapp-co-description": "خرید انواع محصولات از بهترین برندها در فروشگاه آنلاین اسنپ",
+            "snapp-ir-description": "خرید انواع محصولات از بهترین برندها در فروشگاه آنلاین اسنپ",
+            "app-name": "اسنپ شاپ",
+            "co-app-name": "فروشگاه آنلاین اسنپ",
+            "snapp-co-app-name": "فروشگاه آنلاین اسنپ",
+            "snapp-ir-app-name": "فروشگاه آنلاین اسنپ",
+            "brand": "اسنپ شاپ",
+            "home": "خانه",
+            "toman": "تومان",
+            "unavailable": "ناموجود",
+            "percentage": "درصد",
+            "discount": "تخفیف",
+            "copy-it": "کپی کن",
+            "copying": "کپی کردن",
+            "copied": "کپی شد!",
+            "free": "رایگان",
+            "from": "از",
+            "till-end-of-today": "تا پایان امروز",
+            "snappshop-logo": "لوگو اسنپ‌‌ شاپ",
+            "snappcab-logo": "لوگو اسنپ",
+            "google-play": "فروشگاه گوگل",
+            "cafe-bazaar": "بازار",
+            "myket": "مایکت",
+            "sib-app": "سیب اپ",
+            "i-apps": "آی اپس",
+            "linked-in": "لینکدین",
+            "instagram": "اینستاگرام",
+            "facebook": "فیسبوک",
+            "whatsapp": "واتساپ",
+            "twitter": "توییتر",
+            "aparat": "آپارات",
+            "see-more": "مشاهده بیشتر",
+            "see-less": "مشاهده کمتر",
+            "close": "بستن",
+            "see-all": "مشاهده همه",
+            "with-ss": "با اسنپ شاپ",
+            "selling-on-ss": "فروش در اسنپ شاپ",
+            "contact-ss": "تماس با اسنپ ‌شاپ",
+            "about-ss": "درباره اسنپ شاپ",
+            "careers": "فرصت‌های شغلی",
+            "customer-services": "خدمات مشتری",
+            "faq-link-title": "پاسخ به پرسش‌های متداول",
+            "returning-process": "رویه‌های بازگرداندن کالا",
+            "rules-and-conditions": "شرایط و قوانین",
+            "privacy": "حریم خصوصی",
+            "report-bug": "گزارش خطای سیستم",
+            "shopping-guide": "راهنمای خرید از اسنپ شاپ",
+            "order-placement-procedure": "نحوه ثبت سفارش",
+            "order-sending-procedure": "رویه ارسال سفارش",
+            "payment-methods": "شیوه‌های پرداخت",
+            "contact-us": "تماس با ما",
+            "everyday-available": "هر روز از ۹ صبح تا ۱۲ بامداد پاسخگو شما هستیم.",
+            "support-phone-number": "شماره تماس با پشتیبانی",
+            "ss-support-phone-number": "02191003600",
+            "ss-support-phone-number-value": "021-91003600",
+            "email-address": "آدرس ایمیل",
+            "ss-email-address": "info@snappshop.ir",
+            "help-and-support": "راهنمایی و پشتیبانی",
+            "enamad-badge": "اینماد",
+            "etehadieh-badge": "اتحادیه",
+            "samandehi-badge": "نشان ثبت رسانه های دیجیتال",
+            "greeting": "خوش آمدید",
+            "home-page": "صفحه ی اصلی",
+            "login-sign-up": "ورود و عضویت",
+            "store": "فروشگاه",
+            "categories": "دسته‌بندی‌ها",
+            "deals": "تخفیف‌‌ها",
+            "basket": "سبدخرید",
+            "account": "حساب کاربری",
+            "choose-address": "انتخاب آدرس",
+            "change-address": "تغییر آدرس",
+            "share-location-description": " برای نمایش دقیق ارسال سریـع کالاها، ابتدا موقعیت مکانی تحویل سفارش‌تان را مشخص کنید.",
+            "auto-share-location": " مکان یابی خودکار اطراف من",
+            "select-city": "  انتخاب شهر و آدرس روی نقشه",
+            "default-deliver-to": "ارسال پیش فرض به",
+            "your-previous-searches": "جستجوهای قبلی شما",
+            "deliver-to": "ارسال به",
+            "more": "ادامه",
+            "confirm": "تایید",
+            "search": "جستجو",
+            "no-result": "نتیجه ای یافت نشد",
+            "search-no-result": "موردی یافت نشد.",
+            "search-no-address": "آدرسی یافت نشد",
+            "search-no-result-description": "لطفا مجددا تلاش کنید.",
+            "search-without-result": "متاسفیم! برای این عبارت موردی یافت نشد.",
+            "search-empty-page-description": "عبارت دیگری جستجو کنید",
+            "search-no-address-description": "لطفا مجددا تلاش کنید.",
+            "submit": "تایید",
+            "server-error": "خطا در برقراری ارتباط با سرور",
+            "device-not-supports": "دستگاه شما از این قابلیت پشتیبانی نمی کند!",
+            "image": "تصویر",
+            "default-image": "تصویر پیشفرض",
+            "yes": "بله",
+            "no": "خیر",
+            "add-to-cart": "افزودن به سبد خرید",
+            "try-again": "دوباره تلاش کنید",
+            "not-found": "متاسفانه، صفحه مورد نظر یافت نشد",
+            "not-found-description": "صفحه مورد نظر شما وجود ندارد",
+            "deactive": "محصول پیدا نشد",
+            "deactive-description": "محصول موردنظر شما درحال حاضر غیرفعال است.",
+            "error": "اسنپ شاپ در حال حاضر در دسترس نیست!",
+            "error-description": "متاسفانه خطایی رخ داده است، لطفا چند دقیقه دیگه دوباره تلاش کنید",
+            "back-to-home-page": "بازگشت به صفحه اصلی",
+            "retry": "تلاش مجدد",
+            "score": "امتیاز",
+            "pay": "پرداخت",
+            "remaining-time": "زمان‌ باقی‌مانده",
+            "minutes": "دقیقه",
+            "preparation-step": "آماده سازی",
+            "processing-step": "در حال پردازش",
+            "short-processing-step": "پردازش",
+            "sending-step": "در حال ارسال",
+            "short-sending-step": "ارسال",
+            "delivered-step": "تحویل شد",
+            "short-delivered-step": "تحویل",
+            "canceled-step": "لغو شد",
+            "checking-step": "در حال بررسی",
+            "pending-step-description": "تیم پشتیبانی اسنپ شاپ درحال پیگیری میباشد. از صبر و شکیبایی شما متشکریم و بابت تاخیر پیش آمده پوزش میخواهیم.",
+            "not-delivered-step": "تحویل نشد",
+            "next-step": "مرحله بعد: {{nextStep}}",
+            "user": "حساب کاربری",
+            "snapp-club": "اسنپ! کلاب",
+            "my-orders": "سفارش‌های من",
+            "current": "جاری",
+            "finished": "نهایی",
+            "cancelled": "لغوشده",
+            "refunded": "مرجوع‌شده",
+            "ap": "آسان پرداخت",
+            "ap-wallet": "کیف پول آپ",
+            "current-balance": "موجودی فعلی",
+            "addresses": "آدرس‌های من",
+            "transactions": "تراکنش‌ها",
+            "favorites": "علاقه‌مندی‌های من",
+            "invite-new-user": "دعوت از دوستان",
+            "comments": "نظرات من",
+            "vouchers": "تخفیف ها و جایزه ها",
+            "support": "پشتیبانی",
+            "referral": "دعوت از دوستان",
+            "logout": "خروج",
+            "amount-in-tomans": "مبلغ به تومان می باشد",
+            "inventory-increase": "افزایش موجودی",
+            "wallet-balance": "موجودی کیف پول",
+            "desired-amount": "میزان دلخواه",
+            "total-points": "مجموع امتیاز",
+            "snapp-club-gem": "باشگاه مشتریان اسنپ کلاب",
+            "amount-in-tomans-and-max-amount": "مبلغ به تومان و تا سقف {{maxAmount}} میلیون تومان است",
+            "return-policies-title": "روش‌های مرجوعی کالا در اسنپ شاپ",
+            "rules-and-conditions-title": "قوانین و شرایط استفاده",
+            "faq": "پرسش های متداول",
+            "seller-introduction": "در اسنپ شاپ فروشنده شوید",
+            "order-shipment-rules": "رویه های ارسال سفارش",
+            "order-placement-rules": "ثبت سفارش",
+            "understood": "متوجه شدم",
+            "return-policy": "راهنمای مرجوع کردن کالا",
+            "returned": "مرجوعی",
+            "upload-failed-check-your-connection": "وضعیت اینترنت خود را بررسی کنید",
+            "upload-again": "بارگذاری مجدد",
+            "image-format-not-allowed": "فرمت عکس مطابق با قوانین نیست.",
+            "image-sizes-not-allowed": "سایز عکس مطابق با قوانین نیست.",
+            "maximum-selectable-files": "حداکثر تعداد انتخاب فایل {{maxCount}} عدد می باشد.",
+            "description-literal": "توضیحات",
+            "quantity": "{{ quantity }} عدد",
+            "orders": "سفارش های من",
+            "house-unit": "واحد {{unit}}",
+            "house-number": "پلاک {{number}}",
+            "abort": "انصراف",
+            "remaining-balance": "مانده اعتبار ماهانه",
+            "balance": "موجودی",
+            "ipg-special-discount": "{{discount}} تخفیف کاربران {{province}} ویژه درگاه بانکی",
+            "total-amount-is-more-than-your-balance": "جمع سفارش شما بیشتر از سقف مبلغ کیف پول آسان پرداخت میباشد",
+            "not-enough-balance": "موجودی شما ناکافی است",
+            "payment-from-all-credit-cards": "پرداخت از تمامی بانک های عضو شتاب",
+            "order-number": "شماره سفارش",
+            "total-price": "مبلغ کل",
+            "choose-payment-method": "انتخاب روش پرداخت",
+            "final-price": "قابل پرداخت",
+            "mobile": "شماره موبایل",
+            "user-email-error": " آدرس ایمیل وارد شده صحیح نیست",
+            "seconds": "ثانیه",
+            "day": "روز",
+            "hour": "ساعت",
+            "wait-till-it-begin": "کمی صبر کنید تا شروع شود!",
+            "offer-has-passed": "مدت زمان مقرر به پایان رسید.",
+            "error-mobile-input": "شماره موبایل باید 11 رقمی باشد و به درستی وارد شود",
+            "your-data-successfully-stored": "اطلاعات شما با موفقیت ذخیره شد.",
+            "mobile-number": "شماره موبایل",
+            "details": "جزئیات",
+            "guidance-and-support": "راهنمایی و پشتیبانی",
+            "sort": "مرتب سازی",
+            "system-error": "سیستم با خطا مواجه شده است",
+            "try-again-later": "بعدا مجددا تلاش کنید",
+            "payment-detail": "جزییات پرداخت",
+            "payment-status": "وضعیت پرداخت",
+            "paid-to": "پرداخت به",
+            "payment-date": "تاریخ پرداخت",
+            "tracking-number": "شماره پیگیری",
+            "payable-amount": "مبلغ قابل پرداخت",
+            "n-from-m": "({{n}} از {{m}})",
+            "customer-request": "درخواست مشتری",
+            "support-response": "پاسخ پشتیبانی",
+            "status": "وضعیت",
+            "numeric-1": "اول",
+            "numeric-2": "دوم",
+            "numeric-3": "سوم",
+            "numeric-4": "چهارم",
+            "numeric-5": "پنجم",
+            "numeric-6": "ششم",
+            "numeric-7": "هفتم",
+            "numeric-8": "هشتم",
+            "numeric-9": "نهم",
+            "numeric-10": "دهم",
+            "new": "جدید",
+            "photo": "عکس",
+            "snapp-pro": "اسنپ پرو",
+            "subscription-renewal": "تمدید اشتراک",
+            "buy-subscription": "خرید اشتراک",
+            "remaining-pro-shipment": "باقی‌مانده: {{count}} ارسال رایگان",
+            "show-more-products": "مشاهده محصولات بیشتر",
+            "voucher-code": "کد تخفیف",
+            "descriptive-search-title": "جستجوی توصیفی",
+            "days": "روز و ",
+            "descriptive-search-description": "شما در حال استفاده از \u003cbold\u003eجستجوی توصیفی\u003c/bold\u003e هستید. پوشاک مورد نظر خود را توصیف کرده و جستجو کنید.",
+            "ship-by": "ارسال توسط",
+            "active-orders": "{{count}} سفارش فعال دارید.",
+            "express-delivery-modal-title": "روش ارسال اکسپرس",
+            "express-delivery-modal-description": "سفارش شما در سریع‌ترین زمان ممکن، حداقل ۳ ساعت پس از ثبت سفارش، تحویل داده می‌شود.\u003cbr/\u003e این روش سریع‌ترین گزینه‌ی ارسال است و هزینه‌ی بیشتری نسبت به سایر روش‌ها دارد.",
+            "fbm-delivery-modal-title": "روش ارسال به‌صرفه",
+            "fbm-delivery-modal-description": "سفارش شما حداقل یک روز پس از ثبت سفارش با هزینه‌ای کمتر از ارسال اکسپرس تحویل داده می‌شود.\u003cbr/\u003e این روش تعادل خوبی میان سرعت و قیمت دارد.",
+            "normal-delivery-modal-title": "روش ارسال عادی ",
+            "normal-delivery-modal-description": "کالاهای شما از فروشندگان مختلف در انبار اسنپ‌شاپ جمع‌آوری و پس از پردازش، در یک بسته برای شما ارسال می‌شوند.\u003cbr/\u003e این روش زمان‌برتر ولی مقرون‌به‌صرفه‌تر است.",
+            "sbsh-delivery-modal-title": "روش ارسال سنگین",
+            "sbsh-delivery-modal-description": "این روش مناسب کالاهای بزرگ یا حجیم است. فروشنده با وانت یا وسیلهٔ مناسب، سفارش را ارسال می‌کند و زمان و هزینهٔ ارسال بالاتر از روش‌های معمول محاسبه می‌شود.",
+            "sbs-delivery-modal-title": "روش ارسال توسط فروشنده",
+            "sbs-delivery-modal-description": "در این روش، فروشنده سفارش شما را به سرویس ارسال (پست، تیپاکس و...) تحویل می‌دهد تا در بازه‌ی زمانی تعیین‌شده به دست شما برسد.\u003cbr/\u003e هزینه ارسال این روش، به صرفه است و در بازه زمانی ۴ تا ۵ روزه تحویل می‌گردد"
+          },
+          "header": {
+            "search-on": "جستجو در",
+            "please-choose": "لطفا انتخاب کنید",
+            "dear-user": "کاربر گرامی",
+            "products": "کالاها",
+            "related-products": "محصولات مرتبط",
+            "categories": "دسته بندی",
+            "in": "در",
+            "view-all": "مشاهده همه",
+            "your-latest-searches": "آخرین جستجوهای شما",
+            "promoted-search": "جست و جوهای پرطرفدار",
+            "snapp-shop": "اسنپ شاپ",
+            "search-for-the-product": "نام محصول مورد نظر خود را وارد کنید",
+            "province-and-city": "استان و شهر"
+          },
+          "form": {
+            "field-is-incorrect": "{{ field }} وارد شده نامعتبر است",
+            "field-is-required": "{{ field }} را وارد نمایید",
+            "field-has-to-be-x-digits-long": "{{ field }} باید  {{ length }} رقم باشد",
+            "field-maximum-size": "{{ field }} باید حداکثر {{ max }} کاراکتر داشته باشد",
+            "field-has-incorrect-size": "{{ field }} باید بیشتر از {{ min }} و کمتر از {{ max }} کاراکتر داشته باشد"
+          },
+          "login": {
+            "login-sign-up-page": "ورود و عضویت",
+            "login": "ورود",
+            "add-your-number": "لطفا شماره موبایل خود را وارد نمایید",
+            "add-your-password": "رمز عبور مربوط به شماره \u003cbold\u003e{{mobile }}\u003c/bold\u003e را وارد کنید",
+            "add-your-code": "کد ارسال شده به شماره \u003cbold\u003e{{mobile }}\u003c/bold\u003e را وارد کنید",
+            "phone-number": "شماره موبایل",
+            "password": "رمز عبور",
+            "confirm": "تایید و ادامه",
+            "mobile-label": "مثلا 0912755299",
+            "error-mobile-input": "شماره موبایل باید 11 رقمی باشد و به درستی وارد شود",
+            "error-password-input": "رمز عبور الزامی است",
+            "error-otp-input": "کد تایید نمی‌تواند از ۵ رقم کمتر باشد.",
+            "login-to-app": "ورود به حساب کاربری من",
+            "login-with-password": "ورود با رمز عبور",
+            "code-state": "کدی دریافت نکردید؟",
+            "login-with-otp": "ورود با کد یکبار مصرف",
+            "forgot-password": "رمز عبور را فراموش کرده‌ام",
+            "password-label": "رمز عبور حداقل 6 کارکتر است",
+            "forgot-password-otp-button": "تایید کد یکبار مصرف",
+            "reset-password-button": "تایید رمز عبور جدید و ورود",
+            "send-again-status": "دریافت مجدد {{ time }} ثانیه.",
+            "send-again": "دریافت مجدد",
+            "incorrect-phoneNumber": "شماره موبایل اشتباه است",
+            "incorrect-code": "کد وارد شده اشتباه است",
+            "incorrect-password": "پسورد وارد شده اشتباه است",
+            "dynamic-footer": "ورود و عضویت شما به منزله پذیرفتن \u003cbold\u003eقوانین و مقررات \u003c/bold\u003e اسنپ‌ شاپ می‌باشد.",
+            "change-number": "تغییر شماره موبایل",
+            "auth-error": "خطایی رخ داده است",
+            "forget-password": "فراموشی رمز عبور",
+            "password-error": "رمز عبور را وارد کنید"
+          },
+          "addresses": {
+            "select-address": "انتخاب آدرس",
+            "select-with-map": "انتخاب از نقشه",
+            "add-new-address": "ثبت آدرس جدید",
+            "without-title": "بدون عنوان",
+            "edit-address": "ویرایش آدرس",
+            "submit-new-address": "ثبت آدرس جدید",
+            "address": "آدرس",
+            "change-the-location": "تغییر موقعیت مکانی",
+            "address-detail": "جزئیات آدرس",
+            "no-number": "پلاک",
+            "unit": "واحد",
+            "mandatory": "اجباری",
+            "address-title": "عنوان آدرس",
+            "address-title-placeholder": "عنوان آدرس (اختیاری)",
+            "postal-code": "کد پستی",
+            "mobile-number": "شماره موبایل",
+            "submit-address": "ثبت آدرس",
+            "approve-and-submit-edit-address": "تایید و ویرایش آدرس",
+            "remove-address": "حذف آدرس",
+            "location": "موقعیت مکانی",
+            "choose-city": "انتخاب شهر",
+            "active-cities": "شهر های پر تکرار",
+            "other-cities": " شهرهای دیگر به ترتیب",
+            "search": "جستجو",
+            "search-in": "جستجو در",
+            "province-and-city": "استان و شهر",
+            "confirm-location-map": "تایید موقعیت مکانی روی نقشه",
+            "choose-location": "انتخاب موقعیت مکانی",
+            "tehran": "تهران",
+            "iran": "ایران",
+            "city": "شهر",
+            "edit-city": "ویرایش شهر",
+            "edit-location": "ویرایش موقعیت مکانی",
+            "neighborhood": "محله",
+            "deliver-to": "ارسال به",
+            "out-of-service": "خارج از محدوده",
+            "give-up-address": "انصراف",
+            "request-address-from-location": "در حال برسی موقعیت انخاب شده ...",
+            "gps-selected-location": "موقعیت انتخاب شده به صورت خودکار",
+            "address-is-required": "ابتدا باید آدرس خود را انتخاب کنید",
+            "city-neighborhood-info": "اطلاعات زیر بر اساس \u003cb\u003eموقعیت مکانی شما\u003c/b\u003e است. در صورتی‌که شهر و محله درست نیست، موقعیت مکانی خود را ویرایش کنید.",
+            "close": "بستن",
+            "are-you-deleting-the-address": "آدرس را حذف می کنید؟",
+            "confirm-city": "تایید شهر",
+            "no-address-not-confirm-city-desc": "محصولاتی که مشاهده می کنید قابل ارسال به تهران هستند. اگر در شهر دیگری ساکن هستید، لطفاً شهر خود را انتخاب کنید.",
+            "correct-city": "شهر درست است",
+            "change-city": "تغییر شهر",
+            "no-address-confirm-city-desc": "محصولاتی که مشاهده می کنید قابل ارسال به تهران هستند. اگر در شهر دیگری ساکن هستید، لطفاً شهر خود را انتخاب کنید.",
+            "add-address": "افزودن آدرس",
+            "login-and-add-address": "ورود و ثبت آدرس",
+            "out-of-service-desc": "محدوده‌ی انتخابی شما، خارج از محدوده قابل ارسال است. لطفا محدوده خود را ویرایش کنید",
+            "your-address": "آدرس شما",
+            "province-and-city-not-found": "شهر یا استان مورد نظر یافت نشد",
+            "user-address-img-alt": "آدرس بر روی نقشه"
+          },
+          "footer": {
+            "copyright": "کلیه حقوق استفاده از محتوای این وب سایت نزد اسنپ شاپ محفوظ است.",
+            "download-app": "دانلود اپلیکیشن \u003cspan\u003e اسنپ شاپ\u003c/span\u003e",
+            "info-title-1": "اسنپ شاپ | فروشگاه اینترنتی اسنپ",
+            "info-content-1-1": "",
+            "refund": "بازگشت کالا تا 7 روز",
+            "refund-description": "در صورت وجود مشکل در سفارش، می‌توانید تا ۷ روز آن را مرجوع کنید.",
+            "support": "پشتیبانی در 7 روز هفته",
+            "support-description": "کارشناس‌های اسنپ‌شاپ ۷ روز هفته آماده پاسخ‌گویی به سوالات شما هستند.",
+            "sending-time": "ارسال در کوتاه‌ترین زمان",
+            "sending-time-description": "با امکان ارسال اکسپرس، سفارش خود را در کمتر از ۳ ساعت تحویل بگیرید.",
+            "snapp-box-description": "تمامی سفارش‌های اکسپرس، توسط اسنپ‌باکس به شما تحویل داده می‌شود."
+          },
+          "out-of-range": {
+            "out-of-range": "خارج از محدوده",
+            "notify-me": "به من اطلاع بده",
+            "your-address-is-out-of-range": "آدرس شما خارج از محدوده سرویس دهی است.",
+            "please-change-your-address": "متأسفانه امکان ارسال سفارش به آدرس انتخابی شما وجود ندارد. لطفا آدرس خود را تغییر دهید.",
+            "please-enter-phone-number-to-notify": "لطفا برای اطلاع از فعال شدن سرویس دهی در آدرس انتخابی، شماره موبایل خود را وارد نمایید."
+          },
+          "add-to-home-screen": {
+            "title": "وب اپلیکیشن اسنپ شاپ را به صفحه اصلی گوشی تان اضافه کنید.",
+            "share-description": "\u003ctext1\u003e۱- در نوار بالا دکمه\u003c/text1\u003e \u003cicon\u003e\u003c/icon\u003e \u003ctext2\u003e“Share” را انتخاب کنید.\u003c/text2\u003e",
+            "add-to-home-screen-description": "\u003ctext1\u003e۲- در منو باز شده٬ گزینه \u003c/text1\u003e \u003cicon\u003e\u003c/icon\u003e \u003ctext2\u003e“Add to home screen”\u003c/text2\u003e \u003ctext3\u003eرا انتخاب کنید.\u003c/text3\u003e",
+            "add-description": "۳- در مرحله بعد “Add” را انتخاب کنید.",
+            "got-it": "متوجه شدم"
+          },
+          "time": {
+            "today": "امروز",
+            "tomorrow": "فردا",
+            "sunday": "یکشنبه",
+            "monday": "دوشنبه",
+            "tuesday": "سه شنبه",
+            "wednesday": "چهارشنبه",
+            "thursday": "پنجشنبه",
+            "friday": "جمعه",
+            "saturday": "شنبه"
+          },
+          "shipping": {
+            "choose-time-slot-to-send-goods": "انتخاب بازه زمانی برای ارسال کالاهای زیر",
+            "confirmation-time": "تایید زمان",
+            "choose-another-express-time-notice": "در صورت انتخاب بازه زمانی دیگر، ارسال سفارش شما از حالت اکسپرس به سریع تغییر خواهد کرد",
+            "toman": "تومان",
+            "final-price": "جمع مبلغ",
+            "basket": "سبد خرید شما",
+            "delivery": "{{count}} ارسال",
+            "shipment-discount": "تخفیف ارسال",
+            "price-desc": "تمامی قیمت‌ها به تومان است.",
+            "payment-info": "اطلاعات پرداخت",
+            "products-price": "قیمت کالاها ({{amount}})",
+            "total-products-price": "مجموع قیمت کالاها ({{amount}})",
+            "discount": "تخفیف",
+            "transform-price": "هزینه ارسال",
+            "delivery-final-price": "مجموع هزینه ارسال",
+            "by-selecting-address-determine-delivery": "با انتخاب آدرس، نوع ارسال مشخص میشود.",
+            "choose-delivery-type": "انتخاب نوع ارسال",
+            "normal": "ارسال به صرفه",
+            "ordinary": "عادی",
+            "express": "اکسپرس",
+            "express-desktop": "ارسال اکسپرس و سریع",
+            "normal-desktop": "ارسال عادی و به صرفه",
+            "express-title": "سریع‌ترین ارسال",
+            "normal-title": "به‌صرفه‌ترین ارسال",
+            "create-address": "ثبت آدرس",
+            "add-address": "افزودن آدرس",
+            "change-edit-address": "تغییر یا ویرایش آدرس",
+            "change-address": "تغییر آدرس",
+            "change-address-warning-text": "متأسفانه امکان ارسال سفارش به آدرس انتخابی شما وجود ندارد. لطفا آدرس خود را تغییر دهید.",
+            "change-address-warning-text-if-possible": "متاسفانه امکان ارسال به آدرس زیر وجود ندارد، در صورت امکان آن را تغییر دهید ",
+            "set-time-delivery": "تعیین زمان ارسال",
+            "set-type-delivery": "تعیین نوع ارسال",
+            "order": "ثبت سفارش",
+            "confirm-and-continue": "تایید و ادامه",
+            "order-delivery-address": "آدرس تحویل سفارش",
+            "delivery-address": "آدرس ارسال ",
+            "express-tab-description": "در کمترین زمان محصولات تحویل می‌شود",
+            "normal-tab-description": "با کمترین هزینه ارسال محصولات تحویل می‌شود",
+            "express-type-description": "چینش مرسوله‌ها بر اساس سریع‌ترین ارسال",
+            "normal-type-description": "چینش مرسوله‌ها بر اساس ارزان‌ترین ارسال",
+            "express-tab-toast-description": "ارسال در سریعترین زمان انجام خواهد شد، همچنین میتوانید برای کاهش هزینه های ارسال، ارسال به صرفه را انتخاب کنید.",
+            "normal-tab-toast-description": "ارسال در به صرفه ترین حالت ممکن انجام خواهد شد، همچنین میتوانید برای سرعت بخشیدن به ارسال، ارسال سریع را انتخاب کنید.",
+            "choose-delivery-time": "انتخاب زمان ارسال {{variant}}",
+            "select-delivery-time": "انتخاب زمان ارسال",
+            "delivery-time": "زمان ارسال",
+            "shipment-count": "در {{count}} ارسال",
+            "choose-time": "تعیین زمان",
+            "change-time": "تغییر زمان",
+            "after-choosing-time": "بعد از تعیین زمان",
+            "after-choosing-delivery-time": "پس از تعیین زمان ارسال",
+            "early-morning": "بامداد",
+            "shipping-address-error": "لطفا واحد و پلاک خود را وارد کنید",
+            "to-send-your-order-enter-your-address": "برای ارسال سفارش، آدرس خود را ثبت کنید ",
+            "cheaper-shipment": "ارسال ارزان تر!",
+            "cheaper": "ارزان‌تر",
+            "shipping-info": "اطلاعات ارسال",
+            "delivery-type": "روش ارسال",
+            "delivery-price": "هزینه ارسال",
+            "not-determined": "تعیین نشده",
+            "prices-detail": "جزییات هزینه‌‌ها",
+            "select-next-days-for-cheaper-shipment": "{{discount}}% تخفیف هزینه ارسال با انتخاب روزهای آتی",
+            "it_is_not_possible_to_ship_goods_to_your_address": "امکان ارسال کالاها به آدرس شما وجود ندارد",
+            "after_specifying_the_address_you_can_choose_the_delivery_time": "پس از تعیین آدرس‌، می‌توانید زمان ارسال را انتخاب کنید",
+            "choose-delivery-time-slot": "زمان ارسال را مشخص کنید",
+            "choose-type-of-delivery": "نوع ارسال را مشخص کنید",
+            "ship-by-seller": "توسط فروشنده",
+            "ship-by-seller-heavy": "سنگین",
+            "approximate-delivery-time": "زمان تقریبی تحویل "
+          },
+          "pdp": {
+            "seller": "فروشنده",
+            "by-seller": "توسط فروشنده",
+            "buyer": "خریدار",
+            "transfer": "ارسال",
+            "warranty": "گارانتی",
+            "seller-performance": "عملکرد فروشنده",
+            "normal": "عادی",
+            "express": "اکسپرس",
+            "price": "قیمت",
+            "quantity": "{{ quantity }} عدد",
+            "remaining-stock": "موجودی {{remainingStock}} عدد",
+            "excellent": "عالی",
+            "unavailable-description": "متاسفانه این کالا موجود نمی باشد",
+            "notify-stock": "موجود شد، به من خبر بده",
+            "attributes": "ویژگی ها",
+            "attention": "توجه",
+            "share": "اشتراک گذاری",
+            "share-description": "با استفاده از روش‌های زیر می‌توانید این محصول را با دوستان خود به اشتراک بگذارید.",
+            "remaining-time": "زمان باقی مانده",
+            "shop-party": "شاپ پارتی",
+            "product-details": "جزئیات محصول",
+            "favorite": "مورد علاقه",
+            "copy": "کپی کردن لینک صفحه",
+            "image": "تصویر",
+            "images": "تصاویر",
+            "unavailable-inform-message": "در صورت تامین کالا به شما اطلاع خواهیم داد.",
+            "color": "رنگ",
+            "color-length": "موجود در {{length}} رنگ",
+            "product-rate": "امتیاز محصول",
+            "rate-description": "از 1 تا 5 میتوانید به این محصول امتیاز دهید",
+            "introduction": "معرفی",
+            "close": "بستن",
+            "toman": "تومان",
+            "month": "ماه",
+            "current-month": "همان ماه",
+            "product-seller": "فروشندگان این محصول",
+            "see-more": "نمایش بیشتر",
+            "other-seller": "مشاهده {{length}} فروشنده دیگر ",
+            "specifications": "مشخصات",
+            "purchase-with-installment": "این کالا را در 4 قسط بخرید",
+            "express-time-badge": "زیر ۳ ساعت",
+            "normal-time-badge": "بین 3 تا 4 روز",
+            "return-policy": "راهنمای مرجوع کردن کالا",
+            "fake": "غیر اصل",
+            "weak": "ضعیف",
+            "good": "خوب",
+            "very-good": "خیلی خوب",
+            "shipment-method": "نوع ارسال",
+            "other-seller-count": "{{count}} فروشنده دیگر",
+            "shipment-type": "نوع ارسال",
+            "available-in-shop": "موجود در انبار اسنپ شاپ",
+            "asap-title": "اکسپرس",
+            "asap-badge": "زیر ۳ ساعت",
+            "express-title": "سریع",
+            "fbm-title": "به‌صرفه",
+            "express-badge": "زیر 24 ساعت",
+            "sellers": "فروشندگان",
+            "heavy-title": "سنگین",
+            "cheaper-shipment": "ارسال ارزان تر",
+            "shipping-discount": "{{discount}}% تخفیف ارسال",
+            "shipping-discount-by-purchasing-from-other-sellers": "{{discount}}% تخفیف هزینه ارسال با خرید از فروشندگان دیگر",
+            "ship-by-seller-arriving-time": "زمان تقریبی تحویل از {{start}} تا {{end}} روز آینده"
+          },
+          "product": {
+            "left-in-stock": "تنها {{count}} عدد موجود",
+            "percent-sold": "{{percent}}% فروش رفته",
+            "in-snapp-warehouse": "موجود در انبار اسنپ",
+            "similar-products-title": "محصولات مشابه",
+            "relative-products-title": "محصولات مرتبط",
+            "ads": "آگهی"
+          },
+          "cart-common": {
+            "maximum-quantity": "حداکثر {{ quantity }} عدد میتوانید سفارش دهید"
+          },
+          "dynamic-sections": {
+            "voucher_code": "کد تخفیف",
+            "see-all": "مشاهده همه",
+            "reading-time": "زمان مورد نیاز {{time}} دقیقه",
+            "performance": "عملکرد",
+            "satisfaction": "رضایت",
+            "seller-performance": "عملکرد فروشنده",
+            "satisfaction-goods-level": "میزان رضایت از کالاها",
+            "search-brand": "جستجوی برند",
+            "price-range": "محدوده قیمت",
+            "toman-price-range-description": " (بازه قیمتی به تومان میباشد)",
+            "most-expensive": "گرانترین",
+            "cheapest": "ارزانترین",
+            "to": "تا",
+            "sort-by-newest": "جدیدترین",
+            "sort-by-bestseller": "پرفروش ترین",
+            "sort-by-cheapest": "ارزانترین",
+            "sort-by-expensive": "گرانترین",
+            "sort-by-viewed": "پربازدیدترین",
+            "sort-by-related": "مرتبط‌ترین",
+            "display-results-by": "مرتب‌سازی بر اساس",
+            "products-found": "کالا",
+            "clear-filters": "حذف فیلتر ها",
+            "filters": "فیلتر ها",
+            "time-remaining-of-campaign": "زمان باقیمانده",
+            "time-till-campaign": "زمان باقیمانده به شروع",
+            "more-products": "محصولات بیشتر",
+            "remaining-time": "زمان باقی مانده",
+            "no-product-found": "کالایی برای نمایش وجود ندارد.",
+            "no-product-found-description": "در حال حاضر در این دسته‌بندی، کالایی موجود نیست.",
+            "min-price": "از {{price}} ",
+            "max-price": "تا {{price}} ",
+            "price-toman": "{{price}} تومان",
+            "category-suggestion": "برای مشاهده نتایج دقیق‌تر یک دسته‌بندی انتخاب کنید.",
+            "in": "در"
+          },
+          "snapp-pay": {
+            "snapp-pay-installment-payment": "پرداخت قسطی اسنپ‌پی",
+            "snapp-pay-amount": " {{length}} قسط ماهیانه {{amount}} تومان (بدون کارمزد)",
+            "amount-of-installments-may-vary": "با توجه به میزان اعتبار شما، ممکن است مبلغ قسط ها متغییر باشد",
+            "instant-payment": "پرداخت در لحظه {{amount}} تومان (بدون کارمزد)",
+            "snapp-installment-details": "در این روش بر اساس اعتبار خرید قسطی در سرویس اعتباری اسنپ (اسنپ‌پی)، شما می‌توانید در چهار قسط مبلغ سفارش خود را پرداخت کنید.",
+            "snapp-installment-desc": "شما می‌توانید در چهار قسط مبلغ سفارش خود را پرداخت کنید.",
+            "snapp-installment-rules": "پیش از خرید بررسی های لازم در خصوص  فعال بودن و میزان اعتبار خرید قسطی خود را در سرویس اعتباری اسنپ انجام دهید. ",
+            "snapp-installment-attention": "در نظر داشته باشید اگر مبلغ سبد خرید بالاتر از اعتبار شما باشد:",
+            "snapp-first-installment": "قسط اول، مابه تفاوت مجموع سبد + اعتبار شما تقسیم بر ۴",
+            "snapp-second-installment": "سه قسط بعدی، اعتبار خرید اقساطی شما تقسیم بر ۴",
+            "snapp-pay-monthly-installments": "پرداخت در ۴ قسط ماهیانه بدون کارمزد",
+            "snapp-pay-logo": "لوگو اسنپ‌پی"
+          },
+          "review": {
+            "pending": "در حال بررسی",
+            "verified": "تایید شده",
+            "rejected": "تایید نشده",
+            "in-progress": "در حال بررسی",
+            "delete-review": "حذف نظر",
+            "delete-review-notice": "آیا از حذف نظر خود مطمئن می‌باشید؟",
+            "was-helpful": "مفید بود",
+            "send-review": "افزودن نظر جدید",
+            "your-review": "نظر شما",
+            "add-review": "افزودن نظر جدید",
+            "review": "نظر خود را درباره این محصول بنویسید.",
+            "from-points": "از {{pointCount}} امتیاز",
+            "first-name": "نام",
+            "anonymous": "ناشناس",
+            "show-first-name": "نمایش نام کاربری شما ",
+            "product-rating": "امتیاز محصول",
+            "buy-this-product": "خرید این محصول را",
+            "only-pos-neg-point": "تنها قادر به نوشتن {{count}} نکته مثبت و {{count}} نکته منفی میباشید.",
+            "advantages": "نکات مثبت",
+            "dis-advantages": "نکات منفی",
+            "no-point": "برای این محصول امتیازی ثبت نشده است.",
+            "if-you-purchased": "نظری درباره این محصول دارید؟",
+            "help-other-buyer": "با نوشتن نظر خود، به خریداران دیگر کمک کنید.",
+            "no-comment": "نظری برای نمایش وجود ندارد.",
+            "comment": "نظر",
+            "user-reviews": "نظرات کاربران",
+            "newest-review": "جدیدترین",
+            "buyer-review": "دیدگاه خریداران",
+            "most-like": "مفیدترین",
+            "most-point": "بیشترین امتیاز",
+            "least-point": "کمترین امتیاز",
+            "see-all": "مشاهده همه",
+            "show-another-review": "مشاهده ی {{totalCount}} نظر دیگر",
+            "product-rate": "امتیاز محصول",
+            "rate-description": "از 1 تا 5 میتوانید به این محصول امتیاز دهید",
+            "your-profile-dont-have-name": "حساب کاربری شما نام ندارد",
+            "your-comment-submitted-successfully": "نظر شما با موفقیت ثبت شد",
+            "rate-the-product": "امتیاز دهید!",
+            "excellent": "عالی",
+            "good": "خوب",
+            "average": "متوسط",
+            "bad": "بد",
+            "very-bad": "خیلی‌بد",
+            "snappshop-user": "کاربر اسنپ‌شاپ",
+            "more": "بیشتر",
+            "show-n-review": "مشاهده ی {{count}} نظر",
+            "just-buyer-comments": "فقط دیدگاه خریداران",
+            "today": "امروز",
+            "yesterday": "دیروز",
+            "two-days-ago": "دو روز پیش",
+            "rate-n-user": "{{count}} نفر امتیاز داده‌اند",
+            "title": "عنوان",
+            "submit-rate-and-review": "ثبت امتیاز و نظر",
+            "submit-review": "ثبت نظر",
+            "title-placeholder": "به طور مثال کیفیت خوب محصول، ...",
+            "positive-point-placeholder": "درباره محصول، ارسال و ...",
+            "negative-point-placeholder": "درباره محصول، ارسال و ...",
+            "review-submitted-successfully": "امتیاز شما با موفقیت ثبت شد.",
+            "you-are-not-allowed-to-change-rate": "شما مجاز به تغییر امتیاز خود نیستید.",
+            "title-max-character-exceeded": "تعداد کاراکتر عنوان، {{count}} کاراکتر بیشتر از حد مجاز است.",
+            "description-max-character-exceeded": "تعداد کاراکتر عنوان، {{count}} کاراکتر بیشتر از حد مجاز است.",
+            "later": "بعدا",
+            "mandatory": "این فیلد اجباری هست",
+            "star": "ستاره"
+          }
+        }
+      },
+      "page": "/product/[product-id]/[[...slug]]",
+      "query": {},
+      "buildId": "MAapAQK1mPw_qcmtkc8yl",
+      "assetPrefix": "https://cdn.snappshop.ir/customer-production-assets/releases/customer_production_ir_csr_e968da1e_production_v0_2025-12-14_13-31-33",
+      "runtimeConfig": {
+        "buildMode": "export",
+        "isExportMode": true
+      },
+      "nextExport": true,
+      "isFallback": false,
+      "appGip": true,
+      "scriptLoader": []
+    }
+  </script>
+</body>
+
+</html>

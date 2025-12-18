@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\\Crawler\\Crawler.csproj" />
+    <ProjectReference Include="..\\..\\Client\\VWare.Crawler.Service\\VWare.Crawler.Service.csproj" />
   </ItemGroup>
 
 </Project>

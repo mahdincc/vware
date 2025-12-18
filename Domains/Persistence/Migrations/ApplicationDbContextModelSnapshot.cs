@@ -18,9 +18,6 @@ namespace Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.10")
-                .HasAnnotation("Proxies:ChangeTracking", false)
-                .HasAnnotation("Proxies:CheckEquality", false)
-                .HasAnnotation("Proxies:LazyLoading", true)
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -49,6 +46,229 @@ namespace Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Crawlers");
+                });
+
+            modelBuilder.Entity("Domains.CrawlerNormalizedItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CrawlerPageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CrawlerRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NormalizedHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ParseWarningsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PriceWithDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RawHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Seller")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("SourceShop")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("StockStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("VariantAttributesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VariantKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CrawlerPageId")
+                        .HasDatabaseName("IX_CrawlerNormalizedItems_CrawlerPageId");
+
+                    b.HasIndex("CrawlerRunId")
+                        .HasDatabaseName("IX_CrawlerNormalizedItems_CrawlerRunId");
+
+                    b.HasIndex("NormalizedHash")
+                        .HasDatabaseName("IX_CrawlerNormalizedItems_NormalizedHash");
+
+                    b.HasIndex("SourceShop", "ExternalId")
+                        .HasDatabaseName("IX_CrawlerNormalizedItems_SourceShop_ExternalId");
+
+                    b.HasIndex("SourceShop", "SourceUrl", "VariantKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrawlerNormalizedItems_SourceShop_Url_VariantKey");
+
+                    b.ToTable("CrawlerNormalizedItems", (string)null);
+                });
+
+            modelBuilder.Entity("Domains.CrawlerPage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("CrawlerRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ErrorType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FixturePath")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int?>("HttpStatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ParseWarningsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RawHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RawHtml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SourceShop")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int>("UrlKind")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CrawlerRunId")
+                        .HasDatabaseName("IX_CrawlerPages_CrawlerRunId");
+
+                    b.HasIndex("RawHash")
+                        .HasDatabaseName("IX_CrawlerPages_RawHash");
+
+                    b.HasIndex("SourceShop", "SourceUrl")
+                        .HasDatabaseName("IX_CrawlerPages_SourceShop_SourceUrl");
+
+                    b.ToTable("CrawlerPages", (string)null);
+                });
+
+            modelBuilder.Entity("Domains.CrawlerRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OptionsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RunKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Shop")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuccessCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalPages")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CrawlerRuns_RunKey")
+                        .HasFilter("[RunKey] IS NOT NULL");
+
+                    b.HasIndex("Shop", "StartedAtUtc")
+                        .HasDatabaseName("IX_CrawlerRuns_Shop_StartedAtUtc");
+
+                    b.ToTable("CrawlerRuns", (string)null);
                 });
 
             modelBuilder.Entity("Domains.MarketplaceListing", b =>
@@ -535,6 +755,62 @@ namespace Persistence.Migrations
                     b.ToTable("SupplierOffers", (string)null);
                 });
 
+            modelBuilder.Entity("Domains.SupplierOfferPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ColorKey")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("EvidenceHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("LastCrawledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("StatusDetail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("SupplierUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int?>("WarrantyMonths")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierName", "SupplierUrl", "ColorKey", "WarrantyMonths")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SupplierOfferPrices_CanonicalKey");
+
+                    b.ToTable("SupplierOfferPrices", (string)null);
+                });
+
             modelBuilder.Entity("Domains.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -684,6 +960,35 @@ namespace Persistence.Migrations
                     b.ToTable("VWareProductVariants", (string)null);
                 });
 
+            modelBuilder.Entity("Domains.CrawlerNormalizedItem", b =>
+                {
+                    b.HasOne("Domains.CrawlerPage", "CrawlerPage")
+                        .WithMany()
+                        .HasForeignKey("CrawlerPageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domains.CrawlerRun", "CrawlerRun")
+                        .WithMany("NormalizedItems")
+                        .HasForeignKey("CrawlerRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CrawlerPage");
+
+                    b.Navigation("CrawlerRun");
+                });
+
+            modelBuilder.Entity("Domains.CrawlerPage", b =>
+                {
+                    b.HasOne("Domains.CrawlerRun", "CrawlerRun")
+                        .WithMany("Pages")
+                        .HasForeignKey("CrawlerRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CrawlerRun");
+                });
+
             modelBuilder.Entity("Domains.MarketplaceListingVariantMap", b =>
                 {
                     b.HasOne("Domains.MarketplaceListing", "MarketplaceListing")
@@ -795,6 +1100,13 @@ namespace Persistence.Migrations
                     b.Navigation("PriceUpdate");
 
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("Domains.CrawlerRun", b =>
+                {
+                    b.Navigation("NormalizedItems");
+
+                    b.Navigation("Pages");
                 });
 
             modelBuilder.Entity("Domains.MarketplaceListing", b =>

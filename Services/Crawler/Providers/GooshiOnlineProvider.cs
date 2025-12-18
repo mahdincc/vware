@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
+using System.Threading;
 using Crawler.Base;
 using Crawler.Interfaces;
 using Crawler.Models.Domains;
@@ -38,7 +39,7 @@ namespace Crawler.Providers
     /// - JSON-LD primary parsing and structured fallback to variant <select>
     /// - Defensive HtmlAgilityPack parsing
     /// </summary>
-    public class GooshiOnlineProvider : BaseProvider, IShopFactory
+    public class GooshiOnlineProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "Gooshi Online";
@@ -58,6 +59,7 @@ namespace Crawler.Providers
         // Shared HttpClient for the provider (static to avoid socket exhaustion)
         private static readonly HttpClient _httpClient;
         private static readonly System.Threading.SemaphoreSlim _throttle = new System.Threading.SemaphoreSlim(4,4);
+        public static TimeSpan? RequestTimeoutOverride { get; set; }
 
         static GooshiOnlineProvider()
         {
@@ -87,11 +89,36 @@ namespace Crawler.Providers
             _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36");
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Upgrade-Insecure-Requests", "1");
         }
+
+        private static void ApplyTimeoutOverride()
+        {
+            if (!RequestTimeoutOverride.HasValue)
+            {
+                return;
+            }
+
+            var timeout = RequestTimeoutOverride.Value;
+            if (timeout <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            if (_httpClient.Timeout != timeout)
+            {
+                _httpClient.Timeout = timeout;
+            }
+        }
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
+        {
+            ApplyTimeoutOverride();
             List<ProductShopViewModel> products = new();
             var options = Options ?? new CrawlerOptions();
             var sw = Stopwatch.StartNew();
@@ -100,11 +127,11 @@ namespace Crawler.Providers
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options, stats);
+                    products = await GetDataSeleniumAsync(url, options, stats, cancellationToken);
                     break;
                 case CrawlerMethod.HtmlAgilityPack:
                 default:
-                    products = await GetDataHtmlAgilityPackAsync(url, options, stats);
+                    products = await GetDataHtmlAgilityPackAsync(url, options, stats, cancellationToken);
                     break;
             }
 
@@ -123,7 +150,7 @@ namespace Crawler.Providers
         #endregion
 
         #region HtmlAgilityPack Path
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats, CancellationToken cancellationToken)
         {
             stats ??= new GooshiOnlineCrawlStats();
             url = NormalizeUrl(url);
@@ -132,10 +159,11 @@ namespace Crawler.Providers
             int maxAttempts = Math.Clamp(options.RepeatCount >0 ? options.RepeatCount :3,3,5);
             for (int attempt =1; attempt <= maxAttempts; attempt++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 stats.Attempts = attempt;
                 try
                 {
-                    var html = await RequestPageAsync(url, options, stats, attempt);
+                    var html = await RequestPageAsync(url, options, stats, attempt, cancellationToken);
                     if (string.IsNullOrWhiteSpace(html))
                     {
                         stats.Status = "HttpError";
@@ -222,7 +250,7 @@ namespace Crawler.Providers
 
                 // decide to backoff before next attempt
                 var delayMs = ComputeBackoffMilliseconds(options, attempt);
-                await Task.Delay(delayMs);
+                await Task.Delay(delayMs, cancellationToken);
             }
 
             return new List<ProductShopViewModel>();
@@ -230,8 +258,9 @@ namespace Crawler.Providers
         #endregion
 
         #region Selenium Path (unchanged behavior)
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             stats ??= new GooshiOnlineCrawlStats();
             url = NormalizeUrl(url);
             CrawlerLocators locators = new CrawlerLocators
@@ -320,11 +349,11 @@ namespace Crawler.Providers
         /// <summary>
         /// Request page content with provider-level throttle, retry and backoff.
         /// </summary>
-        private async Task<string?> RequestPageAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats, int attempt)
+        private async Task<string?> RequestPageAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats, int attempt, CancellationToken cancellationToken)
         {
             try
             {
-                await _throttle.WaitAsync();
+                await _throttle.WaitAsync(cancellationToken);
                 try
                 {
                     // Build request
@@ -332,7 +361,7 @@ namespace Crawler.Providers
                     using var req = new HttpRequestMessage(HttpMethod.Get, requestUri);
                     req.Headers.Referrer = new Uri(BaseUrl);
 
-                    var resp = await _httpClient.SendAsync(req);
+                    var resp = await _httpClient.SendAsync(req, cancellationToken);
 
                     if ((int)resp.StatusCode ==429 || resp.StatusCode == HttpStatusCode.Forbidden)
                     {
@@ -343,7 +372,7 @@ namespace Crawler.Providers
 
                     resp.EnsureSuccessStatusCode();
 
-                    var html = await resp.Content.ReadAsStringAsync();
+                    var html = await resp.Content.ReadAsStringAsync(cancellationToken);
                     if (string.IsNullOrWhiteSpace(html))
                     {
                         Log.Warning("{Provider}: Empty response. Url={Url} Attempt={Attempt}", Name, url, attempt);

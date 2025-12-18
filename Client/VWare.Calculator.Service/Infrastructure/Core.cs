@@ -99,12 +99,7 @@ public class Core : BaseClass
     #region Main Methods
     public Task StartAsync()
     {
-        return ExecuteCorePipelineAsync(runCrawler: true, runCalculator: true);
-    }
-
-    public Task RunCrawlAndStoreAsync()
-    {
-        return ExecuteCorePipelineAsync(runCrawler: true, runCalculator: false);
+        return ExecuteCorePipelineAsync(runCrawler: false, runCalculator: true);
     }
 
     public Task RunSnappShopUpdateAsync()
@@ -149,15 +144,9 @@ public class Core : BaseClass
 
         if (runCrawler)
         {
-            if (_settings.UseDB)
-            {
-                _logger.Warning("{Method}: UseDB is enabled; skipping crawler/cache run.", GetThis());
-            }
-            else
-            {
-                await FillingCacheAsync(context.FilteredValues);
-                await SaveDataToDbAsync();
-            }
+            _logger.Information(
+                "{Method}: Crawling has moved to VWare.Crawler.Service; skipping local crawler pipeline.",
+                GetThis());
         }
 
         if (runCalculator)

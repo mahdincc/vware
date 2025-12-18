@@ -196,7 +196,6 @@ namespace VWare.Calculator.Service
                 return;
             }
 
-            var nextCrawl = DateTime.UtcNow;
             var nextSnappUpdate = DateTime.UtcNow;
 
             while (!stoppingToken.IsCancellationRequested)
@@ -207,21 +206,11 @@ namespace VWare.Calculator.Service
 
                     if (_settings.Active)
                     {
-                        var crawlInterval = ResolveInterval(
-                            _settings.Calculator.CrawlAndStoreRepetitionInMinutes,
-                            _settings.Calculator.RepetitionPerDayInMinutes);
                         var snappInterval = ResolveInterval(
                             _settings.Calculator.SnappShopUpdateRepetitionInMinutes,
                             _settings.Calculator.RepetitionPerDayInMinutes);
 
                         var now = DateTime.UtcNow;
-                        if (now >= nextCrawl)
-                        {
-                            await ExecuteServiceCycleAsync("CrawlingAndPriceStorage", () => _core.RunCrawlAndStoreAsync());
-                            nextCrawl = DateTime.UtcNow + crawlInterval;
-                        }
-
-                        now = DateTime.UtcNow;
                         if (now >= nextSnappUpdate)
                         {
                             await ExecuteServiceCycleAsync("SnappShopPricingUpdate", () => _core.RunSnappShopUpdateAsync());

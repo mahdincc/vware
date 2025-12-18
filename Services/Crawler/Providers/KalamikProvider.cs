@@ -90,6 +90,12 @@ namespace Crawler.Providers
                 : await GetDataHtmlAgilityPackAsync(url, options);
         }
 
+        public List<ProductShopViewModel> ParseHtmlSnapshot(string url, string html)
+        {
+            var parsed = ParseProductHtml(url, html);
+            return MapToProducts(parsed, url);
+        }
+
         private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
         {
             Log.Warning("{Name}: Selenium path is not implemented for Kalamik. Falling back to HTML crawler.", GetThis());

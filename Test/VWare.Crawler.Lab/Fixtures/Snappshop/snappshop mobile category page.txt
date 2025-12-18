@@ -1,0 +1,80 @@
+Request:
+
+Method: GET
+URL
+https://snappshop.ir/category/mobile
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+_ym_debug=0; _ym_debug=0; device_source=shop; user-probability=34; uuid=c7ed0282-db78-45ba-a4dc-20f2ff1f6a0a; guest-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjhjZWViN2EyZjkyMWY1NGE5OWVmZjJlNjNlNzJjM2E4IiwiZXhwIjoxNzY4NTU2OTY4LCJuYmYiOjE3NjU5NjQ5NjgsImlhdCI6MTc2NTk2NDk2OCwianRpIjoiOGNlZWI3YTJmOTIxZjU0YTk5ZWZmMmU2M2U3MmMzYTgifQ.WXx92ClE4-6JtgFvy14PpG3UuATHCvxx3aSysbbMO94; guest-user-address=%7B%22label%22%3A%22default-deliver-to%22%2C%22address%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%D8%8C%20%D8%AC%D8%B1%D8%AF%D9%86%20-%20%D9%BE%D8%A7%D8%B1%DA%A9%20%D9%85%D9%84%D8%AA%D8%8C%20%D8%A8%D9%84%D9%88%D8%A7%D8%B1%20%D9%86%D9%84%D8%B3%D9%88%D9%86%20%D9%85%D8%A7%D9%86%D8%AF%D9%84%D8%A7%D8%8C%20%D8%B3%DB%8C%D8%AF%20%D8%B1%D8%B6%D8%A7%20%D8%B3%D8%B9%DB%8C%D8%AF%DB%8C%20%D8%A8%D8%B9%D8%AF%20%D8%A7%D8%B2%20%D9%85%D9%87%D8%B1%D8%AF%D8%A7%D8%AF%22%2C%22city%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22latitude%22%3A35.77331%2C%22longitude%22%3A51.418591%2C%22province%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22userSelectedCity%22%3Atrue%7D; _ga=GA1.1.627279297.1765965010; _ym_uid=1765965012886191890; _ym_d=1765965012; analytics_token=8291be42-6f51-0b2a-0a04-682180084a57; analytics_session_token=41d14664-a156-6cc4-430f-ec9afebb557a; yektanet_session_last_activity=12/17/2025; _yngt_iframe=1; _ym_isad=2; _yngt=01KCKRABXYEEHW4SSZ4X9ZSXKT; _ga_GXH1401J3D=GS2.1.s1765965010$o1$g1$t1765965159$j58$l0$h1937748097
+Host:
+snappshop.ir
+If-Modified-Since:
+Sun, 14 Dec 2025 13:35:00 GMT
+If-None-Match:
+W/"693ebd04-a0cb"
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+
+Response:
+Status: 304 Not Modified
+Headers
+'X-DNS-Prefetch-Control:
+on
+Accept-Ranges:
+bytes
+Connection:
+keep-alive
+Date:
+Wed, 17 Dec 2025 09:52:12 GMT
+Etag:
+W/"693ebd04-a0cb"
+Last-Modified:
+Sun, 14 Dec 2025 13:35:00 GMT
+Permissions-Policy:
+fullscreen=(self "https://snappshop.ir"), geolocation=(self "https://snappshop.ir"), web-share=(self "https://snappshop.ir")
+Referrer-Policy:
+strict-origin-when-cross-origin
+Server:
+Sotoon CDN
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Via:
+Snapp!-Shop
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-Xss-Protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1026
+X-ZRK-US:
+200

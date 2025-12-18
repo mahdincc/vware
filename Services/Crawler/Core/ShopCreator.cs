@@ -1,4 +1,5 @@
-﻿using Crawler.Interfaces;
+﻿using System.Threading;
+using Crawler.Interfaces;
 using Domains.Enums;
 using Domains.Models.Crawler;
 using Domains.ViewModels;
@@ -28,5 +29,16 @@ namespace Crawler.Core
         {
             return await FactoryMethod().GetDataAsync(url);
         }
+        public virtual Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
+        {
+            var factory = FactoryMethod();
+            if (factory is ICancellableShopFactory cancellable)
+            {
+                return cancellable.GetDataAsync(url, cancellationToken);
+            }
+
+            return factory.GetDataAsync(url);
+        }
+
     }
 }

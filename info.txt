@@ -81,11 +81,6 @@ cd "D:\Games\V Ware\codex\VWare\Client\SnappshopLinkFiller"
 dotnet run
 
 ---
-Tapsi Shop Item Creation
-
-CD "D:\Games\V Ware\codex\VWare\Client\TapsiShop.ItemCreator"
-dotnet run
----
 
 snapp shop stock = 0
 
@@ -102,9 +97,33 @@ dotnet run --project TapsiShop.ItemCreator.csproj -- --refresh-public-token
 dotnet run --project TapsiShop.ItemCreator.csproj -- --refresh-login
 
 dotnet run --project TapsiShop.ItemCreator.csproj -- `
-  --link "LINK" `
+  --link "https://tapsi.shop/product/1444" `
   --fixed-price 73250000
 
-dotnet run --project TapsiShop.ItemCreator.csproj -- `
-  --links-file "links.txt" `
-  --fixed-price 73250000
+
+dotnet run --project .\TapsiShop.ItemCreator.csproj -- `
+  --from-store-url "https://tapsi.shop/store/1312432034700935168/HIT177061" `
+  --fixed-price 73250000 `
+  --verbose
+
+
+-----
+
+zitro items GSheet Updater
+
+cd "D:\Games\V Ware\codex\VWare"
+
+dotnet run --project ".\Test\VWare.Crawler.Lab\VWare.Crawler.Lab.csproj" -- `
+  --shop ZitroCategory `
+  --category-url "https://zitro.ir/shop/category-smartphone" `
+  --max-pages 6 `
+  --write-sheet `
+  --sheet-id "1OJ6XRXNfNTYoh7uU9Wsfo56x9SP0y_SzCDS5ABWdev0" `
+  --credentials "D:\Games\V Ware\codex\VWare\Client\VWare.SnappShop.Service\credentials\vware-gsheet-integration-2a92b1ad3771.json" `
+  --sheet-name "Zitro.Products"
+
+--------
+
+acli rovodev run
+
+

@@ -26,6 +26,9 @@ public class ApplicationDbContext : DbContext
     #region Tables
     public DbSet<Product> Products { get; set; }
     public DbSet<Crawler> Crawlers { get; set; }
+    public DbSet<CrawlerRun> CrawlerRuns { get; set; }
+    public DbSet<CrawlerPage> CrawlerPages { get; set; }
+    public DbSet<CrawlerNormalizedItem> CrawlerNormalizedItems { get; set; }
     public DbSet<Shop> Shops { get; set; }
     public DbSet<PriceUpdate> PriceUpdate { get; set; }
     public DbSet<ProductPriceUpdate> ProductsPriceUpdate { get; set; }
@@ -38,6 +41,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<MarketplaceListingVariantMap> MarketplaceListingVariantMaps { get; set; }
     public DbSet<SupplierOffer> SupplierOffers { get; set; }
     public DbSet<PurchasePriceSnapshot> PurchasePriceSnapshots { get; set; }
+    public DbSet<SupplierOfferPrice> SupplierOfferPrices { get; set; }
     // برای SnappShopPricingInput نیازی به DbSet پراپرتی نیست؛ با کانفیگ در OnModelCreating مپ می‌شود
     #endregion
 

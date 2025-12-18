@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Crawler.Infrastructure.Policies;
@@ -21,7 +22,17 @@ using Google.Apis.Services;
 using Google.Apis.Sheets.v4;
 using Google.Apis.Sheets.v4.Data;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
+using VWare.Crawler.Service.Configuration;
+using VWare.Crawler.Service.Domain;
+using VWare.Crawler.Service.Exporters;
+using VWare.Crawler.Service.Interfaces;
+using VWare.Crawler.Service.Normalization;
+using VWare.Crawler.Service.Orchestration;
+using VWare.Crawler.Service.Parsers;
+using VWare.Crawler.Service.Persistence;
+using VWare.Crawler.Service.Providers;
 
 return await MainAsync(args);
 
@@ -65,6 +76,14 @@ static async Task<int> MainAsync(string[] args)
         cancellation.Cancel();
     };
 
+    var outputPath = ResolveOutputPath(cli, config);
+    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+
+    if (cli.SourceEquals("fixtures"))
+    {
+        return await RunFixturePipelineAsync(shop, cli, config, outputPath, cancellation.Token);
+    }
+
     var loadResult = await LoadSeedsAsync(shop, cli, config, cancellation.Token);
     if (loadResult.Seeds.Count == 0 && loadResult.Skipped.Count == 0)
     {
@@ -72,32 +91,11 @@ static async Task<int> MainAsync(string[] args)
         return 1;
     }
 
-    var outputPath = ResolveOutputPath(cli, config);
-    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
     await using var writer = new LabResultWriter(outputPath, Log.Logger);
 
     foreach (var skipped in loadResult.Skipped)
     {
         writer.WriteEntry(skipped);
-    }
-
-    if (cli.SourceEquals("fixtures"))
-    {
-        if (shop != Shop.Kalamik)
-        {
-            Log.Error("Fixture mode is only supported for Kalamik.");
-            return 1;
-        }
-
-        var provider = new KalamikProvider
-        {
-            IsActive = true,
-            Options = BuildCrawlerOptions(profile)
-        };
-        ConfigureKalamikProvider(provider, config, cli);
-        var fixtureExit = await RunFixtureModeAsync(provider, loadResult.Seeds, writer, cancellation.Token);
-        await writer.WriteSummaryAsync(null, Log.Logger);
-        return fixtureExit;
     }
 
     using var envScope = CreateEnvScope(shop, config, cli);
@@ -162,6 +160,16 @@ static void ApplyCliOverrides(LabRootConfig config, LabCliOptions cli)
     if (!string.IsNullOrWhiteSpace(cli.CredentialsPath))
     {
         config.Settings.CredentialsPath = cli.CredentialsPath!;
+    }
+
+    if (!string.IsNullOrWhiteSpace(cli.GoldenPath))
+    {
+        config.Lab.GoldenPath = cli.GoldenPath!;
+    }
+
+    if (cli.CompareShape)
+    {
+        config.Lab.CompareShape = true;
     }
 }
 
@@ -861,6 +869,286 @@ static async Task<int> RunFixtureModeAsync(
     return 0;
 }
 
+static async Task<int> RunFixturePipelineAsync(
+    Shop shop,
+    LabCliOptions cli,
+    LabRootConfig config,
+    string outputPath,
+    CancellationToken cancellationToken)
+{
+    var settings = BuildFixtureServiceSettings(shop, cli, config, outputPath);
+    var request = new CrawlRequest
+    {
+        Shop = shop,
+        Source = CrawlSource.Fixtures,
+        Max = settings.Max ?? config.Lab.MaxRows,
+        Variants = cli.VariantMode,
+        UseDb = false,
+        OutputPath = outputPath,
+        FixturesPath = settings.FixturesPath
+    };
+
+    var kalamikProvider = new KalamikProvider();
+    var parsers = new IShopPageParser[]
+    {
+        new KalamikFixtureParser(kalamikProvider),
+        new SnappShopFixtureParser(),
+        new GooshiOnlineFixtureParser()
+    };
+
+    var orchestrator = new CrawlerOrchestrator(
+        settings,
+        new ShopParserRegistry(parsers),
+        new DefaultNormalizer(),
+        new ShopThrottle(settings.Throttling),
+        new FixtureCrawlProvider(),
+        NullLogger<CrawlerOrchestrator>.Instance);
+
+    await using (var writer = new JsonlResultWriter(outputPath))
+    {
+        await orchestrator.RunAsync(request, NullCrawlRepository.Instance, writer, NullCrawlerQaExporter.Instance, cancellationToken);
+    }
+
+    var goldenPath = ResolveGoldenPath(cli, config);
+    if (!string.IsNullOrWhiteSpace(goldenPath))
+    {
+        var compareShape = cli.CompareShape || config.Lab.CompareShape;
+        return await CompareOrUpdateGoldenAsync(outputPath, goldenPath!, cli.UpdateGolden, compareShape, cancellationToken);
+    }
+
+    return 0;
+}
+
+static CrawlerServiceSettings BuildFixtureServiceSettings(
+    Shop shop,
+    LabCliOptions cli,
+    LabRootConfig config,
+    string outputPath)
+{
+    var settings = new CrawlerServiceSettings
+    {
+        Source = "Fixtures",
+        FixturesPath = ResolveFixturePath(cli),
+        Max = cli.Max ?? config.Lab.MaxRows,
+        UseDb = false,
+        OutputPath = outputPath,
+        Throttling = new VWare.Crawler.Service.Configuration.ThrottleOptions
+        {
+            MinDelayMs = 0,
+            MaxConcurrency = 1
+        }
+    };
+
+    var shopProfile = new ShopCrawlProfile
+    {
+        Enabled = true,
+        Method = ResolveCrawlerMethod(config, shop),
+        DelaySeconds = ResolveTaskDelay(config, shop),
+        RepeatCount = ResolveRepeatCount(config, shop),
+        BatchSize = ResolveBatchSize(config, shop),
+        MaxConcurrency = 1,
+        MinDelayMs = 0
+    };
+
+    settings.Shops[shop.ToString()] = shopProfile;
+    return settings;
+}
+
+static string ResolveFixturePath(LabCliOptions cli)
+{
+    if (!string.IsNullOrWhiteSpace(cli.FixturePath))
+    {
+        return cli.FixturePath!;
+    }
+
+    return Path.Combine(Directory.GetCurrentDirectory(), "Fixtures");
+}
+
+static CrawlerMethod ResolveCrawlerMethod(LabRootConfig config, Shop shop)
+{
+    if (config.Settings.Calculator.TryGetValue(shop.ToString(), out var profile) &&
+        Enum.TryParse(profile.Method, true, out CrawlerMethod method))
+    {
+        return method;
+    }
+
+    return CrawlerMethod.HtmlAgilityPack;
+}
+
+static decimal ResolveTaskDelay(LabRootConfig config, Shop shop)
+{
+    if (config.Settings.Calculator.TryGetValue(shop.ToString(), out var profile))
+    {
+        return profile.TaskDelay;
+    }
+
+    return 0.5m;
+}
+
+static int ResolveRepeatCount(LabRootConfig config, Shop shop)
+{
+    if (config.Settings.Calculator.TryGetValue(shop.ToString(), out var profile))
+    {
+        return profile.NumberCrawlAttempts;
+    }
+
+    return 1;
+}
+
+static int ResolveBatchSize(LabRootConfig config, Shop shop)
+{
+    if (config.Settings.Calculator.TryGetValue(shop.ToString(), out var profile))
+    {
+        return profile.BatchSizeForRunTasks;
+    }
+
+    return 1;
+}
+
+static string? ResolveGoldenPath(LabCliOptions cli, LabRootConfig config)
+{
+    if (!string.IsNullOrWhiteSpace(cli.GoldenPath))
+    {
+        return Path.GetFullPath(cli.GoldenPath!);
+    }
+
+    if (!string.IsNullOrWhiteSpace(config.Lab.GoldenPath))
+    {
+        return Path.GetFullPath(config.Lab.GoldenPath);
+    }
+
+    return null;
+}
+
+static async Task<int> CompareOrUpdateGoldenAsync(
+    string outputPath,
+    string goldenPath,
+    bool updateGolden,
+    bool compareShape,
+    CancellationToken cancellationToken)
+{
+    if (updateGolden)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(goldenPath)!);
+        File.Copy(outputPath, goldenPath, overwrite: true);
+        Log.Information("Golden file updated at {Path}", goldenPath);
+        return 0;
+    }
+
+    if (!File.Exists(goldenPath))
+    {
+        Log.Error("Golden file not found at {Path}", goldenPath);
+        return 2;
+    }
+
+    var (actual, actualShapes) = await LoadEntriesAsync(outputPath, cancellationToken);
+    var (expected, expectedShapes) = await LoadEntriesAsync(goldenPath, cancellationToken);
+
+    var missing = expected.Keys.Except(actual.Keys).ToList();
+    var extra = actual.Keys.Except(expected.Keys).ToList();
+    var mismatched = new List<string>();
+
+    foreach (var key in expected.Keys)
+    {
+        if (!actual.TryGetValue(key, out var actualEntry))
+        {
+            continue;
+        }
+
+        var expectedEntry = expected[key];
+        if (expectedEntry.Price != actualEntry.Price ||
+            !string.Equals(expectedEntry.Currency, actualEntry.Currency, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(expectedEntry.StockStatus, actualEntry.StockStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            mismatched.Add(key);
+        }
+    }
+
+    if (compareShape)
+    {
+        foreach (var key in expectedShapes.Keys)
+        {
+            if (!actualShapes.TryGetValue(key, out var actualShape))
+            {
+                continue;
+            }
+
+            var expectedShape = expectedShapes[key];
+            if (!string.Equals(expectedShape, actualShape, StringComparison.Ordinal))
+            {
+                mismatched.Add(key);
+            }
+        }
+    }
+
+    if (missing.Count == 0 && extra.Count == 0 && mismatched.Count == 0)
+    {
+        Log.Information("Golden comparison succeeded. Entries={Count}", actual.Count);
+        return 0;
+    }
+
+    Log.Error("Golden comparison failed. Missing={Missing} Extra={Extra} Mismatched={Mismatched}", missing.Count, extra.Count, mismatched.Count);
+    return 2;
+}
+
+static async Task<(Dictionary<string, CrawlLogEntry> Entries, Dictionary<string, string> Shapes)> LoadEntriesAsync(
+    string path,
+    CancellationToken cancellationToken)
+{
+    var entries = new Dictionary<string, CrawlLogEntry>(StringComparer.OrdinalIgnoreCase);
+    var shapes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    await foreach (var line in ReadLinesAsync(path, cancellationToken))
+    {
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            continue;
+        }
+
+        using var doc = JsonDocument.Parse(line);
+        if (doc.RootElement.TryGetProperty("type", out var typeProp) &&
+            string.Equals(typeProp.GetString(), "summary", StringComparison.OrdinalIgnoreCase))
+        {
+            continue;
+        }
+
+        var entry = JsonSerializer.Deserialize<CrawlLogEntry>(line);
+        if (entry == null)
+        {
+            continue;
+        }
+
+        var key = BuildEntryKey(entry);
+        entries[key] = entry;
+
+        var shape = string.Join(",", doc.RootElement.EnumerateObject().Select(p => p.Name).OrderBy(n => n));
+        shapes[key] = shape;
+    }
+
+    return (entries, shapes);
+}
+
+static async IAsyncEnumerable<string> ReadLinesAsync(string path, [EnumeratorCancellation] CancellationToken cancellationToken)
+{
+    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+    using var reader = new StreamReader(stream);
+    while (!reader.EndOfStream)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var line = await reader.ReadLineAsync();
+        if (line != null)
+        {
+            yield return line;
+        }
+    }
+}
+
+static string BuildEntryKey(CrawlLogEntry entry)
+{
+    var variantKey = string.IsNullOrWhiteSpace(entry.VariantKey) ? "default" : entry.VariantKey;
+    return $"{entry.Url}|{variantKey}";
+}
+
 static void PrintUsage()
 {
     Console.WriteLine("VWare Crawler Lab");
@@ -878,6 +1166,9 @@ static void PrintUsage()
     Console.WriteLine("  --output <Path>             Output JSONL path.");
     Console.WriteLine("  --url <Url>                 Adds manual URL (repeatable).");
     Console.WriteLine("  --fixture <Path>            Fixture file or folder (Fixtures source).");
+    Console.WriteLine("  --golden <Path>             Golden JSONL path for fixture comparison.");
+    Console.WriteLine("  --updateGolden              Overwrite golden file from current run.");
+    Console.WriteLine("  --compareShape              Compare JSON shape against golden entries.");
     Console.WriteLine("  --variants <default|all>    Controls Kalamik variant fetching.");
     Console.WriteLine("  --warmup <Url>              Adds warm-up URL override.");
     Console.WriteLine("  --list <Url>                Adds listing URL override.");
@@ -895,6 +1186,9 @@ internal sealed record LabCliOptions
     public string? Output { get; init; }
     public string? VariantMode { get; init; }
     public string? FixturePath { get; init; }
+    public string? GoldenPath { get; init; }
+    public bool UpdateGolden { get; init; }
+    public bool CompareShape { get; init; }
     public bool ShowHelp { get; init; }
     public List<string> Urls { get; } = new();
     public List<string> WarmupUrls { get; } = new();
@@ -944,6 +1238,16 @@ internal sealed record LabCliOptions
                     break;
                 case "--fixture":
                     options = options with { FixturePath = ReadNext(args, ref i) };
+                    break;
+                case "--golden":
+                case "--goldenPath":
+                    options = options with { GoldenPath = ReadNext(args, ref i) };
+                    break;
+                case "--updateGolden":
+                    options = options with { UpdateGolden = true };
+                    break;
+                case "--compareShape":
+                    options = options with { CompareShape = true };
                     break;
                 case "--url":
                     var urlValue = ReadNext(args, ref i);
@@ -1023,6 +1327,8 @@ internal sealed class LabSection
     public string DefaultSource { get; set; } = "GoogleSheet";
     public string DefaultOutput { get; set; } = "logs\\lab-run.jsonl";
     public int MaxRows { get; set; } = 50;
+    public string? GoldenPath { get; set; }
+    public bool CompareShape { get; set; }
     public Dictionary<string, LabShopOverrides> Shops { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
