@@ -893,7 +893,8 @@ static async Task<int> RunFixturePipelineAsync(
     {
         new KalamikFixtureParser(kalamikProvider),
         new SnappShopFixtureParser(),
-        new GooshiOnlineFixtureParser()
+        new GooshiOnlineFixtureParser(),
+        new Mobile140FixtureParser()
     };
 
     var orchestrator = new CrawlerOrchestrator(

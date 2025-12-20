@@ -1,31 +1,58 @@
 using Serilog;
+using System;
+using System.Diagnostics;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Crawler.Clients
 {
-    public class Mobile140ApiClient
+    public sealed class Mobile140ApiClientOptions
     {
-        private static readonly HttpClient HttpClient;
+        public Uri BaseAddress { get; init; } = new Uri("https://services.mobile140.com/client/");
+
+        public string Origin { get; init; } = "https://mobile140.com";
+
+        public string UserAgent { get; init; } =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+
+        public bool IncludeAuthorizationHeader { get; init; }
+
+        public string AuthorizationHeaderValue { get; init; } = "Bearer undefined";
+
+        public int MaxAttempts { get; init; } = 3;
+
+        public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
+
+        public TimeSpan BaseDelay { get; init; } = TimeSpan.FromMilliseconds(250);
+
+        public TimeSpan MaxDelay { get; init; } = TimeSpan.FromSeconds(2);
+    }
+
+    public sealed class Mobile140ApiClient
+    {
+        private const string AcceptHeaderValue = "application/json, text/plain, */*";
+        private readonly HttpClient _httpClient;
+        private readonly Mobile140ApiClientOptions _options;
         private readonly JsonSerializerOptions _jsonOptions;
 
-        static Mobile140ApiClient()
+        public Mobile140ApiClient(
+            HttpClient? httpClient = null,
+            Mobile140ApiClientOptions? options = null,
+            JsonSerializerOptions? jsonOptions = null)
         {
-            HttpClient = new HttpClient
+            _options = options ?? new Mobile140ApiClientOptions();
+            _httpClient = httpClient ?? new HttpClient();
+            if (_httpClient.BaseAddress == null)
             {
-                BaseAddress = new Uri("https://services.mobile140.com/client/")
-            };
-            HttpClient.DefaultRequestHeaders.Add("Origin", "https://mobile140.com");
-            HttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "undefined");
-            HttpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        }
+                _httpClient.BaseAddress = _options.BaseAddress;
+            }
 
-        public Mobile140ApiClient(JsonSerializerOptions? jsonOptions = null)
-        {
             _jsonOptions = jsonOptions ?? new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true,
@@ -33,36 +60,139 @@ namespace Crawler.Clients
             };
         }
 
-        public async Task<Mobile140PreviewResponse?> GetPreviewAsync(string slug, CancellationToken cancellationToken = default)
+        public async Task<Mobile140ProductPreviewResponse?> GetProductPreviewAsync(string slug, CancellationToken cancellationToken = default)
         {
-            var request = new Mobile140PreviewRequest
+            var payload = new Mobile140PreviewRequest
             {
                 Slug = slug,
                 CommentCount = 10,
                 Types = new object?[] { null, "zarinplus" }
             };
 
-            try
+            var attemptLimit = Math.Max(1, _options.MaxAttempts);
+            for (var attempt = 1; attempt <= attemptLimit; attempt++)
             {
-                var content = new StringContent(JsonSerializer.Serialize(request, _jsonOptions), Encoding.UTF8, "application/json");
-                var response = await HttpClient.PostAsync("Product/Preview", content, cancellationToken);
-                if (!response.IsSuccessStatusCode)
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(_options.Timeout);
+                using var request = BuildRequest(slug, payload);
+
+                try
                 {
-                    Log.Warning("Mobile140 preview request failed for {Slug} with HTTP {StatusCode}", slug, response.StatusCode);
+                    using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        return await response.Content.ReadFromJsonAsync<Mobile140ProductPreviewResponse>(_jsonOptions, timeoutCts.Token);
+                    }
+
+                    if (IsRetryable(response.StatusCode) && attempt < attemptLimit)
+                    {
+                        Log.Warning(
+                            "Mobile140 preview HTTP retry. Slug={Slug} Status={StatusCode} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                            slug,
+                            (int)response.StatusCode,
+                            attempt,
+                            attemptLimit,
+                            Activity.Current?.Id);
+                        await Task.Delay(ComputeBackoff(attempt), cancellationToken);
+                        continue;
+                    }
+
+                    Log.Warning(
+                        "Mobile140 preview request failed. Slug={Slug} Status={StatusCode} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                        slug,
+                        (int)response.StatusCode,
+                        attempt,
+                        attemptLimit,
+                        Activity.Current?.Id);
                     return null;
                 }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    if (attempt < attemptLimit)
+                    {
+                        Log.Warning(
+                            "Mobile140 preview timeout. Slug={Slug} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                            slug,
+                            attempt,
+                            attemptLimit,
+                            Activity.Current?.Id);
+                        await Task.Delay(ComputeBackoff(attempt), cancellationToken);
+                        continue;
+                    }
 
-                return await response.Content.ReadFromJsonAsync<Mobile140PreviewResponse>(_jsonOptions, cancellationToken);
+                    Log.Warning(
+                        "Mobile140 preview timeout exhausted. Slug={Slug} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                        slug,
+                        attempt,
+                        attemptLimit,
+                        Activity.Current?.Id);
+                    return null;
+                }
+                catch (HttpRequestException ex) when (attempt < attemptLimit)
+                {
+                    Log.Warning(
+                        ex,
+                        "Mobile140 preview network failure. Slug={Slug} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                        slug,
+                        attempt,
+                        attemptLimit,
+                        Activity.Current?.Id);
+                    await Task.Delay(ComputeBackoff(attempt), cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(
+                        ex,
+                        "Mobile140 preview request failed. Slug={Slug} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                        slug,
+                        attempt,
+                        attemptLimit,
+                        Activity.Current?.Id);
+                    return null;
+                }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+
+            return null;
+        }
+
+        private HttpRequestMessage BuildRequest(string slug, Mobile140PreviewRequest payload)
+        {
+            var uri = new Uri(_httpClient.BaseAddress!, "Product/Preview");
+            var request = new HttpRequestMessage(HttpMethod.Post, uri);
+            request.Headers.Accept.ParseAdd(AcceptHeaderValue);
+            request.Headers.TryAddWithoutValidation("Origin", _options.Origin);
+            request.Headers.UserAgent.ParseAdd(_options.UserAgent);
+
+            var referer = $"{_options.Origin.TrimEnd('/')}/product-single/{slug}";
+            request.Headers.Referrer = new Uri(referer, UriKind.Absolute);
+
+            if (_options.IncludeAuthorizationHeader)
             {
-                throw;
+                request.Headers.TryAddWithoutValidation("Authorization", _options.AuthorizationHeaderValue);
             }
-            catch (Exception ex)
+
+            request.Content = new StringContent(JsonSerializer.Serialize(payload, _jsonOptions), Encoding.UTF8, "application/json");
+            return request;
+        }
+
+        private static bool IsRetryable(HttpStatusCode statusCode)
+        {
+            if (statusCode == (HttpStatusCode)429)
             {
-                Log.Error(ex, "Mobile140 preview request failed for {Slug}", slug);
-                return null;
+                return true;
             }
+
+            var numeric = (int)statusCode;
+            return numeric >= 500 && numeric <= 599;
+        }
+
+        private TimeSpan ComputeBackoff(int attempt)
+        {
+            var multiplier = Math.Pow(2, Math.Max(0, attempt - 1));
+            var baseDelay = TimeSpan.FromMilliseconds(_options.BaseDelay.TotalMilliseconds * multiplier);
+            var clamped = baseDelay > _options.MaxDelay ? _options.MaxDelay : baseDelay;
+            var jitterMs = Random.Shared.Next(0, 125);
+            return clamped + TimeSpan.FromMilliseconds(jitterMs);
         }
     }
 
@@ -78,7 +208,7 @@ namespace Crawler.Clients
         public object?[]? Types { get; set; }
     }
 
-    public sealed class Mobile140PreviewResponse
+    public sealed class Mobile140ProductPreviewResponse
     {
         [JsonPropertyName("data")]
         public Mobile140Product? Data { get; set; }
@@ -103,6 +233,12 @@ namespace Crawler.Clients
 
         [JsonPropertyName("brand")]
         public Mobile140Brand? Brand { get; set; }
+
+        [JsonPropertyName("images")]
+        public List<Mobile140Image>? Images { get; set; }
+
+        [JsonPropertyName("properties")]
+        public List<Mobile140Property>? Properties { get; set; }
 
         [JsonPropertyName("variants")]
         public List<Mobile140Variant>? Variants { get; set; }
@@ -139,6 +275,9 @@ namespace Crawler.Clients
 
         [JsonPropertyName("attributes")]
         public List<Mobile140Attribute>? Attributes { get; set; }
+
+        [JsonPropertyName("fields")]
+        public object? Fields { get; set; }
     }
 
     public sealed class Mobile140Option
@@ -146,11 +285,20 @@ namespace Crawler.Clients
         [JsonPropertyName("id")]
         public long Id { get; set; }
 
+        [JsonPropertyName("typeId")]
+        public long? TypeId { get; set; }
+
         [JsonPropertyName("type")]
         public Mobile140OptionType? Type { get; set; }
 
         [JsonPropertyName("amount")]
         public long Amount { get; set; }
+
+        [JsonPropertyName("exist")]
+        public bool? Exist { get; set; }
+
+        [JsonPropertyName("notAvailable")]
+        public string? NotAvailable { get; set; }
 
         [JsonPropertyName("stock")]
         public string? Stock { get; set; }
@@ -159,7 +307,7 @@ namespace Crawler.Clients
         public bool IsShowPrice { get; set; }
 
         [JsonPropertyName("rebate")]
-        public Mobile140Rebate? Rebate { get; set; }
+        public Mobile140OptionRebate? Rebate { get; set; }
     }
 
     public sealed class Mobile140OptionType
@@ -169,12 +317,21 @@ namespace Crawler.Clients
 
         [JsonPropertyName("name")]
         public string? Name { get; set; }
+
+        [JsonPropertyName("display")]
+        public string? Display { get; set; }
+
+        [JsonPropertyName("isPrivate")]
+        public bool? IsPrivate { get; set; }
     }
 
-    public sealed class Mobile140Rebate
+    public sealed class Mobile140OptionRebate
     {
         [JsonPropertyName("amount")]
         public long Amount { get; set; }
+
+        [JsonPropertyName("rebate")]
+        public object? Rebate { get; set; }
     }
 
     public sealed class Mobile140Attribute
@@ -187,5 +344,29 @@ namespace Crawler.Clients
 
         [JsonPropertyName("display")]
         public string? Display { get; set; }
+
+        [JsonPropertyName("color")]
+        public string? Color { get; set; }
+    }
+
+    public sealed class Mobile140Image
+    {
+        [JsonPropertyName("imageUrl")]
+        public string? ImageUrl { get; set; }
+
+        [JsonPropertyName("variantId")]
+        public long? VariantId { get; set; }
+    }
+
+    public sealed class Mobile140Property
+    {
+        [JsonPropertyName("title")]
+        public string? Title { get; set; }
+
+        [JsonPropertyName("values")]
+        public List<string?>? Values { get; set; }
+
+        [JsonPropertyName("group")]
+        public string? Group { get; set; }
     }
 }

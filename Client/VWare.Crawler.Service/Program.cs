@@ -127,6 +127,7 @@ try
             services.AddSingleton<IShopPageParser, KalamikFixtureParser>();
             services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
             services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
+            services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
             services.AddSingleton<CrawlerOrchestrator>();
             services.Configure<CrawlersQaOptions>(configuration.GetSection("CrawlersQA"));
             services.AddSingleton<ICrawlerQaExporter>(sp =>
