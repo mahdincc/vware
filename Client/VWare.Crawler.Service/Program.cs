@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Linq;
 using Application.Persistence;
+using Crawler.Clients;
 using Crawler.Providers;
 using Domains.Enums;
 using Domains.Models.Calculator;
@@ -14,14 +15,11 @@ using Microsoft.Extensions.Options;
 using Serilog;
 using VWare.Crawler.Service;
 using VWare.Crawler.Service.Configuration;
-using VWare.Crawler.Service.Exporters;
-using VWare.Crawler.Service.Infrastructure;
+using VWare.Crawler.Service.Execution;
 using VWare.Crawler.Service.Interfaces;
-using VWare.Crawler.Service.Normalization;
-using VWare.Crawler.Service.Orchestration;
-using VWare.Crawler.Service.Parsers;
-using VWare.Crawler.Service.Persistence;
-using VWare.Crawler.Service.Providers;
+using VWare.Crawler.Service.Sinks;
+using VWare.Crawler.Service.Shops;
+using VWare.Crawler.Service.Sources;
 
 var cli = CrawlCliOptions.Parse(args);
 if (cli.ShowHelp)
@@ -32,15 +30,14 @@ if (cli.ShowHelp)
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var configuration = BuildConfiguration(environment, cli);
+Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
 var defaultConnectionString = configuration.GetConnectionString("DefaultConnection");
 var activeDatabaseName = ExtractDatabaseName(defaultConnectionString);
 
 var settings = configuration.GetSection("CrawlerService").Get<CrawlerServiceSettings>() ?? new CrawlerServiceSettings();
 ApplyCliOverrides(settings, cli);
 
-var source = string.Equals(settings.Source, "fixtures", StringComparison.OrdinalIgnoreCase)
-    ? VWare.Crawler.Service.Domain.CrawlSource.Fixtures
-    : VWare.Crawler.Service.Domain.CrawlSource.Live;
+var source = ParseSource(settings.Source);
 
 Shop? shopFilter = null;
 if (!string.IsNullOrWhiteSpace(cli.Shop))
@@ -54,42 +51,37 @@ if (!string.IsNullOrWhiteSpace(cli.Shop))
     shopFilter = parsedShop;
 }
 
-VWare.Crawler.Service.Domain.CrawlRequest? crawlRequest = null;
-VWare.Crawler.Service.Domain.RobotSheetRunRequest? robotRequest = null;
-
-if (source == VWare.Crawler.Service.Domain.CrawlSource.Fixtures)
+var seeds = ParseSeeds(cli.Seeds);
+if (source == VWare.Crawler.Service.Domain.CrawlSource.Fixtures && !shopFilter.HasValue)
 {
-    if (!shopFilter.HasValue)
-    {
-        Console.WriteLine("Missing --shop argument for Fixtures mode.");
-        PrintUsage();
-        return 1;
-    }
+    Console.WriteLine("Missing --shop argument for Fixtures mode.");
+    PrintUsage();
+    return 1;
+}
 
-    crawlRequest = new VWare.Crawler.Service.Domain.CrawlRequest
-    {
-        Shop = shopFilter.Value,
-        Source = source,
-        Max = settings.Max ?? 50,
-        Variants = settings.Variants,
-        UseDb = settings.UseDb,
-        OutputPath = settings.OutputPath,
-        FixturesPath = settings.FixturesPath,
-        ConnectionString = defaultConnectionString,
-        RunKey = null
-    };
-}
-else
+if (source == VWare.Crawler.Service.Domain.CrawlSource.Seeds && !shopFilter.HasValue)
 {
-    robotRequest = new VWare.Crawler.Service.Domain.RobotSheetRunRequest
-    {
-        ShopFilter = shopFilter,
-        MaxRows = settings.Max,
-        UseDb = settings.UseDb,
-        OutputPath = settings.OutputPath,
-        RunKey = null
-    };
+    Console.WriteLine("Missing --shop argument for Seeds mode.");
+    PrintUsage();
+    return 1;
 }
+
+if (source == VWare.Crawler.Service.Domain.CrawlSource.Seeds && seeds.Count == 0)
+{
+    Console.WriteLine("Missing --seeds argument for Seeds mode.");
+    PrintUsage();
+    return 1;
+}
+
+var max = settings.Max ?? 0;
+if (cli.Smoke && max <= 0)
+{
+    max = 5;
+}
+var correlationId = string.IsNullOrWhiteSpace(cli.CorrelationId)
+    ? Guid.NewGuid().ToString("N")
+    : cli.CorrelationId;
+var runId = Guid.NewGuid().ToString("N");
 
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(configuration)
@@ -108,13 +100,32 @@ try
                 .ReadFrom.Configuration(context.Configuration)
                 .Enrich.FromLogContext();
         })
-        .ConfigureServices(services =>
+        .ConfigureServices((context, services) =>
         {
+            var runRequest = new VWare.Crawler.Service.Domain.CrawlRunRequest
+            {
+                Source = source,
+                ShopFilter = shopFilter,
+                Max = max,
+                Variants = settings.Variants,
+                UseDb = settings.UseDb,
+                OutputPath = settings.OutputPath,
+                FixturesPath = settings.FixturesPath,
+                ConnectionString = defaultConnectionString,
+                RunKey = null,
+                Seeds = seeds.Count == 0 ? null : seeds,
+                CorrelationId = correlationId,
+                RunId = runId,
+                Environment = context.HostingEnvironment.EnvironmentName,
+                IsSmokeRun = cli.Smoke
+            };
+
             services.AddSingleton(settings);
             services.Configure<SettingsModel>(configuration.GetSection("Settings"));
             services.AddSingleton<GoogleSheetsHelper>();
             services.AddSingleton<GoogleSheetClient>();
             services.AddSingleton<GoogleSheetRobotDataModelReader>();
+            services.AddSingleton<ShopRuntimeProfileResolver>();
             services.AddSingleton<ShopMappingResolver>();
             services.AddSingleton<SupplierPriceSelector>();
             services.Configure<SnappShopWarrantyOptions>(configuration.GetSection("SnappShopWarranty"));
@@ -128,13 +139,28 @@ try
             services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
             services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
             services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
-            services.AddSingleton<CrawlerOrchestrator>();
+            services.AddSingleton<MethodExecutorResolver>();
+            services.AddSingleton<IMethodExecutor, LiveMethodExecutor>();
+            services.AddSingleton<IMethodExecutor, FixtureMethodExecutor>();
+            services.AddSingleton<IShopCrawler, ShopCrawler>();
+            services.AddScoped<InputSourceResolver>();
+            services.AddScoped<RobotSheetInputSource>();
+            services.AddScoped<FixtureInputSource>();
+            services.AddScoped<SeedInputSource>();
+            services.AddScoped<IInputSource>(sp => sp.GetRequiredService<RobotSheetInputSource>());
+            services.AddScoped<IInputSource>(sp => sp.GetRequiredService<FixtureInputSource>());
+            services.AddScoped<IInputSource>(sp => sp.GetRequiredService<SeedInputSource>());
+            services.AddScoped<RobotSheetResultSink>();
+            services.AddScoped<CrawlResultSink>();
+            services.AddScoped<CrawlPipeline>();
             services.Configure<CrawlersQaOptions>(configuration.GetSection("CrawlersQA"));
             services.AddSingleton<ICrawlerQaExporter>(sp =>
             {
                 var options = sp.GetRequiredService<IOptions<CrawlersQaOptions>>().Value;
                 if (!options.Enabled)
                 {
+                    var logger = sp.GetRequiredService<ILogger<GoogleSheetsCrawlerQaExporter>>();
+                    logger.LogWarning("Crawler QA export is disabled (CrawlersQA:Enabled=false).");
                     return NullCrawlerQaExporter.Instance;
                 }
 
@@ -146,21 +172,12 @@ try
 
             services.AddScoped<ICrawlRepository, CrawlerRepository>();
             services.AddScoped<ISnappShopWarrantyResolver, SnappShopWarrantyResolver>();
-
-            if (crawlRequest != null)
-            {
-                services.AddSingleton(crawlRequest);
-                services.AddHostedService<CrawlerWorker>();
-            }
-            else if (robotRequest != null)
-            {
-                services.AddSingleton(robotRequest);
-                services.AddScoped<RobotSheetCrawler>();
-                services.AddHostedService<RobotSheetWorker>();
-            }
+            services.AddSingleton(runRequest);
+            services.AddHostedService<CrawlerWorker>();
         })
         .Build();
 
+    await ValidateStartupAsync(host.Services);
     await host.RunAsync();
     return 0;
 }
@@ -227,16 +244,119 @@ static void ApplyCliOverrides(CrawlerServiceSettings settings, CrawlCliOptions c
     }
 }
 
+static VWare.Crawler.Service.Domain.CrawlSource ParseSource(string? source)
+{
+    if (string.IsNullOrWhiteSpace(source))
+    {
+        return VWare.Crawler.Service.Domain.CrawlSource.Live;
+    }
+
+    if (string.Equals(source, "fixtures", StringComparison.OrdinalIgnoreCase))
+    {
+        return VWare.Crawler.Service.Domain.CrawlSource.Fixtures;
+    }
+
+    if (string.Equals(source, "seeds", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(source, "seed", StringComparison.OrdinalIgnoreCase))
+    {
+        return VWare.Crawler.Service.Domain.CrawlSource.Seeds;
+    }
+
+    return VWare.Crawler.Service.Domain.CrawlSource.Live;
+}
+
+static List<string> ParseSeeds(string? seeds)
+{
+    if (string.IsNullOrWhiteSpace(seeds))
+    {
+        return new List<string>();
+    }
+
+    return seeds
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(seed => !string.IsNullOrWhiteSpace(seed))
+        .ToList();
+}
+
+static async Task ValidateStartupAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var shopsSection = configuration.GetSection("CrawlerService:Shops");
+    if (shopsSection.Exists() && shopsSection.GetChildren().Any())
+    {
+        throw new InvalidOperationException(
+            "CrawlerService.Shops is no longer supported. Remove the CrawlerService:Shops block and use Settings.Calculator.* only.");
+    }
+
+    var settings = scope.ServiceProvider.GetRequiredService<IOptions<SettingsModel>>().Value;
+    var resolver = scope.ServiceProvider.GetRequiredService<ShopRuntimeProfileResolver>();
+    var profiles = resolver.Build(settings);
+    var invalid = profiles.Values
+        .Where(profile => profile.IsActive && !ShopMethodSupport.IsSupported(profile.Shop, profile.Method))
+        .Select(profile => $"{profile.Shop} ({profile.Method})")
+        .ToList();
+
+    if (invalid.Count > 0)
+    {
+        var message = $"Unsupported crawler method for active shops: {string.Join(", ", invalid)}.";
+        throw new InvalidOperationException(message);
+    }
+
+    var runRequest = scope.ServiceProvider.GetRequiredService<VWare.Crawler.Service.Domain.CrawlRunRequest>();
+    if (runRequest.UseDb)
+    {
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("CrawlerStartup");
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        try
+        {
+            if (!await dbContext.Database.CanConnectAsync())
+            {
+                throw new InvalidOperationException("Cannot connect to the crawler database.");
+            }
+
+            var pending = (await dbContext.Database.GetPendingMigrationsAsync()).ToList();
+            if (pending.Count > 0)
+            {
+                if (settings.EnableAutomaticDatabaseMigration)
+                {
+                    logger.LogInformation(
+                        "Applying {Count} pending database migrations for crawler service.",
+                        pending.Count);
+                    await dbContext.Database.MigrateAsync();
+                }
+                else
+                {
+                    throw new InvalidOperationException(
+                        "Crawler database has pending migrations. Run: dotnet ef database update --project Domains/Persistence --startup-project Client/VWare.Crawler.Service");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                "Crawler database is not ready. Apply migrations or disable DB writes with --useDb false.",
+                ex);
+        }
+    }
+
+    await Task.CompletedTask;
+}
+
 static void PrintUsage()
 {
     Console.WriteLine("VWare.Crawler.Service usage:");
     Console.WriteLine("  --shop <name>             Shop enum name (required for Fixtures).");
-    Console.WriteLine("  --source Fixtures|Live    Crawl source (Live uses Robot sheet).");
+    Console.WriteLine("  --source Fixtures|Live|Seeds  Crawl source (Live uses Robot sheet).");
     Console.WriteLine("  --fixturesPath <path>     Fixtures root or file path.");
     Console.WriteLine("  --max <N>                 Max pages/rows to crawl.");
     Console.WriteLine("  --output <path>           Output JSONL path.");
     Console.WriteLine("  --variants <value>        Variant mode hint.");
     Console.WriteLine("  --useDb true|false        Enable DB persistence.");
+    Console.WriteLine("  --seeds <csv>             Comma-separated seed URLs (Seeds mode).");
+    Console.WriteLine("  --correlationId <id>      Override correlation id.");
+    Console.WriteLine("  --smoke                   Run a smoke crawl with no DB writes.");
     Console.WriteLine("  --connectionString <cs>   Override DB connection string.");
 }
 

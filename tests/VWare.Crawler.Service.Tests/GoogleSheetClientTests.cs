@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using VWare.Crawler.Service.Infrastructure;
+using VWare.Crawler.Service.Sources;
 using Xunit;
 
 namespace VWare.Crawler.Service.Tests

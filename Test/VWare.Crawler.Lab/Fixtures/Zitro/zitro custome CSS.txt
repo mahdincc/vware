@@ -1,0 +1,65 @@
+request:
+Method: GET
+URL
+https://zitro.ir/custome.css
+Headers
+Accept:
+text/css,*/*;q=0.1
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+_ym_uid=1766215679526297340; _ym_d=1766215679; _ga=GA1.1.1764900656.1766215679; _ym_isad=2; _ym_visorc=w; _ga_MZRLCYM1GC=GS2.1.s1766215679$o1$g1$t1766215899$j4$l0$h0
+Host:
+zitro.ir
+If-Modified-Since:
+Thu, 18 Dec 2025 07:30:56 GMT
+If-None-Match:
+W/"0-19b305e77c7"
+Referer:
+https://zitro.ir/shop/category-smartphone
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+style
+Sec-Fetch-Mode:
+no-cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+Status: 304 Not Modified
+Headers
+Accept-Ranges:
+bytes
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+public, max-age=0
+Connection:
+keep-alive
+Content-Security-Policy:
+upgrade-insecure-requests
+Date:
+Sat, 20 Dec 2025 07:30:56 GMT
+ETag:
+W/"0-19b305e77c7"
+Last-Modified:
+Thu, 18 Dec 2025 07:30:56 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0

@@ -1,0 +1,91 @@
+request:
+
+Method: GET
+URL
+https://api.zitro.ir/public/v2/ProductBundle/GetBundlePrice?productId=3650&selectedGroup=
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+api.zitro.ir
+Origin:
+https://zitro.ir
+Referer:
+https://zitro.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Origin:
+*
+Access-Control-Expose-Headers:
+content-disposition
+Alt-Svc:
+h3=":443"; ma=86400
+api-supported-versions:
+2
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+upgrade-insecure-requests
+Content-Type:
+application/json; charset=utf-8; x-api-version=2
+Date:
+Sat, 20 Dec 2025 08:46:03 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body:
+
+{
+  "status": "OK",
+  "code": 200,
+  "message": "SUCCESS",
+  "data": {
+    "price": 7499000,
+    "discount": 47866000,
+    "hasUpperDiscount": true,
+    "upperDiscountAmount": 47866000
+  },
+  "header": null,
+  "setting": null,
+  "meta": null,
+  "links": null,
+  "extraObject": null,
+  "seoContent": null,
+  "_redirectUrl": null,
+  "errorMessage": null
+}

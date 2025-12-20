@@ -1,34 +1,28 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using VWare.Crawler.Service.Domain;
-using VWare.Crawler.Service.Interfaces;
-using VWare.Crawler.Service.Orchestration;
-using VWare.Crawler.Service.Persistence;
+using VWare.Crawler.Service.Execution;
 
 namespace VWare.Crawler.Service
 {
     public sealed class CrawlerWorker : BackgroundService
     {
         private readonly IServiceProvider _services;
-        private readonly CrawlerOrchestrator _orchestrator;
-        private readonly CrawlRequest _request;
+        private readonly CrawlRunRequest _request;
         private readonly IHostApplicationLifetime _lifetime;
         private readonly ILogger<CrawlerWorker> _logger;
 
         public CrawlerWorker(
             IServiceProvider services,
-            CrawlerOrchestrator orchestrator,
-            CrawlRequest request,
+            CrawlRunRequest request,
             IHostApplicationLifetime lifetime,
             ILogger<CrawlerWorker> logger)
         {
             _services = services;
-            _orchestrator = orchestrator;
             _request = request;
             _lifetime = lifetime;
             _logger = logger;
@@ -37,23 +31,20 @@ namespace VWare.Crawler.Service
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await using var scope = _services.CreateAsyncScope();
-            var repository = _request.UseDb
-                ? scope.ServiceProvider.GetRequiredService<ICrawlRepository>()
-                : NullCrawlRepository.Instance;
-
-            var writer = CreateWriter(_request.OutputPath);
-            var qaExporter = scope.ServiceProvider.GetRequiredService<ICrawlerQaExporter>();
-
+            var effectiveSource = ResolveEffectiveSource(_request);
             _logger.LogInformation(
-                "Crawler run starting. Shop={Shop} Source={Source} Max={Max} UseDb={UseDb}",
-                _request.Shop,
+                "Crawler run starting. Source={Source} IsSmoke={IsSmoke} EffectiveSource={EffectiveSource} RunId={RunId} Max={Max} UseDb={UseDb}",
                 _request.Source,
+                _request.IsSmokeRun,
+                effectiveSource,
+                _request.RunId ?? string.Empty,
                 _request.Max,
                 _request.UseDb);
 
             try
             {
-                await _orchestrator.RunAsync(_request, repository, writer, qaExporter, stoppingToken);
+                var pipeline = scope.ServiceProvider.GetRequiredService<CrawlPipeline>();
+                await pipeline.RunAsync(_request, stoppingToken);
             }
             catch (Exception ex)
             {
@@ -61,24 +52,23 @@ namespace VWare.Crawler.Service
             }
             finally
             {
-                if (writer is IAsyncDisposable asyncDisposable)
-                {
-                    await asyncDisposable.DisposeAsync();
-                }
-
                 _lifetime.StopApplication();
             }
         }
 
-        private static ICrawlResultWriter CreateWriter(string? outputPath)
+        private static string ResolveEffectiveSource(CrawlRunRequest request)
         {
-            if (string.IsNullOrWhiteSpace(outputPath))
+            if (request.IsSmokeRun)
             {
-                return NullResultWriter.Instance;
+                return "Smoke";
             }
 
-            var resolved = Path.GetFullPath(outputPath);
-            return new JsonlResultWriter(resolved);
+            return request.Source switch
+            {
+                CrawlSource.Fixtures => "Fixture",
+                CrawlSource.Seeds => "Seed",
+                _ => "GoogleSheet"
+            };
         }
     }
 }

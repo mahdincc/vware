@@ -1,0 +1,361 @@
+request:
+
+Method: GET
+URL
+https://api.zitro.ir/product/GetAllByCategoryId?categoryId=1&price=43855120
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+api.zitro.ir
+Origin:
+https://zitro.ir
+Referer:
+https://zitro.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Origin:
+*
+Access-Control-Expose-Headers:
+content-disposition
+Alt-Svc:
+h3=":443"; ma=86400
+api-supported-versions:
+1.0, 2
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+upgrade-insecure-requests
+Content-Type:
+application/json; charset=utf-8; x-api-version=1.0
+Date:
+Sat, 20 Dec 2025 07:53:18 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body:
+
+{
+  "status": "OK",
+  "code": 200,
+  "message": "SUCCESS",
+  "data": [
+    {
+      "insuranceId": 60,
+      "id": 26,
+      "discountInsuranceMarkup": 0,
+      "insuranceMarkup": 0,
+      "insuranceTitle": "بیمه سرقت و خسارات - بیمه سامان",
+      "insuranceAvatar": "",
+      "galeryId": null,
+      "categoryId": 1,
+      "insuranceActive": true,
+      "insuranceDescription": null,
+      "insuranceCode": "Saman-Mobile",
+      "categoryType": 0,
+      "maxInsurancePrice": 500000000,
+      "minIsurancePrice": 1000000,
+      "isMandatory": false,
+      "coverage": "<p>جزئيات بیمه&nbsp;<br>بیمه سامان بخش زیادی از خسارات حوادث زیر را جبران می&zwnj;کند:</p>\r\n<p>1. سرقت انواع گوشی&zwnj; موبایل، لپ&zwnj;تاپ، کنسول بازی و سایر لوازم الکتریکی<br>2. انواع صدمات فیزیکی مانند ضربه دیدگی، شکستگی و آب&zwnj;خوردگی غیرعمدی<br>3. آتش&zwnj;سوزی و انفجار&zwnj;های غیرعمدی<br>4. سوختگی یا نیم&zwnj;سوز شدن، القای الکتریکی، اتصال کوتاه و نوسانات ولتاژ غیرعمدی<br>توجه: موبایل&zwnj;های رجیستر شده و تبلت&zwnj;های سیم کارت خور رجیستر شده شامل پوشش سرقت به هر علت (کف زنی ، قاپ زنی و زورگیری) می&zwnj;باشند.</p>\r\n<p>توجه: برای ثبت بیمه وارد پروفایل کاربری خود در سایت زیترو شوید و اطلاعات خود شامل کد ملی و تاریخ تولد را تکمیل نمایید</p>",
+      "termsAndConditions": null,
+      "totalExpirationDay": 365,
+      "imageId": 37040,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/37040_Saman Insurance.svg",
+          "alt": ""
+        }
+      },
+      "showInSite": true,
+      "hidenMode": false
+    },
+    {
+      "insuranceId": 1,
+      "id": 19,
+      "discountInsuranceMarkup": 0,
+      "insuranceMarkup": 0,
+      "insuranceTitle": "گواهی جبران خسارت زیترو",
+      "insuranceAvatar": "",
+      "galeryId": null,
+      "categoryId": 1,
+      "insuranceActive": true,
+      "insuranceDescription": "یکی از مهمترین نگرانی‌های خریداران تلفن‌های همراه، هزینه سنگین تعویض قطعات غیر گارانتی است، گواهی جبران خسارت موبایل که مکمل گارانتی است، طرح‌های مختلفی نیز دارد و هزینه انجام تعمیرات و حتی جایگزین کردن تلفن همراه شما در زمانی کوتاه و البته کیفیتی مناسب به عهده دارد",
+      "insuranceCode": "zitro-insurance",
+      "categoryType": 0,
+      "maxInsurancePrice": 500000000,
+      "minIsurancePrice": 1000,
+      "isMandatory": false,
+      "coverage": "<p>نفوذ مایعات و آب خوردگی</p>\r\n<p>ضربه فیزیکی و شکستن (سقوط از ارتفاع)</p>\r\n<p>آتش سوزی<br>سیل و زلزله</p>\r\n<p>نوسانات ولتاژ برق</p>\r\n<p>برای مثال خسارت&zwnj;های فیزیکی وارد شده به گوشی همراهتان که ناشی از سقوط از بلندی، آب خوردگی، نوسانات ولتاژ برق، آتش سوزی، سیل و زلزه و طوفان و... تخت پوشش گواهی جبران خسارت قرار میگیرد.</p>",
+      "termsAndConditions": "<p>در زمان پرداخت خسارت ده درصد ارزش گوشی به عنوان فرانشیز کم میشود. فرانشیز و دو نیم درصد ارزش گوشی به ازای هر ماه از تاریخ صدور کارت، به عنوان استهلاک کم می شود.</p>",
+      "totalExpirationDay": 365,
+      "imageId": 11308,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11308_New logo.svg",
+          "alt": ""
+        }
+      },
+      "showInSite": true,
+      "hidenMode": true
+    }
+  ],
+  "header": [
+    {
+      "name": "insuranceId",
+      "title": "آیدی خدمت",
+      "showInList": true,
+      "hasFilter": false,
+      "hasOrder": true,
+      "showInExtra": false,
+      "type": "number",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": false,
+      "androidHasOrder": true,
+      "order": 1,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": []
+    },
+    {
+      "name": "insuranceTitle",
+      "title": "نام خدمت منتصب",
+      "showInList": true,
+      "hasFilter": false,
+      "hasOrder": false,
+      "showInExtra": false,
+      "type": "string",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": true,
+      "androidHasOrder": false,
+      "order": 2,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": []
+    },
+    {
+      "name": "categoryType",
+      "title": "نوع دسته بندی خدمت",
+      "showInList": true,
+      "hasFilter": true,
+      "hasOrder": false,
+      "showInExtra": false,
+      "type": "enum",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": true,
+      "androidHasOrder": false,
+      "order": 3,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": [
+        {
+          "value": "0",
+          "title": "موبایل",
+          "style": null,
+          "styleDark": null,
+          "visible": false
+        },
+        {
+          "value": "1",
+          "title": "تبلت",
+          "style": null,
+          "styleDark": null,
+          "visible": false
+        },
+        {
+          "value": "2",
+          "title": "کنسول بازی",
+          "style": null,
+          "styleDark": null,
+          "visible": false
+        },
+        {
+          "value": "3",
+          "title": "لپ تاپ",
+          "style": null,
+          "styleDark": null,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "insuranceMarkup",
+      "title": " مارک آپ خدمت",
+      "showInList": true,
+      "hasFilter": false,
+      "hasOrder": true,
+      "showInExtra": false,
+      "type": "price",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": true,
+      "androidHasOrder": false,
+      "order": 4,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": []
+    },
+    {
+      "name": "discountInsuranceMarkup",
+      "title": "تخفیف مارک آپ",
+      "showInList": true,
+      "hasFilter": false,
+      "hasOrder": true,
+      "showInExtra": false,
+      "type": "number",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": false,
+      "androidHasOrder": false,
+      "order": 5,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": []
+    },
+    {
+      "name": "isMandatory",
+      "title": "خدمت اجباری محصولات نقدی",
+      "showInList": true,
+      "hasFilter": false,
+      "hasOrder": true,
+      "showInExtra": false,
+      "type": "bool",
+      "value": null,
+      "style": null,
+      "styleDark": null,
+      "link": null,
+      "androidHasFilter": false,
+      "androidHasOrder": true,
+      "order": 6,
+      "filterOrder": 0,
+      "colSpan": 1,
+      "defaultFilter": null,
+      "filterStyle": null,
+      "enums": []
+    }
+  ],
+  "setting": {
+    "TableType": "normal",
+    "Sync": null
+  },
+  "meta": {
+    "total": 2,
+    "total_in_page": 30,
+    "total_pages": 1,
+    "current_page": 1,
+    "limit": 30,
+    "From": 1,
+    "To": 2,
+    "Next": null,
+    "prev": 0
+  },
+  "links": null,
+  "extraObject": null,
+  "seoContent": null,
+  "_redirectUrl": null,
+  "errorMessage": null
+}

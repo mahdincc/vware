@@ -82,7 +82,7 @@ namespace Application.Persistence.Configurations
             builder.HasOne(e => e.CrawlerPage)
                 .WithMany()
                 .HasForeignKey(e => e.CrawlerPageId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction);
         }
     }
 }

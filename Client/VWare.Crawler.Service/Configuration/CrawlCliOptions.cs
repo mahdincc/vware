@@ -23,6 +23,12 @@ namespace VWare.Crawler.Service.Configuration
 
         public string? ConnectionString { get; set; }
 
+        public string? Seeds { get; set; }
+
+        public string? CorrelationId { get; set; }
+
+        public bool Smoke { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -87,6 +93,24 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--connectionString", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     options.ConnectionString = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--seeds", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.Seeds = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--correlationId", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.CorrelationId = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--smoke", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Smoke = true;
                     continue;
                 }
             }

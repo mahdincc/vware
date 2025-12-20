@@ -1,0 +1,868 @@
+request:
+Method: POST
+URL
+https://api.zitro.ir/public/v2/User/GetFacilityInfo
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Content-Length:
+253
+Content-Type:
+multipart/form-data; boundary=----WebKitFormBoundaryfHpA2tMdnUq3srCU
+Expires:
+0
+Host:
+api.zitro.ir
+Origin:
+https://zitro.ir
+Pragma:
+no-cache
+Referer:
+https://zitro.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+------WebKitFormBoundaryfHpA2tMdnUq3srCUContent-Disposition: form-data;name="categoryId"
+1------WebKitFormBoundaryfHpA2tMdnUq3srCUContent-Disposition: form-data;name="productCashPrice"
+42791000------WebKitFormBoundaryfHpA2tMdnUq3srCU--
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Origin:
+*
+Access-Control-Expose-Headers:
+content-disposition
+Alt-Svc:
+h3=":443"; ma=86400
+api-supported-versions:
+1.0, 2
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+upgrade-insecure-requests
+Content-Type:
+application/json; charset=utf-8; x-api-version=2
+Date:
+Sat, 20 Dec 2025 07:53:18 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body:
+{
+  "status": "500",
+  "code": 200,
+  "message": null,
+  "data": [
+    {
+      "id": 3,
+      "title": "سامانه بتا اقساطی",
+      "description": "<p>(مختص بازنشستگان سازمان تامین اجتماعی)</p>",
+      "type": 0,
+      "imageId": 25313,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25313_Beta logo.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://zitro.ir/refah-loan",
+      "hasFinancierApi": true,
+      "hasGuarantorApi": true,
+      "children": [
+        {
+          "monthlyPaymentCount": 18,
+          "facilityTitle": "18 ماهه",
+          "facilityDescription": "<p>مخصوص بازنشستگان رفاه</p>",
+          "facilityId": 1,
+          "imageId": 10929,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/10929_refah.svg",
+              "alt": ""
+            }
+          },
+          "gatewayId": 15,
+          "maxCredit": 100000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": true,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 1,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 100000,
+          "finalRefundAmount": 66234846,
+          "loanAmount": 55572727,
+          "eachRefundAmount": 3679713,
+          "difference": 0,
+          "cashPriceAfterWage": 42791000,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": false
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 70
+    },
+    {
+      "id": 18,
+      "title": "دیجی پی اعتباری",
+      "description": "<p>دیجی پی</p>",
+      "type": 0,
+      "imageId": 32015,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/32015_Credit Digipay.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://www.mydigipay.com",
+      "hasFinancierApi": false,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "از 4 قسط تا ....",
+          "facilityDescription": "<p>دیجی پی اعتباری</p>",
+          "facilityId": 17,
+          "imageId": null,
+          "images": null,
+          "gatewayId": 49,
+          "maxCredit": 500000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 0,
+          "finalRefundAmount": 50722810,
+          "loanAmount": 44930550,
+          "eachRefundAmount": 4226900,
+          "difference": 0,
+          "cashPriceAfterWage": 44930550,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": true,
+      "maxAgeToSubmit": 0
+    },
+    {
+      "id": 2,
+      "title": "بالون اقساطی",
+      "description": "<p>اعتبار 85 میلیون تومانی بالن</p>",
+      "type": 0,
+      "imageId": 17944,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/17944_Blu.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://baloan.ir/merchants/d8336f1b-d38d-4235-8d09-092be9689a09",
+      "hasFinancierApi": true,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 18,
+          "facilityTitle": " 18 ماهه",
+          "facilityDescription": "<p>بالن (بلو بانک) تا 85 میلیون تومان 12 ماهه</p>",
+          "facilityId": 2,
+          "imageId": 10928,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/10928_Bank logo.svg",
+              "alt": ""
+            }
+          },
+          "gatewayId": 7,
+          "maxCredit": 85000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": true,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 1,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 100000,
+          "finalRefundAmount": 51000831,
+          "loanAmount": 42791000,
+          "eachRefundAmount": 2833379,
+          "difference": 0,
+          "cashPriceAfterWage": 42791000,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 100
+    },
+    {
+      "id": 12,
+      "title": "دیجی پی اقساطی",
+      "description": "<p>دیجی پی</p>",
+      "type": 0,
+      "imageId": 32016,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/32016_Installment Digipay.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://www.mydigipay.com/credit/c-credit/",
+      "hasFinancierApi": false,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "تا 12 ماه",
+          "facilityDescription": "<p>دیجی پی اقساطی</p>",
+          "facilityId": 11,
+          "imageId": 15669,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/15669_Digipay.svg",
+              "alt": ""
+            }
+          },
+          "gatewayId": 8,
+          "maxCredit": 500000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 0,
+          "finalRefundAmount": 49998199,
+          "loanAmount": 44288685,
+          "eachRefundAmount": 4166516,
+          "difference": 0,
+          "cashPriceAfterWage": 44288685,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 100
+    },
+    {
+      "id": 8,
+      "title": "جت وام اقساطی",
+      "description": "<p>اعتبار جت وام (بانک ملت )</p>",
+      "type": 0,
+      "imageId": 36432,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/36432_Jetvam logo.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://www.jetvam.ir/login",
+      "hasFinancierApi": false,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "-",
+          "facilityDescription": "<p>جت وام 12 ماهه&nbsp;</p>",
+          "facilityId": 4,
+          "imageId": 15670,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/15670_Jetvam.svg",
+              "alt": ""
+            }
+          },
+          "gatewayId": 21,
+          "maxCredit": 500000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 1000000,
+          "finalRefundAmount": 48307438,
+          "loanAmount": 42791000,
+          "eachRefundAmount": 4025619,
+          "difference": 0,
+          "cashPriceAfterWage": 42791000,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 100
+    },
+    {
+      "id": 7,
+      "title": "نسیبا اقساطی",
+      "description": "<p>تسهیلات - نسیبا</p>",
+      "type": 0,
+      "imageId": 17943,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/17943_Nasiba.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://nasiba.ir/bank-creditscore",
+      "hasFinancierApi": false,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "-",
+          "facilityDescription": "<p>&nbsp;تسهیلات نسیبایی https://nasiba.ir</p>",
+          "facilityId": 8,
+          "imageId": 11914,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/11914_favicon.png",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/11914_tiny.png",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/11914_thumbnail.png",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/11914_small.png",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/11914_medium.png",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/11914_large.png",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/11914_nasiba.png",
+              "alt": ""
+            }
+          },
+          "gatewayId": 23,
+          "maxCredit": 500000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 100000,
+          "finalRefundAmount": 49273587,
+          "loanAmount": 43646820,
+          "eachRefundAmount": 4106132,
+          "difference": 0,
+          "cashPriceAfterWage": 43646820,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 100
+    },
+    {
+      "id": 16,
+      "title": "ستاره یک اقساطی",
+      "description": "<p>ستاره یک</p>",
+      "type": 0,
+      "imageId": 25315,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25315_Setare 1 logo.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "app.setareyek.ir/",
+      "hasFinancierApi": false,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "-",
+          "facilityDescription": "<p>ستاره یک1</p>",
+          "facilityId": 16,
+          "imageId": 39354,
+          "images": {
+            "favicon": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "tiny": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "thumbnail": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "small": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "medium": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "large": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            },
+            "original": {
+              "src": "https://zitro.ir/images/39354_Setare 1 logo.svg",
+              "alt": ""
+            }
+          },
+          "gatewayId": 41,
+          "maxCredit": 500000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 500000,
+          "finalRefundAmount": 48307438,
+          "loanAmount": 42791000,
+          "eachRefundAmount": 4025619,
+          "difference": 0,
+          "cashPriceAfterWage": 42791000,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": true
+        }
+      ],
+      "canUse": false,
+      "maxAgeToSubmit": 100
+    },
+    {
+      "id": 20,
+      "title": "آلدی پی اقساطی",
+      "description": "<p>آلدی پی</p>",
+      "type": 0,
+      "imageId": 36012,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/36012_Aldy Pay logo.svg",
+          "alt": ""
+        }
+      },
+      "forceInsuranceId": null,
+      "canUseFacilityWallet": true,
+      "link": "https://aldypay.com/",
+      "hasFinancierApi": true,
+      "hasGuarantorApi": false,
+      "children": [
+        {
+          "monthlyPaymentCount": 12,
+          "facilityTitle": "AldyPay",
+          "facilityDescription": "<p>آلدی -&nbsp;</p>",
+          "facilityId": 19,
+          "imageId": null,
+          "images": null,
+          "gatewayId": 55,
+          "maxCredit": 300000000,
+          "hasPrePayment": false,
+          "minPrePayment": 0,
+          "hasValidation": false,
+          "facilityWalletAmount": 0,
+          "walletChargeType": 2,
+          "showDetailInFront": false,
+          "blockedPercent": 0,
+          "expBlockDate": null,
+          "hasBlock": false,
+          "onlyCanUseFacilityWallet": false,
+          "priceChangeRange": 0,
+          "finalRefundAmount": 48307438,
+          "loanAmount": 42791000,
+          "eachRefundAmount": 4025619,
+          "difference": 0,
+          "cashPriceAfterWage": 42791000,
+          "FacilityFaq": [],
+          "showFacilityRequestButton": false
+        }
+      ],
+      "canUse": true,
+      "maxAgeToSubmit": 0
+    }
+  ],
+  "header": null,
+  "setting": null,
+  "meta": null,
+  "links": null,
+  "extraObject": null,
+  "seoContent": null,
+  "_redirectUrl": null,
+  "errorMessage": null
+}

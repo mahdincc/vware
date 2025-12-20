@@ -1,0 +1,6158 @@
+request:
+
+Method: GET
+URL
+https://api.zitro.ir/public/brands
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+api.zitro.ir
+Origin:
+https://zitro.ir
+Referer:
+https://zitro.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Origin:
+*
+Access-Control-Expose-Headers:
+content-disposition
+Alt-Svc:
+h3=":443"; ma=86400
+api-supported-versions:
+1.0
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+upgrade-insecure-requests
+Content-Type:
+application/json; charset=utf-8; x-api-version=1.0
+Date:
+Sat, 20 Dec 2025 07:30:56 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body:
+
+{
+  "status": "OK",
+  "code": 200,
+  "message": "SUCCESS",
+  "data": [
+    {
+      "id": 1,
+      "title": "اپل",
+      "brandTitle": "اپل",
+      "brandSlug": "apple",
+      "imageId": 26876,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26876_apple.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "سامسونگ",
+      "brandTitle": "سامسونگ",
+      "brandSlug": "samsung",
+      "imageId": 26877,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26877_samsung.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "هوآوی",
+      "brandTitle": "هوآوی",
+      "brandSlug": "huawei",
+      "imageId": 26878,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26878_huawei.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "شیائومی",
+      "brandTitle": "شیائومی",
+      "brandSlug": "xiaomi",
+      "imageId": 26879,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26879_favicon.png",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26879_tiny.png",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26879_thumbnail.png",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26879_small.png",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26879_medium.png",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26879_large.png",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26879_xiaomi.png",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "ال جی",
+      "brandTitle": "ال جی",
+      "brandSlug": "lg",
+      "imageId": 154,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/154_LG.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "اچ پی",
+      "brandTitle": "اچ پی",
+      "brandSlug": "hp",
+      "imageId": 155,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/155_Hp.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "ایسر",
+      "brandTitle": "ایسر",
+      "brandSlug": "acer",
+      "imageId": 156,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/156_Acer.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "ایمیلب",
+      "brandTitle": "ایمیلب",
+      "brandSlug": "imilab",
+      "imageId": 225,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/225_Imilab.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "جی بی ال",
+      "brandTitle": "جی بی ال",
+      "brandSlug": "jbl",
+      "imageId": 157,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/157_jbl.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "سونی",
+      "brandTitle": "سونی",
+      "brandSlug": "sony",
+      "imageId": 158,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/158_sony.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "کیو سی وای",
+      "brandTitle": "کیو سی وای",
+      "brandSlug": "qcy",
+      "imageId": 226,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/226_QCY.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "لنوو",
+      "brandTitle": "لنوو",
+      "brandSlug": "lenovo",
+      "imageId": 159,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/159_Lenovo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "مایکروسافت",
+      "brandTitle": "مایکروسافت",
+      "brandSlug": "microsoft",
+      "imageId": 160,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/160_microsoft.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "نوکیا",
+      "brandTitle": "نوکیا",
+      "brandSlug": "nokia",
+      "imageId": 161,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/161_nokia.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "هارمن کاردن",
+      "brandTitle": "هارمن کاردن",
+      "brandSlug": "harman-kardon",
+      "imageId": 162,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/162_harman-kardon.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "هایلو",
+      "brandTitle": "هایلو",
+      "brandSlug": "haylou",
+      "imageId": 227,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/227_HAYLOU.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 32,
+      "title": "ایسوس",
+      "brandTitle": "ایسوس",
+      "brandSlug": "asus",
+      "imageId": 163,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/163_ASUS.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 33,
+      "title": "تی سی ال",
+      "brandTitle": "تی سی ال",
+      "brandSlug": "tcl",
+      "imageId": 1999,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/1999_TCL-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 34,
+      "title": "ایکس ویژن",
+      "brandTitle": "ایکس ویژن",
+      "brandSlug": "x-vision",
+      "imageId": 2000,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2000_XVISION-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 35,
+      "title": "رپو",
+      "brandTitle": "رپو",
+      "brandSlug": "rapoo",
+      "imageId": 2001,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2001_rapoo-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 36,
+      "title": "اورایمو",
+      "brandTitle": "اورایمو",
+      "brandSlug": "oraimo",
+      "imageId": 2485,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2485_Oraimo-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 37,
+      "title": "وسترن",
+      "brandTitle": "وسترن",
+      "brandSlug": "western",
+      "imageId": 2486,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2486_Western Digital-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 38,
+      "title": "ای دیتا",
+      "brandTitle": "ای دیتا",
+      "brandSlug": "adata",
+      "imageId": 2487,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2487_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 39,
+      "title": "انکر",
+      "brandTitle": "انکر",
+      "brandSlug": "anker",
+      "imageId": 2488,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2488_ADATA-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 40,
+      "title": "نت باکس",
+      "brandTitle": "نت باکس",
+      "brandSlug": "netbox",
+      "imageId": 3215,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/3215_Netbox-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 41,
+      "title": "اوکولوس",
+      "brandTitle": "اوکولوس",
+      "brandSlug": "oculus",
+      "imageId": 2489,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2489_Oculus-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 42,
+      "title": "آسیاتک",
+      "brandTitle": "آسیاتک",
+      "brandSlug": "asiatech",
+      "imageId": 2490,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2490_AsiaTech-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 43,
+      "title": "دل",
+      "brandTitle": "دل",
+      "brandSlug": "dell",
+      "imageId": 2944,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/2944_DELL-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 44,
+      "title": "ام اس آی",
+      "brandTitle": "ام اس آی",
+      "brandSlug": "msi",
+      "imageId": 3086,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/3086_MSI-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 45,
+      "title": "گرین لاین",
+      "brandTitle": "گرین لاین",
+      "brandSlug": "green-lion",
+      "imageId": 32109,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/32109_Green Lion-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 47,
+      "title": "آکی",
+      "brandTitle": "آکی",
+      "brandSlug": "aukey",
+      "imageId": 3214,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/3214_AUKEY-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 48,
+      "title": "آی تل",
+      "brandTitle": "آی تل",
+      "brandSlug": "itel",
+      "imageId": 3120,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/3120_Itel-Site-Artboard-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 49,
+      "title": "هادرون",
+      "brandTitle": "هادرون",
+      "brandSlug": "hadron",
+      "imageId": 6808,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6808_HADRON.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 50,
+      "title": "اسپیگن",
+      "brandTitle": "اسپیگن",
+      "brandSlug": "spigen",
+      "imageId": 6809,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6809_SPIGEN.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 51,
+      "title": "یونیک",
+      "brandTitle": "یونیک",
+      "brandSlug": "uniq",
+      "imageId": 6810,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6810_UNIQ-0۱.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 52,
+      "title": "ویزارو",
+      "brandTitle": "ویزارو",
+      "brandSlug": "wizaro",
+      "imageId": 6807,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6807_VIZZARO.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 53,
+      "title": "بازیک",
+      "brandTitle": "بازیک",
+      "brandSlug": "bazic",
+      "imageId": 8024,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8024_BAZIC.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 54,
+      "title": "انرژیا",
+      "brandTitle": "انرژیا",
+      "brandSlug": "energia",
+      "imageId": 6806,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6806_ENERGEA.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 56,
+      "title": " راک رز",
+      "brandTitle": " راک رز",
+      "brandSlug": "rock-rose",
+      "imageId": 6804,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6804_ROCKSOSE.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 57,
+      "title": "متفرقه",
+      "brandTitle": "متفرقه",
+      "brandSlug": "other",
+      "imageId": 7982,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/7982_Others LOGO.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 58,
+      "title": "داریا",
+      "brandTitle": "داریا",
+      "brandSlug": "daria",
+      "imageId": 6803,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6803_DARIA_01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 59,
+      "title": "توشیبا",
+      "brandTitle": "توشیبا",
+      "brandSlug": "toshiba",
+      "imageId": 6802,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6802_TOSHIBA_01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 60,
+      "title": "بیتس",
+      "brandTitle": "بیتس",
+      "brandSlug": "beats",
+      "imageId": 6801,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6801_Beats_01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 61,
+      "title": "----",
+      "brandTitle": "----",
+      "brandSlug": "----",
+      "imageId": 6800,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6800_Playstation_01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 62,
+      "title": "-----",
+      "brandTitle": "-----",
+      "brandSlug": "-----",
+      "imageId": 6798,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6798_xbox-seeklogo.com.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 63,
+      "title": "موتورولا",
+      "brandTitle": "موتورولا",
+      "brandSlug": "motorola",
+      "imageId": 6799,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/6799_Motorola_01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 64,
+      "title": "دایسون",
+      "brandTitle": "دایسون",
+      "brandSlug": "dyson",
+      "imageId": 8022,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8022_dyson-seeklogo-4.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 65,
+      "title": "یوفی",
+      "brandTitle": "یوفی",
+      "brandSlug": "eufy",
+      "imageId": 8023,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8023_EUFY.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 66,
+      "title": "گلوری",
+      "brandTitle": "گلوری",
+      "brandSlug": "glory",
+      "imageId": 8670,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8670_Glori-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 67,
+      "title": "اوسمو",
+      "brandTitle": "اوسمو",
+      "brandSlug": "osmo",
+      "imageId": 8669,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8669_dji-Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 68,
+      "title": "ویکو",
+      "brandTitle": "ویکو",
+      "brandSlug": "wiko",
+      "imageId": 8871,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/8871_Wiko.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 70,
+      "title": "COOLER MASTER",
+      "brandTitle": "COOLER MASTER",
+      "brandSlug": "cooler-master",
+      "imageId": 9852,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/9852_favicon.jpg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/9852_tiny.jpg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/9852_thumbnail.jpg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/9852_small.jpg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/9852_medium.jpg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/9852_large.jpg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/9852_Cooler master-07.jpg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 71,
+      "title": "بلک شارک",
+      "brandTitle": "بلک شارک",
+      "brandSlug": "black-shark",
+      "imageId": 11433,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11433_Site-Logo-Black Shark-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 72,
+      "title": "د لینک",
+      "brandTitle": "د لینک",
+      "brandSlug": "d-link",
+      "imageId": 11431,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11431_Site-Logo-Dlink-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 73,
+      "title": "فورس",
+      "brandTitle": "فورس",
+      "brandSlug": "force",
+      "imageId": null,
+      "images": null
+    },
+    {
+      "id": 74,
+      "title": "فلر",
+      "brandTitle": "فلر",
+      "brandSlug": "feller",
+      "imageId": 11429,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11429_Site-Logo-Feller-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 75,
+      "title": "وکال",
+      "brandTitle": "وکال",
+      "brandSlug": "vokal",
+      "imageId": 11427,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11427_Site-Logo-VOCAL-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 76,
+      "title": "ریلمی",
+      "brandTitle": "ریلمی",
+      "brandSlug": "realme",
+      "imageId": 11423,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11423_Site-Logo-Realme-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 77,
+      "title": "کاترپیلار",
+      "brandTitle": "کاترپیلار",
+      "brandSlug": "caterpillar",
+      "imageId": 11426,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11426_Site-Artboard-CAT-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 78,
+      "title": "آریته",
+      "brandTitle": "آریته",
+      "brandSlug": "ariete",
+      "imageId": 11424,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11424_Site-Logo-Ariete-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 79,
+      "title": "ناتینگ فون ",
+      "brandTitle": "ناتینگ فون ",
+      "brandSlug": "nothing-phone",
+      "imageId": 11422,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11422_Site-Logo-Nothing-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 80,
+      "title": "پرومیت",
+      "brandTitle": "پرومیت",
+      "brandSlug": "promate",
+      "imageId": 11421,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11421_Site-Logo-Promate-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 81,
+      "title": "هانیول",
+      "brandTitle": "هانیول",
+      "brandSlug": "honeywell",
+      "imageId": 11420,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11420_Site-Honeywell-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 82,
+      "title": "بلکین",
+      "brandTitle": "بلکین",
+      "brandSlug": "belkin",
+      "imageId": 11419,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11419_Site-Belkin-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 83,
+      "title": "dev",
+      "brandTitle": "dev",
+      "brandSlug": "dev",
+      "imageId": 11434,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11434_Site-Logo-DEV-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 84,
+      "title": "گو پرو",
+      "brandTitle": "گو پرو",
+      "brandSlug": "gopro",
+      "imageId": 11437,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11437_Site-Logo -GOpro-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 85,
+      "title": "ریمکس ",
+      "brandTitle": "ریمکس ",
+      "brandSlug": "remax",
+      "imageId": 11607,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11607_Site-Artboard-Logo-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 86,
+      "title": "گوگل ",
+      "brandTitle": "گوگل ",
+      "brandSlug": "google",
+      "imageId": 11828,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/11828_Site-Artboard-Google-02-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 87,
+      "title": "وگر",
+      "brandTitle": "وگر",
+      "brandSlug": "woger",
+      "imageId": 15834,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15834_favicon.webp",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15834_tiny.webp",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15834_thumbnail.webp",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15834_small.webp",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15834_medium.webp",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15834_large.webp",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15834_VEP-60031.webp",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 89,
+      "title": "BLACK VIEW ",
+      "brandTitle": "BLACK VIEW ",
+      "brandSlug": "blackview",
+      "imageId": null,
+      "images": null
+    },
+    {
+      "id": 91,
+      "title": "تسکو",
+      "brandTitle": "تسکو",
+      "brandSlug": "tsco",
+      "imageId": 15387,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15387_Brands-01.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 92,
+      "title": "گرین",
+      "brandTitle": "گرین",
+      "brandSlug": "green",
+      "imageId": 15388,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15388_Brands-03.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 93,
+      "title": "لوجی کی",
+      "brandTitle": "لوجی کی",
+      "brandSlug": "logickey",
+      "imageId": 15389,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15389_Brands-04.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 94,
+      "title": "دیپ کول",
+      "brandTitle": "دیپ کول",
+      "brandSlug": "deepcool",
+      "imageId": 15390,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15390_Brands-05.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 95,
+      "title": "آنتک",
+      "brandTitle": "آنتک",
+      "brandSlug": "antec",
+      "imageId": 15391,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15391_Brands-06.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 96,
+      "title": "گیگابایت",
+      "brandTitle": "گیگابایت",
+      "brandSlug": "gigabyte",
+      "imageId": 15392,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15392_Brands-08.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 97,
+      "title": "اوست",
+      "brandTitle": "اوست",
+      "brandSlug": "avast",
+      "imageId": 15393,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15393_Brands-10.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 98,
+      "title": "اکستورم",
+      "brandTitle": "اکستورم",
+      "brandSlug": "extorm",
+      "imageId": 15394,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15394_Brands-12.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 99,
+      "title": "کوگار",
+      "brandTitle": "کوگار",
+      "brandSlug": "cougar",
+      "imageId": 15395,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15395_Brands-13.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 100,
+      "title": "کورسیر",
+      "brandTitle": "کورسیر",
+      "brandSlug": "corsair",
+      "imageId": 15396,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15396_Brands-14.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 101,
+      "title": "لیان لی",
+      "brandTitle": "لیان لی",
+      "brandSlug": "lian-li",
+      "imageId": 15397,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15397_Brands-18.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 102,
+      "title": "سیلور استون",
+      "brandTitle": "سیلور استون",
+      "brandSlug": "silverstone",
+      "imageId": 15398,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15398_Brands-11.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 103,
+      "title": "هایت",
+      "brandTitle": "هایت",
+      "brandSlug": "hyte",
+      "imageId": 15399,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15399_Brands-09.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 104,
+      "title": "ان زد اکس تی",
+      "brandTitle": "ان زد اکس تی",
+      "brandSlug": "nzxt",
+      "imageId": 15400,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15400_Brands-07.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 105,
+      "title": "مسترتک",
+      "brandTitle": "مسترتک",
+      "brandSlug": "mastertech",
+      "imageId": 15401,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15401_Brands-02.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 106,
+      "title": "اف اس پی",
+      "brandTitle": "اف اس پی",
+      "brandSlug": "fsp",
+      "imageId": 15402,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15402_21 - FSP.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 107,
+      "title": "اف دی کی",
+      "brandTitle": "اف دی کی",
+      "brandSlug": "fdk",
+      "imageId": 15409,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15409_FDK.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 108,
+      "title": "جی اسکیل",
+      "brandTitle": "جی اسکیل",
+      "brandSlug": "gskill",
+      "imageId": 15410,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15410_G.Skill.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 109,
+      "title": "گیل",
+      "brandTitle": "گیل",
+      "brandSlug": "geil",
+      "imageId": 15411,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15411_Geil.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 110,
+      "title": "کینگ استون",
+      "brandTitle": "کینگ استون",
+      "brandSlug": "kingston",
+      "imageId": 15412,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15412_Kingston.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 111,
+      "title": "کروشیال",
+      "brandTitle": "کروشیال",
+      "brandSlug": "crucial",
+      "imageId": 15413,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15413_Micron Crucial.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 112,
+      "title": "میکرون",
+      "brandTitle": "میکرون",
+      "brandSlug": "micron",
+      "imageId": 15414,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15414_Micron.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 113,
+      "title": "پیترویوت",
+      "brandTitle": "پیترویوت",
+      "brandSlug": "patriot",
+      "imageId": 15415,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15415_Patriot.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 114,
+      "title": "تیم گروپ",
+      "brandTitle": "تیم گروپ",
+      "brandSlug": "team-group",
+      "imageId": 15416,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15416_Team Group.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 115,
+      "title": "ریورسانگ",
+      "brandTitle": "ریورسانگ",
+      "brandSlug": "riversong",
+      "imageId": 17021,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/17021_Riversong.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 116,
+      "title": "داهوا",
+      "brandTitle": "داهوا",
+      "brandSlug": "dahua",
+      "imageId": 15638,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15638_Dahua.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 117,
+      "title": "ای ام دی",
+      "brandTitle": "ای ام دی",
+      "brandSlug": "amd",
+      "imageId": 15709,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15709_AMD.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 118,
+      "title": "اینتل",
+      "brandTitle": "اینتل",
+      "brandSlug": "intel",
+      "imageId": 15710,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15710_Intel.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 119,
+      "title": "اسراک",
+      "brandTitle": "اسراک",
+      "brandSlug": "asrock",
+      "imageId": 15711,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15711_ARock.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 120,
+      "title": "وسترن دیجیتال",
+      "brandTitle": "وسترن دیجیتال",
+      "brandSlug": "western-digital",
+      "imageId": 15712,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15712_Western digital.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 121,
+      "title": "سیگیت",
+      "brandTitle": "سیگیت",
+      "brandSlug": "seagate",
+      "imageId": 15713,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15713_Seagate.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 122,
+      "title": "ترمال تیک",
+      "brandTitle": "ترمال تیک",
+      "brandSlug": "thermaltake",
+      "imageId": 15781,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15781_PC Brands_Thermaltake.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 123,
+      "title": "گیم مکس",
+      "brandTitle": "گیم مکس",
+      "brandSlug": "game-max",
+      "imageId": 15782,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15782_PC Brands_GAMEMAX.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 124,
+      "title": "ایندورفی",
+      "brandTitle": "ایندورفی",
+      "brandSlug": "indorfi",
+      "imageId": 15783,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15783_PC Brands_Endorfy.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 125,
+      "title": "شارکون",
+      "brandTitle": "شارکون",
+      "brandSlug": "sharkoon",
+      "imageId": 15784,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15784_PC Brands_Sharkoon.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 126,
+      "title": "ریدمکس",
+      "brandTitle": "ریدمکس",
+      "brandSlug": "raidmax",
+      "imageId": 15785,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15785_PC Brands_RaidMax.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 127,
+      "title": "او سی پی سی",
+      "brandTitle": "او سی پی سی",
+      "brandSlug": "ocpc",
+      "imageId": 15786,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15786_PC Brands_OCPC.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 128,
+      "title": "گمدیاس",
+      "brandTitle": "گمدیاس",
+      "brandSlug": "gamdias",
+      "imageId": 15787,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15787_PC Brands_GAMDIAS.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 129,
+      "title": "فرکتال",
+      "brandTitle": "فرکتال",
+      "brandSlug": "fractal",
+      "imageId": 15788,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15788_PC Brands_Fractal.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 130,
+      "title": "آرکتک",
+      "brandTitle": "آرکتک",
+      "brandSlug": "arctic",
+      "imageId": 15789,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/15789_PC Brands_ARKTEK.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 131,
+      "title": "آنر",
+      "brandTitle": "آنر",
+      "brandSlug": "honor",
+      "imageId": 17020,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/17020_honor.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 132,
+      "title": "لپرسو",
+      "brandTitle": "لپرسو",
+      "brandSlug": "lepresso",
+      "imageId": 18139,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/18139_Lepresso.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 133,
+      "title": "تکنو",
+      "brandTitle": "تکنو",
+      "brandSlug": "tecno",
+      "imageId": null,
+      "images": null
+    },
+    {
+      "id": 134,
+      "title": "بلندجت",
+      "brandTitle": "بلندجت",
+      "brandSlug": "blendjet",
+      "imageId": null,
+      "images": null
+    },
+    {
+      "id": 135,
+      "title": "زیترو",
+      "brandTitle": "زیترو",
+      "brandSlug": "zitro",
+      "imageId": 19680,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/19680_zitro.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 136,
+      "title": "پرودو",
+      "brandTitle": "پرودو",
+      "brandSlug": "porodo",
+      "imageId": 22241,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/22241_Prodo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 137,
+      "title": "کانن",
+      "brandTitle": "کانن",
+      "brandSlug": "canon",
+      "imageId": 22242,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/22242_Canon.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 138,
+      "title": "کنوود",
+      "brandTitle": "کنوود",
+      "brandSlug": "kenwood",
+      "imageId": 22243,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/22243_Kenwood_Logo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 139,
+      "title": "ونبو",
+      "brandTitle": "ونبو",
+      "brandSlug": "wanbo",
+      "imageId": null,
+      "images": null
+    },
+    {
+      "id": 140,
+      "title": "میجیا",
+      "brandTitle": "میجیا",
+      "brandSlug": "mijia",
+      "imageId": 23031,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23031_Mijia.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 141,
+      "title": "جی پلاس",
+      "brandTitle": "جی پلاس",
+      "brandSlug": "gplus",
+      "imageId": 25150,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25150_Gplus.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 142,
+      "title": "هایپر ایکس",
+      "brandTitle": "هایپر ایکس",
+      "brandSlug": "hyperx",
+      "imageId": 23213,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23213_HyperX.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 143,
+      "title": "بنکیو",
+      "brandTitle": "بنکیو",
+      "brandSlug": "benq",
+      "imageId": 23214,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23214_BenQ.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 144,
+      "title": "نیکون",
+      "brandTitle": "نیکون",
+      "brandSlug": "nikon",
+      "imageId": 23215,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23215_Nikon.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 145,
+      "title": "لاجیتک",
+      "brandTitle": "لاجیتک",
+      "brandSlug": "logitech",
+      "imageId": 23216,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23216_Logitech.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 146,
+      "title": "دی ایکس ریسر",
+      "brandTitle": "دی ایکس ریسر",
+      "brandSlug": "dxracer",
+      "imageId": 23217,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23217_DxRacer.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 147,
+      "title": "ریزر",
+      "brandTitle": "ریزر",
+      "brandSlug": "razer",
+      "imageId": 23518,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23518_Razer.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 148,
+      "title": "رددراگون",
+      "brandTitle": "رددراگون",
+      "brandSlug": "reddragon",
+      "imageId": 23519,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23519_Reddragon.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 149,
+      "title": "تی دگر",
+      "brandTitle": "تی دگر",
+      "brandSlug": "t-dagger",
+      "imageId": 23520,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23520_Tdagger.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 150,
+      "title": "بلک ویو",
+      "brandTitle": "بلک ویو",
+      "brandSlug": "black-view",
+      "imageId": 23992,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/23992_Blackview.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 151,
+      "title": "نینتندو",
+      "brandTitle": "نینتندو",
+      "brandSlug": "nintendo",
+      "imageId": 24047,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/24047_Nintendo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 152,
+      "title": "دوو",
+      "brandTitle": "دوو",
+      "brandSlug": "daewoo",
+      "imageId": 24206,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/24206_Daewoo.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 153,
+      "title": "فیلیپس",
+      "brandTitle": "فیلیپس",
+      "brandSlug": "philips",
+      "imageId": 25094,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25094_Philips.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 154,
+      "title": "بیسوس",
+      "brandTitle": "بیسوس",
+      "brandSlug": "baseus",
+      "imageId": 25109,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25109_baseus.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 155,
+      "title": "ارلدام",
+      "brandTitle": "ارلدام",
+      "brandSlug": "earldom",
+      "imageId": 25110,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25110_Earldom.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 156,
+      "title": "مک دودو",
+      "brandTitle": "مک دودو",
+      "brandSlug": "mc-dodo",
+      "imageId": 25111,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25111_Mcdodo-Logo_02.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 157,
+      "title": "موفی",
+      "brandTitle": "موفی",
+      "brandSlug": "mophie",
+      "imageId": 25149,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25149_Mophie.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 158,
+      "title": "یوشنگکو",
+      "brandTitle": "یوشنگکو",
+      "brandSlug": "yoshengko",
+      "imageId": 25294,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25294_Youshengku.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 159,
+      "title": "لفان",
+      "brandTitle": "لفان",
+      "brandSlug": "lifan",
+      "imageId": 25204,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/25204_Lefan.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 160,
+      "title": "هوتو",
+      "brandTitle": "هوتو",
+      "brandSlug": "hoto",
+      "imageId": 26613,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26613_Hoto.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 161,
+      "title": "گلوریمی",
+      "brandTitle": "گلوریمی",
+      "brandSlug": "glorimi",
+      "imageId": 26607,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26607_Glorimi.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 162,
+      "title": "میبرو",
+      "brandTitle": "میبرو",
+      "brandSlug": "mibro",
+      "imageId": 26608,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26608_Mibro.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 163,
+      "title": "اومن",
+      "brandTitle": "اومن",
+      "brandSlug": "omen",
+      "imageId": 26609,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26609_Omen.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 164,
+      "title": "کیسلکت",
+      "brandTitle": "کیسلکت",
+      "brandSlug": "kieslect",
+      "imageId": 26611,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26611_Kieslect.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 165,
+      "title": "امیزفیت",
+      "brandTitle": "امیزفیت",
+      "brandSlug": "amazfit",
+      "imageId": 26612,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26612_Amazfit.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 166,
+      "title": "نکسار",
+      "brandTitle": "نکسار",
+      "brandSlug": "nexar",
+      "imageId": 26744,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26744_Nexar.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 168,
+      "title": "زانتی ",
+      "brandTitle": "زانتی ",
+      "brandSlug": "zaneti",
+      "imageId": 34698,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34698_Zaneti.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 169,
+      "title": "اومنی ",
+      "brandTitle": "اومنی ",
+      "brandSlug": "omni",
+      "imageId": 26861,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/26861_Hp.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 170,
+      "title": "ویربل",
+      "brandTitle": "ویربل",
+      "brandSlug": "wirbel",
+      "imageId": 34715,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34715_Wirbel.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 172,
+      "title": "کاسیو",
+      "brandTitle": "کاسیو",
+      "brandSlug": "casio",
+      "imageId": 27302,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/27302_Casio.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 173,
+      "title": "جنرال آیس ",
+      "brandTitle": "جنرال آیس ",
+      "brandSlug": "general-ice",
+      "imageId": 27617,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/27617_General Ice.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 174,
+      "title": "سونتی می",
+      "brandTitle": "سونتی می",
+      "brandSlug": "sonti-mi",
+      "imageId": 27618,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/27618_70mai.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 175,
+      "title": "مباشی",
+      "brandTitle": "مباشی",
+      "brandSlug": "MEBASHI",
+      "imageId": 32191,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/32191_Mebashi.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 176,
+      "title": "وستینگهاوس",
+      "brandTitle": "وستینگهاوس",
+      "brandSlug": "Westinghouse",
+      "imageId": 32192,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/32192_Westinghouse.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 177,
+      "title": "بنتلی ",
+      "brandTitle": "بنتلی ",
+      "brandSlug": "BENTLEY",
+      "imageId": 34717,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34717_bentley.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 178,
+      "title": "آراروکس ",
+      "brandTitle": "آراروکس ",
+      "brandSlug": "Ararox",
+      "imageId": 35247,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/35247_Ararox.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 179,
+      "title": "اپکسل  ",
+      "brandTitle": "اپکسل  ",
+      "brandSlug": "Apexel",
+      "imageId": 34701,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34701_Apexel.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 180,
+      "title": "یومیو",
+      "brandTitle": "یومیو",
+      "brandSlug": "omiio",
+      "imageId": 34700,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34700_Umiio.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 181,
+      "title": "بینتک",
+      "brandTitle": "بینتک",
+      "brandSlug": "BYINTEK",
+      "imageId": 34716,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34716_Byintek.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 182,
+      "title": "گیگ اسپیس ",
+      "brandTitle": "گیگ اسپیس ",
+      "brandSlug": "GEEK-SPACE",
+      "imageId": 35245,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/35245_favicon.png",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/35245_tiny.png",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/35245_thumbnail.png",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/35245_small.png",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/35245_medium.png",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/35245_large.png",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/35245_GIG-Space Website.png",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 183,
+      "title": "وریتی",
+      "brandTitle": "وریتی",
+      "brandSlug": "verity",
+      "imageId": 34718,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34718_Verity.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 184,
+      "title": "فوجی فیلم ",
+      "brandTitle": "فوجی فیلم ",
+      "brandSlug": "FUJIFILM",
+      "imageId": 34699,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34699_Fujifilm.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 185,
+      "title": "شیائودا",
+      "brandTitle": "شیائودا",
+      "brandSlug": "XIAODA",
+      "imageId": 34879,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/34879_Xiaoda.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 186,
+      "title": "تی سی اچ",
+      "brandTitle": "تی سی اچ",
+      "brandSlug": "tch-phone",
+      "imageId": 36588,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/36588_TCH.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 187,
+      "title": "میگل",
+      "brandTitle": "میگل",
+      "brandSlug": "migel",
+      "imageId": 38986,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/38986_Migel.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 188,
+      "title": "سن دیسک",
+      "brandTitle": "سن دیسک",
+      "brandSlug": "sandisk",
+      "imageId": 39299,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/39299_Sandisk.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 189,
+      "title": "آ ا گ",
+      "brandTitle": "آ ا گ",
+      "brandSlug": "aeg",
+      "imageId": 39334,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/39334_AEG.svg",
+          "alt": ""
+        }
+      }
+    },
+    {
+      "id": 190,
+      "title": "بوش",
+      "brandTitle": "بوش",
+      "brandSlug": "bosch",
+      "imageId": 39335,
+      "images": {
+        "favicon": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "tiny": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "thumbnail": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "small": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "medium": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "large": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        },
+        "original": {
+          "src": "https://zitro.ir/images/39335_Bosch.svg",
+          "alt": ""
+        }
+      }
+    }
+  ],
+  "header": null,
+  "setting": null,
+  "meta": null,
+  "links": null,
+  "extraObject": null,
+  "seoContent": null,
+  "_redirectUrl": null,
+  "errorMessage": null
+}

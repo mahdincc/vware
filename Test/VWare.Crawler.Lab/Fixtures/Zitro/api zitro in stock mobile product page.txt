@@ -1,0 +1,103 @@
+request:
+Method: GET
+URL
+https://api.zitro.ir/product/getInsuranceDetials?categoryId=1&brand=%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF&model=%DA%AF%D9%88%D8%B4%DB%8C%20%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84%20%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF%20%DA%AF%D9%84%DA%A9%D8%B3%DB%8C%20A56%205G%20%D8%B8%D8%B1%D9%81%DB%8C%D8%AA%20256%20%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA%20%D8%B1%D9%85%208%20%DA%AF%DB%8C%DA%AF%D8%A7%D8%A8%D8%A7%DB%8C%D8%AA%20-%20%D9%88%DB%8C%D8%AA%D9%86%D8%A7%D9%85&price=43855120&insuranceId=60
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+api.zitro.ir
+Origin:
+https://zitro.ir
+Referer:
+https://zitro.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Origin:
+*
+Access-Control-Expose-Headers:
+content-disposition
+Alt-Svc:
+h3=":443"; ma=86400
+api-supported-versions:
+1.0, 2
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+upgrade-insecure-requests
+Content-Type:
+application/json; charset=utf-8; x-api-version=1.0
+Date:
+Sat, 20 Dec 2025 07:53:18 GMT
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body:
+
+{
+  "status": "OK",
+  "code": 200,
+  "message": "SUCCESS",
+  "data": {
+    "premiumId": null,
+    "productPrice": null,
+    "productCategory": null,
+    "productBrand": null,
+    "productModel": null,
+    "totalPremiumAmount": 877102.0,
+    "wagePercent": null,
+    "wageAmount": null,
+    "includeTax": null,
+    "taxPercent": null,
+    "taxAmount": 0.0,
+    "coverage": "<p>جزئيات بیمه&nbsp;<br>بیمه سامان بخش زیادی از خسارات حوادث زیر را جبران می&zwnj;کند:</p>\r\n<p>1. سرقت انواع گوشی&zwnj; موبایل، لپ&zwnj;تاپ، کنسول بازی و سایر لوازم الکتریکی<br>2. انواع صدمات فیزیکی مانند ضربه دیدگی، شکستگی و آب&zwnj;خوردگی غیرعمدی<br>3. آتش&zwnj;سوزی و انفجار&zwnj;های غیرعمدی<br>4. سوختگی یا نیم&zwnj;سوز شدن، القای الکتریکی، اتصال کوتاه و نوسانات ولتاژ غیرعمدی<br>توجه: موبایل&zwnj;های رجیستر شده و تبلت&zwnj;های سیم کارت خور رجیستر شده شامل پوشش سرقت به هر علت (کف زنی ، قاپ زنی و زورگیری) می&zwnj;باشند.</p>\r\n<p>توجه: برای ثبت بیمه وارد پروفایل کاربری خود در سایت زیترو شوید و اطلاعات خود شامل کد ملی و تاریخ تولد را تکمیل نمایید</p>",
+    "termsAndConditions": null,
+    "description": [
+      null
+    ],
+    "discount": 877102,
+    "primiumId": null
+  },
+  "header": null,
+  "setting": null,
+  "meta": null,
+  "links": null,
+  "extraObject": null,
+  "seoContent": null,
+  "_redirectUrl": null,
+  "errorMessage": null
+}

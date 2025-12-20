@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -9,6 +10,8 @@ using System.Text.Json.Serialization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Crawler.Clients;
+using Crawler.Core;
 using Crawler.Infrastructure.Policies;
 using Crawler.Interfaces;
 using Crawler.Providers;
@@ -26,13 +29,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Domain;
-using VWare.Crawler.Service.Exporters;
 using VWare.Crawler.Service.Interfaces;
-using VWare.Crawler.Service.Normalization;
-using VWare.Crawler.Service.Orchestration;
-using VWare.Crawler.Service.Parsers;
-using VWare.Crawler.Service.Persistence;
-using VWare.Crawler.Service.Providers;
+using VWare.Crawler.Service.Execution;
+using VWare.Crawler.Service.Shops;
+using VWare.Crawler.Service.Sinks;
+using VWare.Crawler.Service.Sources;
 
 return await MainAsync(args);
 
@@ -48,6 +49,7 @@ static async Task<int> MainAsync(string[] args)
 
     var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
     var configuration = BuildConfiguration(environment);
+    Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
     var config = configuration.Get<LabRootConfig>() ?? new LabRootConfig();
     ApplyCliOverrides(config, cli);
 
@@ -826,49 +828,6 @@ static IDisposable? CreateEnvScope(Shop shop, LabRootConfig config, LabCliOption
     return overrides.Count == 0 ? null : new EnvScope(overrides);
 }
 
-static async Task<int> RunFixtureModeAsync(
-    KalamikProvider provider,
-    IReadOnlyList<CrawlSeed> seeds,
-    LabResultWriter writer,
-    CancellationToken cancellationToken)
-{
-    if (seeds.Count == 0)
-    {
-        Log.Warning("No fixtures found.");
-        return 1;
-    }
-
-    foreach (var seed in seeds)
-    {
-        if (string.IsNullOrWhiteSpace(seed.FixturePath) || !File.Exists(seed.FixturePath))
-        {
-            writer.WriteEntry(LabLogEntry.CreateSkipped(seed.Shop, seed.RowIndex, seed.Url, "fixture-missing", "fixture"));
-            continue;
-        }
-
-        var html = await File.ReadAllTextAsync(seed.FixturePath, cancellationToken);
-        var result = provider.ParseProductHtml(seed.Url, html);
-        var entry = LabLogEntry.FromGeneric(seed, new List<ProductShopViewModel>
-        {
-            new ProductShopViewModel
-            {
-                Link = seed.Url,
-                Price = result.Price ?? 0,
-                Color = result.ColorOptions.FirstOrDefault()?.Title ?? string.Empty,
-                Warranty = string.Empty,
-                Status = result.Available.HasValue ? (result.Available.Value ? "in-stock" : "out-of-stock") : null,
-                PartNumber = result.Sku
-            }
-        }, TimeSpan.Zero);
-        entry.UrlKind = "fixture";
-        entry.Message = result.ErrorMessage;
-        entry.RawHtmlLength = result.RawHtmlLength;
-        writer.WriteEntry(entry);
-    }
-
-    return 0;
-}
-
 static async Task<int> RunFixturePipelineAsync(
     Shop shop,
     LabCliOptions cli,
@@ -877,16 +836,67 @@ static async Task<int> RunFixturePipelineAsync(
     CancellationToken cancellationToken)
 {
     var settings = BuildFixtureServiceSettings(shop, cli, config, outputPath);
-    var request = new CrawlRequest
+    var runRequest = new CrawlRunRequest
     {
-        Shop = shop,
         Source = CrawlSource.Fixtures,
+        ShopFilter = shop,
         Max = settings.Max ?? config.Lab.MaxRows,
         Variants = cli.VariantMode,
         UseDb = false,
         OutputPath = outputPath,
-        FixturesPath = settings.FixturesPath
+        FixturesPath = settings.FixturesPath,
+        CorrelationId = Guid.NewGuid().ToString("N"),
+        RunId = Guid.NewGuid().ToString("N"),
+        Environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production",
+        IsSmokeRun = false
     };
+
+    if (!config.Settings.Calculator.TryGetValue(shop.ToString(), out var labProfile))
+    {
+        Log.Error("No calculator profile configured for shop '{Shop}'.", shop);
+        return 1;
+    }
+
+    var method = ResolveCrawlerMethod(config, shop);
+    var options = new CrawlerOptions
+    {
+        Method = method,
+        RepeatCount = ResolveRepeatCount(config, shop),
+        Delay = ResolveTaskDelay(config, shop),
+        BatchSizeForRunTasks = ResolveBatchSize(config, shop),
+        ShowChrome = labProfile.ShowChrome
+    };
+
+    var creator = new LabShopCreator(shop)
+    {
+        IsActive = labProfile.IsActive,
+        Options = options
+    };
+
+    var profile = new ShopRuntimeProfile
+    {
+        Shop = shop,
+        Options = options,
+        Method = method,
+        IsActive = labProfile.IsActive,
+        Creator = creator
+    };
+
+    var targets = FixtureCatalog.LoadTargets(runRequest.FixturesPath ?? string.Empty, shop, runRequest.Max);
+    if (targets.Count == 0)
+    {
+        Log.Warning("No fixtures found.");
+        return 1;
+    }
+
+    var attempts = targets.Select(target => new CrawlAttempt
+    {
+        Target = target,
+        ShopProfile = profile,
+        NormalizedLink = target.Url,
+        ShouldCrawl = true,
+        UrlHash = CrawlAttempt.ComputeUrlHash(target.Url)
+    }).ToList();
 
     var kalamikProvider = new KalamikProvider();
     var parsers = new IShopPageParser[]
@@ -897,18 +907,29 @@ static async Task<int> RunFixturePipelineAsync(
         new Mobile140FixtureParser()
     };
 
-    var orchestrator = new CrawlerOrchestrator(
-        settings,
-        new ShopParserRegistry(parsers),
+    var parserRegistry = new ShopParserRegistry(parsers);
+    var executor = new FixtureMethodExecutor(new FixtureCrawlProvider(), parserRegistry);
+    var executorResolver = new MethodExecutorResolver(new IMethodExecutor[] { executor });
+    var throttle = new ShopThrottle(settings.Throttling);
+    var shopCrawler = new ShopCrawler(settings, throttle, executorResolver, NullLogger<ShopCrawler>.Instance);
+    var resultSink = new CrawlResultSink(
+        NullCrawlRepository.Instance,
         new DefaultNormalizer(),
-        new ShopThrottle(settings.Throttling),
-        new FixtureCrawlProvider(),
-        NullLogger<CrawlerOrchestrator>.Instance);
+        NullCrawlerQaExporter.Instance,
+        NullLogger<CrawlResultSink>.Instance);
 
-    await using (var writer = new JsonlResultWriter(outputPath))
+    var plan = new CrawlPlan
     {
-        await orchestrator.RunAsync(request, NullCrawlRepository.Instance, writer, NullCrawlerQaExporter.Instance, cancellationToken);
-    }
+        Request = runRequest,
+        Attempts = attempts,
+        ResultSink = resultSink
+    };
+
+    var crawlResults = new ConcurrentDictionary<(Shop Shop, string Link), CrawlParseResult>();
+    await resultSink.BeginRunAsync(plan, cancellationToken);
+    var summary = await shopCrawler.CrawlAsync(shop, attempts, plan, crawlResults, resultSink, cancellationToken);
+    var summaries = new Dictionary<Shop, CrawlRunSummary> { [shop] = summary };
+    await resultSink.EndRunAsync(plan, crawlResults, summaries, cancellationToken);
 
     var goldenPath = ResolveGoldenPath(cli, config);
     if (!string.IsNullOrWhiteSpace(goldenPath))
@@ -939,19 +960,6 @@ static CrawlerServiceSettings BuildFixtureServiceSettings(
             MaxConcurrency = 1
         }
     };
-
-    var shopProfile = new ShopCrawlProfile
-    {
-        Enabled = true,
-        Method = ResolveCrawlerMethod(config, shop),
-        DelaySeconds = ResolveTaskDelay(config, shop),
-        RepeatCount = ResolveRepeatCount(config, shop),
-        BatchSize = ResolveBatchSize(config, shop),
-        MaxConcurrency = 1,
-        MinDelayMs = 0
-    };
-
-    settings.Shops[shop.ToString()] = shopProfile;
     return settings;
 }
 
@@ -1872,6 +1880,47 @@ internal sealed class LabRunSummary
     [JsonPropertyName("captchaRate")]
     public string CaptchaRate =>
         TotalEntries == 0 ? "0%" : $"{(double)CaptchaCount / TotalEntries:P1}";
+}
+
+internal sealed class LabShopCreator : ShopCreator
+{
+    private readonly LabShopFactory _factory;
+
+    public LabShopCreator(Shop shop)
+    {
+        _factory = new LabShopFactory(shop);
+    }
+
+    public override IShopFactory FactoryMethod() => _factory;
+
+    private sealed class LabShopFactory : IShopFactory
+    {
+        private readonly Shop _shop;
+
+        public LabShopFactory(Shop shop)
+        {
+            _shop = shop;
+        }
+
+        public string Name => _shop.ToString();
+
+        public ConsoleColor Color => ConsoleColor.Gray;
+
+        public string BaseUrl => string.Empty;
+
+        public bool IsActive { get; set; }
+
+        public CrawlerOptions? Options { get; set; }
+
+        public string? Username => null;
+
+        public string? Password => null;
+
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return Task.FromResult(new List<ProductShopViewModel>());
+        }
+    }
 }
 
 internal sealed class EnvScope : IDisposable

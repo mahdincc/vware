@@ -1,0 +1,53 @@
+request:
+
+Method: OPTIONS
+URL
+https://services.mobile140.com/client/Product/Preview
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Access-Control-Request-Headers:
+authorization,content-type,domain
+Access-Control-Request-Method:
+POST
+Connection:
+keep-alive
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 204 No Content
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+authorization,content-type,domain
+Access-Control-Allow-Methods:
+POST
+Access-Control-Allow-Origin:
+https://mobile140.com
+Date:
+Sat, 20 Dec 2025 12:06:59 GMT
+H-Real-IP:
+151.238.79.37
+Server:
+Microsoft-IIS/10.0
+Vary:
+Origin

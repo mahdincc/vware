@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Domains.Enums;
 using Domains.ViewModels;
 using VWare.Crawler.Service.Domain;
-using VWare.Crawler.Service.Normalization;
+using VWare.Crawler.Service.Execution;
 using Xunit;
 
 namespace Crawler.Tests

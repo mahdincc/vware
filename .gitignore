@@ -399,3 +399,43 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+#############################################
+# VWare additions (fix Codex snapshot noise)
+#############################################
+
+# Large scraped page asset folders (e.g., "page_files" from Save Page As)
+**/*_files/
+
+# Common web assets that explode fixture size (keep raw HTML/JSON instead)
+**/*.webp
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.gif
+**/*.svg
+**/*.ico
+**/*.woff
+**/*.woff2
+**/*.ttf
+**/*.eot
+**/*.css
+**/*.map
+
+# Browser/network capture artifacts (keep only if explicitly needed)
+**/*.har
+**/*.har.gz
+
+# Playwright / Selenium / crawlers output
+playwright-report/
+test-results/
+downloads/
+traces/
+videos/
+screenshots/
+
+# OS junk
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

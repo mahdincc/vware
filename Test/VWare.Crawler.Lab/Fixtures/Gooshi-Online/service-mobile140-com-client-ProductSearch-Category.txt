@@ -1,0 +1,2751 @@
+request:
+
+Method: POST
+URL
+https://services.mobile140.com/client/ProductSearch/Category
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+163
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
+
+request body:
+{
+  "category": "samsung-phone",
+  "title": null,
+  "brands": null,
+  "propertyOptionIds": null,
+  "minAmount": null,
+  "maxAmount": null,
+  "inStock": false,
+  "order": 3,
+  "page": 1,
+  "pageSize": 12
+}
+
+response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Fri, 19 Dec 2025 12:29:08 GMT
+H-Real-IP:
+37.221.9.116
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+{
+  "data": {
+    "products": {
+      "items": [
+        {
+          "id": 125744,
+          "slug": "samsung-galaxy-s25-ultra-512gb-ram-12gb-mobile-phone-5g-vietnam",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 512 گیگابایت رم 12 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209868,
+              "optionId": 43950,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 159999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 209869,
+              "optionId": 43951,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Silver",
+                  "display": "نقره ای",
+                  "color": "{\"r\":211,\"g\":211,\"b\":211,\"a\":1}"
+                }
+              ],
+              "amount": 162999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209870,
+              "optionId": 43952,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Light Blue",
+                  "display": "آبی روشن",
+                  "color": "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 162999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209871,
+              "optionId": 43953,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Grey",
+                  "display": "خاکستری",
+                  "color": "{\"r\":178,\"g\":190,\"b\":181,\"a\":1}"
+                }
+              ],
+              "amount": 162999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 221980,
+              "optionId": 68755,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Jet black",
+                  "display": "جت بلک",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 159999000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "f7bf2a3c-c37c-4f9a-bb78-c598702b4ad0.png",
+            "672a565b-4e64-41f4-976c-0ca064f6b6ca.png",
+            "a6a2164f-e38e-4ad4-a44c-cfd1f30045b5.png",
+            "9044a2b0-af57-4c36-8a1a-77734922ef4a.png",
+            "4939c5ab-40e0-4512-ae3d-180b4a5fedfb.png"
+          ],
+          "properties": [
+            "پردازنده CPU : Qualcomm SM8750-AB Snapdragon 8 Elite (3 nm)",
+            "ظرفیت حافظه داخلی : 512 گیگابایت",
+            "حافظه رم RAM : 12 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Dynamic LTPO AMOLED 2X"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":211,\"g\":211,\"b\":211,\"a\":1}",
+            "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}",
+            "{\"r\":178,\"g\":190,\"b\":181,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126386,
+          "slug": "samsung-galaxy-a17-128gb-6gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل A17 ظرفیت 128 گیگابایت رم 6 گیگابایت - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211229,
+              "optionId": 45950,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": 19822000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211296,
+              "optionId": 46056,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Blue",
+                  "display": "آبی",
+                  "color": "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 19777000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211297,
+              "optionId": 46057,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 19888000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "b16923cd-516e-48e4-93eb-8e71a5136892.png",
+            "be70f4d3-73b2-4b06-bb50-6a8b3bbf106c.png",
+            "d020ec2b-50d0-416b-b397-3171c4c47c3c.jpg",
+            "ffaf7119-e63b-467d-9330-f9a0cc2ecfe9.png",
+            "81c490eb-0867-472b-a091-4ab99eb235f7.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 6 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}",
+            "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126387,
+          "slug": "samsung-galaxy-a17-256gb-8gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل A17 ظرفیت 256 گیگابایت رم 8 گیگابایت - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211230,
+              "optionId": 45951,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211230,
+                    "quantity": null,
+                    "used": 14
+                  }
+                },
+                "amount": 1544640
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Blue",
+                  "display": "آبی",
+                  "color": "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 25744000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211294,
+              "optionId": 46054,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211294,
+                    "quantity": null,
+                    "used": 74
+                  }
+                },
+                "amount": 1544640
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 25744000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211295,
+              "optionId": 46055,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211295,
+                    "quantity": null,
+                    "used": 9
+                  }
+                },
+                "amount": 1551000
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": 25850000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "09e666e8-b050-444a-be0d-f06bccf84209.png",
+            "ea4caeee-94c3-4feb-a72d-acad7cdab965.webp",
+            "725092bf-0ec2-46bc-841f-766e84b216c5.webp",
+            "5f8a6249-e2ac-40be-acb5-b59089080a40.webp",
+            "31583869-c9ae-4650-bb34-9ee6725bf62c.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 256 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126352,
+          "slug": "samsung-galaxy-a07-128gb-ram-4gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A07 ظرفیت 128 گیگابایت رم 4 گیگابایت",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211166,
+              "optionId": 45877,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211166,
+                    "quantity": null,
+                    "used": 91
+                  }
+                },
+                "amount": 797700
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 13295000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211170,
+              "optionId": 45881,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211170,
+                    "quantity": null,
+                    "used": 29
+                  }
+                },
+                "amount": 797400
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 13290000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211171,
+              "optionId": 45882,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211171,
+                    "quantity": null,
+                    "used": 15
+                  }
+                },
+                "amount": 797400
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 13290000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "0698c49f-bfd2-49ba-aebb-6005ff74bc13.png",
+            "20310fa2-e938-4004-973e-6372bd3f4d4f.jpg",
+            "605459be-ef89-4744-805d-0f6e73c12cae.jpg",
+            "99cfa51f-7813-47b5-84d5-e1081d46cd22.jpg",
+            "f13bde3c-c45d-4483-b980-a9ed4f446495.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 4 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125716,
+          "slug": "samsung-galaxy-a36-128gb-ram-8gb-5g-vietnam",
+          "title": "گوشی موبایل سامسونگ مدل A36 ظرفیت 128 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209768,
+              "optionId": 43849,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209768,
+                    "quantity": null,
+                    "used": 12
+                  }
+                },
+                "amount": 1831800
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 30530000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 209891,
+              "optionId": 43973,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lemon",
+                  "display": "لیمویی",
+                  "color": "{\"r\":233,\"g\":255,\"b\":142,\"a\":1}"
+                }
+              ],
+              "amount": 30300000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209892,
+              "optionId": 43974,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 27999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209893,
+              "optionId": 43975,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209893,
+                    "quantity": null,
+                    "used": 4
+                  }
+                },
+                "amount": 1837800
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 30630000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "19a95a2c-3df4-4401-8f43-7f34af79a471.png",
+            "86dd499b-7574-4742-aee2-6e94034abfe7.png",
+            "ffb93645-e1f3-48c0-bc4e-111c5bcead05.png",
+            "ef6017e7-0c9a-4d5a-a759-e1e17cbe1d07.webp",
+            "d47f42fd-b867-409e-b2d3-94126021a6c6.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : کوالکام SM6475-AB اسنپدراگون نسل ششم ۳ (۴ نانومتری)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":233,\"g\":255,\"b\":142,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126351,
+          "slug": "samsung-galaxy-a07-64gb-ram-4gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A07 ظرفیت 64 گیگابایت رم 4 گیگابایت",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211165,
+              "optionId": 45876,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 10699000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211168,
+              "optionId": 45879,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 10599000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211169,
+              "optionId": 45880,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 10333000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "e5e78b5b-01a2-405f-81ea-3ded74e6aa93.png",
+            "a80d48a0-00f2-48dc-b623-41b0f3d242a2.jpg",
+            "efee9372-b21c-41dd-9573-9b535393e4d0.jpg",
+            "abda3843-4405-4eca-aa1a-676146d62ae8.jpg",
+            "decf8644-fc6e-41c4-9e9e-d0e8455c5bdc.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 64 گیگابایت",
+            "حافظه رم RAM : 4 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126393,
+          "slug": "samsung-galaxy-s25-fe-256-gb-ram-8gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل S25 FE ظرفیت 256 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211252,
+              "optionId": 46011,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 70999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211298,
+              "optionId": 46058,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Navy Blue",
+                  "display": "سرمه ای",
+                  "color": "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+                }
+              ],
+              "amount": 65999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211299,
+              "optionId": 46059,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Light Blue",
+                  "display": "آبی روشن",
+                  "color": "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 69999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211300,
+              "optionId": 46060,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 71999000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "8198b3e1-37ea-4ca5-b39c-b205fde18527.png",
+            "583e917a-24a5-4175-9c49-a21ccdc8275b.png",
+            "4ac723ae-794a-4a1a-ab6b-f0c14871fef4.png",
+            "24ae18f4-e4ac-4ceb-af99-32a85d49aa8e.webp",
+            "dc5cc4aa-cf88-4da7-b3e2-0909ed939c52.png"
+          ],
+          "properties": [
+            "پردازنده CPU : اگزینوس ۲۴۰۰ (۴ نانومتری)",
+            "ظرفیت حافظه داخلی : 256 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Dynamic LTPO AMOLED 2X"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}",
+            "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125747,
+          "slug": "samsung-galaxy-a56-128gb-ram-8gb-mobile-phone",
+          "title": "گوشی موبایل سامسونگ مدل A56 ظرفیت 128 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209887,
+              "optionId": 43969,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": 35999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 209888,
+              "optionId": 43970,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Olive Green",
+                  "display": "سبز زیتونی",
+                  "color": "{\"r\":78,\"g\":72,\"b\":40,\"a\":1}"
+                }
+              ],
+              "amount": 33599000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209889,
+              "optionId": 43971,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 35999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210592,
+              "optionId": 45128,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Pink",
+                  "display": "صورتی",
+                  "color": "{\"r\":255,\"g\":0,\"b\":118,\"a\":1}"
+                }
+              ],
+              "amount": 34222000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "4a24b5ce-fcf9-40e2-80fa-ad5649f3a08f.png",
+            "7ee93777-a695-467b-aa13-a5519c0fb81f.png",
+            "36ffbc74-e86a-4b5d-9180-2b85ce9988d4.png",
+            "3e963f75-5aa3-4349-bed4-5477d8c199e1.webp",
+            "2a977001-d5b5-4fc6-a844-9606e54f9046.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : اگزینوس ۱۵۸۰ (۴ نانومتری)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}",
+            "{\"r\":78,\"g\":72,\"b\":40,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":255,\"g\":0,\"b\":118,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125625,
+          "slug": "samsung-galaxy-s25-ultra-256gb-ram-12gb-5g-vietnam",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 256 گیگابایت رم 12 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209210,
+              "optionId": 42927,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209210,
+                    "quantity": null,
+                    "used": 7
+                  }
+                },
+                "amount": 8872200
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 147870000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209214,
+              "optionId": 42935,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Silver",
+                  "display": "نقره ای",
+                  "color": "{\"r\":211,\"g\":211,\"b\":211,\"a\":1}"
+                }
+              ],
+              "amount": 95999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209215,
+              "optionId": 42937,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Light Blue",
+                  "display": "آبی روشن",
+                  "color": "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 99999000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209333,
+              "optionId": 43173,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209333,
+                    "quantity": null,
+                    "used": 4
+                  }
+                },
+                "amount": 8839980
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Grey",
+                  "display": "خاکستری",
+                  "color": "{\"r\":178,\"g\":190,\"b\":181,\"a\":1}"
+                }
+              ],
+              "amount": 147333000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211587,
+              "optionId": 53896,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 211587,
+                    "quantity": null,
+                    "used": 13
+                  }
+                },
+                "amount": 8897700
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Jet black",
+                  "display": "جت بلک",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 148295000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "597d52d1-2b71-420a-9c54-627fa5009ed0.png",
+            "6c75e191-9b4d-4ab8-86a6-d954cff563e1.png",
+            "4eeb3ee8-10ae-49de-9ec0-3f7cd26c4cff.png",
+            "b118d0ea-aad7-477d-9814-dfcbfc86e94c.png",
+            "e9602f73-d1f7-498b-80b5-643b7b310ec6.png"
+          ],
+          "properties": [
+            "پردازنده CPU : Qualcomm SM8750-AB Snapdragon 8 Elite (3 nm)",
+            "ظرفیت حافظه داخلی : 256 گیگابایت",
+            "حافظه رم RAM : 12 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش :  Dynamic LTPO AMOLED 2X"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":211,\"g\":211,\"b\":211,\"a\":1}",
+            "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}",
+            "{\"r\":178,\"g\":190,\"b\":181,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125759,
+          "slug": "samsung-galaxy-a26-128gb-ram-6gb-mobile-phone-5g-vietnam",
+          "title": "گوشی موبایل سامسونگ مدل A26 ظرفیت 128 گیگابایت رم 6 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209934,
+              "optionId": 44019,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209934,
+                    "quantity": null,
+                    "used": 113
+                  }
+                },
+                "amount": 1499940
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 24999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 209935,
+              "optionId": 44020,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 21222000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209936,
+              "optionId": 44021,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Warm Pink",
+                  "display": "گلبهی",
+                  "color": "{\"r\":250,\"g\":150,\"b\":135,\"a\":1}"
+                }
+              ],
+              "amount": 22666000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209937,
+              "optionId": 44022,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 23499000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "96bee65f-23a7-4db5-b643-2897ff22e636.png",
+            "4afdb720-8e1d-46e6-bc2c-793a44d64765.png",
+            "5dcf743c-4161-43c2-a47f-01ff9e802f01.png",
+            "756b5fe8-028f-4a81-b8af-43bd78767591.png",
+            "4457d2c8-f3ce-4dd4-86eb-e3b1e004cb02.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : اگزینوس ۱۳۸۰ (۵ نانومتری) - جهانی",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 6 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":250,\"g\":150,\"b\":135,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          ]
+        },
+        {
+          "id": 114813,
+          "slug": "samsung-galaxy-a06-64gb-ram-4gb",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A06 ظرفیت 64 گیگابایت رم 4 گیگابایت",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 197801,
+              "optionId": 30109,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 197801,
+                    "quantity": null,
+                    "used": 52
+                  }
+                },
+                "amount": 657000
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 10950000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 197808,
+              "optionId": 30123,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Golden",
+                  "display": "طلایی",
+                  "color": "{\"r\":204,\"g\":153,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 9111000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209336,
+              "optionId": 43179,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": {
+                  "id": 67,
+                  "display": "جشنواره شب یلدا",
+                  "expired": "2025-12-22T00:00:00",
+                  "variant": {
+                    "id": 209336,
+                    "quantity": null,
+                    "used": 15
+                  }
+                },
+                "amount": 663600
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Blue",
+                  "display": "آبی",
+                  "color": "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 11060000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "da7f7a5c-b0b2-46aa-930a-08f954c4e487.png",
+            "64d34a2c-f881-4719-9621-f658841a2e16.webp",
+            "6f41c887-565a-435f-b84d-045c04eefedf.webp",
+            "e097f35e-a88b-4a18-a472-afc6f3c276a3.webp",
+            "27f6bf5d-89d1-4461-b410-23c871dcee4f.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G85 (12 nm)",
+            "ظرفیت حافظه داخلی : 64 گیگابایت",
+            "حافظه رم RAM : 4 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":204,\"g\":153,\"b\":0,\"a\":1}",
+            "{\"r\":15,\"g\":5,\"b\":255,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125758,
+          "slug": "samsung-galaxy-a26-256gb-ram-8gb-mobile-phone-5g-vietnam",
+          "title": "گوشی موبایل سامسونگ مدل A26 ظرفیت 256 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209927,
+              "optionId": 44012,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 27999000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 209928,
+              "optionId": 44013,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 25777000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209929,
+              "optionId": 44014,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Warm Pink",
+                  "display": "گلبهی",
+                  "color": "{\"r\":250,\"g\":150,\"b\":135,\"a\":1}"
+                }
+              ],
+              "amount": 28630000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 209930,
+              "optionId": 44015,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 28199000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "b2868fe9-8549-48f7-b6ef-ec5f70098a0e.png",
+            "86f5759c-aae8-4f8b-aecb-39c0af368557.png",
+            "d77f15e1-ca81-49b7-b181-409c68b2fedd.png",
+            "0b3f51a0-5a92-4985-a5a0-3694a5b8f55a.png",
+            "bce56d44-bff8-4adb-9f78-5e4f06a22082.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : اگزینوس ۱۳۸۰ (۵ نانومتری) - جهانی",
+            "ظرفیت حافظه داخلی : 256 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : Super AMOLED"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":250,\"g\":150,\"b\":135,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          ]
+        }
+      ],
+      "page": 1,
+      "pageSize": 12,
+      "total": 75,
+      "pageCount": 7,
+      "firstIndex": 1,
+      "lastIndex": 12
+    },
+    "category": {
+      "category": {
+        "name": "samsung-phone",
+        "display": "گوشی سامسونگ",
+        "fullName": "گوشی موبایل >> گوشی سامسونگ",
+        "slug": "",
+        "file": "c4c4ec56-3635-45da-a1c0-0d3e117fd0c0.png",
+        "body": "<h2><span style=\"font-size: 20px\">قیمت و خرید گوشی سامسونگ | راهنمای جامع مدل‌ها، نسخه‌ها و نکات خرید</span></h2><p>در دنیای متنوع <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-mobile\"><strong>گوشی موبایل</strong></a>، برند <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/brand-samsung\"><strong>سامسونگ</strong></a> یکی از معتبرترین و پرفروش‌ترین نام‌ها در بازار ایران و جهان به شمار می‌آید. دلیل این محبوبیت، تنوع بسیار بالا در قیمت و مدل‌ها، کیفیت ساخت مطلوب، طراحی به‌روز و پشتیبانی از فناوری‌های نوین است. در این دسته بندی <strong>انواع گوشی‌های سامسونگ</strong>، تمام آنچه برای <strong>خرید گوشی سامسونگ</strong> لازم دارید، از معرفی مدل‌ها گرفته تا بررسی قیمت‌های روز و <strong>جدیدترین گوشی‌های پرچم‌دار سامسونگ</strong>، برایتان گردآوری شده است.</p><p>&nbsp;</p><h2><span style=\"font-size: 20px\">گوشی‌ سامسونگ جدید 2025: مدل‌های نوین و ویژگی‌های برتر</span></h2><p><span style=\"font-size: 14px\">گوشی‌های سامسونگ در سری‌های مختلف مانند <strong>A، S، M، F، Z، FE و Note</strong> عرضه می‌شوند. این تنوع باعث می‌شود تا با هر بودجه و نیاز کاربری، بتوان یک مدل مناسب پیدا کرد. سامسونگ در سال 2025 با عرضه گوشی‌هایی چون <strong>Galaxy S25 Ultra</strong>، <strong>Galaxy A56</strong> و <strong>Galaxy M15 5G</strong> بار دیگر توجه بازار را جلب کرد. قدرت سخت‌افزاری بالا، نمایشگرهای باکیفیت Dynamic AMOLED، دوربین‌های پیشرفته، فناوری هوش مصنوعی اختصاصی Galaxy AI و طراحی مدرن، تنها بخشی از دلایل محبوبیت این برند هستند.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 18px\">سری‌های مختلف گوشی سامسونگ</span></h3><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری A</strong>: میان‌رده‌هایی با قیمت مناسب و مشخصات قابل توجه. مدل‌هایی مانند Galaxy A55، A34 و A14 جزو پرفروش‌ترین‌های بازار هستند.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری M</strong>: مناسب برای کاربرانی که باتری قوی اولویت آن‌هاست. مدل‌هایی مثل Galaxy M33، M54 و جدیدتر از همه M15 با باتری‌های 6000 تا 7000 میلی‌آمپر گزینه‌هایی عالی برای استفاده طولانی هستند.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری S</strong>: پرچمدارهای سامسونگ که جدیدترین فناوری‌ها را در خود دارند. مدل <strong>Galaxy S25 Ultra</strong> با دوربین چهارگانه 200 مگاپیکسلی، تراشه Snapdragon 8 Gen 4، هوش مصنوعی داخلی و طراحی یکپارچه، بهترین گوشی سامسونگ 2025 و یکی از بهترین گوشی‌های اندرویدی بازار است.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری Z</strong>: گوشی‌های تاشوی سامسونگ مانند Galaxy Z Fold 6 و Galaxy Z Flip 6، انتخابی نوآورانه برای کسانی که به دنبال طراحی خاص، دو نمایشگر و فناوری متفاوت هستند.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری F</strong>: اقتصادی‌ترین مدل‌های سامسونگ با تمرکز بر قیمت پایین و عملکرد پایه برای کاربرانی با بودجه محدود. اگر به دنبال گوشی ارزان سامسونگ با اندروید به‌روز هستید، این سری گزینه‌ای مناسب است.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری FE</strong>: نسخه اقتصادی از گوشی‌های پرچمدار، مانند Galaxy S23 FE، که امکانات بالا را با قیمت کمتر ارائه می‌دهد.</span></p><p><span style=\"font-size: 14px\"><strong>گوشی سامسونگ سری Note:</strong> گوشی‌های بزرگ و حرفه‌ای برای کاربرانی که به صفحه نمایش وسیع و ویژگی‌های خاص نیاز دارند. مدل‌هایی مانند Galaxy Note 20 Ultra، با قلم S Pen، به کاربران تجربه‌ای حرفه‌ای و مناسب برای کارهای گرافیکی و نوشتاری ارائه می‌دهد.</span></p><p>&nbsp;</p><h2><span style=\"font-size: 20px\">خرید جدیدترین گوشی سامسونگ در سال 2025</span></h2><p><span style=\"font-size: 14px\">در سال جدید، سامسونگ مدل‌های زیر را با بهبودهای سخت‌افزاری و نرم‌افزاری به بازار عرضه کرده است:</span></p><ul><li style=\"font-size: 14px\"><strong>Galaxy S25، S25+ و S25 Ultra</strong> با قدرت بیشتر، طراحی بهینه، دوربین‌های هوشمند و پشتیبانی از <strong>Galaxy AI.</strong></li><li style=\"font-size: 14px\"><strong>Galaxy A56 و A16</strong> به عنوان گوشی‌های میان‌رده با ارزش خرید بالا.</li><li style=\"font-size: 14px\"><strong>Galaxy M15 و M35 5G</strong> با تمرکز بر باتری و عملکرد پایدار برای استفاده طولانی‌مدت.</li><li style=\"font-size: 14px\"><strong>Galaxy Z Fold 6 و Z Flip 6</strong> به عنوان گوشی‌های تاشوی نسل جدید با طراحی قوی‌تر و نمایشگرهای مقاوم‌تر.</li><li style=\"font-size: 14px\">&nbsp;</li><li style=\"font-size: 14px\"><h2><span style=\"font-size: 20px\">قیمت بروز گوشی‌ سامسونگ؛ از اقتصادی تا پرچمدار</span></h2></li></ul><p><span style=\"font-size: 14px\">در <strong>موبایل 140</strong> قیمت گوشی‌های سامسونگ <strong>به‌صورت لحظه‌ای به‌روز</strong> می‌شود. این برند بازه قیمتی متنوعی را پوشش می‌دهد:</span></p><p>گوشی‌های اقتصادی از <strong>حدود 3 تا 8 میلیون</strong> تومان (مانند A04 یا F14)</p><p>گوشی‌های میان‌رده<strong> تا 15 میلیون</strong> تومان (مانند A24، A34، M14)</p><p>گوشی‌های بالارده <strong>تا 25 میلیون</strong> تومان (مانند A55، S21 FE، M54)</p><p>گوشی‌های پرچمدار <strong>بالای 30 میلیون</strong> تومان (مانند S25 Ultra، Z Fold 6، Z Flip 6)</p><p>&nbsp;</p><h3><span style=\"font-size: 18px\">لیست قیمت بروز گوشی سامسونگ</span></h3><table><tbody><tr><td><strong>مدل گوشی</strong></td><td><strong>ویژگی‌ها</strong></td><td><strong>لینک خرید</strong></td></tr><tr><td><strong>Samsung Galaxy S25 Ultra</strong></td><td>پرچم‌دار سامسونگ با دوربین 200 مگاپیکسلی، پردازنده Snapdragon 8 Gen 4، نمایشگر 6.9 اینچی Dynamic AMOLED و پشتیبانی از قلم S Pen.</td><td><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-single/samsung-galaxy-s25-ultra-256gb-ram-12gb-mobile-phone-5g\">خرید Galaxy S25 Ultra</a></td></tr><tr><td><strong>Samsung Galaxy A56</strong></td><td>میان‌رده با طراحی مدرن، دوربین 50 مگاپیکسلی، صفحه نمایش 6.7 اینچی Super AMOLED و باتری 5000 میلی‌آمپر.</td><td><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-single/samsung-galaxy-a56-256gb-ram-12gb-5g-vietnam\">خرید Galaxy A56</a></td></tr><tr><td><strong>Samsung Galaxy S25 FE&nbsp;</strong></td><td>گوشی میان رده با باتری 4900 میلی‌آمپر، صفحه نمایش 6.7 اینچی Super AMOLED و دوربین 50 مگاپیکسلی.</td><td><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-single/samsung-galaxy-s25-fe-256-gb-ram-8gb-mobile-phone\">خرید Galaxy S25 FE</a></td></tr><tr><td><strong>Samsung Galaxy Z Fold 7</strong></td><td>گوشی تاشو با نمایشگر داخلی 8 اینچی، پردازنده Snapdragon 8 Elite، دوربین 200 مگاپیکسلی و طراحی منعطف.</td><td><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-single/samsung-galaxy-z-fold7-256gb-12gb-ram-mobile-phone-5g\">خرید Galaxy Z Fold 7</a></td></tr></tbody></table><p>&nbsp;</p><h2><span style=\"font-size: 20px\">قیمت خرید گوشی سامسونگ از موبایل 140</span></h2><p><span style=\"font-size: 14px\"><strong>فروشگاه اینترنتی موبایل 140</strong> با سابقه‌ای بیش از دو دهه، امکان <strong>مشاهده تصاویر واقعی، بررسی ویدیوهای آنباکس، مقایسه مدل‌ها، دریافت مشاوره تخصصی و حتی خرید اقساطی گوشی سامسونگ</strong> را برای کاربران فراهم کرده است. همچنین می‌توانید </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-mobile-accessories\"><span style=\"font-size: 14px\"><strong>لوازم جانبی اصلی سامسونگ</strong></span></a><span style=\"font-size: 14px\">، مانند </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-mobile-charger\"><span style=\"font-size: 14px\"><strong>شارژر سامسونگ</strong></span></a><span style=\"font-size: 14px\">، </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-samsung-handsfree\"><span style=\"font-size: 14px\"><strong>هندزفری بی‌سیم سامسونگ</strong></span></a><span style=\"font-size: 14px\">، </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-samsung-screen-protector\"><span style=\"font-size: 14px\"><strong>گلس سامسونگ</strong></span></a><span style=\"font-size: 14px\"> و </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-samsung-smartwatch\"><span style=\"font-size: 14px\"><strong>ساعت هوشمند Galaxy Watch</strong></span></a><span style=\"font-size: 14px\"> را نیز همراه گوشی خود سفارش دهید.</span></p><p>&nbsp;</p><h2><span style=\"font-size: 20px\">خرید آنلاین گوشی سامسونگ</span></h2><p><span style=\"font-size: 14px\"><strong>خرید گوشی سامسونگ</strong>، به دلیل تنوع بالا، کیفیت ساخت عالی، آپدیت سریع سیستم عامل، و فناوری‌های نوین مانند Galaxy AI، همیشه یکی از بهترین انتخاب‌هاست. با مراجعه به صفحه گوشی سامسونگ در موبایل 140، می‌توانید با قیمت روز، مدل‌های جدید، تصاویر واقعی و خدمات کامل، تجربه‌ای متفاوت از خرید گوشی داشته باشید. اگر به دنبال <strong>بهترین گوشی سامسونگ</strong> هستید یا قصد دارید <strong>گوشی سامسونگ ارزان</strong>، <strong>گوشی تاشو سامسونگ</strong>، یا <strong>مدل‌های پرچمدار Galaxy S25</strong> را خریداری کنید، اینجا بهترین مکان برای شروع انتخاب شماست.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 18px\">راهنمای خرید قسطی گوشی سامسونگ</span></h3><p><span style=\"font-size: 14px\">در <strong>فروشگاه موبایل 140</strong>، می‌توانید بر اساس بودجه، نیاز، برند و سری گوشی، مدل مناسب خود را پیدا کنید. اگر بین چند مدل مردد هستید، ابزار مقایسه گوشی‌ها به شما کمک می‌کند تا با مشاهده مشخصات دقیق و قیمت‌ها، انتخاب آگاهانه‌تری داشته باشید. همچنین با استفاده از امکان </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/landing-installment\"><span style=\"font-size: 14px\"><strong>خرید اقساطی گوشی سامسونگ</strong></span></a><span style=\"font-size: 14px\">، می‌توانید گوشی دلخواه خود را بدون فشار مالی تهیه کنید.</span></p>",
+        "seo": null,
+        "parameters": []
+      },
+      "properties": [
+        {
+          "id": 93854,
+          "display": "ظرفیت حافظه داخلی",
+          "options": [
+            {
+              "id": 63921,
+              "display": "1 ترابایت"
+            },
+            {
+              "id": 63922,
+              "display": "512 گیگابایت"
+            },
+            {
+              "id": 63923,
+              "display": "256 گیگابایت"
+            },
+            {
+              "id": 63924,
+              "display": "128 گیگابایت"
+            },
+            {
+              "id": 63925,
+              "display": "64 گیگابایت"
+            },
+            {
+              "id": 63926,
+              "display": "32 گیگابایت"
+            },
+            {
+              "id": 63927,
+              "display": "16 گیگابایت"
+            },
+            {
+              "id": 63929,
+              "display": "4 گیگابایت"
+            },
+            {
+              "id": 63934,
+              "display": "128 مگابایت"
+            },
+            {
+              "id": 63937,
+              "display": "64 مگابایت"
+            },
+            {
+              "id": 63940,
+              "display": "32 مگابایت"
+            },
+            {
+              "id": 63943,
+              "display": "16 مگابایت"
+            },
+            {
+              "id": 63945,
+              "display": "8 مگابایت"
+            },
+            {
+              "id": 64067,
+              "display": "24 مگابایت"
+            },
+            {
+              "id": 64265,
+              "display": "4 مگابایت"
+            }
+          ]
+        },
+        {
+          "id": 93855,
+          "display": "حافظه رم RAM",
+          "options": [
+            {
+              "id": 63949,
+              "display": "12 گیگابایت"
+            },
+            {
+              "id": 63950,
+              "display": "8 گیگابایت"
+            },
+            {
+              "id": 63951,
+              "display": "6 گیگابایت"
+            },
+            {
+              "id": 63952,
+              "display": "4 گیگابایت"
+            },
+            {
+              "id": 63953,
+              "display": "3 گیگابایت"
+            },
+            {
+              "id": 63954,
+              "display": "2 گیگابایت"
+            },
+            {
+              "id": 64064,
+              "display": "32 مگابایات"
+            },
+            {
+              "id": 64164,
+              "display": "16 گیگابایت"
+            },
+            {
+              "id": 64166,
+              "display": "64 مگابایت"
+            },
+            {
+              "id": 64167,
+              "display": "48 مگابایت"
+            },
+            {
+              "id": 64264,
+              "display": "4 مگابایت"
+            },
+            {
+              "id": 64526,
+              "display": "128 مگابایت"
+            },
+            {
+              "id": 64560,
+              "display": "2 مگابایت"
+            },
+            {
+              "id": 64619,
+              "display": "8 مگابایت"
+            },
+            {
+              "id": 64776,
+              "display": "512 مگابایت"
+            }
+          ]
+        },
+        {
+          "id": 93872,
+          "display": "کیفیت دوربین اصلی",
+          "options": [
+            {
+              "id": 63978,
+              "display": "200 مگاپیکسل"
+            },
+            {
+              "id": 63979,
+              "display": "108 مگاپیکسل"
+            },
+            {
+              "id": 63980,
+              "display": "64 مگاپیکسل"
+            },
+            {
+              "id": 63981,
+              "display": "50 مگاپیکسل"
+            },
+            {
+              "id": 63982,
+              "display": "48 مگاپیکسل"
+            },
+            {
+              "id": 63984,
+              "display": "16 مگاپیکسل"
+            },
+            {
+              "id": 63985,
+              "display": "13 مگاپیکسل"
+            },
+            {
+              "id": 63986,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 63987,
+              "display": "8 مگاپیکسل"
+            },
+            {
+              "id": 63988,
+              "display": "5 مگاپیکسل"
+            },
+            {
+              "id": 63990,
+              "display": "2 مگاپیکسل"
+            },
+            {
+              "id": 63993,
+              "display": "کمتر از 1 مگاپیکسل"
+            },
+            {
+              "id": 64071,
+              "display": "0.3 مگاپیکسل"
+            },
+            {
+              "id": 64168,
+              "display": "100 مگاپیکسل"
+            },
+            {
+              "id": 64262,
+              "display": "32 مگاپیکسل"
+            },
+            {
+              "id": 64616,
+              "display": "10 مگاپیکسل"
+            },
+            {
+              "id": 64617,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 64824,
+              "display": "0.08 مگاپیکسل"
+            }
+          ]
+        },
+        {
+          "id": 94283,
+          "display": "پشتیبانی از زبان فارسی",
+          "options": [
+            {
+              "id": 64523,
+              "display": "دارد"
+            }
+          ]
+        },
+        {
+          "id": 94187,
+          "display": "کیبورد فارسی",
+          "options": [
+            {
+              "id": 64299,
+              "display": "دارد"
+            },
+            {
+              "id": 64300,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 73818,
+          "display": "تعداد سیم کارت",
+          "options": [
+            {
+              "id": 53835,
+              "display": "تک سیم کارت"
+            },
+            {
+              "id": 53836,
+              "display": "دو سیم کارت"
+            }
+          ]
+        },
+        {
+          "id": 73744,
+          "display": "سال عرضه",
+          "options": [
+            {
+              "id": 53702,
+              "display": "2025"
+            },
+            {
+              "id": 53703,
+              "display": "2024"
+            },
+            {
+              "id": 53704,
+              "display": "2023"
+            },
+            {
+              "id": 63885,
+              "display": "2022"
+            },
+            {
+              "id": 63886,
+              "display": "2021"
+            },
+            {
+              "id": 63887,
+              "display": "2020"
+            },
+            {
+              "id": 63888,
+              "display": "2019"
+            },
+            {
+              "id": 63889,
+              "display": "2018"
+            },
+            {
+              "id": 63892,
+              "display": "2016"
+            }
+          ]
+        },
+        {
+          "id": 93916,
+          "display": "سیستم عامل",
+          "options": [
+            {
+              "id": 64045,
+              "display": "Android"
+            },
+            {
+              "id": 64046,
+              "display": "iOS"
+            },
+            {
+              "id": 64048,
+              "display": "ندارد"
+            },
+            {
+              "id": 64072,
+              "display": "Java"
+            }
+          ]
+        },
+        {
+          "id": 94378,
+          "display": "نسخه سیستم عامل",
+          "options": [
+            {
+              "id": 64591,
+              "display": "Android 10"
+            },
+            {
+              "id": 64592,
+              "display": "Android 11"
+            },
+            {
+              "id": 64594,
+              "display": "Android 13"
+            },
+            {
+              "id": 64595,
+              "display": "Ios 18"
+            },
+            {
+              "id": 64604,
+              "display": "Android 14"
+            },
+            {
+              "id": 64605,
+              "display": "Android 15"
+            },
+            {
+              "id": 64618,
+              "display": "Android 16"
+            },
+            {
+              "id": 64760,
+              "display": "Ios 26"
+            }
+          ]
+        },
+        {
+          "id": 93846,
+          "display": "ضد آب",
+          "options": [
+            {
+              "id": 63908,
+              "display": "دارد"
+            },
+            {
+              "id": 63909,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93847,
+          "display": "مقاوم در برابر گرد و غبار",
+          "options": [
+            {
+              "id": 63910,
+              "display": "دارد"
+            },
+            {
+              "id": 63911,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93848,
+          "display": "مناسب برای",
+          "options": [
+            {
+              "id": 63912,
+              "display": "گیمینگ"
+            },
+            {
+              "id": 63913,
+              "display": "دانشجویی"
+            }
+          ]
+        },
+        {
+          "id": 93858,
+          "display": "صفحه نمایش لمسی",
+          "options": [
+            {
+              "id": 63964,
+              "display": "دارد"
+            },
+            {
+              "id": 63965,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93850,
+          "display": "تعداد هسته پردازنده",
+          "options": [
+            {
+              "id": 63914,
+              "display": "کمتر از دو هسته"
+            },
+            {
+              "id": 63917,
+              "display": "شش هسته"
+            },
+            {
+              "id": 63918,
+              "display": "هشت هسته"
+            },
+            {
+              "id": 63920,
+              "display": "ده هسته"
+            }
+          ]
+        },
+        {
+          "id": 93856,
+          "display": "پشتیبانی از کارت حافظه جانبی",
+          "options": [
+            {
+              "id": 63960,
+              "display": "دارد"
+            },
+            {
+              "id": 63961,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94384,
+          "display": "نوع اسلات کارت حافظه",
+          "options": [
+            {
+              "id": 64606,
+              "display": "درگاه مشترک با سیم کارت"
+            },
+            {
+              "id": 64607,
+              "display": "درگاه جداگانه"
+            }
+          ]
+        },
+        {
+          "id": 93857,
+          "display": "صفحه نمایش رنگی",
+          "options": [
+            {
+              "id": 63962,
+              "display": "دارد"
+            },
+            {
+              "id": 63963,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93860,
+          "display": "بازه‌ی اندازه صفحه نمایش",
+          "options": [
+            {
+              "id": 63966,
+              "display": "تا 2.0 اینچ"
+            },
+            {
+              "id": 63967,
+              "display": "2.0 تا 2.4 اینچ"
+            },
+            {
+              "id": 63968,
+              "display": "2.4 تا 2.8 اینچ"
+            },
+            {
+              "id": 63969,
+              "display": "2.8 تا 3.0 اینچ"
+            },
+            {
+              "id": 63973,
+              "display": "5.0 تا 5.5 اینچ"
+            },
+            {
+              "id": 63974,
+              "display": "5.5 تا 6.0 اینچ"
+            },
+            {
+              "id": 63975,
+              "display": "6.0 تا 8.0 اینچ"
+            },
+            {
+              "id": 74835,
+              "display": "1.77 تا 2 اینچ"
+            }
+          ]
+        },
+        {
+          "id": 94379,
+          "display": "بروزرسانی تصویر",
+          "options": [
+            {
+              "id": 64597,
+              "display": "60 هرتز"
+            },
+            {
+              "id": 64598,
+              "display": "90 هرتز"
+            },
+            {
+              "id": 64599,
+              "display": "120 هرتز"
+            },
+            {
+              "id": 64615,
+              "display": "144 هرتز"
+            }
+          ]
+        },
+        {
+          "id": 93871,
+          "display": "دوربین",
+          "options": [
+            {
+              "id": 63976,
+              "display": "دارد"
+            },
+            {
+              "id": 63977,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93923,
+          "display": "کیفیت دوربین سلفی",
+          "options": [
+            {
+              "id": 64051,
+              "display": "2 مگاپیکسل"
+            },
+            {
+              "id": 64052,
+              "display": "5 مگاپیکسل"
+            },
+            {
+              "id": 64053,
+              "display": "8 مگاپیکسل"
+            },
+            {
+              "id": 64054,
+              "display": "10 مگاپیکسل"
+            },
+            {
+              "id": 64055,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 64057,
+              "display": "13 مگاپیکسل"
+            },
+            {
+              "id": 64058,
+              "display": "16 مگاپیکسل"
+            },
+            {
+              "id": 64059,
+              "display": "20 مگاپیکسل"
+            },
+            {
+              "id": 64060,
+              "display": "32 مگاپیکسل"
+            },
+            {
+              "id": 64062,
+              "display": "50 مگاپیکسل"
+            },
+            {
+              "id": 64763,
+              "display": "18 مگاپیکسل"
+            }
+          ]
+        },
+        {
+          "id": 93876,
+          "display": "فلش",
+          "options": [
+            {
+              "id": 63994,
+              "display": "دارد"
+            },
+            {
+              "id": 63995,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93882,
+          "display": "شبکه اینترنت",
+          "options": [
+            {
+              "id": 64010,
+              "display": "2G"
+            },
+            {
+              "id": 64011,
+              "display": "3G"
+            },
+            {
+              "id": 64012,
+              "display": "4G"
+            },
+            {
+              "id": 64014,
+              "display": "5G"
+            }
+          ]
+        },
+        {
+          "id": 93884,
+          "display": "نوع درگاه شارژ",
+          "options": [
+            {
+              "id": 64016,
+              "display": "USB تایپ B"
+            },
+            {
+              "id": 64018,
+              "display": "میکرو USB"
+            },
+            {
+              "id": 64019,
+              "display": "USB تایپ C"
+            },
+            {
+              "id": 64021,
+              "display": "لایتنینگ"
+            }
+          ]
+        },
+        {
+          "id": 93887,
+          "display": "بلوتوث",
+          "options": [
+            {
+              "id": 64022,
+              "display": "دارد"
+            },
+            {
+              "id": 64023,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93889,
+          "display": "پورت خروجی صدا",
+          "options": [
+            {
+              "id": 64026,
+              "display": "لایتنینگ | Lightning"
+            },
+            {
+              "id": 64027,
+              "display": "تایپ سی | USB Type C"
+            },
+            {
+              "id": 64028,
+              "display": "جک 3.5 میلی متری"
+            }
+          ]
+        },
+        {
+          "id": 93890,
+          "display": "شبکه بی سیم WIFI",
+          "options": [
+            {
+              "id": 64030,
+              "display": "دارد"
+            },
+            {
+              "id": 64031,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94374,
+          "display": "NFC",
+          "options": [
+            {
+              "id": 64576,
+              "display": "دارد"
+            },
+            {
+              "id": 64577,
+              "display": "ندارد"
+            },
+            {
+              "id": 64578,
+              "display": "دارد، بستگی به بازار عرضه"
+            }
+          ]
+        },
+        {
+          "id": 94364,
+          "display": "حسگر اثر انگشت",
+          "options": [
+            {
+              "id": 64561,
+              "display": "ندارد"
+            },
+            {
+              "id": 64562,
+              "display": "کنار بدنه گوشی"
+            },
+            {
+              "id": 64563,
+              "display": "روی نمایشگر"
+            }
+          ]
+        },
+        {
+          "id": 94377,
+          "display": "اینفرارد ( دید در شب)",
+          "options": [
+            {
+              "id": 64589,
+              "display": "دارد"
+            },
+            {
+              "id": 64590,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94371,
+          "display": "رادیو",
+          "options": [
+            {
+              "id": 64573,
+              "display": "دارد"
+            },
+            {
+              "id": 64574,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93910,
+          "display": "محدوده ظرفیت باتری",
+          "options": [
+            {
+              "id": 64038,
+              "display": "کمتر از 2500 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64040,
+              "display": "از 3000 تا 3499 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64041,
+              "display": "از 3500 تا 4000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64042,
+              "display": "از 4000 تا 5000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64043,
+              "display": "از 5000 تا 6000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64044,
+              "display": "بیش از 6000 میلی‌آمپرساعت"
+            }
+          ]
+        },
+        {
+          "id": 93912,
+          "display": "شارژ سریع",
+          "options": [
+            {
+              "id": 64032,
+              "display": "دارد"
+            },
+            {
+              "id": 64033,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94368,
+          "display": "سرعت شارژ",
+          "options": [
+            {
+              "id": 64565,
+              "display": "15 وات"
+            },
+            {
+              "id": 64566,
+              "display": "18 وات"
+            },
+            {
+              "id": 64568,
+              "display": "25 وات"
+            },
+            {
+              "id": 64569,
+              "display": "33 وات"
+            },
+            {
+              "id": 64570,
+              "display": "67 وات"
+            },
+            {
+              "id": 64571,
+              "display": "90 وات"
+            },
+            {
+              "id": 64572,
+              "display": "120 وات"
+            },
+            {
+              "id": 64602,
+              "display": "45 وات"
+            },
+            {
+              "id": 64778,
+              "display": "100 وات"
+            },
+            {
+              "id": 64812,
+              "display": "66 وات"
+            },
+            {
+              "id": 64813,
+              "display": "35 وات"
+            }
+          ]
+        },
+        {
+          "id": 94376,
+          "display": "اقلام همراه",
+          "options": [
+            {
+              "id": 64581,
+              "display": "دفترچه راهنما"
+            },
+            {
+              "id": 64582,
+              "display": "آداپتور"
+            },
+            {
+              "id": 64583,
+              "display": "کابل تایپ سی به تایپ سی"
+            },
+            {
+              "id": 64584,
+              "display": "کابل یو اس بی به تایپ سی"
+            },
+            {
+              "id": 64586,
+              "display": "کابل یو اس بی به لایتنینگ"
+            },
+            {
+              "id": 64587,
+              "display": "هندزفری"
+            },
+            {
+              "id": 64588,
+              "display": "قاب"
+            },
+            {
+              "id": 64603,
+              "display": "شارژر"
+            }
+          ]
+        }
+      ],
+      "brands": [
+        {
+          "name": "Samsung",
+          "display": "سامسونگ",
+          "slug": "samsung",
+          "image": "3c8e7408-7539-4a0d-99ab-a760fa7209ce.png"
+        }
+      ],
+      "labels": [
+        {
+          "name": "flagship phones",
+          "display": "گوشی پرچمدار",
+          "slug": "flagship-phone"
+        },
+        {
+          "name": "midrange phones",
+          "display": "گوشی میان رده",
+          "slug": "midrange-phones"
+        },
+        {
+          "name": "economic phones",
+          "display": "گوشی اقتصادی",
+          "slug": "economic-phones"
+        },
+        {
+          "name": "gaming phone",
+          "display": "گوشی گیمینگ",
+          "slug": "gaming-phone"
+        },
+        {
+          "name": "5g phone",
+          "display": "گوشی 5g",
+          "slug": "5g-phone"
+        },
+        {
+          "name": "camera phone",
+          "display": "گوشی مناسب عکاسی",
+          "slug": "camera-phone"
+        },
+        {
+          "name": "water proof phone",
+          "display": "گوشی ضد آب",
+          "slug": "water-proof-phone"
+        },
+        {
+          "name": "long battery life phone",
+          "display": "گوشی با باتری قوی",
+          "slug": "long-battery-life-phone"
+        },
+        {
+          "name": "student phone",
+          "display": "گوشی دانشجویی",
+          "slug": "student-phone"
+        },
+        {
+          "name": "foldable phone",
+          "display": "گوشی تاشو",
+          "slug": "foldable-phone"
+        },
+        {
+          "name": "Samsung Galaxy S25",
+          "display": "گوشی S25 سامسونگ",
+          "slug": "samsung-galaxy-s25"
+        },
+        {
+          "name": "Samsung Galaxy A16",
+          "display": "سامسونگ a16",
+          "slug": "samsung-galaxy-a16"
+        }
+      ],
+      "childs": [],
+      "minAmount": 0,
+      "maxAmount": 162999000
+    }
+  },
+  "errors": {}
+}

@@ -191,7 +191,10 @@ namespace Crawler.Tests
 
             var request = handler.Request!;
             Assert.False(request.Headers.Contains("Authorization"));
-            Assert.Equal("https://mobile140.com/product-single/test-slug", request.Headers.Referrer?.ToString());
+            Assert.Equal("https://mobile140.com/", request.Headers.Referrer?.ToString());
+
+            Assert.True(request.Headers.TryGetValues("Domain", out var domain));
+            Assert.Contains("mobile140.com", domain);
 
             Assert.True(request.Headers.TryGetValues("Origin", out var origin));
             Assert.Contains("https://mobile140.com", origin);
@@ -203,7 +206,7 @@ namespace Crawler.Tests
             using var doc = JsonDocument.Parse(payloadJson);
             var root = doc.RootElement;
             Assert.Equal("test-slug", root.GetProperty("slug").GetString());
-            Assert.Equal(10, root.GetProperty("commentCount").GetInt32());
+            Assert.Equal(2, root.EnumerateObject().Count());
 
             var types = root.GetProperty("types");
             Assert.Equal(2, types.GetArrayLength());

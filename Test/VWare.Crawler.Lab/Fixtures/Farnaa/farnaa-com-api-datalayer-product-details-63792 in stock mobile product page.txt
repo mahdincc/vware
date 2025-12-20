@@ -1,0 +1,68 @@
+request:
+
+Method: GET
+URL
+https://farnaa.com/api/datalayer/product-details/63792
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+ATrackingIds=%7B%22AnonymousId%22%3Anull%2C%22SessionId%22%3A%22ff-d32f2%22%7D; .AspNetCore.Antiforgery.1DRrY8U65uw=CfDJ8MqDX6lXgnFJntBP2f9ir4T42rz54MvyIzPagN3ZMITtEU4DJq_TXQJ1cDmi8aLUmXGG217wSlePVdnN85n0czy5L2PXPLTTYwSNRP4Kx9fXjq_-Q5XbEzZLsOjyRe3o_Yma_s1EnKVNCaPaXbp3Hts; analytics_campaign={%22source%22:%22google%22%2C%22medium%22:%22organic%22}; analytics_token=22665c0f-7400-9fbf-8f4e-164b5413164a; analytics_session_token=eb058385-d6f2-1de7-21bc-b451fe484364; yektanet_session_last_activity=12/20/2025; _yngt_iframe=1; _yngt=01KCXWKK0VBTG5BT647CMKX5EQ; _gcl_au=1.1.1481098038.1766234684; _clck=1iso7d%5E2%5Eg20%5E0%5E2180; _ga=GA1.1.913958835.1766234685; zbl_utm=ZBLU2FsdGVkX1/RxEAdZE+n4w5C9Osi8hu5MuqeH7S1V3Skf19f/rpzS/V1ygX11O8RqoIcO8lBBfb7rLIhOHn1VQdaVVR2aqp8pDcsTDA1tigXb8oyoEYyJYG7FoU7tjpa; zbl_anonymous_id=ZBLU2FsdGVkX1+kkv3Bze14WK0tyWXP4Ed06LRrmZ+uz7pQgPwBf9NY+lRwyxwOa64l; zbl_user=ZBLU2FsdGVkX19ONKwmi3MZstCrXs0zHgNFAmS4IJwr4Vtms4RZ6N0YJBQSVvB4Q+DCMqduPeQg0LkdXnGWRWEJ70yh3RwAJpW+T/i8n6OBOeA=; AnonymousId=WTK-Qzuq8SVw61PlgyIKp; ATrackingInfo=%7B%22AnonymousId%22%3A%22WTK-Qzuq8SVw61PlgyIKp%22%2C%22SessionId%22%3A%22ff-d32f2%22%2C%22Channel%22%3A%22website%22%2C%22Device%22%3A%22desktop%22%2C%22UtmSource%22%3Anull%2C%22UtmMedium%22%3Anull%2C%22UtmCampaign%22%3Anull%2C%22Ip%22%3A%22151.238.79.37%22%7D; zbl_cache_insite=ZBLU2FsdGVkX18TaFFZDBvQ7NcE4sqWG2DDErtGTtjkeEo=; zbl_cache_integration=ZBLU2FsdGVkX18+fXEju0R/xYGjahEmo1Ia2KP4d96EfhI=; _clsk=1lnn2fb%5E1766235772124%5E11%5E1%5Ee.clarity.ms%2Fcollect; referrerUrl=https%3A%2F%2Ffarnaa.com%2Fcategory%2Fmobile; .AspNetCore.Mvc.CookieTempDataProvider=CfDJ8MqDX6lXgnFJntBP2f9ir4QtOShZN37VPkvr99NAgGmbp_BahLZ5yjOe6FV2-XsShoJ3BuaHqTNlILvzzYQL7BHcZ__9Antoy-RH8L3DHlmfmqNOWXwJtniAzZbl5MTfYcpQ6MD3KPYYsu26v6FzbFg; _ga_6T4Y1SWL6V=GS2.1.s1766234685$o1$g1$t1766235886$j60$l0$h549554920
+Host:
+farnaa.com
+Referer:
+https://farnaa.com/product/63792/mobile/samsung-galaxy-z-fold-7-dual-sim-256gb-12gb-ram-made-in-vietnam-mobile-phone
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Requested-With:
+XMLHttpRequest
+
+response:
+Status: 200 OK
+Headers
+Content-Length:
+267
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sat, 20 Dec 2025 13:04:02 GMT
+Server:
+Microsoft-IIS/10.0
+Set-Cookie:
+referrerUrl=https%3A%2F%2Ffarnaa.com%2Fproduct%2F63792%2Fmobile%2Fsamsung-galaxy-z-fold-7-dual-sim-256gb-12gb-ram-made-in-vietnam-mobile-phone; expires=Mon, 19 Jan 2026 13:04:03 GMT; path=/
+Strict-Transport-Security:
+max-age=2592000
+X-Powered-By:
+ASP.NET
+X-Powered-By-Plesk:
+PleskWin
+
+response body:
+{
+  "item_id": "63792",
+  "item_name": "Samsung Galaxy Z Fold 7 Dual SIM 256GB 12GB RAM Made in Vietnam Mobile Phone",
+  "item_brand": "Samsung",
+  "item_category": "Mobile",
+  "price": 204999000,
+  "item_variant": "جت بلک - مشکی براق - 18 ماهه شرکتی",
+  "currency": "TRY"
+}
+

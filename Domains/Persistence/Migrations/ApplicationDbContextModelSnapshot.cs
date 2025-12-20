@@ -965,7 +965,7 @@ namespace Persistence.Migrations
                     b.HasOne("Domains.CrawlerPage", "CrawlerPage")
                         .WithMany()
                         .HasForeignKey("CrawlerPageId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Domains.CrawlerRun", "CrawlerRun")
                         .WithMany("NormalizedItems")

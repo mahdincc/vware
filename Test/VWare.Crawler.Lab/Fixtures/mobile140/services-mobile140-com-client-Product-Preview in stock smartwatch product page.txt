@@ -1,0 +1,534 @@
+request:
+
+https://services.mobile140.com/client/Product/Preview
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+106
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+
+{
+  "slug": "glorimi-gx-classic-fit-limited-edition-smart-watch",
+  "commentCount": 10,
+  "types": [
+    null,
+    "zarinplus"
+  ]
+}
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sat, 20 Dec 2025 12:20:55 GMT
+H-Real-IP:
+151.238.79.37
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+
+{
+  "data": {
+    "id": 125682,
+    "create": "2025-05-27T16:12:47.95",
+    "modify": "2025-05-27T16:12:47.933",
+    "slug": "glorimi-gx-classic-fit-limited-edition-smart-watch",
+    "title": "ساعت هوشمند گلوریمی مدل GX Classic Fit Limited Edition",
+    "enTitle": "GloriMi GX Classic Fit Limited Edition Smart watch",
+    "descriptions": "",
+    "pros": null,
+    "cons": null,
+    "fullName": "ساعت و مچ بند هوشمند >> ساعت هوشمند >> ساعت هوشمند گلوریمیساعت هوشمند گلوریمی مدل GX Classic Fit Limited Edition",
+    "isTaxable": false,
+    "commentCount": null,
+    "ratingCount": null,
+    "ratingAverage": null,
+    "summaryComment": null,
+    "questionCount": 0,
+    "seo": "{\"title\":\"\",\"description\":\"\",\"slug\":\"\",\"robots\":[],\"canonical\":\"\",\"redirect\":{\"enabled\":false,\"type\":\"\",\"url\":\"\"},\"maxSnippet\":\"\",\"maxVideoPreview\":\"\",\"maxImagePreview\":\"\",\"focusKeyword\":[],\"mainKeyword\":\"\",\"schemas\":[{\"name\":\"product\",\"data\":{\"name\":\"\",\"description\":\"\",\"category\":[]}}],\"social\":{\"facebook\":{\"title\":\"\",\"description\":\"\"},\"twitter\":{\"type\":\"\",\"title\":\"\",\"description\":\"\"}}}",
+    "isFavorite": null,
+    "isBuyer": null,
+    "category": {
+      "id": 10397,
+      "name": "glorimi-smartwatch",
+      "display": "ساعت هوشمند گلوریمی",
+      "note": null
+    },
+    "brand": {
+      "name": "Glorimi",
+      "display": "گلوریمی",
+      "slug": "glorimi",
+      "summary": "",
+      "image": "e45401ad-4e9a-458d-8587-301df99ec289.png"
+    },
+    "images": [
+      {
+        "imageUrl": "945c5b1a-415a-43a0-9989-e62f35cc76f6.png",
+        "variantId": 209674
+      },
+      {
+        "imageUrl": "0651ebce-1b3f-41f8-b321-4d073b2af24a.webp",
+        "variantId": 209674
+      },
+      {
+        "imageUrl": "94fc3cc4-cb12-47ab-b7cd-1af549c82bef.webp",
+        "variantId": 209674
+      },
+      {
+        "imageUrl": "72267425-10a8-4873-b31f-33e0f1415770.webp",
+        "variantId": 209674
+      },
+      {
+        "imageUrl": "6fab4f51-19c8-452c-bcf4-dec1706616a2.webp",
+        "variantId": 209674
+      }
+    ],
+    "files": [],
+    "properties": [
+      {
+        "title": "مدل",
+        "values": [
+          "GX Classic Fit Limited Edition"
+        ],
+        "group": null
+      },
+      {
+        "title": "ابعاد",
+        "values": [
+          "13.1 × 47.5 میلی‌متر"
+        ],
+        "group": null
+      },
+      {
+        "title": "وزن",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر قابلیت‌ها",
+        "values": [
+          "پایش 24 ساعته سلامتی، کیفیت خواب، اکسیژن خون، میزان استرس، قاعدگی بانوان، سیستم موقعیت‌یابی ماهواره‌ای، مجهز به ماشین حساب، کرنومتر، تایمر، ساعت زنگدار، تقویم و گزارش آب و هوا، پشتیبانی از دستیار صوتی با هوش مصنوعی\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت مکالمه",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "اندازه صفحه نمایش",
+        "values": [
+          "1.6 اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "فرم صفحه",
+        "values": [
+          "گرد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع کاربری",
+        "values": [
+          "ورزشی",
+          "روزمره",
+          "رسمی"
+        ],
+        "group": null
+      },
+      {
+        "title": "ابعاد قاب",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "محدوده وزنی",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "مناسب برای (جنسیت)",
+        "values": [
+          "آقایان",
+          "خانم‌ها"
+        ],
+        "group": null
+      },
+      {
+        "title": "جنس بدنه",
+        "values": [
+          "آلیاژ روی"
+        ],
+        "group": null
+      },
+      {
+        "title": "توضیحات جنس بدنه",
+        "values": [
+          "آلیاژ تقویت شده روی\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "جنس بند",
+        "values": [
+          "چرمی"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع قفل بند",
+        "values": [
+          "سگکی ساده"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت تعویض بند",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع صفحه نمایش",
+        "values": [
+          "ULTRA AMOLED"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش رنگی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش لمسی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "رزولوشن",
+        "values": [
+          "480 در 480"
+        ],
+        "group": null
+      },
+      {
+        "title": "تراکم پیکسلی",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "شدت روشنایی",
+        "values": [
+          "1350 نیت در حالت (Peak)"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر مشخصات صفحه نمایش",
+        "values": [
+          "نمایشگر با نرخ نوسازی ۶۰ هرتز، \nصفحه نمایش شیشه ای دو بعدی، روشنایی قابل تنظیم در شب\n\n\n\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "سیستم عامل",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "سازگار با سیستم عامل",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "توضیحات سازگاری",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "اپلیکیشن انحصاری",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت حافظه رم",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت حافظه داخلی",
+        "values": [
+          "4 گیگابایت"
+        ],
+        "group": null
+      },
+      {
+        "title": "پردازنده",
+        "values": [
+          "دو هسته ای (AI Based Chipset)"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت‌ها",
+        "values": [
+          "قابلیت مکالمه از طریق بلوتوث",
+          "صفحه همیشه روشن (Always-on Display)",
+          "کنترل موسیقی (Music Player)",
+          "دارای چندین حالت ورزشی",
+          "کنترل‌گر سلامت بانوان",
+          "قابلیت مانیتورینگ وضعیت خواب"
+        ],
+        "group": null
+      },
+      {
+        "title": "حس‌گرها",
+        "values": [
+          "شتاب‌سنج (Accelerometer)",
+          "فشارسنج (Barometer)",
+          "گام شمار",
+          "سنجش اکسیژن خون (SPO2)"
+        ],
+        "group": null
+      },
+      {
+        "title": "زبان‌های قابل پشتیبانی در اعلان و پیام",
+        "values": [
+          "انگلیسی",
+          "چینی",
+          "فارسی"
+        ],
+        "group": null
+      },
+      {
+        "title": "فناوری مکان یابی",
+        "values": [
+          " Built-in GPS، AGPS Function"
+        ],
+        "group": null
+      },
+      {
+        "title": "مقاوم در برابر",
+        "values": [
+          "آب",
+          "گرد و غبار"
+        ],
+        "group": null
+      },
+      {
+        "title": "NFC",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "سایر ویژگی ها",
+        "values": [
+          "شناسایی خودکار 5 حالت ورزشی (پیاده روی، دویدن، دوچرخه سواری، الپتیکال، قایقرانی)\nقابلیت ذخیره ی 100 موزیک یا 12 ساعت ضبط صدا یا 50 عکس\nدارای بند با طراحی ویژه برای ورزشکاران، ضد تعریق و ضد حساسیت\nصفحه نمایش با نرخ نوسازی 60 هرتز و دارای Always-on display\nدارای پردازشگر 2 هسته ای\nدارای انواع واچ فیس های ویدیویی و عکسی\nدارای 100 واچ فیس آنلاین پویا و ثابت رایگان\nپشتیبانی از اموجی\nنظارت 24 ساعته ی سلامت\nنظارت روی ضربان قلب و شناسایی غیر طبیعی ضربان قلب\nنظارت روی استرس و اکسیژن خون"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت نصب سیم کارت",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت نصب کارت حافظه",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "سایر مشخصات سخت افزاری",
+        "values": [
+          "بیش از 100 موسیقی، بیش از 12 ساعت ضبط صدا، بیش از 50 تصویر\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع اتصال",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "دوربین",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع باتری",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "ظرفیت باتری",
+        "values": [
+          "450 میلی آمپر ساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "میزان شارژدهی",
+        "values": [
+          "45 روز در حالت Saver Mode و 10 روز در حالت عادی"
+        ],
+        "group": null
+      },
+      {
+        "title": "مدت زمان شارژ",
+        "values": [
+          "2 الی سه ساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "نحوه شارژ",
+        "values": [
+          "شارژ مغناطیسی"
+        ],
+        "group": null
+      },
+      {
+        "title": "اطلاعات پک",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "اقلام همراه",
+        "values": [
+          null
+        ],
+        "group": null
+      }
+    ],
+    "variants": [
+      {
+        "id": 209674,
+        "options": [
+          {
+            "id": 43755,
+            "type": null,
+            "amount": 7599000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 47945,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 8739000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "رنگ",
+            "name": "Black | Black-Blue",
+            "display": "مشکی | بند مشکی آبی",
+            "color": "{\"r\":14,\"g\":25,\"b\":86,\"a\":1}"
+          },
+          {
+            "title": "گارانتی",
+            "name": "Guarantee of physical health and authenticity of the product + 7-day mobile warranty 140",
+            "display": "ضمانت سلامت فیزیکی و اصالت محصول + گارانتی 7 روزه موبایل 140",
+            "color": null
+          }
+        ],
+        "fields": null
+      }
+    ],
+    "tagRelatedProducts": [],
+    "relatedProducts": [],
+    "labels": []
+  },
+  "errors": {}
+}

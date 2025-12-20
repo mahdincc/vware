@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using Domains.Enums;
-using Domains.Models.Crawler;
 
 namespace VWare.Crawler.Service.Configuration
 {
@@ -24,42 +21,6 @@ namespace VWare.Crawler.Service.Configuration
         public RetryPolicyOptions RetryPolicy { get; set; } = new();
 
         public ThrottleOptions Throttling { get; set; } = new();
-
-        public Dictionary<string, ShopCrawlProfile> Shops { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    }
-
-    public sealed class ShopCrawlProfile
-    {
-        public bool Enabled { get; set; } = true;
-
-        public List<string> Seeds { get; set; } = new();
-
-        public CrawlerMethod Method { get; set; } = CrawlerMethod.HtmlAgilityPack;
-
-        public decimal DelaySeconds { get; set; } = 0.5m;
-
-        public int RepeatCount { get; set; } = 3;
-
-        public int BatchSize { get; set; } = 1;
-
-        public int? MaxConcurrency { get; set; }
-
-        public int? MinDelayMs { get; set; }
-
-        public string? UserAgent { get; set; }
-
-        public RetryPolicyOptions? RetryPolicy { get; set; }
-
-        public CrawlerOptions ToCrawlerOptions()
-        {
-            return new CrawlerOptions
-            {
-                Method = Method,
-                Delay = DelaySeconds,
-                RepeatCount = RepeatCount,
-                BatchSizeForRunTasks = BatchSize
-            };
-        }
     }
 
     public sealed class RetryPolicyOptions

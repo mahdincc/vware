@@ -1,0 +1,514 @@
+request:
+
+Method: POST
+URL
+https://services.mobile140.com/client/Product/Preview
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+103
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+
+{
+  "slug": "anker-soundcore-p40i-a3955-anc-wireless-headset",
+  "commentCount": 10,
+  "types": [
+    null,
+    "zarinplus"
+  ]
+}
+
+response :
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sat, 20 Dec 2025 12:27:13 GMT
+H-Real-IP:
+151.238.79.37
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+
+{
+  "data": {
+    "id": 136714,
+    "create": "2025-12-08T10:56:11.11",
+    "modify": "2025-12-08T10:56:11.13",
+    "slug": "anker-soundcore-p40i-a3955-anc-wireless-headset",
+    "title": "هندزفری بلوتوثی انکر مدل Soundcore P40i A3955 (نویز کنسلینگ)",
+    "enTitle": "Anker Soundcore P40i A3955 ANC Wireless Headset",
+    "descriptions": "<h2><span style=\"font-size: 22px\"><strong>معرفی و کاربرد هندزفری بلوتوثی انکر Soundcore P40i A3955 (نویز کنسلینگ)</strong></span></h2><p><span style=\"font-size: 16px\"><strong>هندزفری بلوتوثی انکر Soundcore P40i A3955</strong> به عنوان یک محصول پیشرفته و باکیفیت، گزینه‌ای عالی برای کاربران متخصص و علاقه‌مندان به تجربه صوتی برتر است. این هندزفری با طراحی ارگونومیک، قابلیت حذف نویز فعال (ANC)، و کیفیت صدای فوق‌العاده، یک انتخاب مناسب برای گوش دادن به موسیقی، مکالمات تلفنی، و استفاده روزمره است. هندزفری‌های بلوتوثی به طور کلی برای راحتی و عملکرد بهتر طراحی شده‌اند، اما مدل <strong>Soundcore P40i A3955</strong> به وضوح یک گام جلوتر از سایر محصولات مشابه است.</span></p><p>&nbsp;</p><figure><img src=\"/storage/Data/a5f3cec6-f345-4a24-97db-9370dadf360e.webp\" alt=\"معرفی و کاربرد هندزفری بلوتوثی انکر Soundcore P40i A3955 (نویز کنسلینگ)\" width=\"1800\" height=\"900\"></figure><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>حذف نویز فعال (ANC) و حالت شفافیت در هندزفری بلوتوثی انکر Soundcore P40i A3955</strong></span></h2><p><span style=\"font-size: 16px\">یکی از ویژگی‌های برجسته این هندزفری، <strong>حذف نویز فعال (ANC)</strong> است. این ویژگی باعث می‌شود تا شما تجربه‌ای بی‌نظیر از صدای خالص و بدون نویز در محیط‌های شلوغ و پر سر و صدا داشته باشید. چه در مترو، هواپیما یا محیط‌های پر از سر و صدا، ANC به طور مؤثر صدای مزاحم محیط را فیلتر می‌کند و فقط صدای موسیقی یا مکالمات را به گوش شما می‌رساند. با فعال کردن حالت شفافیت (Transparency Mode)، می‌توانید صدای محیط را بشنوید بدون اینکه نیاز به برداشتن هندزفری باشد، این ویژگی به ویژه برای استفاده در پیاده‌روی یا هنگام عبور از خیابان بسیار مفید است.</span></p><p><span style=\"font-size: 16px\">کیفیت صدا در هندزفری انکر <strong>Soundcore P40i</strong> با درایورهای قدرتمند خود بهبود یافته است. با این هندزفری، شما می‌توانید از صدای واضح و شفاف در فرکانس‌های پایین، میانه و بالا لذت ببرید. باس عمیق، وضوح بالای صدا، و توازن بی‌نظیر بین فرکانس‌ها از ویژگی‌های مهم این مدل است که باعث می‌شود تجربه شنیداری شما بسیار لذت‌بخش‌تر از همیشه باشد. همچنین، با استفاده از اپلیکیشن <strong>Soundcore</strong>، می‌توانید تنظیمات اکولایزر را متناسب با نیازهای شخصی خود تنظیم کنید و کیفیت صدا را به دلخواه خود تغییر دهید.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 18px\"><strong>اتصال قوی با بلوتوث نسخه 5.3، Anker Soundcore P40i A3955</strong></span></h3><p><span style=\"font-size: 16px\">این هندزفری از <strong>بلوتوث نسخه ۵.۳</strong> پشتیبانی می‌کند، که اتصال سریع و روان را بین دستگاه‌های مختلف فراهم می‌آورد. این ویژگی به ویژه هنگام استفاده از هندزفری با گوشی‌های هوشمند، لپ‌تاپ‌ها و تبلت‌ها بسیار مفید است. بلوتوث نسخه 5.3 نسبت به نسخه‌های قبلی سرعت اتصال بیشتری دارد و مصرف انرژی کمتری را ارائه می‌دهد، که باعث می‌شود عمر باتری دستگاه نیز بیشتر باشد.</span></p><p><span style=\"font-size: 16px\"><strong>عمر باتری</strong> هندزفری انکر <strong>Soundcore P40i A3955</strong> به‌طور چشمگیری بلند است. با یک بار شارژ کامل، شما می‌توانید تا ۸ ساعت استفاده از هندزفری را تجربه کنید. همچنین با استفاده از کیس شارژ، این هندزفری قابلیت شارژ مجدد را داشته و به شما امکان می‌دهد تا از آن برای مدت طولانی‌تری استفاده کنید. برای کسانی که عجله دارند، شارژ سریع هم در این مدل وجود دارد؛ به طوری که تنها با ۱۰ دقیقه شارژ، می‌توانید تا ۲ ساعت از هندزفری استفاده کنید.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 18px\"><strong>میکروفون حرفه‌ای با حذف نویز مکالمه و طراحی ارگونومیک Anker P40i A3955</strong></span></h3><p><span style=\"font-size: 16px\">میکروفون داخلی </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-anker-handsfree\"><span style=\"font-size: 16px\"><strong>کاربردی‌ترین هندزفری انکر</strong></span></a><span style=\"font-size: 16px\"> به گونه‌ای طراحی شده است که مکالمات تلفنی را با کیفیت بسیار بالا و بدون نویز اضافی انتقال دهد. این ویژگی برای کسانی که در محیط‌های شلوغ مکالمه دارند یا برای کاربرانی که به تماس‌های تلفنی حرفه‌ای نیاز دارند، بسیار مفید است. میکروفون با استفاده از تکنولوژی کاهش نویز، صدای شما را به وضوح منتقل می‌کند و از انتقال صدای مزاحم جلوگیری می‌کند.</span></p><p><span style=\"font-size: 16px\">یکی از ویژگی‌های مهم <strong>Soundcore P40i</strong>، راحتی در استفاده است. طراحی ارگونومیک و وزن سبک هندزفری باعث می‌شود که در استفاده طولانی‌مدت احساس راحتی داشته باشید. این هندزفری به گونه‌ای طراحی شده که حتی در هنگام ورزش، دویدن یا فعالیت‌های پر تحرک به راحتی در گوش شما می‌ماند و از افتادن آن جلوگیری می‌کند. سری‌های سیلیکونی هندزفری در اندازه‌های مختلف عرضه می‌شود تا بتوانید آن را متناسب با گوش خود تنظیم کنید.</span></p><p><span style=\"font-size: 16px\">ساختار ضد آب این مدل نیز از دیگر ویژگی‌های برجسته‌ی آن است. با گواهی <strong>IPX4</strong>، هندزفری انکر Soundcore P40i در برابر تعریق و پاشش آب مقاوم است و برای استفاده در هنگام ورزش یا در شرایط مرطوب مانند باران مناسب است. به همین دلیل، این هندزفری یکی از بهترین گزینه‌ها برای ورزشکاران و افرادی است که به فعالیت‌های بیرونی علاقه دارند.</span></p><p><br><span style=\"font-size: 16px\">هندزفری بلوتوثی انکر <strong>Soundcore P40i A3955</strong> با ویژگی‌هایی همچون <strong>حذف نویز فعال (ANC)</strong>، <strong>کیفیت صدای عالی</strong>، <strong>اتصال پایدار بلوتوث ۵.۳</strong>، <strong>عمر باتری طولانی</strong> و <strong>میکروفون با کیفیت</strong>، یک انتخاب فوق‌العاده برای کاربرانی است که به دنبال هندزفری با عملکرد بالا، راحتی و کیفیت عالی صدا هستند. با قابلیت‌های پیشرفته، طراحی ارگونومیک و ویژگی‌های کاربردی، این مدل بهترین انتخاب برای گوش دادن به موسیقی، انجام مکالمات و ورزش‌های روزمره است. اگر به دنبال یک هندزفری با عملکرد بالا در یک قیمت مناسب هستید، <strong>Soundcore P40i</strong> قطعاً یکی از بهترین گزینه‌ها برای شما خواهد بود.</span></p>",
+    "pros": null,
+    "cons": null,
+    "fullName": "هدفون و هندزفری >> هندزفری >> هندزفری انکرهندزفری بلوتوثی انکر مدل Soundcore P40i A3955 (نویز کنسلینگ)",
+    "isTaxable": false,
+    "commentCount": null,
+    "ratingCount": null,
+    "ratingAverage": null,
+    "summaryComment": null,
+    "questionCount": 0,
+    "seo": "{\"title\":\"\",\"description\":\"\",\"slug\":\"\",\"robots\":[],\"canonical\":\"\",\"redirect\":{\"enabled\":false,\"type\":\"\",\"url\":\"\"},\"maxSnippet\":\"\",\"maxVideoPreview\":\"\",\"maxImagePreview\":\"\",\"focusKeyword\":[],\"mainKeyword\":\"\",\"schemas\":[{\"name\":\"product\",\"data\":{\"name\":\"\",\"description\":\"\",\"category\":[]}}],\"social\":{\"facebook\":{\"title\":\"\",\"description\":\"\"},\"twitter\":{\"type\":\"\",\"title\":\"\",\"description\":\"\"}}}",
+    "isFavorite": null,
+    "isBuyer": null,
+    "category": {
+      "id": 10132,
+      "name": "anker-handsfree",
+      "display": "هندزفری انکر",
+      "note": null
+    },
+    "brand": {
+      "name": "Anker",
+      "display": "انکر",
+      "slug": "anker",
+      "summary": null,
+      "image": "1a38edfc-2d6c-4876-a837-32e3940fa1a9.png"
+    },
+    "images": [
+      {
+        "imageUrl": "e71e2f2f-6d78-4765-a7f5-e1e474ee5ef4.webp",
+        "variantId": 221919
+      },
+      {
+        "imageUrl": "54c30013-432e-4863-8999-d69e90122ecf.webp",
+        "variantId": 221920
+      },
+      {
+        "imageUrl": "a75b68d7-9f70-46f4-a147-c1410843b753.webp",
+        "variantId": 221921
+      },
+      {
+        "imageUrl": "c92ea1af-11a6-4ccc-bab7-5ef18c90324c.webp",
+        "variantId": 221920
+      },
+      {
+        "imageUrl": "6669c762-33f3-4c5b-bed9-670cf8a8df09.webp",
+        "variantId": 221920
+      },
+      {
+        "imageUrl": "c2dac8a7-a1c3-4f8e-aa75-ec4d3de4421d.webp",
+        "variantId": 221921
+      }
+    ],
+    "files": [],
+    "properties": [
+      {
+        "title": "نوع اتصال",
+        "values": [
+          "بی سیم"
+        ],
+        "group": null
+      },
+      {
+        "title": "مناسب برای",
+        "values": [
+          "ورزش",
+          "گیمینگ",
+          "مکالمه"
+        ],
+        "group": null
+      },
+      {
+        "title": "حذف نویز فعال یا anc",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "عمر باتری در حالت پخش موسیقی",
+        "values": [
+          "تا 12 ساعت با یک بار شارژ، تا 60 ساعت با کیس شارژ"
+        ],
+        "group": null
+      },
+      {
+        "title": "عمر باتری در حالت مکالمه",
+        "values": [
+          "حدود مشابه حالت پخش موسیقی"
+        ],
+        "group": null
+      },
+      {
+        "title": "ابعاد",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "وزن",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع گوشی",
+        "values": [
+          "دو گوشی"
+        ],
+        "group": null
+      },
+      {
+        "title": "میکروفون",
+        "values": [
+          "دارد (6 میکروفون داخلی با هوش مصنوعی برای بهبود مکالمه)"
+        ],
+        "group": null
+      },
+      {
+        "title": "قطر درایور",
+        "values": [
+          "11 میلی‌متر"
+        ],
+        "group": null
+      },
+      {
+        "title": "NFC",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نشانگر LED",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مقاومت در برابر آب",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مقاومت در برابر عرق و رطوبت",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت پخش موسیقی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت کنترل صدا و موزیک",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر مشخصات فنی",
+        "values": [
+          "مجهز به حالت‌های Gaming Mode و Movie Mode، قابلیت تنظیم EQ با اپلیکیشن Soundcore، قابلیت شارژ بی‌سیم، استفاده از کیس به عنوان استند موبایل"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر مشخصات",
+        "values": [
+          "نوع آکوستیک بسته، قابلیت اتصال چندگانه"
+        ],
+        "group": null
+      },
+      {
+        "title": "درگاه ارتباطی",
+        "values": [
+          "USB-C، شارژ بی‌سیم"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسخه‌ی بلوتوث",
+        "values": [
+          "5.3"
+        ],
+        "group": null
+      },
+      {
+        "title": "محدوده عملکرد",
+        "values": [
+          "10 متر"
+        ],
+        "group": null
+      },
+      {
+        "title": "عمر باتری در حالت استندبای",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "باتری",
+        "values": [
+          "لیتیوم یونی، غیرقابل تعویض توسط کاربر"
+        ],
+        "group": null
+      },
+      {
+        "title": "دکمه‌ های روی دستگاه",
+        "values": [
+          "کنترل لمسی پخش موسیقی، تماس و حجم صدا، کلید هوشمند سه کاره روی کیس"
+        ],
+        "group": null
+      },
+      {
+        "title": "زمان مورد نیاز برای شارژ",
+        "values": [
+          "10 دقیقه شارژ سریع برای 5 ساعت موسیقی"
+        ],
+        "group": null
+      },
+      {
+        "title": "آمپدانس",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "دستیار صوتی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "اپلیکیشن",
+        "values": [
+          "Soundcore (تنظیم EQ، مدیریت حالت‌های پخش)"
+        ],
+        "group": null
+      },
+      {
+        "title": "اقلام همراه هدفون",
+        "values": [
+          ""
+        ],
+        "group": null
+      },
+      {
+        "title": "جنس بدنه",
+        "values": [
+          "پلاستیک فشرده و مقاوم"
+        ],
+        "group": null
+      }
+    ],
+    "variants": [
+      {
+        "id": 221919,
+        "options": [
+          {
+            "id": 68606,
+            "type": null,
+            "amount": 1,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 68672,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 0,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "رنگ",
+            "name": "Navy Blue",
+            "display": "سرمه ای",
+            "color": "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 221920,
+        "options": [
+          {
+            "id": 68607,
+            "type": null,
+            "amount": 1,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 68673,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 0,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "رنگ",
+            "name": "White",
+            "display": "سفید",
+            "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 221921,
+        "options": [
+          {
+            "id": 68608,
+            "type": null,
+            "amount": 5400000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 73,
+                "display": "جشنواره شب یلدا",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 221921,
+                  "quantity": null,
+                  "used": 4
+                }
+              },
+              "amount": 1566000
+            }
+          },
+          {
+            "id": 68674,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 6210000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 74,
+                "display": "جشنواره شب یلدا زرین پلاس",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 221921,
+                  "quantity": null,
+                  "used": 0
+                }
+              },
+              "amount": 1800900
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "رنگ",
+            "name": "Black",
+            "display": "مشکی",
+            "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          },
+          {
+            "title": "گارانتی",
+            "name": "Guarantee of physical health and authenticity of the product + 7-day mobile warranty 140",
+            "display": "ضمانت سلامت فیزیکی و اصالت محصول + گارانتی 7 روزه موبایل 140",
+            "color": null
+          }
+        ],
+        "fields": null
+      }
+    ],
+    "tagRelatedProducts": [],
+    "relatedProducts": [],
+    "labels": []
+  },
+  "errors": {}
+}
+

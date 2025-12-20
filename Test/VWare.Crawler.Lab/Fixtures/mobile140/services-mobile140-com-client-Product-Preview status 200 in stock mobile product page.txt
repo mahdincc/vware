@@ -1,0 +1,1001 @@
+request:
+
+Method: POST
+URL
+https://services.mobile140.com/client/Product/Preview
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+99
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+{
+  "slug": "samsung-galaxy-a36-128gb-ram-8gb-5g-vietnam",
+  "commentCount": 10,
+  "types": [
+    null,
+    "zarinplus"
+  ]
+}
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sat, 20 Dec 2025 12:06:59 GMT
+H-Real-IP:
+151.238.79.37
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+
+{
+  "data": {
+    "id": 125716,
+    "create": "2025-05-28T22:26:04.907",
+    "modify": "2025-05-28T22:26:04.9",
+    "slug": "samsung-galaxy-a36-128gb-ram-8gb-5g-vietnam",
+    "title": "گوشی موبایل سامسونگ مدل A36 ظرفیت 128 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+    "enTitle": "Samsung Galaxy A36 128GB Ram 8GB Mobail Phone | 5G - Vietnam",
+    "descriptions": "",
+    "pros": null,
+    "cons": null,
+    "fullName": "گوشی موبایل >> گوشی سامسونگگوشی موبایل سامسونگ مدل A36 ظرفیت 128 گیگابایت رم 8 گیگابایت | 5G - ویتنام",
+    "isTaxable": false,
+    "commentCount": null,
+    "ratingCount": null,
+    "ratingAverage": null,
+    "summaryComment": null,
+    "questionCount": 0,
+    "seo": "{\"title\":\"خرید گوشی سامسونگ گلکسی مدل A36 ظرفیت 128 گیگابایت رم 8 | 5G\",\"description\":\"خرید گوشی سامسونگ گلکسی A36 5G با ظرفیت 128 گیگابایت و رم 8 ، نمایشگر Super AMOLED، دوربین پیشرفته 50 مگاپیکسلی و باتری قدرتمند 5000 میلی‌آمپر ساعتی با بهترین قیمت\",\"slug\":\"\",\"robots\":[\"index\"],\"canonical\":\"\",\"redirect\":{\"enabled\":false,\"type\":\"\",\"url\":\"\"},\"maxSnippet\":{\"enabled\":true,\"value\":-1},\"maxVideoPreview\":{\"enabled\":true,\"value\":-1},\"maxImagePreview\":{\"enabled\":true,\"value\":\"large\"},\"focusKeyword\":[],\"mainKeyword\":\"\",\"schemas\":[{\"name\":\"product\",\"data\":{\"name\":\"\",\"description\":\"\",\"category\":[]}}],\"social\":{\"facebook\":{\"title\":\"\",\"description\":\"\"},\"twitter\":{\"type\":\"\",\"title\":\"\",\"description\":\"\"}}}",
+    "isFavorite": null,
+    "isBuyer": null,
+    "category": {
+      "id": 10027,
+      "name": "samsung-phone",
+      "display": "گوشی سامسونگ",
+      "note": null
+    },
+    "brand": {
+      "name": "Samsung",
+      "display": "سامسونگ",
+      "slug": "samsung",
+      "summary": "",
+      "image": "3c8e7408-7539-4a0d-99ab-a760fa7209ce.png"
+    },
+    "images": [
+      {
+        "imageUrl": "19a95a2c-3df4-4401-8f43-7f34af79a471.png",
+        "variantId": 209768
+      },
+      {
+        "imageUrl": "86dd499b-7574-4742-aee2-6e94034abfe7.png",
+        "variantId": 209891
+      },
+      {
+        "imageUrl": "ffb93645-e1f3-48c0-bc4e-111c5bcead05.png",
+        "variantId": 209893
+      },
+      {
+        "imageUrl": "ef6017e7-0c9a-4d5a-a759-e1e17cbe1d07.webp",
+        "variantId": 209768
+      },
+      {
+        "imageUrl": "d47f42fd-b867-409e-b2d3-94126021a6c6.webp",
+        "variantId": 209892
+      },
+      {
+        "imageUrl": "55894d2b-df86-40a3-8f65-e77944edbd39.png",
+        "variantId": 209892
+      },
+      {
+        "imageUrl": "6b2fc89e-e899-4db5-b548-f6299456c763.webp",
+        "variantId": 209892
+      },
+      {
+        "imageUrl": "7deb8ef0-73b6-41d3-97b5-f22bee1e5ad8.webp",
+        "variantId": 209893
+      },
+      {
+        "imageUrl": "b0904d39-8f82-4557-ad88-2e497b3d3a75.webp",
+        "variantId": null
+      },
+      {
+        "imageUrl": "c5f7a4f7-0786-4aeb-bf71-dfef03115b9f.webp",
+        "variantId": 209893
+      },
+      {
+        "imageUrl": "dda04584-40dd-42ef-a98b-8e79d560b1c7.webp",
+        "variantId": 209893
+      },
+      {
+        "imageUrl": "4eb7ab12-98b2-4653-bc4f-450679de50a8.webp",
+        "variantId": 209891
+      },
+      {
+        "imageUrl": "009ee78e-9d7f-40e9-b1e2-3a49667e56ca.webp",
+        "variantId": 209891
+      },
+      {
+        "imageUrl": "1fab3caf-025a-455c-9dd4-3bc4255de255.webp",
+        "variantId": 209768
+      },
+      {
+        "imageUrl": "46e3004b-7643-485b-8de3-4806c7a91e9e.webp",
+        "variantId": null
+      },
+      {
+        "imageUrl": "e7d2de4a-1556-4d66-94e4-00c044df8ec7.webp",
+        "variantId": 209892
+      },
+      {
+        "imageUrl": "48bc187d-3269-4196-9b25-ca56e3c443e8.webp",
+        "variantId": 209893
+      }
+    ],
+    "files": [],
+    "properties": [
+      {
+        "title": "پردازنده CPU",
+        "values": [
+          "کوالکام SM6475-AB اسنپدراگون نسل ششم ۳ (۴ نانومتری)"
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت حافظه داخلی",
+        "values": [
+          "128 گیگابایت"
+        ],
+        "group": null
+      },
+      {
+        "title": "حافظه رم RAM",
+        "values": [
+          "8 گیگابایت"
+        ],
+        "group": null
+      },
+      {
+        "title": "توضیحات پرداخت",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "فناوری صفحه نمایش",
+        "values": [
+          "Super AMOLED"
+        ],
+        "group": null
+      },
+      {
+        "title": "کیفیت دوربین اصلی",
+        "values": [
+          "50 مگاپیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت باتری",
+        "values": [
+          "5000 میلی‌آمپر ساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "ابعاد",
+        "values": [
+          "162.9 در 78.2 در 7.4 میلی‌متر"
+        ],
+        "group": null
+      },
+      {
+        "title": "پشتیبانی از زبان فارسی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "پورت شارژر",
+        "values": [
+          "تایپ سی"
+        ],
+        "group": null
+      },
+      {
+        "title": "کیبورد فارسی",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "تعداد سیم کارت",
+        "values": [
+          "دو سیم کارت"
+        ],
+        "group": null
+      },
+      {
+        "title": "مدل",
+        "values": [
+          "Galaxy A36"
+        ],
+        "group": null
+      },
+      {
+        "title": "سال عرضه",
+        "values": [
+          "2025"
+        ],
+        "group": null
+      },
+      {
+        "title": "وزن",
+        "values": [
+          "195 گرم"
+        ],
+        "group": null
+      },
+      {
+        "title": "جنس بدنه",
+        "values": [
+          "جلو شیشه‌ای (گوریلا گلس ویکتوس پلاس)، فریم پلاستیکی، پشت شیشه‌ای (گوریلا گلس ویکتوس پلاس)"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایز سیم کارت",
+        "values": [
+          "سایز نانو (8.8 × 12.3 میلی‌متر)"
+        ],
+        "group": null
+      },
+      {
+        "title": "سیستم عامل",
+        "values": [
+          "Android"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسخه سیستم عامل",
+        "values": [
+          "Android 15"
+        ],
+        "group": null
+      },
+      {
+        "title": "رابط کاربری",
+        "values": [
+          " One UI 7"
+        ],
+        "group": null
+      },
+      {
+        "title": "ضد آب",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مقاوم در برابر گرد و غبار",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مناسب برای",
+        "values": [
+          "دانشجویی"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع پردازنده",
+        "values": [
+          "64 بیت "
+        ],
+        "group": null
+      },
+      {
+        "title": "فرکانس پردازنده",
+        "values": [
+          "8 هسته/ 4 هسته 2.4 گیگاهرتز Cortex-A78 و 4 هسته 1.8 گیگاهرتز Cortex-A55"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش لمسی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "تعداد هسته پردازنده",
+        "values": [
+          "هشت هسته"
+        ],
+        "group": null
+      },
+      {
+        "title": "پردازنده‌ی گرافیکی GPU",
+        "values": [
+          "Adreno 710"
+        ],
+        "group": null
+      },
+      {
+        "title": "پشتیبانی از کارت حافظه جانبی",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع اسلات کارت حافظه",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "اندازه صفحه نمایش",
+        "values": [
+          "6.7 اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش رنگی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "بازه‌ی اندازه صفحه نمایش",
+        "values": [
+          "6.0 تا 8.0 اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "رزولوشن",
+        "values": [
+          "1080 در 2340 پیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "تراکم پیکسلی",
+        "values": [
+          "~385 پیکسل در اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسبت صفحه نمایش به بدنه",
+        "values": [
+          "~86.5 درصد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسبت تصویر",
+        "values": [
+          "19.5:9"
+        ],
+        "group": null
+      },
+      {
+        "title": "بروزرسانی تصویر",
+        "values": [
+          "120 هرتز"
+        ],
+        "group": null
+      },
+      {
+        "title": "میزان روشنایی صفحه نمایش",
+        "values": [
+          "۱۲۰۰ نیت (HBM)، ۱۹۰۰ نیت (حداکثر)"
+        ],
+        "group": null
+      },
+      {
+        "title": "تعداد رنگ",
+        "values": [
+          "16 میلیون رنگ"
+        ],
+        "group": null
+      },
+      {
+        "title": "محافظ صفحه نمایش",
+        "values": [
+          "کورنینگ گوریلا گلس ویکتوس پلاس"
+        ],
+        "group": null
+      },
+      {
+        "title": "دوربین",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ویژگی‌ های مهم صفحه نمایش",
+        "values": [
+          "نمایشگر همیشه روشن (Always-on Display)"
+        ],
+        "group": null
+      },
+      {
+        "title": "مشخصات دوربین اصلی",
+        "values": [
+          " دوربین 50 مگاپیکسل (لنز عریض) با دریچه دیافراگم f/1.8، سایز سنسور 1/1.96 اینچ | دوربین 8 مگاپیکسل (لنز فوق عریض) با دریچه دیافراگم f/2.2،سایز سنسور 1/4.0 اینچ، سایز پیکسل 1.12 میکرومتر | دوربین 5 مگاپیکسل (لنز ماکرو) با دریچه دیافراگم f/2.4"
+        ],
+        "group": null
+      },
+      {
+        "title": "کیفیت دوربین سلفی",
+        "values": [
+          "12 مگاپیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "مشخصات دوربین سلفی",
+        "values": [
+          "لنز عریض با دریچه دیافراگم f/2.2 | فیلمبرداری HDR (عمق رنگ 10 بیت) | کیفیت فیلمبرداری رزولوشن (2160 × 3840) 4K با سرعت 30 فریم بر ثانیه | کیفیت فیلمبرداری با رزولوشن (1080 × 1920) Full HD با سرعت 30 فریم بر ثانیه"
+        ],
+        "group": null
+      },
+      {
+        "title": "فیلمبرداری",
+        "values": [
+          "رزولوشن (2160 × 3840) 4K با سرعت 30 فریم بر ثانیه | رزولوشن (1080 × 1920) Full HD با سرعت 60 فریم بر ثانیه"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر ویژگی‌ های دوربین",
+        "values": [
+          "لنز فوق عریض با زاویه 123 درجه | عکاسی HDR | عکاسی پانوراما | زوم دیجیتال 10 برابری\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "فلش",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "شبکه اینترنت",
+        "values": [
+          "5G"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع درگاه شارژ",
+        "values": [
+          "USB تایپ C"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن و نوع پورت ورودی",
+        "values": [
+          "USB-C استاندارد 2.0 | قابلیت USB OTG"
+        ],
+        "group": null
+      },
+      {
+        "title": "امکان شارژ از طریق USB",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "بلوتوث",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن و ویژگی بلوتوث",
+        "values": [
+          "نسخه 5.4، پشتیبانی از پروتکل‌های A2DP, LE"
+        ],
+        "group": null
+      },
+      {
+        "title": "پورت خروجی صدا",
+        "values": [
+          "تایپ سی | USB Type C"
+        ],
+        "group": null
+      },
+      {
+        "title": "شبکه بی سیم WIFI",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن شبکه وای فای WIFI",
+        "values": [
+          "Wi-Fi 6E (802.11ax) a/b/g/n/ac/ax دو بانده (Dual Band) وای‌فای دایرکت (Wi-Fi Direct)"
+        ],
+        "group": null
+      },
+      {
+        "title": "امکان Wi-Fi Hotspot",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "NFC",
+        "values": [
+          "دارد، بستگی به بازار عرضه"
+        ],
+        "group": null
+      },
+      {
+        "title": "فناوری مکان یابی",
+        "values": [
+          "GPS, GALILEO, GLONASS, BDS, QZSS"
+        ],
+        "group": null
+      },
+      {
+        "title": "حسگر اثر انگشت",
+        "values": [
+          "روی نمایشگر"
+        ],
+        "group": null
+      },
+      {
+        "title": "اینفرارد ( دید در شب)",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "رادیو",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "سنسورها",
+        "values": [
+          "اثر انگشت (زیر نمایشگر، نوری)، شتاب‌سنج، ژیروسکوپ، قطب‌نما، حسگر مجاورت مجازی، دایره برای جستجو"
+        ],
+        "group": null
+      },
+      {
+        "title": "اسپیکر",
+        "values": [
+          "استریو"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع باتری",
+        "values": [
+          ""
+        ],
+        "group": null
+      },
+      {
+        "title": "محدوده ظرفیت باتری",
+        "values": [
+          "از 5000 تا 6000 میلی‌آمپرساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت تعویض باتری",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "شارژ سریع",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "سرعت شارژ",
+        "values": [
+          "45 وات"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر ویژگی های باتری",
+        "values": [
+          " شارژ کامل 100 درصدی در 68 دقیقه (در حالت باسیم) | شارژ 66 درصدی در 30 دقیقه (در حالت باسیم)"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر قابلیت‌ها",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "اقلام همراه",
+        "values": [
+          "کابل تایپ سی به تایپ سی"
+        ],
+        "group": null
+      }
+    ],
+    "variants": [
+      {
+        "id": 209768,
+        "options": [
+          {
+            "id": 43849,
+            "type": null,
+            "amount": 30444000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 67,
+                "display": "جشنواره شب یلدا",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 209768,
+                  "quantity": null,
+                  "used": 27
+                }
+              },
+              "amount": 1826640
+            }
+          },
+          {
+            "id": 48020,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 35098000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 68,
+                "display": "جشنواره شب یلدا زرین پلاس",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 209768,
+                  "quantity": null,
+                  "used": 0
+                }
+              },
+              "amount": 2105880
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Black",
+            "display": "مشکی",
+            "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209891,
+        "options": [
+          {
+            "id": 43973,
+            "type": null,
+            "amount": 30300000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48109,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 34845000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Lemon",
+            "display": "لیمویی",
+            "color": "{\"r\":233,\"g\":255,\"b\":142,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209892,
+        "options": [
+          {
+            "id": 43974,
+            "type": null,
+            "amount": 27999000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48110,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 32199000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Lilac",
+            "display": "یاسی",
+            "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209893,
+        "options": [
+          {
+            "id": 43975,
+            "type": null,
+            "amount": 30388000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 67,
+                "display": "جشنواره شب یلدا",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 209893,
+                  "quantity": null,
+                  "used": 10
+                }
+              },
+              "amount": 1823280
+            }
+          },
+          {
+            "id": 48111,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 35213000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": {
+                "id": 68,
+                "display": "جشنواره شب یلدا زرین پلاس",
+                "expired": "2025-12-22T00:00:00",
+                "variant": {
+                  "id": 209893,
+                  "quantity": null,
+                  "used": 0
+                }
+              },
+              "amount": 2112780
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "White",
+            "display": "سفید",
+            "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+          }
+        ],
+        "fields": null
+      }
+    ],
+    "tagRelatedProducts": [],
+    "relatedProducts": [
+      {
+        "id": 125633,
+        "title": "بیمه موبایل دیگارد نارنجی",
+        "slug": "orange-digard",
+        "image": "5d415a9b-0676-4740-be92-bda2e47774c8.png",
+        "body": "<h2><span style=\"font-family: &quot;Arial&quot;, sans-serif; font-size: 18pt\"><span style=\"line-height: 107%\" lang=\"AR-SA\"><strong>دیگارد نارنجی | بیمه موبایل حرفه‌ای برای مدل‌های محبوب و میان‌رده</strong></span></span></h2><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">اگر به دنبال یک بیمه موبایل هستید که هم قیمت منطقی داشته باشد و هم امنیت کافی را برای گوشی‌تان فراهم کند، <strong>دیگارد نارنجی</strong> همان چیزی‌ست که می‌خواهید. این طرح برای گوشی‌هایی با ارزش <strong>تا&nbsp;</strong></span><span lang=\"FA\"><strong>۵۰</strong></span><span lang=\"AR-SA\"><strong> میلیون تومان</strong> طراحی شده و با <strong>پوشش&nbsp;</strong></span><span lang=\"FA\"><strong>۸۵٪</strong></span><span lang=\"AR-SA\"><strong> جبران خسارت</strong>، خیال شما را از بسیاری از تهدیدات راحت می‌کند</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><h2><span lang=\"AR-SA\"><strong>چرا دیگارد نارنجی برای کاربران هوشمند طراحی شده؟</strong></span></h2><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">این بیمه موبایل مخصوص افرادی است که گوشی‌هایی مانند آیفون</span><span lang=\"AR-SA\" dir=\"LTR\">&nbsp;</span><span lang=\"AR-SA\">آیفون 13، گلکسی</span><span lang=\"AR-SA\" dir=\"LTR\">&nbsp;</span><span lang=\"AR-SA\">&nbsp;</span><span dir=\"LTR\">S23 FE</span><span lang=\"AR-SA\">، یا</span><span dir=\"LTR\"> Poco F5 </span><span lang=\"AR-SA\">دارند و می‌خواهند بدون صرف هزینه‌های گزاف، در برابر حوادثی مانند شکستگی، آب‌خوردگی یا سرقت آماده باشند</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><h2><span lang=\"AR-SA\"><strong>ویژگی‌هایی که دیگارد نارنجی را متمایز می‌کند</strong></span><span dir=\"LTR\"><strong>:</strong></span></h2><ul style=\"list-style-type: disc\"><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">پوشش سرقت، حتی بدون شاهد</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">جبران خسارت تا&nbsp;</span><span lang=\"FA\">۸۵٪</span><span lang=\"AR-SA\"> ارزش روز گوشی</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">قابل خرید به صورت آنلاین و فوری</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">پشتیبانی تحت نظر بیمه میهن</span></p></li></ul><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">اگر به‌دنبال بیمه موبایلی هستید که هم به درد بخورد و هم از نظر مالی فشار سنگینی را بهتان تحمیل نکند، دیگارد نارنجی همان انتخاب منطقی‌ست</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">پیشنهاد می‌کنیم برای خرید این محصول، شرایط کامل و دقیق <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/landing-insurance\"><span style=\"color: rgba(76, 153, 230, 1)\"><strong>بیمه موبایل دیگارد</strong></span></a> را مطالعه نمایید.</p>",
+        "type": {
+          "name": "legendary",
+          "display": "افسانه‌ای"
+        },
+        "variants": [
+          {
+            "id": 209229,
+            "options": [
+              {
+                "id": 42965,
+                "typeId": null,
+                "amount": 1199000,
+                "exist": true,
+                "rebate": {
+                  "rebate": null,
+                  "amount": 0
+                }
+              },
+              {
+                "id": 47600,
+                "typeId": 3,
+                "amount": 1379000,
+                "exist": true,
+                "rebate": {
+                  "rebate": null,
+                  "amount": 0
+                }
+              }
+            ],
+            "attributes": []
+          }
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "name": "midrange phones",
+        "display": "گوشی میان رده",
+        "slug": "midrange-phones"
+      },
+      {
+        "name": "5g phone",
+        "display": "گوشی 5g",
+        "slug": "5g-phone"
+      },
+      {
+        "name": "water proof phone",
+        "display": "گوشی ضد آب",
+        "slug": "water-proof-phone"
+      },
+      {
+        "name": "economic phones",
+        "display": "گوشی اقتصادی",
+        "slug": "economic-phones"
+      },
+      {
+        "name": "student phone",
+        "display": "گوشی دانشجویی",
+        "slug": "student-phone"
+      }
+    ]
+  },
+  "errors": {}
+}

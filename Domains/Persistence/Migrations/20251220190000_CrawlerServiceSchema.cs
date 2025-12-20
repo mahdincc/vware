@@ -1,10 +1,14 @@
 using System;
+using Application.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Persistence.Migrations
 {
+    [DbContext(typeof(ApplicationDbContext))]
+    [Migration("20251220190000_CrawlerServiceSchema")]
     public partial class CrawlerServiceSchema : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -96,7 +100,7 @@ namespace Persistence.Migrations
                         column: x => x.CrawlerPageId,
                         principalTable: "CrawlerPages",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_CrawlerNormalizedItems_CrawlerRuns_CrawlerRunId",
                         column: x => x.CrawlerRunId,

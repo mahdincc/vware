@@ -1,0 +1,1016 @@
+request:
+
+Method: POST
+URL
+https://services.mobile140.com/client/Product/Preview
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+119
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+
+{
+  "slug": "samsung-galaxy-s25-ultra-512gb-ram-12gb-mobile-phone-5g-vietnam",
+  "commentCount": 10,
+  "types": [
+    null,
+    "zarinplus"
+  ]
+}
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sat, 20 Dec 2025 11:59:36 GMT
+H-Real-IP:
+151.238.79.37
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+
+{
+  "data": {
+    "id": 125744,
+    "create": "2025-06-01T22:34:41.3",
+    "modify": "2025-06-01T22:34:41.287",
+    "slug": "samsung-galaxy-s25-ultra-512gb-ram-12gb-mobile-phone-5g-vietnam",
+    "title": "گوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 512 گیگابایت رم 12 گیگابایت | 5G - ویتنام",
+    "enTitle": "Samsung Galaxy S25 Ultra 512GB Ram 12GB Mobile Phone | 5G - Vietnam",
+    "descriptions": "<h2><span style=\"font-size: 22px\"><strong>گوشی سامسونگ گلکسی Samsung Galaxy S25 Ultra&nbsp;</strong></span></h2><p><span style=\"font-size: 16px\"><strong>گوشی موبایل سامسونگ مدل Galaxy S25 Ultra </strong>با حافظه داخلی 512 و رم 12 گیگابایت برای کسانی مناسب است که به سرعت بالا، فضای کافی و اجرای روان برنامه‌ها و بازی‌های سنگین نیاز دارند.این مدل به نمایشگر 6.9 اینچی Dynamic AMOLED 2X با وضوح +QHD و نرخ نوسازی 120 هرتز مجهز است که کیفیت تصویر بالای دارد. در این دستگاه از پردازنده‌ی قدرتمند Snapdragon 8 Elite استفاده شده. که عملکرد سریع را در استفاده روزمره و حرفه‌ای تضمین می‌کند.</span></p><p><span style=\"font-size: 16px\">سیستم دوربین چهارگانه شامل حسگر اصلی 200 مگاپیکسل، لنز فوق‌عریض و دو لنز تله‌فوتو است که برای ثبت عکس‌های دقیق، باکیفیت و زوم بدون افت کیفیت طراحی شده است. باتری 5000 میلی‌آمپر‌ساعتی با پشتیبانی از شارژ سریع 45 وات و بدنه‌ی مقاوم با فریم تیتانیومی و گواهی IP68.</span></p><p><span style=\"font-size: 16px\">سایر مدل ها مشابه و قابل سفارش:</span></p><p><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-single/samsung-galaxy-s25-ultra-256gb-ram-12gb-5g-vietnam\"><span style=\"font-size: 16px\"><strong>گوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 256 گیگابایت رم 12 گیگابایت | 5G - ویتنام</strong></span></a></p><p>&nbsp;</p><figure><figure><p><img src=\"/storage/Data/d9b8c374-31aa-4e66-bf01-83edc47f8725.webp\" alt=\"گوشی سامسونگ گلکسی Samsung Galaxy S25 Ultra \" width=\"1800\" height=\"900\"></p></figure></figure><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>طراحی و کیفیت ساخت Samsung Galaxy S25 Ultra</strong></span></h2><p><span style=\"font-size: 16px\">سامسونگ در این نسل به سراغ طراحی مینیمال با لبه‌های تخت و دقیق رفته که جلوه‌ای مدرن و شیک به دستگاه می‌دهد. قاب پشتی بدون برآمدگی‌های اضافی طراحی شده و لنزهای دوربین به شکلی هماهنگ در بدنه جای گرفته‌اند. استفاده از فریم باریک و متقارن باعث شده S25 Ultra در دست گرفتن آسانی داشته باشد و حتی در استفاده‌های طولانی‌مدت خستگی ایجاد نکند.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 16px\"><strong>رنگ‌بندی متنوع و خاص</strong></span></h3><p><span style=\"font-size: 16px\">یکی از جذاب‌ترین ویژگی‌های طراحی این گوشی، ارائه‌ی رنگ‌های خاص و متفاوت است. سامسونگ Samsung Galaxy S25 Ultra را در طیف رنگ‌های متالیک و مات عرضه کرده که شامل:</span></p><p><span style=\"font-size: 16px\">Titanium Jetblack مشکی&nbsp;</span></p><p><span style=\"font-size: 16px\">Titanium Silverblue نقره‌ای–آبی&nbsp;</span></p><p><span style=\"font-size: 16px\">Titanium Gray خاکستری</span></p><p><span style=\"font-size: 16px\">Titanium Whitesilver نقره‌ای سفید&nbsp;</span></p><p><span style=\"font-size: 16px\">Titanium Jadegreen سبز&nbsp;</span></p><p><span style=\"font-size: 16px\">Titanium Pinkgold رزگلد&nbsp;</span></p><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>نمایشگر سامسونگ مدل Galaxy S25 Ultra</strong></span></h2><p><span style=\"font-size: 16px\">صفحه‌نمایش Galaxy S25 Ultra یکی از ویژگی‌های برجسته گوشی به شمار می‌رود و تجربه‌ای متفاوت از وضوح و کیفیت تصویر خلق می‌کند. مجهز به نمایشگر ۶.۹ اینچی Dynamic LTPO AMOLED 2X با رنگ‌های دقیق، کنتراست عمیق و وضوح بالا، استاندارد جدیدی بین نمایشگرهای موبایل تعریف می‌شود.</span></p><p><span style=\"font-size: 16px\">رزولوشن QHD+ با وضوح ۱۴۴۰ در 3120 پیکسل باعث می‌شود کوچک‌ترین جزئیات تصاویر، ویدیوها و حتی متن‌ها به‌وضوح دیده شوند. چه در حال تماشای فیلم باشید، چه مشغول انجام بازی‌های گرافیکی یا وبگرذی باشید&nbsp;</span></p><p><span style=\"font-size: 16px\">قابلیت نرخ نوسازی تطبیقی ۱ تا ۱۲۰ هرتز نیز این نمایشگر را هوشمندتر و روان‌تر می‌کند. در هنگام اجرای بازی‌ها و اسکرول صفحات، بالاترین سرعت نوسازی فعال می‌شود و هنگام مشاهده‌ی محتوای ثابت برای صرفه‌جویی در مصرف انرژی، نرخ تازه‌سازی به حداقل می‌رسد.</span></p><p><span style=\"font-size: 16px\">از طرفی، روشنایی بسیار بالای نمایشگر باعث می‌شود حتی زیر نور مستقیم خورشید هم تصاویر با وضوح و شفافیت عالی نمایش داده شوند. برای محافظت بیشتر، سامسونگ از شیشه‌ی مقاوم Gorilla Armor 2 استفاده کرده که نه‌تنها از خط و خش جلوگیری می‌کند، بلکه مقاومت بیشتری در برابر ضربه و فشار دارد.</span></p><p>&nbsp;</p><figure><figure><p><img src=\"/storage/Data/a2e6a246-c2cd-460e-8fbb-9e19166a099c.webp\" alt=\"نمایشگر سامسونگ مدل Galaxy S25 Ultra\" width=\"1800\" height=\"900\"></p></figure></figure><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>سخت‌افزار گلکسی s25 اولترا</strong></span></h2><p><span style=\"font-size: 16px\">Galaxy S25 Ultra به پردازنده‌ی نسل جدید Snapdragon 8 Elite (3 نانو متر) مجهز شده که یکی از سریع‌ترین و پیشرفته‌ترین پردازنده‌های موجود در بازار به شمار می‌رود و عملکرد روان و پرقدرتی در اجرای برنامه‌ها و بازی‌های سنگین فراهم می‌کند.</span></p><p><span style=\"font-size: 16px\">این گوشی با حافظه داخلی ۲۵۶ گیگابایتی از نوع UFS 4.0 فضای ذخیره‌سازی بسیار سریع و مطمئنی را در اختیار شما قرار می‌دهد. همچنین وجود ۱۲ گیگابایت رم امکان اجرای هم‌زمان چندین برنامه و جابه‌جایی بین آن‌ها را بدون کوچک‌ترین افت سرعت فراهم می‌کند؛ چیزی که کاربران حرفه‌ای همیشه به دنبالش هستند.</span></p><p><span style=\"font-size: 16px\">پشتیبانی از شبکه 5G نیز باعث می‌شود در دنیای آنلاین، سرعت دانلود و آپلود فراتر از همیشه باشد؛ چه در حال استریم ویدیوهای باکیفیت باشید، چه در حال اجرای بازی‌های آنلاین.</span></p><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>دوربین‌های حرفه‌ای و فیلم برداری</strong></span></h2><p><span style=\"font-size: 16px\">سامسونگ در Galaxy S25 Ultra مجموعه‌ای از پیشرفته‌ترین دوربین‌ها را در اختیار کاربران قرار داده تا هیچ لحظه‌ای از دست نرود. این گوشی به چهار دوربین پشتی مجهز است که شامل:</span></p><p><span style=\"font-size: 16px\">دوربین اصلی 200 مگاپیکسل با دریچه دیافراگم F1.7 برای ثبت تصاویر با وضوح فوق‌العاده و جزئیات بی‌نظیر، حتی در شرایط نوری کم.</span></p><p><span style=\"font-size: 16px\">دوربین تله‌فوتو 50 مگاپیکسل با دریچه دیافراگم F3.4 مجهز به زوم اپتیکال ۵ برابری برای شکار سوژه‌های دور با کیفیتی بی‌نقص.</span></p><p><span style=\"font-size: 16px\">دوربین اولتراواید 50 مگاپیکسل با دریچه دیافراگم F1.9 جهت ثبت چشم‌اندازهای وسیع و عکس‌های گروهی با گستره دید بالا.</span></p><p><span style=\"font-size: 16px\">دوربین تله‌فوتو 10 مگاپیکسل با دریچه دیافراگم F2.4 و زوم اپتیکال ۳ برابر برای بزرگ‌نمایی دقیق بدون افت کیفیت.</span></p><p><span style=\"font-size: 16px\">این مجموعه با قابلیت OIS (لرزش‌گیر اپتیکال) تضمین می‌کند تصاویر شما حتی در حرکت نیز شفاف و بدون تاری ثبت شوند. همچنین فناوری پیشرفته سامسونگ امکان زوم اپتیکال ۳ برابر و ۵ برابر، زوم با کیفیت اپتیکال در حالت‌های ۲ برابر و ۱۰ برابر (به کمک Adaptive Pixel) و زوم دیجیتال تا ۱۰۰ برابر را فراهم می‌کند؛ چیزی که ثبت سوژه‌های دوردست را هم آسان و جذاب می‌سازد.</span></p><p><span style=\"font-size: 16px\">در بخش سلفی نیز، یک دوربین ۱۲ مگاپیکسلی با دریچه دیافراگم F2.2 و فوکوس خودکار تعبیه شده تا پرتره‌ها، تماس‌های ویدیویی و تصاویر روزمره شما با وضوحی مثال‌زدنی ثبت شوند.با قابلیت ضبط ویدیوهای 8K در رزولوشن 7680در4320 و 30fps، هر لحظه را با کیفیتی خیره‌کننده و جزئیاتی بی‌نظیر ثبت خواهید کرد.</span></p><p><span style=\"font-size: 16px\">برای طرفداران ویدیوهای اسلوموشن، امکان ضبط با 240fps و 120fps در حالت FHD و همچنین 120fps در حالت UHD وجود دارد که ثبت لحظات سریع را به شکلی هنری و هیجان‌انگیز ممکن می‌سازد</span>.</p><p>&nbsp;</p><figure><figure><p><img src=\"/storage/Data/26a5ac6b-0a78-493b-9a2b-8602003cd7dd.webp\" alt=\"دوربین‌های حرفه‌ای و فیلم برداری\" width=\"1800\" height=\"900\"></p></figure></figure><ul><li><h2><span style=\"font-size: 22px\"><strong>باتری و شارژ سامسونگ مدل گلکسی s25 اولترا&nbsp;</strong></span></h2></li></ul><p>&nbsp;</p><p><span style=\"font-size: 16px\">این گوشی از فناوری شارژ سریع با توان بالا پشتیبانی می‌کند تا تنها در مدت کوتاهی درصد زیادی از باتری شارژ شود و شما هیچ‌وقت منتظر شارژ طولانی نمانید. علاوه بر این، وجود شارژ بی‌سیم، آزادی بیشتری به شما می‌دهد تا بدون نیاز به کابل، گوشی را شارژ کنید. قابلیت شارژ معکوس نیز به شما اجازه می‌دهد دستگاه‌های دیگر مانند هدفون بی‌سیم یا ساعت هوشمند را تنها با قرار دادن روی بدنه‌ی گوشی شارژ کنید.</span></p><p><span style=\"font-size: 16px\">یکی از ویژگی‌های مهم این باتری، بهره‌گیری از هوش مصنوعی برای بهینه‌سازی مصرف انرژی است. این سیستم به‌صورت هوشمند نحوه‌ی استفاده‌ی شما از گوشی را تحلیل کرده و مصرف باتری را مدیریت می‌کند تا حتی در طولانی‌ترین روزها نیز انرژی کافی در اختیار داشته باشید.</span></p><p>&nbsp;</p><h2><span style=\"font-size: 22px\"><strong>نرم‌افزار و امکانات Galaxy S25 Ultra</strong></span></h2><p><span style=\"font-size: 16px\">Galaxy S25 Ultra با سیستم‌عامل Android 15 و رابط کاربری پیشرفته One UI 7 تجربه‌ای سریع، روان و کاربرپسند را برایتان فراهم می‌کند. این ترکیب به شما امکان می‌دهد تا در محیطی مدرن و شخصی‌سازی‌شده، بیشترین بهره را از گوشی پرچمدار خود ببرید.از نظر امنیت، سامسونگ استانداردهای بالایی را در نظر گرفته است. حسگر اثر انگشت اولتراسونیک و سیستم تشخیص چهره نه‌تنها سرعت بالایی در شناسایی دارند، بلکه امنیت داده‌های شما را تضمین می‌کنند.</span></p><p><span style=\"font-size: 16px\">یکی از نقاط قوت بزرگ این گوشی، پشتیبانی از قلم هوشمند S Pen است. با این قلم می‌توانید به‌راحتی یادداشت‌برداری کنید، طرح‌های خلاقانه بکشید یا حتی در ویرایش حرفه‌ای اسناد و تصاویر دقیق‌تر عمل کنید.علاوه بر این، Galaxy S25 Ultra با بهره‌گیری از قابلیت‌های هوش مصنوعی، امکاناتی نظیر ترجمه زنده، ویرایش سریع متن و تصاویر و پیشنهادهای هوشمند را در اختیار شما قرار می‌دهد؛ ویژگی‌هایی که کار با گوشی را هوشمندتر و لذت‌بخش‌تر می‌سازد.</span></p><p>&nbsp;</p><p><span style=\"font-size: 16px\">اگر به دنبال خرید این گوشی فوق‌العاده هستید، می‌توانید همین حالا از طریق فروشگاه اینترنتی </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/\"><span style=\"font-size: 16px\"><strong>موبایل 140</strong> </span></a><span style=\"font-size: 16px\">اقدام کنید و تجربه‌ای متفاوت از خرید مطمئن و لذت‌بخش داشته باشید.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 22px\"><strong>سؤالات متداول&nbsp;</strong></span></h3><p><span style=\"font-size: 16px\"><strong>1. آیا گوشی سامسونگ</strong> <strong>Galaxy S25 Ultra از قلم S Pen پشتیبانی می‌کند؟</strong></span><br><span style=\"font-size: 16px\">بله، این گوشی سامسونگ همراه با قلم S Pen عرضه می‌شود و قابلیت‌های زیادی برای طراحی و یاداشت دارد.</span></p><p><span style=\"font-size: 16px\"><strong>2. حافظه گوشی گلکسی s25 اولترا قابل ارتقا است؟</strong></span><br><span style=\"font-size: 16px\">خیر، این مدل از کارت حافظه پشتیبانی نمی‌کند، اما ۲۵۶ گیگابایت فضای ذخیره‌سازی داخلی برای اکثر کاربران کافی است.</span></p><p><span style=\"font-size: 16px\"><strong>3.گوشی سامسونگ مدل Galaxy S25 Ultra ضد آب است؟</strong></span><br><span style=\"font-size: 16px\">بله، دارای گواهی مقاومت در برابر آب و گرد و غبار (IP68) است.</span></p><p><span style=\"font-size: 16px\"><strong>4. کیفیت فیلم‌برداری گوشی Galaxy S25 Ultra</strong> <strong>چگونه است؟</strong></span><br><span style=\"font-size: 16px\">Galaxy S25 Ultra قابلیت فیلم‌برداری با کیفیت 8K و 4K را با لرزشگیر حرفه‌ای ارائه می‌دهد.</span></p><p><span style=\"font-size: 16px\"><strong>5. چه رنگ‌هایی برای گوشی سامسونگ</strong> <strong>Galaxy S25 Ultra موجود است؟</strong></span><br><span style=\"font-size: 16px\">رنگ‌های متنوع و لوکس شامل مشکی، خاکستری، نقره‌ای، آبی، سبز و رزگلد دارد.</span></p>",
+    "pros": null,
+    "cons": null,
+    "fullName": "گوشی موبایل >> گوشی سامسونگگوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 512 گیگابایت رم 12 گیگابایت | 5G - ویتنام",
+    "isTaxable": false,
+    "commentCount": null,
+    "ratingCount": null,
+    "ratingAverage": null,
+    "summaryComment": null,
+    "questionCount": 0,
+    "seo": "{\"title\":\"قیمت گوشی سامسونگ Galaxy S25 Ultra 5G ظرفیت 256/12 گیگابایت\",\"description\":\"خرید آنلاین گوشی سامسونگ Galaxy S25 Ultra 5G با حافظه 256 گیگابایت، نمایشگر Dynamic AMOLED 2X، پردازنده گرافیکی Adreno 830 و باتری 5000mAh با عملکرد عالی.\\n\",\"slug\":\"\",\"robots\":[\"index\"],\"canonical\":\"\",\"redirect\":{\"enabled\":false,\"type\":\"\",\"url\":\"\"},\"maxSnippet\":{\"enabled\":true,\"value\":-1},\"maxVideoPreview\":{\"enabled\":true,\"value\":-1},\"maxImagePreview\":{\"enabled\":true,\"value\":\"large\"},\"focusKeyword\":[],\"mainKeyword\":\"\",\"schemas\":[{\"name\":\"product\",\"data\":{\"name\":\"\",\"description\":\"\",\"category\":[]}}],\"social\":{\"facebook\":{\"title\":\"\",\"description\":\"\"},\"twitter\":{\"type\":\"\",\"title\":\"\",\"description\":\"\"}}}",
+    "isFavorite": null,
+    "isBuyer": null,
+    "category": {
+      "id": 10027,
+      "name": "samsung-phone",
+      "display": "گوشی سامسونگ",
+      "note": null
+    },
+    "brand": {
+      "name": "Samsung",
+      "display": "سامسونگ",
+      "slug": "samsung",
+      "summary": "",
+      "image": "3c8e7408-7539-4a0d-99ab-a760fa7209ce.png"
+    },
+    "images": [
+      {
+        "imageUrl": "f7bf2a3c-c37c-4f9a-bb78-c598702b4ad0.png",
+        "variantId": 209869
+      },
+      {
+        "imageUrl": "672a565b-4e64-41f4-976c-0ca064f6b6ca.png",
+        "variantId": 209870
+      },
+      {
+        "imageUrl": "a6a2164f-e38e-4ad4-a44c-cfd1f30045b5.png",
+        "variantId": 209868
+      },
+      {
+        "imageUrl": "9044a2b0-af57-4c36-8a1a-77734922ef4a.png",
+        "variantId": 209875
+      },
+      {
+        "imageUrl": "4939c5ab-40e0-4512-ae3d-180b4a5fedfb.png",
+        "variantId": 209876
+      },
+      {
+        "imageUrl": "a34c2ae5-ebbd-4d62-b8e6-82294c30f013.webp",
+        "variantId": 209868
+      },
+      {
+        "imageUrl": "0f7645f3-8276-444e-b3bb-48de51822eb3.webp",
+        "variantId": 209868
+      },
+      {
+        "imageUrl": "bace421f-7e4e-4651-b2d2-962afa28cd7e.webp",
+        "variantId": 209868
+      },
+      {
+        "imageUrl": "a4a863b5-cd59-45db-912d-89fa1c8b1470.png",
+        "variantId": 209871
+      },
+      {
+        "imageUrl": "5cf485d4-75b8-4c5c-9960-340aafc1163a.webp",
+        "variantId": 209869
+      },
+      {
+        "imageUrl": "10ce747d-fcf0-44dd-b335-50203300120a.webp",
+        "variantId": 209869
+      },
+      {
+        "imageUrl": "dbe6b8ba-0392-4677-850d-a570b0951317.webp",
+        "variantId": 209871
+      },
+      {
+        "imageUrl": "4fd3c218-bfd3-476e-b1e4-aac7ff7da7ba.webp",
+        "variantId": 209871
+      },
+      {
+        "imageUrl": "442b1dff-ff02-4a8f-b9f0-7776a433a6c2.webp",
+        "variantId": 209871
+      },
+      {
+        "imageUrl": "aaf5778a-76db-45a5-81bc-c0fccb3121b5.webp",
+        "variantId": 209870
+      },
+      {
+        "imageUrl": "71c3875f-4d8e-462d-970e-7205296683bb.png",
+        "variantId": 221980
+      },
+      {
+        "imageUrl": "dbc952cb-a563-4466-9e38-0864a331ab68.webp",
+        "variantId": 209869
+      }
+    ],
+    "files": [],
+    "properties": [
+      {
+        "title": "پردازنده CPU",
+        "values": [
+          "Qualcomm SM8750-AB Snapdragon 8 Elite (3 nm)"
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت حافظه داخلی",
+        "values": [
+          "512 گیگابایت"
+        ],
+        "group": null
+      },
+      {
+        "title": "حافظه رم RAM",
+        "values": [
+          "12 گیگابایت"
+        ],
+        "group": null
+      },
+      {
+        "title": "توضیحات پرداخت",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "فناوری صفحه نمایش",
+        "values": [
+          "Dynamic LTPO AMOLED 2X"
+        ],
+        "group": null
+      },
+      {
+        "title": "کیفیت دوربین اصلی",
+        "values": [
+          "200 مگاپیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "ظرفیت باتری",
+        "values": [
+          "5000 میلی‌آمپر ساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "ابعاد",
+        "values": [
+          "8.2 در 77.6 در 162.8 میلی‌متر"
+        ],
+        "group": null
+      },
+      {
+        "title": "پشتیبانی از زبان فارسی",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "پورت شارژر",
+        "values": [
+          null
+        ],
+        "group": null
+      },
+      {
+        "title": "کیبورد فارسی",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "تعداد سیم کارت",
+        "values": [
+          "دو سیم کارت"
+        ],
+        "group": null
+      },
+      {
+        "title": "مدل",
+        "values": [
+          "Galaxy S25 Ultra 5G"
+        ],
+        "group": null
+      },
+      {
+        "title": "سال عرضه",
+        "values": [
+          "2025"
+        ],
+        "group": null
+      },
+      {
+        "title": "وزن",
+        "values": [
+          "218 گرم"
+        ],
+        "group": null
+      },
+      {
+        "title": "جنس بدنه",
+        "values": [
+          "پشت شیشه | فریم تیتانیوم (گرید 5)\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایز سیم کارت",
+        "values": [
+          " سایز نانو (8.8 × 12.3 میلی‌متر)"
+        ],
+        "group": null
+      },
+      {
+        "title": "سیستم عامل",
+        "values": [
+          "Android"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسخه سیستم عامل",
+        "values": [
+          "Android 15"
+        ],
+        "group": null
+      },
+      {
+        "title": "رابط کاربری",
+        "values": [
+          "One UI 7"
+        ],
+        "group": null
+      },
+      {
+        "title": "ضد آب",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مقاوم در برابر گرد و غبار",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "مناسب برای",
+        "values": [
+          "گیمینگ"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع پردازنده",
+        "values": [
+          "64 بیت"
+        ],
+        "group": null
+      },
+      {
+        "title": "فرکانس پردازنده",
+        "values": [
+          "2 هسته با سرعت 4.47 گیگاهرتز (Oryon V2 Phoenix L) + 6 هسته با سرعت 3.53 گیگاهرتز (Oryon V2 Phoenix M)"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش لمسی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "تعداد هسته پردازنده",
+        "values": [
+          "هشت هسته"
+        ],
+        "group": null
+      },
+      {
+        "title": "پردازنده‌ی گرافیکی GPU",
+        "values": [
+          "Adreno 830"
+        ],
+        "group": null
+      },
+      {
+        "title": "پشتیبانی از کارت حافظه جانبی",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع اسلات کارت حافظه",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "اندازه صفحه نمایش",
+        "values": [
+          "6.9 اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "صفحه نمایش رنگی",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "بازه‌ی اندازه صفحه نمایش",
+        "values": [
+          "6.0 تا 8.0 اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "رزولوشن",
+        "values": [
+          "3120 در 1440 پیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "تراکم پیکسلی",
+        "values": [
+          "498 پیکسل در هر اینچ"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسبت صفحه نمایش به بدنه",
+        "values": [
+          "92.5 درصد"
+        ],
+        "group": null
+      },
+      {
+        "title": "نسبت تصویر",
+        "values": [
+          "19.5:9"
+        ],
+        "group": null
+      },
+      {
+        "title": "بروزرسانی تصویر",
+        "values": [
+          "120 هرتز"
+        ],
+        "group": null
+      },
+      {
+        "title": "میزان روشنایی صفحه نمایش",
+        "values": [
+          "2600 نیت در حالت (Peak)"
+        ],
+        "group": null
+      },
+      {
+        "title": "تعداد رنگ",
+        "values": [
+          "16.7 میلیون رنگ"
+        ],
+        "group": null
+      },
+      {
+        "title": "محافظ صفحه نمایش",
+        "values": [
+          "Corning Gorilla Armor 2 - پوشش ضد انعکاس DX"
+        ],
+        "group": null
+      },
+      {
+        "title": "دوربین",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ویژگی‌ های مهم صفحه نمایش",
+        "values": [
+          "۴۸۰ هرتز - دریافت 10 لمس همزمان | صفحه نمایش همیشه روشن (Always On Display) | استاندارد +HDR10"
+        ],
+        "group": null
+      },
+      {
+        "title": "مشخصات دوربین اصلی",
+        "values": [
+          "دوربین 200 مگاپیکسل (لنز عریض) با دریچه دیافراگم f/1.7، فاصله کانونی 24 میلی‌متر، سایز سنسور 1/1.3 اینچ، سایز پیکسل 0.6 میکرومتر | دوربین 10 مگاپیکسل (لنز تله‌فوتو) با دریچه دیافراگم f/2.4، فاصله کانونی 67 میلی‌متر، سایز سنسور 1/3.52 اینچ، سایز پیکسل 1.12 میکرومتر | دوربین 50 مگاپیکسل (لنز پریسکوپ تله‌فوتو) با دریچه دیافراگم f/3.4، فاصله کانونی 111 میلی‌متر، سایز سنسور 1/2.52 اینچ، سایز پیکسل 0.7 میکرومتر | دوربین 50 مگاپیکسل (لنز فوق عریض) با دریچه دیافراگم f/1.9، سایز پیکسل 0.7 میکرومتر"
+        ],
+        "group": null
+      },
+      {
+        "title": "کیفیت دوربین سلفی",
+        "values": [
+          "12 مگاپیکسل"
+        ],
+        "group": null
+      },
+      {
+        "title": "مشخصات دوربین سلفی",
+        "values": [
+          "دارای لنز عریض با دریچه دیافراگم f/2.2، فاصله کانونی 26 میلی‌متر، سایز سنسور 1/3.2 اینچ، سایز پیکسل 1.12 میکرومتر | لنز عریض | عکاسی HDR | کیفیت فیلمبرداری با رزولوشن (2160 × 3840) 4K با سرعت 60 فریم بر ثانیه | فوکوس خودکار تشخیص فاز دوگانه (dual pixel PDAF)"
+        ],
+        "group": null
+      },
+      {
+        "title": "فیلمبرداری",
+        "values": [
+          "رزولوشن (4320 × 7680) 8K با سرعت 30 فریم بر ثانیه | رزولوشن (2160 × 3840) 4K با سرعت 120 فریم بر ثانیه | رزولوشن (1080 × 1920) Full HD با سرعت 240 فریم بر ثانیه"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر ویژگی‌ های دوربین",
+        "values": [
+          "لنز فوق عریض با زاویه 120 درجه | عکاسی HDR خودکار | فیلمبرداری +HDR10 | فیلمبرداری 10 بیت | عکاسی پانوراما | زوم اپتیکال 5 برابری | قابلیت Super Steady video"
+        ],
+        "group": null
+      },
+      {
+        "title": "فلش",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "شبکه اینترنت",
+        "values": [
+          "5G"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع درگاه شارژ",
+        "values": [
+          "USB تایپ C"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن و نوع پورت ورودی",
+        "values": [
+          "USB-C استاندارد 3.2 | پشتیبانی از DisplayPort | قابلیت USB OTG\n\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "امکان شارژ از طریق USB",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "بلوتوث",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن و ویژگی بلوتوث",
+        "values": [
+          "نسخه 5.4، پشتیبانی از پروتکل‌های A2DP, LE"
+        ],
+        "group": null
+      },
+      {
+        "title": "پورت خروجی صدا",
+        "values": [
+          "تایپ سی | USB Type C"
+        ],
+        "group": null
+      },
+      {
+        "title": "شبکه بی سیم WIFI",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "ورژن شبکه وای فای WIFI",
+        "values": [
+          "Wi-Fi 802.11 a/b/g/n/ac/6e/be"
+        ],
+        "group": null
+      },
+      {
+        "title": "امکان Wi-Fi Hotspot",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "NFC",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "فناوری مکان یابی",
+        "values": [
+          "GPS | GLONASS | GALILEO | BeiDou (BDS) | QZSS\n"
+        ],
+        "group": null
+      },
+      {
+        "title": "حسگر اثر انگشت",
+        "values": [
+          "روی نمایشگر"
+        ],
+        "group": null
+      },
+      {
+        "title": "اینفرارد ( دید در شب)",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "رادیو",
+        "values": [],
+        "group": null
+      },
+      {
+        "title": "سنسورها",
+        "values": [
+          "اثر انگشت جانبی (Fingerprint, Side-mounted) | شتاب سنج (Accelerometer) | ژیروسکوپ (Gyroscope) | مجاورتی (Proximity) | قطب نما (Compass) | فشار سنج (Barometer)"
+        ],
+        "group": null
+      },
+      {
+        "title": "اسپیکر",
+        "values": [
+          "بلندگوهای تنظیم شده توسط کمپانی AKG | خروجی صدا با کیفیت 32 بیت/384 کیلوهرتز"
+        ],
+        "group": null
+      },
+      {
+        "title": "نوع باتری",
+        "values": [
+          "لیتیوم یونی"
+        ],
+        "group": null
+      },
+      {
+        "title": "محدوده ظرفیت باتری",
+        "values": [
+          "از 5000 تا 6000 میلی‌آمپرساعت"
+        ],
+        "group": null
+      },
+      {
+        "title": "قابلیت تعویض باتری",
+        "values": [
+          "ندارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "شارژ سریع",
+        "values": [
+          "دارد"
+        ],
+        "group": null
+      },
+      {
+        "title": "سرعت شارژ",
+        "values": [
+          "45 وات"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر ویژگی های باتری",
+        "values": [
+          "شارژ سریع باسیم 45 واتی (Fast Battery Charging 45W) | شارژ سریع بی‌سیم 25 واتی (Fast Wireless Charging 25W-Qi2) | شارژ بی‌سیم معکوس 4.5 واتی (Reverse Wireless Charging 4.5W) | Power Delivery 3.0 | شارژ 65 درصدی در 30 دقیقه (در حالت باسیم)  | \nبلندگوهای تنظیم شده توسط کمپانی AKG | خروجی صدا با کیفیت 32 بیت/384 کیلوهرتز"
+        ],
+        "group": null
+      },
+      {
+        "title": "سایر قابلیت‌ها",
+        "values": [
+          ""
+        ],
+        "group": null
+      },
+      {
+        "title": "اقلام همراه",
+        "values": [
+          "کابل تایپ سی به تایپ سی"
+        ],
+        "group": null
+      }
+    ],
+    "variants": [
+      {
+        "id": 209868,
+        "options": [
+          {
+            "id": 43950,
+            "type": null,
+            "amount": 159999000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48088,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 183999000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Black",
+            "display": "مشکی",
+            "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209869,
+        "options": [
+          {
+            "id": 43951,
+            "type": null,
+            "amount": 162999000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48089,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 187449000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Silver",
+            "display": "نقره ای",
+            "color": "{\"r\":211,\"g\":211,\"b\":211,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209870,
+        "options": [
+          {
+            "id": 43952,
+            "type": null,
+            "amount": 162999000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48090,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 187449000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Light Blue",
+            "display": "آبی روشن",
+            "color": "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 209871,
+        "options": [
+          {
+            "id": 43953,
+            "type": null,
+            "amount": 162999000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 48091,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 187449000,
+            "notAvailable": "",
+            "stock": "noStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Grey",
+            "display": "خاکستری",
+            "color": "{\"r\":178,\"g\":190,\"b\":181,\"a\":1}"
+          }
+        ],
+        "fields": null
+      },
+      {
+        "id": 221980,
+        "options": [
+          {
+            "id": 68755,
+            "type": null,
+            "amount": 159999000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          },
+          {
+            "id": 68756,
+            "type": {
+              "id": 3,
+              "name": "zarinplus",
+              "display": "زرین پلاس",
+              "isPrivate": false
+            },
+            "amount": 182849000,
+            "notAvailable": "",
+            "stock": "inStock",
+            "isShowPrice": true,
+            "rebate": {
+              "rebate": null,
+              "amount": 0
+            }
+          }
+        ],
+        "attributes": [
+          {
+            "title": "گارانتی",
+            "name": "18 Months Warranty",
+            "display": "گارانتی 18 ماهه",
+            "color": null
+          },
+          {
+            "title": "رنگ",
+            "name": "Jet black",
+            "display": "جت بلک",
+            "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+          }
+        ],
+        "fields": null
+      }
+    ],
+    "tagRelatedProducts": [],
+    "relatedProducts": [
+      {
+        "id": 125632,
+        "title": "بیمه موبایل دیگارد آبی",
+        "slug": "blue-digard",
+        "image": "96ed4ccc-1e0d-4349-9a01-9728b0854b49.png",
+        "body": "<h2 style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\"><strong>دیگارد آبی | بیمه موبایل حرفه‌ای برای مدل‌های پرچمداران</strong></span></h2><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">گوشی‌های پرچمدار نه‌تنها گران‌قیمت، بلکه بخش مهمی از زندگی کاری و شخصی ما هستند. یک آسیب ساده به آن‌ها می‌تواند صدها هزار تومان هزینه ایجاد کند. <strong>بیمه موبایل</strong> <strong>دیگارد آبی</strong> دقیقاً برای جلوگیری از چنین خساراتی طراحی شده؛ با <strong>پوشش تا سقف&nbsp;</strong></span><span lang=\"FA\"><strong>۸۵</strong></span><span lang=\"AR-SA\"><strong> میلیون تومان</strong> و <strong>پرداخت خسارت&nbsp;</strong></span><span lang=\"FA\"><strong>۸۵٪</strong>&nbsp;</span><span lang=\"AR-SA\">از ارزش دستگاه</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><h2><span lang=\"AR-SA\"><strong>برای چه گوشی‌هایی مناسب است؟</strong></span></h2><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">آیفون&nbsp;</span><span lang=\"FA\">16</span><span lang=\"AR-SA\">، سامسونگ</span><span lang=\"AR-SA\" dir=\"LTR\">&nbsp;</span><span lang=\"AR-SA\">&nbsp;</span><span dir=\"LTR\">S24 Ultra</span><span lang=\"AR-SA\">،&nbsp;</span><span dir=\"LTR\">Google Pixel 8 Pro</span>&nbsp;<span dir=\"LTR\"> </span><span lang=\"AR-SA\">یا</span><span lang=\"AR-SA\" dir=\"LTR\">&nbsp;</span><span lang=\"AR-SA\">&nbsp;</span><span dir=\"LTR\">OnePlus 12</span> <span lang=\"AR-SA\">فرقی نمی‌کند، اگر گوشی شما ارزش بالایی دارد و نقش کلیدی در زندگی شما ایفا می‌کند، دیگارد آبی ارزش سرمایه‌گذاری دارد</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><h2><span lang=\"AR-SA\"><strong>چه چیزی دیگارد آبی را متمایز می‌کند؟</strong></span></h2><ul style=\"list-style-type: disc\"><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">پوشش ویژه برای گوشی‌های پرچم‌دار</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">پشتیبانی سریع در زمان بروز حادثه</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">فعال‌سازی غیرحضوری و&nbsp;</span><span lang=\"FA\">۱۰۰٪</span><span lang=\"AR-SA\"> آنلاین</span></p></li><li><p style=\"direction: rtl; margin-right: 0.5in; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">اعتبار رسمی از بیمه میهن</span></p></li></ul><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\"><span lang=\"AR-SA\">شما برای گوشی خود هزینه کرده‌اید؛ حالا وقت آن است که از آن محافظت کنید. بیمه موبایل دیگارد آبی تضمین می‌کند که سرمایه دیجیتال شما، حتی در زمان‌های بحرانی نیز امن باقی بماند</span><span dir=\"LTR\">.</span></p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">&nbsp;</p><p style=\"direction: rtl; text-align: right; unicode-bidi: embed\" dir=\"RTL\">پیشنهاد می‌کنیم برای خرید این محصول، شرایط کامل و دقیق <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/landing-insurance\"><span style=\"color: rgba(76, 153, 230, 1)\"><strong>بیمه موبایل دیگارد</strong></span></a> را مطالعه نمایید.</p>",
+        "type": {
+          "name": "legendary",
+          "display": "افسانه‌ای"
+        },
+        "variants": [
+          {
+            "id": 209228,
+            "options": [
+              {
+                "id": 42963,
+                "typeId": null,
+                "amount": 1999000,
+                "exist": true,
+                "rebate": {
+                  "rebate": null,
+                  "amount": 0
+                }
+              },
+              {
+                "id": 47599,
+                "typeId": 3,
+                "amount": 2299000,
+                "exist": true,
+                "rebate": {
+                  "rebate": null,
+                  "amount": 0
+                }
+              }
+            ],
+            "attributes": []
+          }
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "name": "flagship phones",
+        "display": "گوشی پرچمدار",
+        "slug": "flagship-phone"
+      },
+      {
+        "name": "5g phone",
+        "display": "گوشی 5g",
+        "slug": "5g-phone"
+      },
+      {
+        "name": "camera phone",
+        "display": "گوشی مناسب عکاسی",
+        "slug": "camera-phone"
+      },
+      {
+        "name": "long battery life phone",
+        "display": "گوشی با باتری قوی",
+        "slug": "long-battery-life-phone"
+      },
+      {
+        "name": "gaming phone",
+        "display": "گوشی گیمینگ",
+        "slug": "gaming-phone"
+      },
+      {
+        "name": "water proof phone",
+        "display": "گوشی ضد آب",
+        "slug": "water-proof-phone"
+      }
+    ]
+  },
+  "errors": {}
+}

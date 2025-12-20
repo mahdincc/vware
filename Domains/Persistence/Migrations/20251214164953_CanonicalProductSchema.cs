@@ -23,11 +23,13 @@ IF COL_LENGTH('dbo.SnappShopProducts', 'Price') IS NULL
 BEGIN
     ALTER TABLE [dbo].[SnappShopProducts]
     ADD [Price] decimal(18,2) NULL;
-    UPDATE [dbo].[SnappShopProducts]
-    SET [Price] = 0
-    WHERE [Price] IS NULL;
-    ALTER TABLE [dbo].[SnappShopProducts]
-    ALTER COLUMN [Price] decimal(18,2) NOT NULL;
+END");
+
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Price') IS NOT NULL
+BEGIN
+    EXEC('UPDATE [dbo].[SnappShopProducts] SET [Price] = 0 WHERE [Price] IS NULL;');
+    EXEC('ALTER TABLE [dbo].[SnappShopProducts] ALTER COLUMN [Price] decimal(18,2) NOT NULL;');
 END");
 
             migrationBuilder.Sql(@"
@@ -35,11 +37,13 @@ IF COL_LENGTH('dbo.SnappShopProducts', 'ShopCode') IS NULL
 BEGIN
     ALTER TABLE [dbo].[SnappShopProducts]
     ADD [ShopCode] nvarchar(max) NULL;
-    UPDATE [dbo].[SnappShopProducts]
-    SET [ShopCode] = ''
-    WHERE [ShopCode] IS NULL;
-    ALTER TABLE [dbo].[SnappShopProducts]
-    ALTER COLUMN [ShopCode] nvarchar(max) NOT NULL;
+END");
+
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'ShopCode') IS NOT NULL
+BEGIN
+    EXEC('UPDATE [dbo].[SnappShopProducts] SET [ShopCode] = '''' WHERE [ShopCode] IS NULL;');
+    EXEC('ALTER TABLE [dbo].[SnappShopProducts] ALTER COLUMN [ShopCode] nvarchar(max) NOT NULL;');
 END");
 
             migrationBuilder.Sql(@"
@@ -47,11 +51,13 @@ IF COL_LENGTH('dbo.SnappShopProducts', 'Stock') IS NULL
 BEGIN
     ALTER TABLE [dbo].[SnappShopProducts]
     ADD [Stock] int NULL;
-    UPDATE [dbo].[SnappShopProducts]
-    SET [Stock] = 0
-    WHERE [Stock] IS NULL;
-    ALTER TABLE [dbo].[SnappShopProducts]
-    ALTER COLUMN [Stock] int NOT NULL;
+END");
+
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'Stock') IS NOT NULL
+BEGIN
+    EXEC('UPDATE [dbo].[SnappShopProducts] SET [Stock] = 0 WHERE [Stock] IS NULL;');
+    EXEC('ALTER TABLE [dbo].[SnappShopProducts] ALTER COLUMN [Stock] int NOT NULL;');
 END");
 
             migrationBuilder.Sql(@"
@@ -59,11 +65,13 @@ IF COL_LENGTH('dbo.SnappShopProducts', 'WarehouseStock') IS NULL
 BEGIN
     ALTER TABLE [dbo].[SnappShopProducts]
     ADD [WarehouseStock] int NULL;
-    UPDATE [dbo].[SnappShopProducts]
-    SET [WarehouseStock] = 0
-    WHERE [WarehouseStock] IS NULL;
-    ALTER TABLE [dbo].[SnappShopProducts]
-    ALTER COLUMN [WarehouseStock] int NOT NULL;
+END");
+
+            migrationBuilder.Sql(@"
+IF COL_LENGTH('dbo.SnappShopProducts', 'WarehouseStock') IS NOT NULL
+BEGIN
+    EXEC('UPDATE [dbo].[SnappShopProducts] SET [WarehouseStock] = 0 WHERE [WarehouseStock] IS NULL;');
+    EXEC('ALTER TABLE [dbo].[SnappShopProducts] ALTER COLUMN [WarehouseStock] int NOT NULL;');
 END");
 
             migrationBuilder.CreateTable(

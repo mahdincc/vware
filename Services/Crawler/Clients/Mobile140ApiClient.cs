@@ -14,7 +14,11 @@ namespace Crawler.Clients
 {
     public sealed class Mobile140ApiClientOptions
     {
+        public static Mobile140ApiClientOptions Default { get; set; } = new Mobile140ApiClientOptions();
+
         public Uri BaseAddress { get; init; } = new Uri("https://services.mobile140.com/client/");
+
+        public string DomainHeaderValue { get; init; } = "mobile140.com";
 
         public string Origin { get; init; } = "https://mobile140.com";
 
@@ -24,6 +28,8 @@ namespace Crawler.Clients
         public bool IncludeAuthorizationHeader { get; init; }
 
         public string AuthorizationHeaderValue { get; init; } = "Bearer undefined";
+
+        public bool DebugHttp { get; init; }
 
         public int MaxAttempts { get; init; } = 3;
 
@@ -46,7 +52,7 @@ namespace Crawler.Clients
             Mobile140ApiClientOptions? options = null,
             JsonSerializerOptions? jsonOptions = null)
         {
-            _options = options ?? new Mobile140ApiClientOptions();
+            _options = options ?? Mobile140ApiClientOptions.Default;
             _httpClient = httpClient ?? new HttpClient();
             if (_httpClient.BaseAddress == null)
             {
@@ -65,16 +71,21 @@ namespace Crawler.Clients
             var payload = new Mobile140PreviewRequest
             {
                 Slug = slug,
-                CommentCount = 10,
                 Types = new object?[] { null, "zarinplus" }
             };
+            var requestBody = JsonSerializer.Serialize(payload, _jsonOptions);
 
             var attemptLimit = Math.Max(1, _options.MaxAttempts);
             for (var attempt = 1; attempt <= attemptLimit; attempt++)
             {
                 using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeoutCts.CancelAfter(_options.Timeout);
-                using var request = BuildRequest(slug, payload);
+                using var request = BuildRequest(requestBody);
+                var domainHeader = _options.DomainHeaderValue;
+                var origin = _options.Origin;
+                var referer = request.Headers.Referrer?.ToString() ?? string.Empty;
+                var userAgent = _options.UserAgent;
+                var contentType = request.Content?.Headers.ContentType?.ToString() ?? string.Empty;
 
                 try
                 {
@@ -82,6 +93,22 @@ namespace Crawler.Clients
                     if (response.IsSuccessStatusCode)
                     {
                         return await response.Content.ReadFromJsonAsync<Mobile140ProductPreviewResponse>(_jsonOptions, timeoutCts.Token);
+                    }
+
+                    if (_options.DebugHttp && (int)response.StatusCode >= 400)
+                    {
+                        await LogHttpFailureAsync(
+                            slug,
+                            attempt,
+                            attemptLimit,
+                            response,
+                            requestBody,
+                            domainHeader,
+                            origin,
+                            referer,
+                            userAgent,
+                            contentType,
+                            timeoutCts.Token);
                     }
 
                     if (IsRetryable(response.StatusCode) && attempt < attemptLimit)
@@ -155,15 +182,16 @@ namespace Crawler.Clients
             return null;
         }
 
-        private HttpRequestMessage BuildRequest(string slug, Mobile140PreviewRequest payload)
+        private HttpRequestMessage BuildRequest(string requestBody)
         {
             var uri = new Uri(_httpClient.BaseAddress!, "Product/Preview");
             var request = new HttpRequestMessage(HttpMethod.Post, uri);
             request.Headers.Accept.ParseAdd(AcceptHeaderValue);
+            request.Headers.TryAddWithoutValidation("Domain", _options.DomainHeaderValue);
             request.Headers.TryAddWithoutValidation("Origin", _options.Origin);
             request.Headers.UserAgent.ParseAdd(_options.UserAgent);
 
-            var referer = $"{_options.Origin.TrimEnd('/')}/product-single/{slug}";
+            var referer = $"{_options.Origin.TrimEnd('/')}/";
             request.Headers.Referrer = new Uri(referer, UriKind.Absolute);
 
             if (_options.IncludeAuthorizationHeader)
@@ -171,8 +199,67 @@ namespace Crawler.Clients
                 request.Headers.TryAddWithoutValidation("Authorization", _options.AuthorizationHeaderValue);
             }
 
-            request.Content = new StringContent(JsonSerializer.Serialize(payload, _jsonOptions), Encoding.UTF8, "application/json");
+            request.Content = new StringContent(requestBody, Encoding.UTF8, "application/json");
             return request;
+        }
+
+        private static string Truncate(string? value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
+        }
+
+        private static async Task<string> ReadResponseBodyAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            if (response.Content == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return await response.Content.ReadAsStringAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                return $"<read-failed:{ex.GetType().Name}:{ex.Message}>";
+            }
+        }
+
+        private async Task LogHttpFailureAsync(
+            string slug,
+            int attempt,
+            int attemptLimit,
+            HttpResponseMessage response,
+            string requestBody,
+            string domainHeader,
+            string origin,
+            string referer,
+            string userAgent,
+            string contentType,
+            CancellationToken cancellationToken)
+        {
+            var responseBody = await ReadResponseBodyAsync(response, cancellationToken);
+            responseBody = Truncate(responseBody, 2000);
+
+            Log.Warning(
+                "Mobile140 preview HTTP failure detail. Slug={Slug} Status={StatusCode} Attempt={Attempt}/{MaxAttempts} Domain={Domain} Origin={Origin} Referer={Referer} UserAgent={UserAgent} ContentType={ContentType} RequestBody={RequestBody} ResponseBody={ResponseBody} TraceId={TraceId}",
+                slug,
+                (int)response.StatusCode,
+                attempt,
+                attemptLimit,
+                domainHeader,
+                origin,
+                referer,
+                userAgent,
+                contentType,
+                requestBody,
+                responseBody,
+                Activity.Current?.Id);
         }
 
         private static bool IsRetryable(HttpStatusCode statusCode)
@@ -200,9 +287,6 @@ namespace Crawler.Clients
     {
         [JsonPropertyName("slug")]
         public string Slug { get; set; } = null!;
-
-        [JsonPropertyName("commentCount")]
-        public int CommentCount { get; set; }
 
         [JsonPropertyName("types")]
         public object?[]? Types { get; set; }
