@@ -1,20 +1,24 @@
-﻿using Crawler.Base;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Crawler.Base;
+using Crawler.Clients;
 using Crawler.Interfaces;
 using Crawler.Models.Domains;
+using Crawler.Providers.Lipak;
 using Domains.Enums;
 using Domains.Models.Crawler;
 using Domains.ViewModels;
 using GiliX.Common;
-using OpenQA.Selenium;
-using OpenQA.Selenium.Chrome;
-using OpenQA.Selenium.Interactions;
+using Serilog;
 
 namespace Crawler.Providers
 {
-    public class LipakProvider : BaseProvider, IShopFactory
+    public class LipakProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
-        public string Name => "لیپک";
+        public string Name => "Lipak";
 
         public ConsoleColor Color => ConsoleColor.DarkYellow;
 
@@ -30,207 +34,104 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
-            List<ProductShopViewModel> products = new List<ProductShopViewModel>();
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
+        {
             var options = Options ?? new CrawlerOptions();
-            switch (options.Method)
+            if (options.Method == CrawlerMethod.Selenium)
             {
-                case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
-                    break;
-                //case CrawlerMethod.HtmlAgilityPack:
-                //    products = await GetDataHtmlAgilityPackAsync(url, options);
-                //    break;
+                Log.Warning("Lipak: Selenium method requested; using HTTP parser instead.");
             }
-            return products;
+
+            return await GetDataHttpAsync(url, options, cancellationToken);
         }
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHttpAsync(string url, CrawlerOptions options, CancellationToken cancellationToken)
+        {
+            url = NormalizeUrl(url);
+
+            var client = new LipakHttpClient(options: BuildClientOptions(options));
+            var html = await client.GetHtmlAsync(url, cancellationToken);
+            if (string.IsNullOrWhiteSpace(html))
+            {
+                Log.Warning("Lipak: Empty response. Url={Url}", url);
+                return new List<ProductShopViewModel>();
+            }
+
+            var parser = new LipakProductParser();
+            var parseResult = parser.Parse(url, html, new LipakProductParserOptions
+            {
+                EnableDebugLogging = options.ShowChrome,
+                EnablePayloadDump = options.ShowChrome
+            });
+
+            if (parseResult.Product == null)
+            {
+                Log.Warning("Lipak: Parse failed. Url={Url} Warnings={Warnings}", url, parseResult.Warnings);
+                return new List<ProductShopViewModel>();
+            }
+
+            var product = parseResult.Product;
+            var output = new List<ProductShopViewModel>(product.Variants.Count);
+            foreach (var variant in product.Variants)
+            {
+                var status = variant.InStock ? "in-stock" : "out-of-stock";
+                if (variant.InStock && variant.FinalPrice == null)
+                {
+                    status = "unknown";
+                }
+
+                output.Add(new ProductShopViewModel
+                {
+                    Link = product.ProductUrl,
+                    Name = product.Title ?? product.EnglishTitle ?? string.Empty,
+                    EnName = product.EnglishTitle,
+                    Category = product.Category ?? string.Empty,
+                    Brand = product.Brand ?? string.Empty,
+                    Warranty = variant.WarrantyName,
+                    Guarantee = variant.WarrantyId,
+                    PartNumber = variant.VariantKey,
+                    Status = status,
+                    Seller = Name,
+                    SellerLink = BaseUrl,
+                    DeliveryType = "Online",
+                    Color = variant.ColorName ?? string.Empty,
+                    Price = variant.FinalPrice ?? 0,
+                    PriceWithDiscount = 0,
+                    PriceDiscountPercent = 0,
+                    PriceUnit = variant.Currency,
+                    IsInBox = variant.InStock
+                });
+            }
+
+            return output;
+        }
+
+        private string NormalizeUrl(string url)
         {
             url = url.UrlCorrection();
-            List<ProductShopViewModel> products = new List<ProductShopViewModel>();
-            if (!url.Contains(BaseUrl))
+            if (!url.StartsWith(BaseUrl, StringComparison.OrdinalIgnoreCase))
             {
-                url = BaseUrl + url;
+                url = BaseUrl + url.TrimStart('/');
             }
+            return url;
+        }
 
-            CrawlerLocators locators = new CrawlerLocators
+        private static LipakHttpClientOptions BuildClientOptions(CrawlerOptions options)
+        {
+            var delayMs = (int)(Math.Max(0.1m, options.Delay) * 1000);
+            return new LipakHttpClientOptions
             {
-                ByMain = By.XPath("//div[@data-v-cc7157e2]"),
-                ByUnavailable = By.XPath("//img[contains(@src, 'red-shoping-cart')]"),
-                ByError404 = By.XPath("//img[contains(@src, 'not-found')]")
+                MaxAttempts = Math.Max(1, options.RepeatCount),
+                BaseDelay = TimeSpan.FromMilliseconds(delayMs),
+                MaxDelay = TimeSpan.FromMilliseconds(Math.Max(500, delayMs * 8))
             };
-            var driver = await InitializeCrawler(url, options, locators);
-            if (driver == null)
-            {
-                return products;
-            }
-
-            try
-            {
-                #region Category and Brand
-                string productCategory = "";
-                string productBrand = "";
-                IReadOnlyCollection<IWebElement> categoryElements = driver.FindElements(By.XPath("//ul[contains(@class, 'breadcrumbs-container')]/li"));
-                if (categoryElements != null && categoryElements.Count > 0)
-                {
-                    productCategory = categoryElements.Skip(1).First().Text.Trim();
-                    productBrand = categoryElements.Skip(2).First().Text.Trim();
-                }
-                #endregion
-
-                #region Title
-                string productNameFa = categoryElements.Last().Text.Trim();
-                IWebElement productEnNameElement = driver.FindElement(By.CssSelector("div.text-accent.font-weight-medium.text-caption.text-no-wrap"));
-                string productNameEn = productEnNameElement.Text.Trim();
-                #endregion
-
-                var colorElements = driver.FindElements(By.XPath("//div[contains(@class, 'lpv-color')]"));
-                foreach (var colorElement in colorElements)
-                {
-                    //IJavaScriptExecutor executor = (IJavaScriptExecutor)driver;
-                    //executor.ExecuteScript("arguments[0].click();", colorElement);
-                    try
-                    {
-                        Actions actions = new Actions(driver);
-                        actions.MoveToElement(colorElement);
-                        actions.Perform();
-
-                        colorElement.Click();
-                        await Task.Delay(300);
-
-                        IWebElement divColorElement = driver.FindElement(By.XPath("//div[contains(text(), 'رنگ انتخابی')]"));
-                        string color = divColorElement.Text.Replace(":", "").Replace("رنگ انتخابی", "").Trim();
-
-                        #region Warranty Price
-                        List<ProductWarrantyViewModel> warrantyPriceList = GetWarrantyPriceList(driver);
-                        foreach (var warrantyPrice in warrantyPriceList)
-                        {
-                            if (warrantyPrice.Price != null)
-                            {
-                                ProductShopViewModel product = new ProductShopViewModel();
-                                product.Color = color;
-                                product.Warranty = warrantyPrice.Warranty;
-
-                                product.Name = productNameFa ?? productNameEn;
-                                product.EnName = productNameEn;
-                                product.Category = productCategory;
-                                product.Brand = productBrand;
-                                product.Seller = this.Name;
-                                product.DeliveryType = "اکسپرس";
-                                product.IsInBox = true;
-                                product.Link = url;
-
-                                #region Price
-                                product.Price = warrantyPrice.Price.Price;
-                                product.PriceWithDiscount = warrantyPrice.Price.PriceWithDiscount;
-                                product.PriceDiscountPercent = warrantyPrice.Price.PriceDiscountPercent;
-                                product.PriceUnit = warrantyPrice.Price.PriceUnit;
-                                #endregion
-
-                                products.Add(product);
-                            }
-                        }
-                        #endregion
-                    }
-                    catch { }
-                }
-            }
-            catch (Exception ex)
-            {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-            }
-            finally
-            {
-                driver.Quit();
-            }
-            return products;
-        }
-        #endregion
-
-        #region Get Data Methods
-        private List<ProductWarrantyViewModel> GetWarrantyPriceList(ChromeDriver driver)
-        {
-            List<ProductWarrantyViewModel> warrantyList = new();
-            try
-            {
-                var warrantyElements = driver.FindElements(By.XPath("//div[contains(@class, 'v-selection-control__input')]/input"));
-                foreach (var warrantyElement in warrantyElements)
-                {
-                    Actions actions = new Actions(driver);
-                    actions.MoveToElement(warrantyElement);
-                    actions.Perform();
-
-                    warrantyElement.Click();
-                    Thread.Sleep(800);
-
-                    string warranty = warrantyElement.GetAttribute("value").Trim();
-                    if (!string.IsNullOrEmpty(warranty))
-                    {
-                        ProductWarrantyViewModel model = new()
-                        {
-                            Warranty = warranty,
-                            Price = GetPrice(driver)
-                        };
-                        warrantyList.Add(model);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                //Serilog.Log.Error($"{GetThis()}: {msg}");
-            }
-            return warrantyList;
-        }
-
-        private ProductPriceViewModel? GetPrice(ChromeDriver driver)
-        {
-            ProductPriceViewModel priceList = new();
-            try
-            {
-                var priceElement = driver.FindElement(By.XPath("//div[contains(@class, 'card-invoice-summary-inner')]"));
-                var priceText = priceElement.Text;
-                var priceTextList = priceText.Replace("تومان", "").Replace(",", "").Split("\r\n");
-
-                if (priceTextList.Length == 3)
-                {
-                    priceList.Price = long.Parse(priceTextList[1].Trim());
-                }
-                else if (priceTextList.Length > 3)
-                {
-                    priceList.Price = long.Parse(priceTextList[1].Trim());
-                    priceList.PriceWithDiscount = long.Parse(priceTextList[5].Trim());
-                    decimal discount = priceList.Price - priceList.PriceWithDiscount;
-                    decimal discountPercentage = (discount / priceList.Price) * 100;
-                    priceList.PriceDiscountPercent = (int)Math.Ceiling(discountPercentage);
-                }
-
-                priceList.PriceUnit = "تومان";
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                //Serilog.Log.Error($"{GetThis()}: {msg}");
-                return null;
-            }
-            return priceList;
         }
         #endregion
     }

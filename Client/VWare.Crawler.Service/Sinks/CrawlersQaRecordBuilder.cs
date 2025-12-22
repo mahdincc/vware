@@ -1,8 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Domains.Enums;
 using Domains.ViewModels;
+using GiliX.Common;
+using VWare.Calculator.Service.Infrastructure;
 using VWare.Crawler.Service.Diagnostics;
 using VWare.Crawler.Service.Domain;
 
@@ -12,6 +15,16 @@ namespace VWare.Crawler.Service.Sinks
     {
         private const string ParseVersion = "v1";
         private const int UrlHashLength = 8;
+        private const string VariantExactColor = "ExactColorOnly";
+        private const string VariantExactColorAndWarranty = "ExactColor+Warranty";
+        private const string VariantPartNumber = "PartNumberMatch";
+        private const string VariantFallback = "LowestPriceFallback";
+        private const string VariantNoPriced = "NoVariantPriced";
+        private const string VariantNoColorMatch = "NoColorMatch";
+        private const string VariantNoWarrantyMatch = "NoWarrantyMatch";
+
+
+        private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
 
         public static CrawlersQaRecord Build(CrawlPlan plan, CrawlAttempt attempt, CrawlParseResult parseResult)
         {
@@ -21,7 +34,8 @@ namespace VWare.Crawler.Service.Sinks
             var url = attempt.NormalizedLink ?? attempt.Target.Url ?? string.Empty;
             var urlHash = ResolveUrlHash(attempt, url);
             var host = ResolveHost(url);
-            var product = parseResult.Products.FirstOrDefault();
+            var selection = SelectQaVariant(attempt, parseResult);
+            var product = selection.Product;
 
             var error = MapError(parseResult);
             var outcome = ResolveOutcome(attempt, parseResult);
@@ -45,6 +59,7 @@ namespace VWare.Crawler.Service.Sinks
                 VariantKey = ResolveVariantKey(attempt, product),
                 ColorRequested = colorRequested,
                 WarrantyMonthsRequested = warrantyMonths,
+                QaVariantMatchStatus = selection.Status,
                 AttemptNo = attempt.AttemptIndex > 0 ? attempt.AttemptIndex : null,
                 MaxAttempts = attempt.ShopProfile.Options.RepeatCount > 0 ? attempt.ShopProfile.Options.RepeatCount : null,
                 DurationMs = attempt.DurationMs,
@@ -70,6 +85,325 @@ namespace VWare.Crawler.Service.Sinks
                 Hsin = attempt.RobotSheetContext?.Row.TapsiShopHsin?.Trim() ?? string.Empty,
                 LastCrawledAtUtc = EnsureUtc(parseResult.FetchResult.CapturedAtUtc)
             };
+        }
+
+        private static QaVariantSelection SelectQaVariant(CrawlAttempt attempt, CrawlParseResult parseResult)
+        {
+            var products = parseResult.Products ?? Array.Empty<ProductShopViewModel>();
+            if (products.Count == 0)
+            {
+                return new QaVariantSelection(null, VariantNoPriced);
+            }
+
+            var requestedColor = NormalizeColor(attempt.RobotSheetContext?.RequestedColor);
+            var requestedPartNumber = NormalizeToken(attempt.RobotSheetContext?.SupplierPartNumber);
+            var warrantyMonthsRequested = attempt.RobotSheetContext?.Warranty.WarrantyMonths;
+            var priced = products
+                .Where(p => GetFinalPriceValue(p).HasValue)
+                .ToList();
+
+            if (priced.Count == 0)
+            {
+                return new QaVariantSelection(null, VariantNoPriced);
+            }
+
+            var inStock = priced.Where(IsInStock).ToList();
+            var candidates = inStock.Count > 0 ? inStock : priced;
+
+            var selected = SelectBestCandidate(candidates, requestedColor, warrantyMonthsRequested, requestedPartNumber);
+            if (selected == null)
+            {
+                return new QaVariantSelection(null, VariantNoPriced);
+            }
+
+            // ✅ تغییر کلیدی: اگر درخواست رنگ/گارانتی داریم و match واقعی نیست، اصلاً قیمت نده
+            var hasColorRequest = !string.IsNullOrWhiteSpace(requestedColor);
+            var hasWarrantyRequest = warrantyMonthsRequested.HasValue;
+
+            if (hasColorRequest && selected.ColorScore < 3)
+            {
+                return new QaVariantSelection(null, VariantNoColorMatch);
+            }
+
+            if (hasWarrantyRequest && selected.WarrantyScore < 2)
+            {
+                return new QaVariantSelection(null, VariantNoWarrantyMatch);
+            }
+
+            var status = ResolveMatchStatus(selected, requestedColor, warrantyMonthsRequested, requestedPartNumber);
+            if (inStock.Count == 0)
+            {
+                status = VariantNoPriced;
+            }
+
+            return new QaVariantSelection(selected.Product, status);
+
+        }
+
+        private static VariantScore? SelectBestCandidate(
+            IReadOnlyList<ProductShopViewModel> matches,
+            string requestedColor,
+            int? warrantyMonthsRequested,
+            string? requestedPartNumber)
+        {
+            if (matches.Count == 0)
+            {
+                return null;
+            }
+
+            var scored = matches
+                .Select((product, index) =>
+                {
+                    var finalPrice = GetFinalPriceValue(product);
+                    var colorScore = GetColorScore(product.Color, requestedColor);
+                    var warrantyScore = GetWarrantyScore(product, warrantyMonthsRequested, out var warrantyDelta);
+                    var partScore = GetPartNumberScore(product.PartNumber, requestedPartNumber);
+                    var totalScore = (colorScore * 100) + (warrantyScore * 10) + partScore;
+
+                    return new VariantScore(
+                        product,
+                        index,
+                        totalScore,
+                        colorScore,
+                        warrantyScore,
+                        partScore,
+                        warrantyDelta,
+                        finalPrice);
+                })
+                .OrderByDescending(x => x.TotalScore)
+                .ThenBy(x => x.WarrantyDelta ?? int.MaxValue)
+                .ThenBy(x => x.Price ?? long.MaxValue)
+                .ThenBy(x => x.Index)
+                .FirstOrDefault();
+
+            return scored;
+        }
+
+        private static long? GetFinalPriceValue(ProductShopViewModel product)
+        {
+            if (product.PriceWithDiscount > 0)
+            {
+                return product.PriceWithDiscount;
+            }
+
+            return product.Price > 0 ? product.Price : null;
+        }
+
+        private static string NormalizeColor(string? color)
+        {
+            return string.IsNullOrWhiteSpace(color) ? string.Empty : color.Trim();
+        }
+
+        private static bool IsExactColorMatch(string? variantColor, string colorFilter)
+        {
+            if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
+            {
+                return false;
+            }
+
+            return string.Equals(
+                variantColor.Trim(),
+                colorFilter.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool MatchesColor(string? variantColor, string colorFilter)
+        {
+            if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
+            {
+                return false;
+            }
+
+            var normalizedVariant = variantColor.Trim();
+            if (normalizedVariant.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
+            {
+                foreach (var alias in aliasList)
+                {
+                    if (!string.IsNullOrWhiteSpace(alias) &&
+                        normalizedVariant.Contains(alias, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static int GetColorScore(string? variantColor, string requestedColor)
+        {
+            if (string.IsNullOrWhiteSpace(requestedColor) || string.IsNullOrWhiteSpace(variantColor))
+            {
+                return 0;
+            }
+
+            if (IsExactColorMatch(variantColor, requestedColor))
+            {
+                return 3;
+            }
+
+            if (HasAliasColorMatch(variantColor, requestedColor))
+            {
+                return 2;
+            }
+
+            return variantColor.Contains(requestedColor, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        }
+
+        private static bool HasAliasColorMatch(string variantColor, string colorFilter)
+        {
+            if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
+            {
+                foreach (var alias in aliasList)
+                {
+                    if (!string.IsNullOrWhiteSpace(alias) &&
+                        variantColor.Contains(alias, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            if (ColorAliasDictionary.Aliases.TryGetValue(variantColor, out var reverseAliasList))
+            {
+                foreach (var alias in reverseAliasList)
+                {
+                    if (!string.IsNullOrWhiteSpace(alias) &&
+                        alias.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static int GetWarrantyScore(ProductShopViewModel product, int? warrantyMonthsRequested, out int? warrantyDelta)
+        {
+            warrantyDelta = null;
+            if (!warrantyMonthsRequested.HasValue)
+            {
+                return 0;
+            }
+
+            var months = ExtractWarrantyMonths(ResolveWarrantyText(product));
+            if (!months.HasValue)
+            {
+                return 0;
+            }
+
+            warrantyDelta = Math.Abs(months.Value - warrantyMonthsRequested.Value);
+            return months.Value == warrantyMonthsRequested.Value ? 2 : 1;
+        }
+
+        private static int GetPartNumberScore(string? partNumber, string? requestedPartNumber)
+        {
+            if (string.IsNullOrWhiteSpace(partNumber) || string.IsNullOrWhiteSpace(requestedPartNumber))
+            {
+                return 0;
+            }
+
+            if (string.Equals(partNumber.Trim(), requestedPartNumber.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return 2;
+            }
+
+            return partNumber.Contains(requestedPartNumber, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        }
+
+        private static string ResolveMatchStatus(
+            VariantScore selection,
+            string requestedColor,
+            int? warrantyMonthsRequested,
+            string? requestedPartNumber)
+        {
+            var hasRequests = !string.IsNullOrWhiteSpace(requestedColor)
+                              || warrantyMonthsRequested.HasValue
+                              || !string.IsNullOrWhiteSpace(requestedPartNumber);
+
+            if (!hasRequests)
+            {
+                return VariantFallback;
+            }
+
+            if (selection.ColorScore >= 3 && selection.WarrantyScore >= 2)
+            {
+                return VariantExactColorAndWarranty;
+            }
+
+            if (selection.PartNumberScore >= 2)
+            {
+                return VariantPartNumber;
+            }
+
+            if (selection.ColorScore >= 3)
+            {
+                return VariantExactColor;
+            }
+
+            return VariantFallback;
+        }
+
+        private static bool IsInStock(ProductShopViewModel product)
+        {
+            if (product.IsInBox)
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(product.Status))
+            {
+                var normalized = product.Status.Trim();
+
+                // out-of-stock first
+                if (normalized.Contains("out", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                // in-stock
+                if (normalized.Contains("in", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            // ✅ تغییر کلیدی: Unknown => OutOfStock
+            return false;
+        }
+
+
+        private static string NormalizeToken(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+        }
+
+        private static string? ResolveWarrantyText(ProductShopViewModel product)
+        {
+            return !string.IsNullOrWhiteSpace(product.Warranty) ? product.Warranty : product.Guarantee;
+        }
+
+        private static int? ExtractWarrantyMonths(string? warranty)
+        {
+            if (string.IsNullOrWhiteSpace(warranty))
+            {
+                return null;
+            }
+
+            var normalized = warranty.PersianToEnglish();
+            var match = WarrantyMonthsRegex.Match(normalized);
+            if (match.Success && int.TryParse(match.Value, out var months) && months > 0)
+            {
+                return months;
+            }
+
+            return null;
         }
 
         private static string ResolveSource(CrawlRunRequest request, CrawlAttempt attempt)
@@ -181,12 +515,13 @@ namespace VWare.Crawler.Service.Sinks
                 return null;
             }
 
-            if (product.PriceWithDiscount > 0)
+            if (!IsInStock(product))
             {
-                return product.PriceWithDiscount;
+                return null;
             }
 
-            return product.Price > 0 ? product.Price : null;
+            var finalPrice = GetFinalPriceValue(product);
+            return finalPrice.HasValue && finalPrice.Value > 0 ? finalPrice.Value : null;
         }
 
         private static string ResolvePriceType(ProductShopViewModel? product)
@@ -196,12 +531,18 @@ namespace VWare.Crawler.Service.Sinks
                 return "None";
             }
 
-            if (product.PriceWithDiscount > 0)
+            var finalPrice = GetFinalPriceValue(product);
+            if (!finalPrice.HasValue || finalPrice.Value <= 0)
+            {
+                return "None";
+            }
+
+            if (product.Price > finalPrice.Value)
             {
                 return "Discounted";
             }
 
-            return product.Price > 0 ? "Regular" : "None";
+            return "Regular";
         }
 
         private static string ResolveStock(ProductShopViewModel? product)
@@ -434,6 +775,18 @@ namespace VWare.Crawler.Service.Sinks
 
             return new DateTimeOffset(utc);
         }
+
+        private sealed record VariantScore(
+            ProductShopViewModel Product,
+            int Index,
+            int TotalScore,
+            int ColorScore,
+            int WarrantyScore,
+            int PartNumberScore,
+            int? WarrantyDelta,
+            long? Price);
+
+        private sealed record QaVariantSelection(ProductShopViewModel? Product, string Status);
 
         private sealed record ErrorInfo(string ErrorType, string ErrorCode, string BlockedHint, string ErrorMessageShort);
     }

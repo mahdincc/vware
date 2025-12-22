@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Domains.Enums;
 using Microsoft.Extensions.Logging;
+using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Domain;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Sources;
@@ -18,15 +19,18 @@ namespace VWare.Crawler.Service.Execution
         private readonly InputSourceResolver _inputSources;
         private readonly IShopCrawler _shopCrawler;
         private readonly ILogger<CrawlPipeline> _logger;
+        private readonly CrawlerServiceSettings _settings;
 
         public CrawlPipeline(
             InputSourceResolver inputSources,
             IShopCrawler shopCrawler,
-            ILogger<CrawlPipeline> logger)
+            ILogger<CrawlPipeline> logger,
+            CrawlerServiceSettings settings)
         {
             _inputSources = inputSources;
             _shopCrawler = shopCrawler;
             _logger = logger;
+            _settings = settings;
         }
 
         public async Task RunAsync(CrawlRunRequest request, CancellationToken cancellationToken)
@@ -55,9 +59,10 @@ namespace VWare.Crawler.Service.Execution
             var shopLabel = effectiveRequest.ShopFilter?.ToString() ?? "All";
             var methodLabel = ResolveMethodLabel(plan.Attempts);
             var effectiveSource = ResolveEffectiveSource(effectiveRequest, plan);
+            var maxConcurrentShops = Math.Max(1, _settings.MaxConcurrentShops);
 
             _logger.LogInformation(
-                "CrawlStart source={Source} isSmoke={IsSmoke} effectiveSource={EffectiveSource} runId={RunId} max={Max} useDb={UseDb} shop={Shop} method={Method} urlHash={UrlHash} attempt={Attempt} durationMs={DurationMs} outcome={Outcome} attempts={AttemptCount} shops={ShopCount}",
+                "CrawlStart source={Source} isSmoke={IsSmoke} effectiveSource={EffectiveSource} runId={RunId} max={Max} useDb={UseDb} shop={Shop} method={Method} urlHash={UrlHash} attempt={Attempt} durationMs={DurationMs} outcome={Outcome} attempts={AttemptCount} shops={ShopCount} maxConcurrentShops={MaxConcurrentShops}",
                 effectiveRequest.Source,
                 effectiveRequest.IsSmokeRun,
                 effectiveSource,
@@ -71,23 +76,69 @@ namespace VWare.Crawler.Service.Execution
                 0,
                 "started",
                 plan.Attempts.Count,
-                plan.Attempts.Select(a => a.Target.Shop).Distinct().Count());
+                plan.Attempts.Select(a => a.Target.Shop).Distinct().Count(),
+                maxConcurrentShops);
 
             await plan.ResultSink.BeginRunAsync(plan, cancellationToken);
 
-            foreach (var group in plan.Attempts.GroupBy(a => a.Target.Shop))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var shopAttempts = group.ToList();
-                var summary = await _shopCrawler.CrawlAsync(
-                    group.Key,
-                    shopAttempts,
-                    plan,
-                    crawlResults,
-                    plan.ResultSink,
-                    cancellationToken);
+            var shopGroups = plan.Attempts
+                .GroupBy(a => a.Target.Shop)
+                .Select(group => new
+                {
+                    Shop = group.Key,
+                    Attempts = group.ToList()
+                })
+                .ToList();
 
-                summaries[group.Key] = summary;
+            var gate = new SemaphoreSlim(maxConcurrentShops, maxConcurrentShops);
+            var activeShops = 0;
+            var shopTasks = new List<Task>();
+
+            foreach (var shopGroup in shopGroups)
+            {
+                shopTasks.Add(RunShopGroupAsync(shopGroup.Shop, shopGroup.Attempts));
+            }
+
+            await Task.WhenAll(shopTasks);
+
+            async Task RunShopGroupAsync(Shop shop, List<CrawlAttempt> attempts)
+            {
+                await gate.WaitAsync(cancellationToken);
+
+                var newActive = Interlocked.Increment(ref activeShops);
+                var stopwatch = Stopwatch.StartNew();
+                _logger.LogInformation(
+                    "ShopRunStart shop={Shop} activeShops={ActiveShops}/{MaxConcurrentShops} attempts={AttemptCount}",
+                    shop,
+                    newActive,
+                    maxConcurrentShops,
+                    attempts.Count);
+
+                try
+                {
+                    var summary = await _shopCrawler.CrawlAsync(
+                        shop,
+                        attempts,
+                        plan,
+                        crawlResults,
+                        plan.ResultSink,
+                        cancellationToken);
+
+                    summaries[shop] = summary;
+                }
+                finally
+                {
+                    stopwatch.Stop();
+                    var remaining = Interlocked.Decrement(ref activeShops);
+                    _logger.LogInformation(
+                        "ShopRunEnd shop={Shop} activeShops={ActiveShops}/{MaxConcurrentShops} durationMs={DurationMs}",
+                        shop,
+                        remaining,
+                        maxConcurrentShops,
+                        stopwatch.ElapsedMilliseconds);
+
+                    gate.Release();
+                }
             }
 
             await plan.ResultSink.EndRunAsync(plan, crawlResults, summaries, cancellationToken);

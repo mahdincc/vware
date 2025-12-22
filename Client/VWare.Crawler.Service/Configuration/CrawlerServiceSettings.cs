@@ -21,6 +21,8 @@ namespace VWare.Crawler.Service.Configuration
         public RetryPolicyOptions RetryPolicy { get; set; } = new();
 
         public ThrottleOptions Throttling { get; set; } = new();
+
+        public int MaxConcurrentShops { get; set; } = 1;
     }
 
     public sealed class RetryPolicyOptions

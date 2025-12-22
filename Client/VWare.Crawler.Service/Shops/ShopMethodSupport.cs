@@ -13,7 +13,7 @@ namespace VWare.Crawler.Service.Shops
                 { Shop.Digikala, new HashSet<CrawlerMethod> { CrawlerMethod.Api } },
                 { Shop.HamrahTel, new HashSet<CrawlerMethod> { CrawlerMethod.Api } },
                 { Shop.Mobile140, new HashSet<CrawlerMethod> { CrawlerMethod.Api, CrawlerMethod.Selenium } },
-                { Shop.Lipak, new HashSet<CrawlerMethod> { CrawlerMethod.Selenium } },
+                { Shop.Lipak, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } },
                 { Shop.GooshiShop, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.TechnoLife, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.Farnaa, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },

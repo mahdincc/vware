@@ -2,6 +2,7 @@
 {
     public class GooshiOnlineModel
     {
+        public string VariantKey { get; set; } = string.Empty;
         public string Color { get; set; }
         public string Warranty { get; set; }
         public string? PartNumber { get; set; }

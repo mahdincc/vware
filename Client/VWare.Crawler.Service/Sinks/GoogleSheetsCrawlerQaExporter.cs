@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text.Json;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using Google;
 using Google.Apis.Auth.OAuth2;
@@ -85,9 +90,25 @@ namespace VWare.Crawler.Service.Sinks
         private readonly SemaphoreSlim _headerLock = new(1, 1);
         private readonly SemaphoreSlim _writeLock = new(1, 1);
         private readonly ConcurrentDictionary<string, byte> _dedupeKeys = new(StringComparer.Ordinal);
+        private Channel<CrawlersQaRecord>? _queue;
+        private CancellationTokenSource? _queueCts;
+        private Task? _queueProcessor;
+        private string? _currentRunId;
+        private readonly object _spillLock = new();
+        private StreamWriter? _spillWriter;
+        private string? _spillFilePath;
+        private DateTimeOffset _lastHeartbeat = DateTimeOffset.MinValue;
+        private long _rowsSinceHeartbeat;
         private long _qaRowsAttempted;
         private long _qaRowsWrittenOk;
         private long _qaRowsFailed;
+        private long _qaRowsSpilled;
+        private long _qaBatchesSent;
+        private long _totalBatchRows;
+        private long _pendingRecords;
+        private long _lastBatchLatencyMs;
+        private long _currentWriteDelayMs;
+        private long _lastWriteTicks;
         private bool _sampleSuccessLogged;
         private bool _sampleFailureLogged;
 
@@ -105,6 +126,7 @@ namespace VWare.Crawler.Service.Sinks
                 _logger.LogWarning("CrawlersQA.ClearBeforeWrite is ignored; header append mode is enforced.");
                 _options.ClearBeforeWrite = false;
             }
+
         }
 
         public async Task BeginRunAsync(CrawlRequest request, CancellationToken cancellationToken)
@@ -114,10 +136,37 @@ namespace VWare.Crawler.Service.Sinks
                 return;
             }
 
+            _currentRunId = string.IsNullOrWhiteSpace(request.RunId)
+                ? Guid.NewGuid().ToString("N")
+                : request.RunId;
+
+            await StopQueueProcessorAsync();
             ResetRunState();
+
             await ExecuteWithRetryAsync(
                 ct => EnsureCrawlersQaHeadersAsync(ct),
                 cancellationToken);
+
+            if (_options.BatchingEnabled)
+            {
+                var queueCapacity = Math.Max(1, _options.MaxQueueSize);
+                _queue = Channel.CreateBounded<CrawlersQaRecord>(new BoundedChannelOptions(queueCapacity)
+                {
+                    SingleReader = true,
+                    SingleWriter = false,
+                    FullMode = BoundedChannelFullMode.Wait
+                });
+
+                _queueCts = new CancellationTokenSource();
+                _queueProcessor = Task.Run(() => ProcessQueueAsync(_queue.Reader, _queueCts.Token));
+            }
+            else
+            {
+                _queue = null;
+                _queueProcessor = null;
+                _queueCts?.Dispose();
+                _queueCts = null;
+            }
         }
 
         public async Task WriteCrawlersQaRowAsync(CrawlersQaRecord record, CancellationToken cancellationToken)
@@ -131,36 +180,27 @@ namespace VWare.Crawler.Service.Sinks
                 ct => EnsureCrawlersQaHeadersAsync(ct),
                 cancellationToken);
 
-            if (!TryRegisterRow(record, out var dedupeKey))
+            var finalRecord = string.IsNullOrWhiteSpace(record.QaWrite)
+                ? record with { QaWrite = "OK" }
+                : record;
+
+            if (!TryRegisterRow(finalRecord, out var dedupeKey))
             {
                 _logger.LogDebug("Crawler QA export skipped duplicate row. Key={Key}", dedupeKey);
                 return;
             }
 
             Interlocked.Increment(ref _qaRowsAttempted);
-            await _writeLock.WaitAsync(cancellationToken);
-            try
-            {
-                var finalRecord = string.IsNullOrWhiteSpace(record.QaWrite)
-                    ? record with { QaWrite = "OK" }
-                    : record;
-                var values = BuildRowValues(finalRecord);
 
-                await ExecuteWithRetryAsync(
-                    ct => AppendRowAsync(values, ct),
-                    cancellationToken);
+            if (!_options.BatchingEnabled || _queue == null)
+            {
+                await WriteImmediateAsync(finalRecord, cancellationToken);
+                return;
+            }
 
-                Interlocked.Increment(ref _qaRowsWrittenOk);
-                LogSampleRow(finalRecord);
-            }
-            catch
+            if (!await TryEnqueueRecordAsync(finalRecord, cancellationToken))
             {
-                Interlocked.Increment(ref _qaRowsFailed);
-                throw;
-            }
-            finally
-            {
-                _writeLock.Release();
+                SpillRecord(finalRecord);
             }
         }
 
@@ -188,43 +228,585 @@ namespace VWare.Crawler.Service.Sinks
             }
         }
 
-        public Task EndRunAsync(CrawlRunSummary summary, CancellationToken cancellationToken)
+        private async Task WriteImmediateAsync(CrawlersQaRecord record, CancellationToken cancellationToken)
+        {
+            await _writeLock.WaitAsync(cancellationToken);
+            try
+            {
+                var row = BuildRowValues(record);
+                await ExecuteWithRetryAsync(
+                    ct => AppendRowAsync(row, ct),
+                    cancellationToken);
+                Interlocked.Increment(ref _qaRowsWrittenOk);
+                LogSampleRow(record);
+            }
+            catch
+            {
+                Interlocked.Increment(ref _qaRowsFailed);
+                LogSampleRow(record);
+                throw;
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
+        }
+
+        private async Task<bool> TryEnqueueRecordAsync(CrawlersQaRecord record, CancellationToken cancellationToken)
+        {
+            var queue = _queue;
+            if (queue == null)
+            {
+                return false;
+            }
+
+            Interlocked.Increment(ref _pendingRecords);
+            var writer = queue.Writer;
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (_options.ProducerWaitTimeoutMs > 0)
+            {
+                linkedCts.CancelAfter(_options.ProducerWaitTimeoutMs);
+            }
+
+            var enqueued = false;
+            try
+            {
+                await writer.WriteAsync(record, linkedCts.Token);
+                enqueued = true;
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+            catch (ChannelClosedException)
+            {
+                return false;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            finally
+            {
+                if (!enqueued)
+                {
+                    Interlocked.Decrement(ref _pendingRecords);
+                }
+            }
+        }
+
+        private void SpillRecord(CrawlersQaRecord record)
+        {
+            try
+            {
+                var writer = EnsureSpillWriter();
+                var json = JsonSerializer.Serialize(record);
+                lock (_spillLock)
+                {
+                    writer.WriteLine(json);
+                    writer.Flush();
+                }
+
+                Interlocked.Increment(ref _qaRowsSpilled);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Crawler QA export spill failed for run {RunId}.", _currentRunId);
+            }
+        }
+
+        private StreamWriter EnsureSpillWriter()
+        {
+            if (_spillWriter != null)
+            {
+                return _spillWriter;
+            }
+
+            lock (_spillLock)
+            {
+                if (_spillWriter != null)
+                {
+                    return _spillWriter;
+                }
+
+                var basePath = string.IsNullOrWhiteSpace(_options.SpillPath)
+                    ? "logs/qa-spill"
+                    : _options.SpillPath;
+                Directory.CreateDirectory(basePath);
+
+                var fileName = $"{(_currentRunId ?? Guid.NewGuid().ToString("N"))}-{DateTime.UtcNow:yyyyMMddHHmmssfff}.jsonl";
+                _spillFilePath = Path.Combine(basePath, fileName);
+                _spillWriter = new StreamWriter(new FileStream(_spillFilePath, FileMode.Create, FileAccess.Write, FileShare.Read))
+                {
+                    AutoFlush = false
+                };
+                _logger.LogWarning("Crawler QA export is spilling rows to {Path}.", _spillFilePath);
+                return _spillWriter;
+            }
+        }
+
+        private async Task ProcessQueueAsync(ChannelReader<CrawlersQaRecord> reader, CancellationToken cancellationToken)
+        {
+            try
+            {
+                while (await reader.WaitToReadAsync(cancellationToken))
+                {
+                    if (!reader.TryRead(out var firstRecord))
+                    {
+                        continue;
+                    }
+
+                    var batch = new List<CrawlersQaRecord>(Math.Max(1, _options.BatchSize))
+                    {
+                        firstRecord
+                    };
+
+                    var flushInterval = _options.FlushIntervalMs > 0
+                        ? TimeSpan.FromMilliseconds(_options.FlushIntervalMs)
+                        : Timeout.InfiniteTimeSpan;
+                    var batchDeadline = flushInterval == Timeout.InfiniteTimeSpan
+                        ? DateTimeOffset.MaxValue
+                        : DateTimeOffset.UtcNow + flushInterval;
+
+                    while (batch.Count < Math.Max(1, _options.BatchSize))
+                    {
+                        var hasMore = flushInterval == Timeout.InfiniteTimeSpan
+                            ? await reader.WaitToReadAsync(cancellationToken)
+                            : await WaitToReadWithTimeoutAsync(reader, batchDeadline - DateTimeOffset.UtcNow, cancellationToken);
+
+                        if (!hasMore)
+                        {
+                            break;
+                        }
+
+                        while (batch.Count < _options.BatchSize && reader.TryRead(out var record))
+                        {
+                            batch.Add(record);
+                        }
+                    }
+
+                    await FlushBatchAsync(batch, cancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Crawler QA export worker terminated unexpectedly.");
+            }
+        }
+
+        private static async Task<bool> WaitToReadWithTimeoutAsync(
+            ChannelReader<CrawlersQaRecord> reader,
+            TimeSpan timeout,
+            CancellationToken cancellationToken)
+        {
+            if (timeout <= TimeSpan.Zero)
+            {
+                return false;
+            }
+
+            var waitTask = reader.WaitToReadAsync(cancellationToken).AsTask();
+            var delayTask = Task.Delay(timeout, cancellationToken);
+            var completed = await Task.WhenAny(waitTask, delayTask);
+            if (completed != waitTask)
+            {
+                return false;
+            }
+
+            return await waitTask;
+        }
+
+        private async Task FlushBatchAsync(IReadOnlyList<CrawlersQaRecord> records, CancellationToken cancellationToken)
+        {
+            if (records.Count == 0)
+            {
+                return;
+            }
+
+            var rows = new List<IList<object>>(records.Count);
+            foreach (var record in records)
+            {
+                rows.Add(BuildRowValues(record));
+            }
+
+            var delayMs = await EnforceRateLimitAsync(cancellationToken);
+            Interlocked.Exchange(ref _currentWriteDelayMs, delayMs);
+            var stopwatch = Stopwatch.StartNew();
+
+            try
+            {
+                await SendBatchWithRetryAsync(rows, cancellationToken);
+                Interlocked.Add(ref _qaRowsWrittenOk, records.Count);
+                LogSampleRow(records[0]);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Add(ref _qaRowsFailed, records.Count);
+                _logger.LogWarning(ex, "Crawler QA export batch write failed.");
+                LogSampleRow(records[0]);
+            }
+            finally
+            {
+                stopwatch.Stop();
+                Interlocked.Exchange(ref _lastBatchLatencyMs, stopwatch.ElapsedMilliseconds);
+                Interlocked.Increment(ref _qaBatchesSent);
+                Interlocked.Add(ref _totalBatchRows, records.Count);
+                DecrementPending(records.Count);
+                Interlocked.Exchange(ref _lastWriteTicks, DateTime.UtcNow.Ticks);
+                LogHeartbeatIfDue(records.Count);
+            }
+        }
+
+        private async Task SendBatchWithRetryAsync(IList<IList<object>> rows, CancellationToken cancellationToken)
+        {
+            var attempts = Math.Max(1, _retryOptions.MaxAttempts);
+            var baseDelay = Math.Max(0, _retryOptions.BaseDelayMs);
+            var maxDelay = Math.Max(baseDelay, _retryOptions.MaxDelayMs);
+            var jitter = Math.Max(0, _retryOptions.JitterMs);
+            var delayMs = baseDelay;
+            Exception? lastException = null;
+
+            for (var attempt = 1; attempt <= attempts; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    await SendBatchAsync(rows, cancellationToken);
+                    return;
+                }
+                catch (GoogleApiException ex) when (attempt < attempts && IsRetryable(ex))
+                {
+                    lastException = ex;
+                    var retryDelay = ParseRetryAfter(ex) ?? TimeSpan.FromMilliseconds(Math.Min(maxDelay, delayMs));
+                    if (jitter > 0)
+                    {
+                        retryDelay += TimeSpan.FromMilliseconds(Random.Shared.Next(jitter + 1));
+                    }
+
+                    _logger.LogWarning(
+                        ex,
+                        "Crawler QA export batch retry {Attempt}/{Attempts} after {Delay}ms (status={Status}).",
+                        attempt,
+                        attempts,
+                        retryDelay.TotalMilliseconds,
+                        ex.HttpStatusCode);
+                    await Task.Delay(retryDelay, cancellationToken);
+                    delayMs = Math.Min(maxDelay, Math.Max(delayMs * 2, baseDelay));
+                    continue;
+                }
+                catch (Exception ex) when (attempt < attempts && IsTransient(ex))
+                {
+                    lastException = ex;
+                    var retryDelayMs = Math.Min(maxDelay, Math.Max(baseDelay, delayMs));
+                    if (jitter > 0)
+                    {
+                        retryDelayMs += Random.Shared.Next(jitter + 1);
+                    }
+
+                    var retryDelay = TimeSpan.FromMilliseconds(retryDelayMs);
+                    _logger.LogWarning(
+                        ex,
+                        "Crawler QA export batch retry {Attempt}/{Attempts} after {Delay}ms.",
+                        attempt,
+                        attempts,
+                        retryDelay.TotalMilliseconds);
+                    await Task.Delay(retryDelay, cancellationToken);
+                    delayMs = Math.Min(maxDelay, Math.Max(delayMs * 2, baseDelay));
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    lastException = ex;
+                    break;
+                }
+            }
+
+            if (lastException != null)
+            {
+                throw lastException;
+            }
+        }
+
+        private static bool IsRetryable(GoogleApiException ex)
+        {
+            var status = ex.HttpStatusCode;
+            if (status == HttpStatusCode.TooManyRequests)
+            {
+                return true;
+            }
+
+            var code = (int?)status;
+            return code.HasValue && code.Value >= 500 && code.Value <= 599;
+        }
+
+        private static TimeSpan? ParseRetryAfter(GoogleApiException ex)
+        {
+            var entries = GetHeaderEntries(ex);
+            if (entries == null)
+            {
+                return null;
+            }
+
+            foreach (var header in entries)
+            {
+                if (!string.Equals(header.Key, "Retry-After", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (var value in header.Value ?? Array.Empty<string>())
+                {
+                    if (int.TryParse(value, out var seconds))
+                    {
+                        return TimeSpan.FromSeconds(seconds);
+                    }
+
+                    if (DateTimeOffset.TryParse(value, out var timestamp))
+                    {
+                        var delta = timestamp - DateTimeOffset.UtcNow;
+                        return delta > TimeSpan.Zero ? delta : TimeSpan.Zero;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static IEnumerable<KeyValuePair<string, IEnumerable<string>>>? GetHeaderEntries(GoogleApiException ex)
+        {
+            var type = ex.GetType();
+            var headersProp = type.GetProperty("ResponseHeaders") ?? type.GetProperty("Headers");
+            if (headersProp?.GetValue(ex) is IEnumerable<KeyValuePair<string, IEnumerable<string>>> entries)
+            {
+                return entries;
+            }
+
+            if (headersProp?.GetValue(ex) is HttpResponseHeaders httpHeaders)
+            {
+                return httpHeaders;
+            }
+
+            return null;
+        }
+
+        private void DecrementPending(int count)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            var remaining = Interlocked.Add(ref _pendingRecords, -count);
+            if (remaining < 0)
+            {
+                Interlocked.Exchange(ref _pendingRecords, 0);
+            }
+        }
+
+        private void LogHeartbeatIfDue(int batchRows)
+        {
+            if (_options.HeartbeatIntervalSeconds <= 0)
+            {
+                return;
+            }
+
+            _rowsSinceHeartbeat += batchRows;
+            var now = DateTimeOffset.UtcNow;
+            if (_lastHeartbeat == DateTimeOffset.MinValue)
+            {
+                _lastHeartbeat = now;
+                return;
+            }
+
+            var interval = TimeSpan.FromSeconds(Math.Max(1, _options.HeartbeatIntervalSeconds));
+            if (now - _lastHeartbeat < interval)
+            {
+                return;
+            }
+
+            var pending = Volatile.Read(ref _pendingRecords);
+            var throughput = _rowsSinceHeartbeat / Math.Max(interval.TotalSeconds, 1);
+            _logger.LogInformation(
+                "Crawler QA heartbeat queued={Queued} pending={Pending} throughput={Throughput:F1}/s",
+                Interlocked.Read(ref _qaRowsAttempted),
+                pending,
+                throughput);
+            _rowsSinceHeartbeat = 0;
+            _lastHeartbeat = now;
+        }
+
+        private async Task StopQueueProcessorAsync()
+        {
+            if (_queue == null)
+            {
+                return;
+            }
+
+            _queue.Writer.Complete();
+            _queueCts?.Cancel();
+
+            if (_queueProcessor != null)
+            {
+                try
+                {
+                    await _queueProcessor;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Crawler QA export worker failed to stop.");
+                }
+            }
+
+            _queue = null;
+            _queueProcessor = null;
+            _queueCts?.Dispose();
+            _queueCts = null;
+        }
+
+        private async Task<long> EnforceRateLimitAsync(CancellationToken cancellationToken)
+        {
+            var minDelay = Math.Max(0, _options.MinDelayBetweenWritesMs);
+            if (minDelay == 0)
+            {
+                return 0;
+            }
+
+            var requiredTicks = TimeSpan.FromMilliseconds(minDelay).Ticks;
+            var previousTicks = Interlocked.Read(ref _lastWriteTicks);
+            if (previousTicks <= 0)
+            {
+                return 0;
+            }
+
+            var nowTicks = DateTime.UtcNow.Ticks;
+            var elapsedTicks = nowTicks - previousTicks;
+            if (elapsedTicks >= requiredTicks)
+            {
+                return 0;
+            }
+
+            var delay = TimeSpan.FromTicks(requiredTicks - elapsedTicks);
+            if (delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, cancellationToken);
+            }
+
+            return (long)delay.TotalMilliseconds;
+        }
+
+        private async Task SendBatchAsync(IList<IList<object>> rows, CancellationToken cancellationToken)
+        {
+            var range = $"{_options.SheetName}!A1";
+            var valueRange = new ValueRange
+            {
+                Values = rows
+            };
+
+            var request = _service!.Spreadsheets.Values.Append(valueRange, _options.SpreadsheetId, range);
+            request.ValueInputOption = SpreadsheetsResource.ValuesResource.AppendRequest.ValueInputOptionEnum.RAW;
+            request.InsertDataOption = SpreadsheetsResource.ValuesResource.AppendRequest.InsertDataOptionEnum.INSERTROWS;
+            await request.ExecuteAsync(cancellationToken);
+        }
+
+        public async Task EndRunAsync(CrawlRunSummary summary, CancellationToken cancellationToken)
         {
             if (!IsEnabled)
             {
-                return Task.CompletedTask;
+                return;
             }
+
+            if (_options.BatchingEnabled)
+            {
+                await StopQueueProcessorAsync();
+            }
+
+            CloseSpillWriter();
 
             var attempted = Interlocked.Read(ref _qaRowsAttempted);
             var writtenOk = Interlocked.Read(ref _qaRowsWrittenOk);
             var failed = Interlocked.Read(ref _qaRowsFailed);
+            var spilled = Interlocked.Read(ref _qaRowsSpilled);
+            var batches = Interlocked.Read(ref _qaBatchesSent);
+            var totalRows = Interlocked.Read(ref _totalBatchRows);
+            var pending = Volatile.Read(ref _pendingRecords);
+            var averageBatchSize = batches == 0 ? 0d : (double)totalRows / batches;
+
             _logger.LogInformation(
-                "Crawler QA export completed. QaRowsAttempted={Attempted} QaRowsWrittenOk={WrittenOk} QaRowsFailed={Failed} SummaryTotalPages={TotalPages} SummarySuccess={Success} SummaryFailed={SummaryFailed}.",
+                "Crawler QA export completed. QaRowsAttempted={Attempted} QaRowsWrittenOk={WrittenOk} QaRowsFailed={Failed} QaRowsSpilled={Spilled} QaPending={Pending} QaBatchesSent={Batches} AverageBatchSize={AverageBatchSize:F1} LastBatchLatencyMs={LastBatchLatencyMs} CurrentWriteDelayMs={CurrentWriteDelayMs} SummaryTotalPages={TotalPages} SummarySuccess={Success} SummaryFailed={SummaryFailed}.",
                 attempted,
                 writtenOk,
                 failed,
+                spilled,
+                pending,
+                batches,
+                averageBatchSize,
+                Interlocked.Read(ref _lastBatchLatencyMs),
+                Interlocked.Read(ref _currentWriteDelayMs),
                 summary.TotalPages,
                 summary.SuccessCount,
                 summary.FailureCount);
 
-            if (writtenOk + failed != attempted)
+            var totalAccounted = writtenOk + failed + spilled;
+            if (totalAccounted != attempted)
             {
                 _logger.LogError(
-                    "Crawler QA export counter mismatch. QaRowsAttempted={Attempted} QaRowsWrittenOk={WrittenOk} QaRowsFailed={Failed}.",
-                    attempted,
-                    writtenOk,
-                    failed);
+                    "Crawler QA export counter mismatch. Accounted={Accounted} Attempted={Attempted}.",
+                    totalAccounted,
+                    attempted);
             }
-
-            return Task.CompletedTask;
         }
 
         private void ResetRunState()
         {
             _dedupeKeys.Clear();
+            CloseSpillWriter();
             Interlocked.Exchange(ref _qaRowsAttempted, 0);
             Interlocked.Exchange(ref _qaRowsWrittenOk, 0);
             Interlocked.Exchange(ref _qaRowsFailed, 0);
+            Interlocked.Exchange(ref _qaRowsSpilled, 0);
+            Interlocked.Exchange(ref _qaBatchesSent, 0);
+            Interlocked.Exchange(ref _totalBatchRows, 0);
+            Interlocked.Exchange(ref _pendingRecords, 0);
+            Interlocked.Exchange(ref _lastBatchLatencyMs, 0);
+            Interlocked.Exchange(ref _currentWriteDelayMs, 0);
+            Interlocked.Exchange(ref _lastWriteTicks, 0);
+            _lastHeartbeat = DateTimeOffset.UtcNow;
+            _rowsSinceHeartbeat = 0;
+            _sampleSuccessLogged = false;
+            _sampleFailureLogged = false;
+        }
+
+        private void CloseSpillWriter()
+        {
+            lock (_spillLock)
+            {
+                if (_spillWriter == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    _spillWriter.Flush();
+                }
+                catch
+                {
+                }
+
+                _spillWriter.Dispose();
+                _spillWriter = null;
+                _spillFilePath = null;
+            }
         }
 
         private bool TryRegisterRow(CrawlersQaRecord record, out string? dedupeKey)

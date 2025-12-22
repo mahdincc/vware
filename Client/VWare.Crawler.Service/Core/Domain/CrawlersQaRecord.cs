@@ -32,6 +32,8 @@ namespace VWare.Crawler.Service.Domain
 
         public int? WarrantyMonthsRequested { get; init; }
 
+        public string QaVariantMatchStatus { get; init; } = string.Empty;
+
         public int? AttemptNo { get; init; }
 
         public int? MaxAttempts { get; init; }

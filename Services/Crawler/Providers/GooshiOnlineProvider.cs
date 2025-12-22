@@ -30,13 +30,28 @@ namespace Crawler.Providers
         public int NoStock { get; set; }
     }
 
+    public enum GooshiOnlinePriceSource
+    {
+        None,
+        VariantOptions,
+        JsonLd,
+        DomFallback
+    }
+
+    public sealed record GooshiOnlineParseResult(
+        IReadOnlyList<GooshiOnlineModel> Variants,
+        GooshiOnlinePriceSource PriceSource,
+        bool IsChallengePage,
+        string? ChallengeReason,
+        IReadOnlyList<string> RejectionReasons);
+
     /// <summary>
     /// Robust Gooshi.Online crawler (per product URL). Extracts price/stock/variants defensively from HTML and embedded JSON-LD.
     /// Improvements:
     /// - Single shared HttpClient with brotli/gzip support
     /// - Domain-level throttling (SemaphoreSlim)
     /// - Retry with backoff and logging
-    /// - JSON-LD primary parsing and structured fallback to variant <select>
+    /// - Variant <select> parsing as primary price source with JSON-LD fallback for single-variant pages
     /// - Defensive HtmlAgilityPack parsing
     /// </summary>
     public class GooshiOnlineProvider : BaseProvider, IShopFactory, ICancellableShopFactory
@@ -59,6 +74,7 @@ namespace Crawler.Providers
         // Shared HttpClient for the provider (static to avoid socket exhaustion)
         private static readonly HttpClient _httpClient;
         private static readonly System.Threading.SemaphoreSlim _throttle = new System.Threading.SemaphoreSlim(4,4);
+        private static readonly Regex PartNumberRegex = new(@"[A-Za-z0-9\\-]{4,}", RegexOptions.Compiled);
         public static TimeSpan? RequestTimeoutOverride { get; set; }
 
         static GooshiOnlineProvider()
@@ -174,61 +190,49 @@ namespace Crawler.Providers
                     var doc = new HtmlDocument();
                     doc.LoadHtml(html);
 
-                    // Primary: parse JSON-LD product schema
-                    var jsonLd = ParseJsonLd(doc);
-
-                    var priceInfo = ExtractPriceInfo(doc, jsonLd);
-
-                    // Parse variants using the recommended <select id='variant'> path
-                    var variants = ExtractVariantsFromSelect(doc, priceInfo, url);
-
-                    // If no variants, try to derive from JSON-LD offers or other script blocks
-                    if (!variants.Any())
+                    var parseOutcome = ParseDocument(url, doc);
+                    if (parseOutcome.IsChallengePage)
                     {
-                        variants = ExtractVariantsFromJsonLd(jsonLd, priceInfo);
+                        stats.Status = "AntiBot";
+                        stats.ParseErrors++;
+                        Log.Warning(
+                            "Crawler: AntiBotDetected Provider={Provider} Url={Url} VariantMatchStatus={VariantMatchStatus} Reason={Reason}",
+                            Name,
+                            url,
+                            "AntiBotDetected",
+                            parseOutcome.ChallengeReason ?? "unknown");
+                        break;
                     }
 
-                    // Fallback to inputs (colors/warranties radios)
-                    if (!variants.Any())
+                    if (parseOutcome.PriceSource != GooshiOnlinePriceSource.None)
                     {
-                        variants = ExtractVariantsFromInputs(doc, priceInfo, url);
+                        Log.Debug(
+                            "GooshiOnlineParse Url={Url} SelectedPriceSource={PriceSource} VariantCount={VariantCount} Rejections={Rejections}",
+                            url,
+                            parseOutcome.PriceSource,
+                            parseOutcome.Variants.Count,
+                            parseOutcome.RejectionReasons.Count > 0
+                                ? string.Join(", ", parseOutcome.RejectionReasons)
+                                : "None");
                     }
+                    else
+                    {
+                        Log.Debug(
+                            "GooshiOnlineParse Url={Url} SelectedPriceSource=None VariantMatchStatus={VariantMatchStatus} Rejections={Rejections}",
+                            url,
+                            "NoVariantPriced",
+                            parseOutcome.RejectionReasons.Count > 0
+                                ? string.Join(", ", parseOutcome.RejectionReasons)
+                                : "None");
+                    }
+
+                    var variants = parseOutcome.Variants.ToList();
 
                     if (variants.Any())
                     {
                         stats.Status = "Success";
                         stats.Success++;
-
-                        var result = new List<ProductShopViewModel>();
-                        var titles = ExtractTitles(doc);
-                        var brand = ExtractBrand(doc);
-                        var category = ExtractCategory(doc);
-
-                        foreach (var variant in variants.Where(v => v.InStock))
-                        {
-                            var product = new ProductShopViewModel
-                            {
-                                Name = titles.TryGetValue("fa", out var faTitle) ? faTitle : string.Empty,
-                                EnName = titles.TryGetValue("en", out var enTitle) ? enTitle : null,
-                                Category = category,
-                                Brand = brand,
-                                Color = variant.Color ?? string.Empty,
-                                Warranty = variant.Warranty,
-                                Seller = Name,
-                                SellerLink = BaseUrl,
-                                DeliveryType = "Online",
-                                Price = variant.Price,
-                                PriceWithDiscount = variant.ComparePrice >0 && variant.ComparePrice < variant.Price ? variant.ComparePrice :0,
-                                PriceDiscountPercent = variant.Discount,
-                                PriceUnit = "ریال",
-                                Link = url,
-                                IsInBox = true
-                            };
-
-                            result.Add(product);
-                        }
-
-                        return result;
+                        return BuildProductsFromVariants(doc, variants, url);
                     }
 
                     stats.Status = "NoPrice";
@@ -284,45 +288,53 @@ namespace Crawler.Providers
                 var doc = new HtmlDocument();
                 doc.LoadHtml(html);
 
-                var jsonLd = ParseJsonLd(doc);
-                var priceInfo = ExtractPriceInfo(doc, jsonLd);
-                var variants = ExtractVariantsFromSelect(doc, priceInfo, url);
-                if (!variants.Any()) variants = ExtractVariantsFromJsonLd(jsonLd, priceInfo);
-                if (!variants.Any()) variants = ExtractVariantsFromInputs(doc, priceInfo, url);
+                var parseOutcome = ParseDocument(url, doc);
+                if (parseOutcome.IsChallengePage)
+                {
+                    stats.Status = "AntiBot";
+                    stats.ParseErrors++;
+                    Log.Warning(
+                        "Crawler: AntiBotDetected Provider={Provider} Url={Url} VariantMatchStatus={VariantMatchStatus} Reason={Reason}",
+                        Name,
+                        url,
+                        "AntiBotDetected",
+                        parseOutcome.ChallengeReason ?? "unknown");
+                    return new List<ProductShopViewModel>();
+                }
+
+                if (parseOutcome.PriceSource != GooshiOnlinePriceSource.None)
+                {
+                    Log.Debug(
+                        "GooshiOnlineParse Url={Url} SelectedPriceSource={PriceSource} VariantCount={VariantCount} Rejections={Rejections}",
+                        url,
+                        parseOutcome.PriceSource,
+                        parseOutcome.Variants.Count,
+                        parseOutcome.RejectionReasons.Count > 0
+                            ? string.Join(", ", parseOutcome.RejectionReasons)
+                            : "None");
+                }
+                else
+                {
+                    Log.Debug(
+                        "GooshiOnlineParse Url={Url} SelectedPriceSource=None VariantMatchStatus={VariantMatchStatus} Rejections={Rejections}",
+                        url,
+                        "NoVariantPriced",
+                        parseOutcome.RejectionReasons.Count > 0
+                            ? string.Join(", ", parseOutcome.RejectionReasons)
+                            : "None");
+                }
+
+                var variants = parseOutcome.Variants.ToList();
 
                 stats.Status = variants.Any() ? "Success" : "NoPrice";
                 if (variants.Any()) stats.Success++; else stats.NoStock++;
 
-                var titles = ExtractTitles(doc);
-                var brand = ExtractBrand(doc);
-                var category = ExtractCategory(doc);
-
-                var result = new List<ProductShopViewModel>();
-                foreach (var variant in variants.Where(v => v.InStock))
+                if (!variants.Any())
                 {
-                    var product = new ProductShopViewModel
-                    {
-                        Name = titles.TryGetValue("fa", out var faTitle) ? faTitle : string.Empty,
-                        EnName = titles.TryGetValue("en", out var enTitle) ? enTitle : null,
-                        Category = category,
-                        Brand = brand,
-                        Color = variant.Color ?? string.Empty,
-                        Warranty = variant.Warranty,
-                        Seller = Name,
-                        SellerLink = BaseUrl,
-                        DeliveryType = "Online",
-                        Price = variant.Price,
-                        PriceWithDiscount = variant.ComparePrice >0 && variant.ComparePrice < variant.Price ? variant.ComparePrice :0,
-                        PriceDiscountPercent = variant.Discount,
-                        PriceUnit = "ریال",
-                        Link = url,
-                        IsInBox = true
-                    };
-
-                    result.Add(product);
+                    return new List<ProductShopViewModel>();
                 }
 
-                return result;
+                return BuildProductsFromVariants(doc, variants, url);
             }
             catch (Exception ex) when (IsNonRetryableParseError(ex))
             {
@@ -417,6 +429,130 @@ namespace Crawler.Providers
             var backoff = baseDelay * (int)Math.Pow(2, attempt -1);
             var jitter = new Random().Next(0, Math.Min(1000, backoff));
             return backoff + jitter;
+        }
+
+        public GooshiOnlineParseResult ParseHtml(string url, string html)
+        {
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+            return ParseDocument(url, doc);
+        }
+
+        private GooshiOnlineParseResult ParseDocument(string url, HtmlDocument doc)
+        {
+            var rejectionReasons = new List<string>();
+            var variantSelect = FindVariantSelect(doc);
+            var jsonLd = ParseJsonLd(doc);
+
+            if (IsChallengePage(doc, variantSelect != null, jsonLd != null, out var challengeReason))
+            {
+                return new GooshiOnlineParseResult(
+                    Array.Empty<GooshiOnlineModel>(),
+                    GooshiOnlinePriceSource.None,
+                    true,
+                    challengeReason,
+                    rejectionReasons);
+            }
+
+            var variants = new List<GooshiOnlineModel>();
+            if (variantSelect != null)
+            {
+                variants = ExtractVariantsFromSelect(variantSelect, jsonLd, rejectionReasons);
+                if (variants.Count > 0)
+                {
+                    return new GooshiOnlineParseResult(
+                        variants,
+                        GooshiOnlinePriceSource.VariantOptions,
+                        false,
+                        null,
+                        rejectionReasons);
+                }
+
+                return new GooshiOnlineParseResult(
+                    Array.Empty<GooshiOnlineModel>(),
+                    GooshiOnlinePriceSource.None,
+                    false,
+                    null,
+                    rejectionReasons);
+            }
+
+            var variantFromJsonLd = ExtractVariantFromJsonLd(doc, jsonLd, rejectionReasons, out var priceSource);
+            if (variantFromJsonLd != null)
+            {
+                variants.Add(variantFromJsonLd);
+                return new GooshiOnlineParseResult(
+                    variants,
+                    priceSource,
+                    false,
+                    null,
+                    rejectionReasons);
+            }
+
+            return new GooshiOnlineParseResult(
+                Array.Empty<GooshiOnlineModel>(),
+                GooshiOnlinePriceSource.None,
+                false,
+                null,
+                rejectionReasons);
+        }
+
+        public List<ProductShopViewModel> ParseHtmlToProducts(string url, string html)
+        {
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var parseOutcome = ParseDocument(url, doc);
+            if (parseOutcome.IsChallengePage || parseOutcome.Variants.Count == 0)
+            {
+                return new List<ProductShopViewModel>();
+            }
+
+            return BuildProductsFromVariants(doc, parseOutcome.Variants, url);
+        }
+
+        private List<ProductShopViewModel> BuildProductsFromVariants(
+            HtmlDocument doc,
+            IReadOnlyList<GooshiOnlineModel> variants,
+            string url)
+        {
+            var result = new List<ProductShopViewModel>();
+            if (variants.Count == 0)
+            {
+                return result;
+            }
+
+            var titles = ExtractTitles(doc);
+            var brand = ExtractBrand(doc);
+            var category = ExtractCategory(doc);
+
+            foreach (var variant in variants)
+            {
+                var finalPrice = variant.Price;
+                var originalPrice = variant.ComparePrice > finalPrice ? variant.ComparePrice : finalPrice;
+
+                result.Add(new ProductShopViewModel
+                {
+                    Name = titles.TryGetValue("fa", out var faTitle) ? faTitle : string.Empty,
+                    EnName = titles.TryGetValue("en", out var enTitle) ? enTitle : null,
+                    Category = category,
+                    Brand = brand,
+                    Color = variant.Color ?? string.Empty,
+                    Warranty = variant.Warranty,
+                    PartNumber = string.IsNullOrWhiteSpace(variant.PartNumber) ? variant.VariantKey : variant.PartNumber,
+                    Status = variant.InStock ? "in-stock" : "out-of-stock",
+                    Seller = Name,
+                    SellerLink = BaseUrl,
+                    DeliveryType = "Online",
+                    Price = originalPrice,
+                    PriceWithDiscount = finalPrice,
+                    PriceDiscountPercent = variant.Discount > 0 ? variant.Discount : CalculateDiscountPercent(originalPrice, finalPrice),
+                    PriceUnit = "©?Ÿé",
+                    Link = url,
+                    IsInBox = variant.InStock
+                });
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -535,64 +671,447 @@ namespace Crawler.Providers
         /// <summary>
         /// Extract variants using the variant <select> primary path.
         /// </summary>
-        private List<GooshiOnlineModel> ExtractVariantsFromSelect(HtmlDocument doc, (long? Price, long? ComparePrice, bool? InStock, string? ProductId) priceInfo, string url)
+        private List<GooshiOnlineModel> ExtractVariantsFromSelect(HtmlNode select, JToken? jsonLd, List<string> rejectionReasons)
         {
             var variants = new List<GooshiOnlineModel>();
+            var productId = ExtractProductId(jsonLd);
+            var optionNodes = select.SelectNodes(".//option") ?? Enumerable.Empty<HtmlNode>();
+            var sawOption = false;
 
-            var select = doc.DocumentNode.SelectSingleNode("//select[@id='variant' and contains(@class,'product-variant-input')]");
-            if (select != null)
+            foreach (var option in optionNodes)
             {
-                var optionNodes = select.SelectNodes(".//option[@product-variant]") ?? select.SelectNodes(".//option[@data-price]");
-                if (optionNodes != null)
+                sawOption = true;
+                if (!TryParsePrice(option.GetAttributeValue("data-price", string.Empty), out var finalPrice) || finalPrice <= 0)
                 {
-                    foreach (var option in optionNodes)
+                    AddRejectionOnce(rejectionReasons, "No data-price");
+                    continue;
+                }
+
+                var comparePrice = 0L;
+                if (TryParsePrice(option.GetAttributeValue("data-compare-price", string.Empty), out var cmp) && cmp > finalPrice)
+                {
+                    comparePrice = cmp;
+                }
+
+                var discount = 0;
+                int.TryParse(option.GetAttributeValue("data-discount", string.Empty), out discount);
+
+                var label = WebUtility.HtmlDecode(option.InnerText ?? string.Empty).Trim();
+                var color = ResolveColorFromLabel(label);
+                var warranty = ResolveWarrantyFromLabel(label);
+
+                var dataSku = option.GetAttributeValue("data-sku", string.Empty).Trim();
+                var partNumber = !string.IsNullOrWhiteSpace(dataSku) ? dataSku : ResolvePartNumberFromLabel(label);
+
+                var variantKey = option.GetAttributeValue("value", string.Empty).Trim();
+                var inStock = ResolveVariantInStock(option);
+
+                variants.Add(new GooshiOnlineModel
+                {
+                    VariantKey = string.IsNullOrWhiteSpace(variantKey) ? dataSku : variantKey,
+                    Color = color,
+                    Warranty = warranty,
+                    PartNumber = partNumber,
+                    Price = finalPrice,
+                    ComparePrice = comparePrice,
+                    Discount = discount,
+                    InStock = inStock,
+                    ProductId = productId
+                });
+            }
+
+            if (variants.Count == 0 && sawOption)
+            {
+                AddRejectionOnce(rejectionReasons, "No data-price");
+            }
+
+            return variants;
+        }
+
+        private HtmlNode? FindVariantSelect(HtmlDocument doc)
+        {
+            var direct = doc.DocumentNode.SelectSingleNode("//select[@id='variant']");
+            if (direct != null)
+            {
+                return direct;
+            }
+
+            var selects = doc.DocumentNode.SelectNodes("//select");
+            if (selects == null)
+            {
+                return null;
+            }
+
+            foreach (var select in selects)
+            {
+                var id = select.GetAttributeValue("id", string.Empty);
+                var name = select.GetAttributeValue("name", string.Empty);
+                var className = select.GetAttributeValue("class", string.Empty);
+                var combined = $"{id} {name} {className}".ToLowerInvariant();
+                if (combined.Contains("variant") || combined.Contains("product-variant"))
+                {
+                    return select;
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsChallengePage(HtmlDocument doc, bool hasVariantSelect, bool hasJsonLdProduct, out string reason)
+        {
+            var title = doc.DocumentNode.SelectSingleNode("//title")?.InnerText?.Trim() ?? string.Empty;
+            var lowered = title.ToLowerInvariant();
+            var challengeTokens = new[]
+            {
+                "just a moment",
+                "access denied",
+                "attention required",
+                "cloudflare",
+                "captcha",
+                "verify you are human",
+                "robot",
+                "blocked"
+            };
+
+            if (challengeTokens.Any(token => lowered.Contains(token, StringComparison.OrdinalIgnoreCase)))
+            {
+                reason = "challenge-title";
+                return true;
+            }
+
+            var hasH1 = doc.DocumentNode.SelectSingleNode("//h1") != null;
+            if (!hasH1 && !hasVariantSelect && !hasJsonLdProduct)
+            {
+                reason = "missing-product-markers";
+                return true;
+            }
+
+            reason = string.Empty;
+            return false;
+        }
+
+        private GooshiOnlineModel? ExtractVariantFromJsonLd(
+            HtmlDocument doc,
+            JToken? jsonLd,
+            List<string> rejectionReasons,
+            out GooshiOnlinePriceSource priceSource)
+        {
+            priceSource = GooshiOnlinePriceSource.None;
+            if (jsonLd == null)
+            {
+                return null;
+            }
+
+            var offers = jsonLd["offers"];
+            if (offers == null)
+            {
+                return null;
+            }
+
+            var offer = offers.Type == JTokenType.Array ? offers.First : offers;
+            if (offer == null)
+            {
+                return null;
+            }
+
+            var priceValue = ParsePriceToken(offer["price"]);
+            var domPrice = TryFindFirstPrice(doc, new[]
+            {
+                "//span[contains(@class,'product-price')]",
+                "//div[contains(@class,'product-price')]",
+                "//h5[contains(@class,'product-price')]",
+                "//span[contains(@class,'price')]",
+                "//span[@itemprop='price']"
+            });
+
+            if (!priceValue.HasValue || priceValue.Value <= 0)
+            {
+                if (domPrice.HasValue && domPrice.Value > 0)
+                {
+                    AddRejectionOnce(rejectionReasons, "Catalog price not variant-bound");
+                    priceSource = GooshiOnlinePriceSource.DomFallback;
+                    priceValue = domPrice;
+                }
+                else
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                priceSource = GooshiOnlinePriceSource.JsonLd;
+                priceValue = NormalizeJsonLdPrice(priceValue.Value, domPrice, rejectionReasons);
+            }
+
+            var availability = offer["availability"]?.ToString() ?? string.Empty;
+            var inStock = true;
+            if (availability.Contains("outofstock", StringComparison.OrdinalIgnoreCase))
+            {
+                inStock = false;
+            }
+            else if (availability.Contains("instock", StringComparison.OrdinalIgnoreCase))
+            {
+                inStock = true;
+            }
+
+            var productId = ExtractProductId(jsonLd);
+
+            return new GooshiOnlineModel
+            {
+                VariantKey = productId ?? string.Empty,
+                Color = string.Empty,
+                Warranty = string.Empty,
+                PartNumber = productId,
+                Price = priceValue.Value,
+                ComparePrice = priceValue.Value,
+                Discount = 0,
+                InStock = inStock,
+                ProductId = productId
+            };
+        }
+
+        private long NormalizeJsonLdPrice(long price, long? domPrice, List<string> rejectionReasons)
+        {
+            if (domPrice.HasValue && domPrice.Value > 0)
+            {
+                // JSON-LD may publish IRR while DOM shows IRT (10x drift).
+                var ratio = (double)price / domPrice.Value;
+                if (ratio > 9.5 && ratio < 10.5)
+                {
+                    AddRejectionOnce(rejectionReasons, "Scale mismatch");
+                    return price / 10;
+                }
+
+                if (ratio > 0.095 && ratio < 0.105)
+                {
+                    AddRejectionOnce(rejectionReasons, "Scale mismatch");
+                    return price * 10;
+                }
+            }
+
+            return price;
+        }
+
+        private string? ExtractProductId(JToken? jsonLd)
+        {
+            return jsonLd?["sku"]?.ToString()
+                   ?? jsonLd?["productID"]?.ToString()
+                   ?? jsonLd?["mpn"]?.ToString();
+        }
+
+        private bool ResolveVariantInStock(HtmlNode option)
+        {
+            var stockText = option.GetAttributeValue("data-stock", null);
+            if (!string.IsNullOrWhiteSpace(stockText) && TryParseInt(stockText, out var stock))
+            {
+                return stock > 0;
+            }
+
+            return !IsOptionDisabled(option);
+        }
+
+        private static bool IsOptionDisabled(HtmlNode option)
+        {
+            var disabled = option.GetAttributeValue("disabled", null);
+            if (!string.IsNullOrWhiteSpace(disabled))
+            {
+                return true;
+            }
+
+            return option.Attributes.Any(attr => attr.Name.Equals("disabled", StringComparison.OrdinalIgnoreCase));
+        }
+
+        private string ResolveColorFromLabel(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                return string.Empty;
+            }
+
+            var normalized = NormalizeWhitespace(label);
+            var explicitColor = ExtractAfterKeyword(normalized, new[] { "color", "رنگ" });
+            if (!string.IsNullOrWhiteSpace(explicitColor))
+            {
+                return NormalizeColor(explicitColor);
+            }
+
+            foreach (var segment in SplitLabelSegments(normalized))
+            {
+                var match = ResolveColorAlias(segment);
+                if (!string.IsNullOrWhiteSpace(match))
+                {
+                    return NormalizeColor(match);
+                }
+            }
+
+            return string.Empty;
+        }
+
+        private string ResolveWarrantyFromLabel(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                return string.Empty;
+            }
+
+            var normalized = NormalizeWhitespace(label).PersianToEnglish();
+            if (!ContainsWarrantyKeyword(normalized))
+            {
+                return string.Empty;
+            }
+
+            var match = Regex.Match(normalized, "\\d{1,3}");
+            if (match.Success && int.TryParse(match.Value, out var months) && months > 0)
+            {
+                return $"{months} months";
+            }
+
+            return normalized.Trim();
+        }
+
+        private string? ResolvePartNumberFromLabel(string label)
+        {
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                return null;
+            }
+
+            foreach (Match match in PartNumberRegex.Matches(label))
+            {
+                var token = match.Value.Trim();
+                if (IsLikelyPartNumber(token))
+                {
+                    return token.ToUpperInvariant();
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsLikelyPartNumber(string token)
+        {
+            if (token.Length < 4)
+            {
+                return false;
+            }
+
+            var hasLetter = token.Any(char.IsLetter);
+            var hasDigit = token.Any(char.IsDigit);
+            if (!hasLetter || !hasDigit)
+            {
+                return false;
+            }
+
+            if (Regex.IsMatch(token, "^\\d{2,}GB$", RegexOptions.IgnoreCase))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool ContainsWarrantyKeyword(string text)
+        {
+            return text.Contains("warranty", StringComparison.OrdinalIgnoreCase)
+                   || text.Contains("guarantee", StringComparison.OrdinalIgnoreCase)
+                   || text.Contains("month", StringComparison.OrdinalIgnoreCase)
+                   || text.Contains("ماه", StringComparison.OrdinalIgnoreCase)
+                   || text.Contains("گارانتی", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static IEnumerable<string> SplitLabelSegments(string text)
+        {
+            return Regex.Split(text, "[\\-|/|،|,|;|\\|]")
+                .Select(segment => segment.Trim())
+                .Where(segment => !string.IsNullOrWhiteSpace(segment));
+        }
+
+        private static string ExtractAfterKeyword(string text, IEnumerable<string> keywords)
+        {
+            foreach (var keyword in keywords)
+            {
+                var index = text.IndexOf(keyword, StringComparison.OrdinalIgnoreCase);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                var slice = text[(index + keyword.Length)..].Trim();
+                if (slice.StartsWith(":", StringComparison.OrdinalIgnoreCase))
+                {
+                    slice = slice[1..].Trim();
+                }
+
+                var firstPart = SplitLabelSegments(slice).FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(firstPart))
+                {
+                    return firstPart;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        private string NormalizeColorLegacy(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return string.Empty;
+            }
+
+            var cleaned = NormalizeWhitespace(raw);
+            cleaned = Regex.Replace(cleaned, "[\\\"\\'\\/\\(\\)\\[\\]]", "");
+            cleaned = cleaned.Replace("color", "", StringComparison.OrdinalIgnoreCase)
+                .Replace("رنگ", "", StringComparison.OrdinalIgnoreCase)
+                .Replace(":", "")
+                .Trim();
+
+            if (string.IsNullOrWhiteSpace(cleaned))
+            {
+                return string.Empty;
+            }
+
+            return ResolveColorAlias(cleaned) ?? cleaned;
+        }
+
+        private string? ResolveColorAlias(string value)
+        {
+            foreach (var kv in ColorAliasDictionary.Aliases)
+            {
+                if (string.Equals(kv.Key, value, StringComparison.OrdinalIgnoreCase))
+                {
+                    return kv.Key;
+                }
+
+                if (kv.Value == null)
+                {
+                    continue;
+                }
+
+                foreach (var alias in kv.Value)
+                {
+                    if (!string.IsNullOrWhiteSpace(alias) &&
+                        value.Contains(alias, StringComparison.OrdinalIgnoreCase))
                     {
-                        var rawText = WebUtility.HtmlDecode(option.InnerText ?? string.Empty).Trim();
-
-                        if (!TryParsePrice(option.GetAttributeValue("data-price", string.Empty), out var price) || price <=0)
-                        {
-                            continue;
-                        }
-
-                        long compare = price;
-                        if (TryParsePrice(option.GetAttributeValue("data-compare-price", string.Empty), out var cmp) && cmp >0)
-                        {
-                            compare = cmp;
-                        }
-                        else if (priceInfo.ComparePrice.HasValue)
-                        {
-                            compare = priceInfo.ComparePrice.Value;
-                        }
-
-                        var discount =0;
-                        int.TryParse(option.GetAttributeValue("data-discount", string.Empty), out discount);
-
-                        // parse color and warranty from rawText using Persian separators
-                        var (colorPart, warrantyPart) = SplitColorWarranty(rawText);
-
-                        var color = NormalizeColor(colorPart);
-                        var warranty = NormalizeWarranty(warrantyPart);
-
-                        var partNumber = option.GetAttributeValue("data-part", null) ?? option.GetAttributeValue("value", null);
-                        var inStock = !(option.GetAttributeValue("disabled", string.Empty)?.Equals("disabled", StringComparison.OrdinalIgnoreCase) ?? false);
-                        inStock = inStock && (priceInfo.InStock ?? true);
-
-                        variants.Add(new GooshiOnlineModel
-                        {
-                            Color = color,
-                            Warranty = warranty,
-                            PartNumber = partNumber,
-                            Price = price,
-                            ComparePrice = compare,
-                            Discount = discount,
-                            InStock = inStock,
-                            ProductId = priceInfo.ProductId
-                        });
+                        return kv.Key;
                     }
                 }
             }
 
-            return variants;
+            return null;
+        }
+
+        private static string NormalizeWhitespace(string value)
+        {
+            return Regex.Replace(value, "\\s+", " ").Trim();
+        }
+
+        private static void AddRejectionOnce(List<string> rejectionReasons, string reason)
+        {
+            if (!rejectionReasons.Contains(reason, StringComparer.OrdinalIgnoreCase))
+            {
+                rejectionReasons.Add(reason);
+            }
         }
 
         /// <summary>
@@ -703,8 +1222,9 @@ namespace Crawler.Providers
         private long? ParsePriceToken(JToken? token)
         {
             if (token == null) return null;
-            if (long.TryParse(token.ToString(), out var v)) return v;
-            var digits = Regex.Matches(token.ToString(), "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
+            var raw = token.ToString().PersianToEnglish();
+            if (long.TryParse(raw, out var v)) return v;
+            var digits = Regex.Matches(raw, "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
             if (long.TryParse(digits, out var outv)) return outv;
             return null;
         }
@@ -876,13 +1396,43 @@ namespace Crawler.Providers
                 return false;
             }
 
-            var digits = Regex.Matches(text, "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
+            var normalized = text.PersianToEnglish();
+            var digits = Regex.Matches(normalized, "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
             if (string.IsNullOrWhiteSpace(digits))
             {
                 return false;
             }
 
             return long.TryParse(digits, out price);
+        }
+
+        private bool TryParseInt(string? text, out int value)
+        {
+            value =0;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            var normalized = text.PersianToEnglish();
+            var digits = Regex.Matches(normalized, "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
+            if (string.IsNullOrWhiteSpace(digits))
+            {
+                return false;
+            }
+
+            return int.TryParse(digits, out value);
+        }
+
+        private static int CalculateDiscountPercent(long originalPrice, long finalPrice)
+        {
+            if (originalPrice <= 0 || finalPrice <= 0 || originalPrice <= finalPrice)
+            {
+                return 0;
+            }
+
+            var percent = (int)Math.Round((originalPrice - finalPrice) *100m / originalPrice);
+            return Math.Clamp(percent, 0,100);
         }
 
         private bool IsNonRetryableParseError(Exception ex)

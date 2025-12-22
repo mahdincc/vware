@@ -318,7 +318,16 @@ namespace VWare.Crawler.Service.Sinks
                 attempt.SupplierColorProvided,
                 attempt.Warranty.WarrantyTitle,
                 attempt.Warranty.WarrantyMonths,
+                attempt.SupplierPartNumber,
                 parseResult.Products);
+
+            _logger.LogDebug(
+                "SupplierPriceSelection Shop={Shop} Url={Url} VariantMatchStatus={VariantMatchStatus} StatusCode={StatusCode} Detail={Detail}",
+                attempt.Mapping.Shop,
+                attempt.NormalizedLink ?? attempt.OriginalLink ?? string.Empty,
+                selection.VariantMatchStatus,
+                selection.StatusCode,
+                selection.Detail ?? string.Empty);
 
             var colorForKey = ResolveColorForKey(attempt, selection.SelectedProduct?.Color);
 
