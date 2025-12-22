@@ -649,22 +649,39 @@ namespace VWare.Crawler.Service.Sinks
                 return;
             }
 
-            _queue.Writer.Complete();
-            _queueCts?.Cancel();
+            _queue.Writer.TryComplete();
 
-            if (_queueProcessor != null)
+            var processorTask = _queueProcessor;
+            if (processorTask == null)
             {
-                try
-                {
-                    await _queueProcessor;
-                }
-                catch (OperationCanceledException)
-                {
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Crawler QA export worker failed to stop.");
-                }
+                _queue = null;
+                _queueProcessor = null;
+                _queueCts?.Dispose();
+                _queueCts = null;
+                return;
+            }
+
+            var completedWithinTimeout = await Task.WhenAny(
+                    processorTask,
+                    Task.Delay(TimeSpan.FromSeconds(60))) ==
+                processorTask;
+
+            if (!completedWithinTimeout)
+            {
+                _logger.LogWarning("QA exporter drain timeout; forcing cancel.");
+                _queueCts?.Cancel();
+            }
+
+            try
+            {
+                await processorTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Crawler QA export worker failed to stop.");
             }
 
             _queue = null;
