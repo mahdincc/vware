@@ -5,10 +5,12 @@ using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using Calculator;
 using Crawler.Core;
+using Crawler.Models.Shops;
 using Domains;
 using Domains.Enums;
 using Domains.Models.Calculator;
@@ -19,6 +21,7 @@ using GiliX.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 using PersianDate.Standard;
 using Serilog;
 using SnappShopAdmin.Enums;
@@ -68,6 +71,7 @@ public class Core : BaseClass
     private readonly Excel _excel;
     private readonly DbService _dbService;
     private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
+    private readonly SnappShopOfferSnapshotWriter _snapshotWriter;
     #endregion
 
     private sealed class RunContext
@@ -94,6 +98,8 @@ public class Core : BaseClass
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         _excel = excel ?? throw new ArgumentNullException(nameof(excel));
         _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
+
+        _snapshotWriter = new SnappShopOfferSnapshotWriter(_dbService);
     }
 
     #region Main Methods
@@ -1037,6 +1043,18 @@ public class Core : BaseClass
             return false;
         }
 
+        // Create a CrawlerRun for this Calculator execution (required for SnappShopOfferSnapshots FK)
+        var crawlerRun = new CrawlerRun
+        {
+            Source = "Calculator",
+            Shop = Domains.Enums.Shop.SnappShop,
+            Status = Domains.Enums.CrawlerRunStatus.Running,
+            StartedAtUtc = DateTime.UtcNow,
+            TotalPages = filteredValues.Count
+        };
+        dbContext.CrawlerRuns.Add(crawlerRun);
+        await dbContext.SaveChangesAsync();
+
         snappShopProducts ??= dbContext.SnappShopProducts
             .Where(q => q.IsActive)
             .ToList();
@@ -1090,8 +1108,9 @@ public class Core : BaseClass
 
                     var productCode = data.ElementAtOrDefault(snappShopIdIndex)?.ToString()?.Trim();
 
+                    // Get supplier prices from VWareCrawlerDB (SupplierOfferPrices table)
                     Dictionary<Domains.Enums.Shop, PriceModel?>? priceList =
-                        await _price.GetPriceListFromDBAsync(data);
+                        await _price.GetPriceListFromCrawlerDBAsync(data);
                     if (priceList == null)
                         continue;
 
@@ -1154,7 +1173,6 @@ public class Core : BaseClass
                     }
 
                     ExtraPriceModel? extraPrice = null;
-                    // ChargerPrice (84) still only populates ExtraPriceModel.ChargerPrice and is independent from manual buy prices.
                     var chargerPriceObj = data[_settings.GoogleSheet.ColumnIndex.ChargerPrice];
                     if (chargerPriceObj != null && !string.IsNullOrWhiteSpace(chargerPriceObj.ToString()))
                     {
@@ -1166,15 +1184,37 @@ public class Core : BaseClass
                         }
                     }
 
+                    // Call snapshot writer as early as possible per crawled URL
                     var link = data[snappShopLinkIndex].ToString()!.Trim().UrlCorrection();
                     if (link.IsNullOrEmpty())
                         continue;
 
-                    var color = data[snappShopColorIndex].ToString()!.Trim();
                     var normalizedLink = NormalizeSnappShopLink(link)?.Replace("?nip", "", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
+
+                    // Fetch raw API model and persist snapshots (non-blocking to other flows)
+                    try
+                    {
+                        var model = await FetchSnappShopModelAsync(link);
+                        if (model != null)
+                        {
+                            await _snapshotWriter.WriteSnapshotsAsync(crawlerRun.Id, normalizedLink, model, System.Threading.CancellationToken.None);
+                        }
+                        else
+                        {
+                            _logger.Warning("{Method}: SnappShop model not available for {Link}", GetThis(), normalizedLink);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning("{Method}: Snapshot write failed for {Link}: {Message}", GetThis(), normalizedLink, ex.Message);
+                    }
+
+                    var color = data[snappShopColorIndex].ToString()!.Trim();
+
                     panelProductsByLink.TryGetValue(normalizedLink, out var panelProduct);
 
                     var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
+
                     var categoryInfo = DetermineCategory(matchedSnappProduct, panelProduct, normalizedLink, panelCategoryLookup);
                     var categoryProfile = ResolveCategoryProfile(categoryInfo.CategoryId, categoryInfo.CategoryTitle, NormalizeCategoryKey(categoryInfo.CategoryId ?? categoryInfo.CategoryTitle));
 
@@ -2788,4 +2828,39 @@ public class Core : BaseClass
         Guid CrawlerRunId);
 
     #endregion
+
+    private async Task<Crawler.Models.Shops.SnappShopModel?> FetchSnappShopModelAsync(string url)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            var urlInfo = url.Split('/').ToList();
+            string? productId = urlInfo.FirstOrDefault(q => q.Contains("snp"));
+            if (productId != null)
+            {
+                productId = productId.Replace("snp-", "").Trim();
+                var lat = "35.7035288";
+                var lng = "51.4288843";
+                string apiUrl = $"https://apix.snappshop.ir/products/v2/{productId}?lat={lat}&lng={lng}";
+
+                using var client = new HttpClient();
+                var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+                request.Headers.Add("x-origin", "https://snappshop.ir");
+                request.Headers.Add("origin", "https://snappshop.ir");
+                request.Headers.Add("priority", "u=1, i");
+                request.Headers.Add("referer", "https://snappshop.ir/");
+
+                var response = await client.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+                var responseBody = await response.Content.ReadAsStringAsync();
+                var model = JsonConvert.DeserializeObject<Crawler.Models.Shops.SnappShopModel>(responseBody);
+                return model;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("{Method}: FetchSnappShopModelAsync failed for {Url}: {Message}", GetThis(), url, ex.Message);
+        }
+        return null;
+    }
 }
