@@ -9,6 +9,7 @@ using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using Crawler.Base;
+using Crawler.Infrastructure;
 using Crawler.Infrastructure.Policies;
 using Crawler.Interfaces;
 using Crawler.Models.Shops;
@@ -18,6 +19,8 @@ using Domains.ViewModels;
 using GiliX.Common;
 using HtmlAgilityPack;
 using Newtonsoft.Json.Linq;
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
 using Serilog;
 
 namespace Crawler.Providers
@@ -25,8 +28,41 @@ namespace Crawler.Providers
     public class KalamikProvider : BaseProvider, IShopFactory
     {
         private const string BaseAddress = "https://www.kalamik.com/";
-        private const string DefaultUserAgent =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+        // User-Agent rotation pool - helps avoid fingerprinting after session clear
+        private static readonly string[] UserAgentPool =
+        {
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
+        };
+
+        private static int _userAgentIndex;
+        private static readonly object _userAgentLock = new();
+
+        private static string GetNextUserAgent()
+        {
+            lock (_userAgentLock)
+            {
+                var ua = UserAgentPool[_userAgentIndex];
+                _userAgentIndex = (_userAgentIndex + 1) % UserAgentPool.Length;
+                return ua;
+            }
+        }
+
+        private static string CurrentUserAgent
+        {
+            get
+            {
+                lock (_userAgentLock)
+                {
+                    return UserAgentPool[_userAgentIndex];
+                }
+            }
+        }
 
         private static readonly KalamikPolicy Policy = KalamikPolicy.Shared;
         private static readonly CookieContainer CookieContainer = new();
@@ -70,6 +106,64 @@ namespace Crawler.Providers
 
         internal bool HasReusableCookies => CookieContainer.Count > 0;
 
+        /// <summary>
+        /// Resets the circuit breaker and clears the session.
+        /// Call this before crawling to bypass CAPTCHA cooldown periods.
+        /// </summary>
+        public static void ResetCircuitBreaker()
+        {
+            Policy.ResetForTesting();
+            ClearSession();
+            Log.Information("Kalamik circuit breaker reset and session cleared.");
+        }
+
+        /// <summary>
+        /// Clears all cookies and forces a fresh session with rotated User-Agent.
+        /// Called automatically when circuit breaker reopens after CAPTCHA-induced pause.
+        /// </summary>
+        public static void ClearSession()
+        {
+            lock (HttpClientLock)
+            {
+                try
+                {
+                    // Get all cookies for kalamik.com and remove them
+                    var uri = new Uri(BaseAddress);
+                    var cookies = CookieContainer.GetCookies(uri);
+                    foreach (System.Net.Cookie cookie in cookies)
+                    {
+                        cookie.Expired = true;
+                    }
+
+                    // Rotate to next User-Agent to avoid fingerprinting
+                    var newUserAgent = GetNextUserAgent();
+
+                    // Recreate HTTP client with fresh cookies and new User-Agent
+                    var oldClient = HttpClient;
+                    HttpClient = CreateHttpClient(HttpHandler);
+                    Log.Information(
+                        "Kalamik session cleared - rotated to User-Agent: {UserAgent}",
+                        newUserAgent.Length > 50 ? newUserAgent[..50] + "..." : newUserAgent);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Error clearing Kalamik session cookies");
+                }
+            }
+        }
+
+        private void CheckAndClearSessionIfNeeded()
+        {
+            if (Policy.ConsumeSessionRefreshFlag())
+            {
+                ClearSession();
+                lock (_warmupLock)
+                {
+                    _lastWarmupAt = DateTimeOffset.MinValue; // Force warmup after session clear
+                }
+            }
+        }
+
         public IDisposable PushVariantPreferences(KalamikVariantPreferences? preferences)
         {
             return new VariantPreferenceScope(preferences);
@@ -98,8 +192,261 @@ namespace Crawler.Providers
 
         private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
         {
-            Log.Warning("{Name}: Selenium path is not implemented for Kalamik. Falling back to HTML crawler.", GetThis());
-            return await GetDataHtmlAgilityPackAsync(url, options);
+            var normalizedUrl = Policy.NormalizeUrl(url);
+            var showBrowser = options.ShowChrome;
+            // Use pooled driver for headless mode (automation), fresh driver for manual CAPTCHA solving
+            var usePooledDriver = !showBrowser;
+            var driver = usePooledDriver
+                ? StealthChromeFactory.GetOrCreatePooled(headless: true, showWindow: false)
+                : StealthChromeFactory.Create(headless: false, showWindow: true);
+
+            if (driver == null)
+            {
+                Log.Error("Kalamik: Failed to create stealth Chrome driver");
+                return new List<ProductShopViewModel>
+                {
+                    new()
+                    {
+                        Status = "error",
+                        Link = url,
+                        Seller = Name,
+                        SellerLink = BaseUrl
+                    }
+                };
+            }
+
+            try
+            {
+                Log.Information("Kalamik: Starting Selenium crawl for {Url}", normalizedUrl);
+
+                // Navigate to the page
+                driver.Navigate().GoToUrl(normalizedUrl);
+
+                // Initial delay to let page load
+                await StealthChromeFactory.HumanDelay(2000, 4000);
+
+                // Check for CAPTCHA - but only if product content is NOT present
+                // Many sites include reCAPTCHA scripts even when not actively showing a challenge
+                var pageSource = driver.PageSource;
+                var hasProductContent = pageSource.Contains("productPage") ||
+                                        pageSource.Contains("product-title") ||
+                                        pageSource.Contains("productPageSingle");
+                var hasRecaptchaChallenge = pageSource.Contains("g-recaptcha") &&
+                                            (pageSource.Contains("recaptcha-checkbox") ||
+                                             pageSource.Contains("rc-anchor") ||
+                                             pageSource.Contains("recaptcha-token"));
+
+                // Only consider it a CAPTCHA if we see the challenge AND don't have product content
+                var isCaptchaPage = hasRecaptchaChallenge && !hasProductContent;
+
+                if (isCaptchaPage)
+                {
+                    if (showBrowser)
+                    {
+                        Log.Warning("Kalamik: CAPTCHA detected. Please solve it manually in the browser window.");
+
+                        // Wait for user to solve CAPTCHA (up to 2 minutes)
+                        var waitStart = DateTime.UtcNow;
+                        var maxWait = TimeSpan.FromMinutes(2);
+
+                        while (DateTime.UtcNow - waitStart < maxWait)
+                        {
+                            await Task.Delay(2000);
+                            pageSource = driver.PageSource;
+
+                            // Check if product content is now available (CAPTCHA solved or wasn't blocking)
+                            var hasProduct = pageSource.Contains("productPage") ||
+                                             pageSource.Contains("product-title") ||
+                                             pageSource.Contains("productPageSingle");
+                            if (hasProduct)
+                            {
+                                Log.Information("Kalamik: Product page is now accessible. Continuing...");
+                                break;
+                            }
+                        }
+
+                        // Re-check after wait - only fail if we still don't have product content
+                        pageSource = driver.PageSource;
+                        var hasProductFinal = pageSource.Contains("productPage") ||
+                                              pageSource.Contains("product-title") ||
+                                              pageSource.Contains("productPageSingle");
+                        if (!hasProductFinal)
+                        {
+                            Log.Warning("Kalamik: CAPTCHA was not solved within timeout");
+                            return CreateBlockedProducts(url, "captcha-timeout");
+                        }
+                    }
+                    else
+                    {
+                        Log.Warning("Kalamik: CAPTCHA detected in headless mode. Try with --showChrome true for manual solving.");
+                        return CreateBlockedProducts(url, "captcha-detected");
+                    }
+                }
+
+                // Simulate human behavior
+                await StealthChromeFactory.HumanScroll(driver);
+                await StealthChromeFactory.HumanDelay(500, 1500);
+
+                // Get final page source
+                var html = driver.PageSource;
+
+                // Parse using existing HTML parser
+                var crawlResult = ParseProductHtml(normalizedUrl, html);
+
+                if (crawlResult.Status != KalamikCrawlStatus.Success)
+                {
+                    Log.Warning("Kalamik Selenium: Parse failed for {Url}. Status={Status}", normalizedUrl, crawlResult.Status);
+                    return MapToProducts(crawlResult, normalizedUrl);
+                }
+
+                // Build products (variant handling)
+                return await BuildProductsSeleniumAsync(driver, normalizedUrl, crawlResult, options);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Kalamik: Selenium crawl failed for {Url}", url);
+                return CreateBlockedProducts(url, ex.Message);
+            }
+            finally
+            {
+                // Only quit the driver if it's not pooled (i.e., showBrowser mode with fresh driver)
+                if (!usePooledDriver)
+                {
+                    try
+                    {
+                        driver.Quit();
+                    }
+                    catch
+                    {
+                        // Ignore quit errors
+                    }
+                }
+            }
+        }
+
+        private async Task<List<ProductShopViewModel>> BuildProductsSeleniumAsync(
+            OpenQA.Selenium.Chrome.ChromeDriver driver,
+            string url,
+            KalamikCrawlResult crawlResult,
+            CrawlerOptions options)
+        {
+            var products = new List<ProductShopViewModel>();
+            var preferences = CurrentVariantPreferences;
+
+            if (crawlResult.ColorOptions.Count == 0)
+            {
+                products.Add(CreateBaseProduct(crawlResult, url));
+                return products;
+            }
+
+            // For Selenium, we click on color options to get variant prices
+            foreach (var color in crawlResult.ColorOptions)
+            {
+                try
+                {
+                    // Try to click the color option
+                    var colorSelector = $"//input[@type='radio' and @data-val='{color.Id}']";
+                    var colorElements = driver.FindElements(By.XPath(colorSelector));
+
+                    if (colorElements.Count > 0)
+                    {
+                        var colorElement = colorElements[0];
+                        var parentLabel = colorElement.FindElement(By.XPath("./.."));
+
+                        // Click via JavaScript to avoid interception issues
+                        driver.ExecuteScript("arguments[0].click();", parentLabel);
+                        await StealthChromeFactory.HumanDelay(1000, 2000);
+
+                        // Wait for price to update
+                        var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(5));
+                        try
+                        {
+                            wait.Until(d =>
+                            {
+                                var priceEl = d.FindElements(By.CssSelector(".product-price-load-show .productPage__item__price--new span"));
+                                return priceEl.Count > 0 && !string.IsNullOrWhiteSpace(priceEl[0].Text);
+                            });
+                        }
+                        catch (WebDriverTimeoutException)
+                        {
+                            // Continue with what we have
+                        }
+
+                        // Extract price from page
+                        var priceElements = driver.FindElements(By.CssSelector(".product-price-load-show .productPage__item__price--new span"));
+                        var price = 0;
+                        if (priceElements.Count > 0)
+                        {
+                            var priceText = priceElements[0].Text;
+                            var parsed = TryParsePrice(priceText);
+                            if (parsed.HasValue)
+                            {
+                                price = parsed.Value;
+                            }
+                        }
+
+                        // Fall back to JSON-LD price if variant price not found
+                        if (price <= 0 && crawlResult.Price.HasValue)
+                        {
+                            price = crawlResult.Price.Value;
+                        }
+
+                        var product = CreateBaseProduct(crawlResult, url);
+                        product.Color = color.Title;
+                        product.Price = price;
+                        product.PriceUnit = "IRT";
+
+                        if (price <= 0)
+                        {
+                            Log.Warning("Kalamik Selenium: No price for {Url} color={Color}", url, color.Title);
+                        }
+
+                        products.Add(product);
+                    }
+                    else
+                    {
+                        // Color element not found, use base product with color name
+                        var product = CreateBaseProduct(crawlResult, url);
+                        product.Color = color.Title;
+                        products.Add(product);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Kalamik Selenium: Error getting variant for color {Color}", color.Title);
+                    var product = CreateBaseProduct(crawlResult, url);
+                    product.Color = color.Title;
+                    products.Add(product);
+                }
+
+                // Small delay between variants
+                await StealthChromeFactory.HumanDelay(300, 800);
+            }
+
+            // If no products were added, add base product
+            if (products.Count == 0)
+            {
+                products.Add(CreateBaseProduct(crawlResult, url));
+            }
+
+            return products;
+        }
+
+        private List<ProductShopViewModel> CreateBlockedProducts(string url, string reason)
+        {
+            return new List<ProductShopViewModel>
+            {
+                new()
+                {
+                    Status = "blocked",
+                    Link = url,
+                    Seller = Name,
+                    SellerLink = BaseUrl,
+                    Name = string.Empty,
+                    Price = 0,
+                    PriceUnit = "IRT"
+                }
+            };
         }
 
         private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
@@ -127,6 +474,9 @@ namespace Crawler.Providers
 
         private async Task<KalamikCrawlResult?> EnsureWarmupSequenceAsync(string normalizedProductUrl, CancellationToken cancellationToken)
         {
+            // Check if session refresh is needed (after circuit breaker cooldown from CAPTCHA)
+            CheckAndClearSessionIfNeeded();
+
             var behavior = ResolveBehavior();
             if (!behavior.EnableWarmup)
             {
@@ -542,7 +892,16 @@ namespace Crawler.Providers
                 var product = CreateBaseProduct(crawlResult, url);
                 product.Color = color.Title;
                 product.Warranty = string.IsNullOrWhiteSpace(apiResult.Warranty) ? product.Warranty : apiResult.Warranty;
+
+                // Use API price if available, otherwise fall back to JSON-LD price from initial page load
                 var price = apiResult.Price > 0 ? apiResult.Price : crawlResult.Price ?? 0;
+                if (price <= 0 && crawlResult.Price.HasValue && crawlResult.Price.Value > 0)
+                {
+                    // Extra fallback: if API returned 0 but we have JSON-LD price, use it
+                    price = crawlResult.Price.Value;
+                    Log.Debug("Kalamik: Using JSON-LD price {Price} as fallback for color {Color}", price, color.Title);
+                }
+
                 product.Price = (int)price;
                 product.PriceWithDiscount = 0;
                 product.PriceDiscountPercent = 0;
@@ -551,6 +910,13 @@ namespace Crawler.Providers
                 {
                     product.Status = crawlResult.Available.Value ? "in-stock" : "out-of-stock";
                 }
+
+                if (price <= 0)
+                {
+                    Log.Warning("Kalamik: No price found for {Url} color={Color}. API price={ApiPrice}, JSON-LD price={JsonLdPrice}",
+                        url, color.Title, apiResult.Price, crawlResult.Price);
+                }
+
                 products.Add(product);
 
                 if (behavior.VariantMode == KalamikVariantMode.All && index + 1 < targetColors.Count)
@@ -1081,7 +1447,8 @@ namespace Crawler.Providers
             };
 
             var colorId = color.Id?.Trim();
-            var apiUrl = $"{url}?attributesid=0&colorid={colorId}&ajax=ok&action=price_show";
+            // Use colorId as attributesid too - Kalamik combines color+warranty in a single ID
+            var apiUrl = $"{url}?attributesid={colorId}&colorid={colorId}&ajax=ok&action=price_show";
             var stopwatch = Stopwatch.StartNew();
 
             if (string.IsNullOrWhiteSpace(colorId))
@@ -1223,10 +1590,10 @@ namespace Crawler.Providers
             var repeatCount = options?.RepeatCount ?? 1;
             return new CrawlerOptions
             {
-                Method = CrawlerMethod.HtmlAgilityPack,
+                Method = options?.Method ?? CrawlerMethod.HtmlAgilityPack,
                 RepeatCount = Math.Max(1, repeatCount),
                 Delay = options?.Delay ?? 0m,
-                ShowChrome = false,
+                ShowChrome = options?.ShowChrome ?? false,
                 BatchSizeForRunTasks = 1
             };
         }
@@ -1250,7 +1617,9 @@ namespace Crawler.Providers
             {
                 Timeout = TimeSpan.FromSeconds(60)
             };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd(DefaultUserAgent);
+
+            // Use current User-Agent from rotation pool
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(CurrentUserAgent);
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
             client.DefaultRequestHeaders.AcceptEncoding.Clear();
             client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip");
@@ -1272,7 +1641,7 @@ namespace Crawler.Providers
                 var hasLang = cookies.Any(c => c.Name.Equals("site_lang", StringComparison.OrdinalIgnoreCase));
                 if (!hasLang)
                 {
-                    CookieContainer.Add(new Cookie("site_lang", "fa", "/", ".kalamik.com"));
+                    CookieContainer.Add(new System.Net.Cookie("site_lang", "fa", "/", ".kalamik.com"));
                 }
             }
             catch

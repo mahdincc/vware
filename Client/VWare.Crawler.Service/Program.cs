@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using Application.Persistence;
 using Crawler.Clients;
+using Crawler.Infrastructure;
 using Crawler.Providers;
 using Domains.Enums;
 using Domains.Models.Calculator;
@@ -90,6 +92,12 @@ Log.Logger = new LoggerConfiguration()
 
 Log.Information("VWare.Crawler.Service connecting to database {Database}", activeDatabaseName ?? "unknown");
 
+// Reset circuit breaker if requested
+if (cli.ResetCircuit)
+{
+    KalamikProvider.ResetCircuitBreaker();
+}
+
 try
 {
     var host = Host.CreateDefaultBuilder(args)
@@ -170,6 +178,20 @@ try
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
+            // Configure HttpClient factory with connection pooling for crawler requests
+            services.AddHttpClient("CrawlerClient", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                MaxConnectionsPerServer = 10,
+                EnableMultipleHttp2Connections = true
+            });
+
             services.AddScoped<ICrawlRepository, CrawlerRepository>();
             services.AddScoped<ISnappShopWarrantyResolver, SnappShopWarrantyResolver>();
             services.AddSingleton(runRequest);
@@ -188,6 +210,8 @@ catch (Exception ex)
 }
 finally
 {
+    // Clean up pooled browser instance
+    StealthChromeFactory.ReleasePooled();
     Log.CloseAndFlush();
 }
 
@@ -358,6 +382,7 @@ static void PrintUsage()
     Console.WriteLine("  --correlationId <id>      Override correlation id.");
     Console.WriteLine("  --smoke                   Run a smoke crawl with no DB writes.");
     Console.WriteLine("  --connectionString <cs>   Override DB connection string.");
+    Console.WriteLine("  --resetCircuit            Reset circuit breaker before crawling (clears CAPTCHA cooldown).");
 }
 
 static string? ExtractDatabaseName(string? connectionString)
