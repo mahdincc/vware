@@ -257,6 +257,28 @@ public sealed class SnappShopMakeAllUnavailableJob
                 return response.Model;
             }
 
+            if (response.NetworkError)
+            {
+                if (attempt < maxRetries)
+                {
+                    var retryDelayMs = Math.Max(delayBetweenPagesMs, 2000);
+                    _logger.LogWarning(
+                        "Network error for shop {ShopCode} page {Page} attempt {Attempt}/{MaxRetries}: {ErrorMessage}. Retrying after {Delay}ms.",
+                        shopCode,
+                        page,
+                        attempt,
+                        maxRetries,
+                        response.ErrorMessage,
+                        retryDelayMs);
+
+                    await Task.Delay(retryDelayMs, cancellationToken);
+                    continue;
+                }
+
+                throw new HttpRequestException(
+                    $"SnappShop product list failed for shop {shopCode} on page {page} after {maxRetries} retries due to network error: {response.ErrorMessage}");
+            }
+
             if (response.DeserializationError)
             {
                 var payloadNote = string.IsNullOrWhiteSpace(response.PayloadPath)
@@ -351,8 +373,17 @@ public sealed class SnappShopMakeAllUnavailableJob
         using var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
         request.Headers.Add("Authorization", $"Bearer {token}");
 
-        var response = await client.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        HttpResponseMessage response;
+        string body;
+        try
+        {
+            response = await client.SendAsync(request, cancellationToken);
+            body = await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+        catch (HttpRequestException httpEx)
+        {
+            return new ProductPageFetchResult(null, null, $"Network error: {httpEx.Message}", false, true, null, null);
+        }
 
         if (response.IsSuccessStatusCode)
         {
@@ -361,10 +392,10 @@ public sealed class SnappShopMakeAllUnavailableJob
                 var pageModel = JsonConvert.DeserializeObject<ProductAutomationListModel>(body);
                 if (pageModel != null)
                 {
-                    return new ProductPageFetchResult(pageModel, null, string.Empty, false, body, null);
+                    return new ProductPageFetchResult(pageModel, null, string.Empty, false, false, body, null);
                 }
 
-                return new ProductPageFetchResult(null, null, "SnappShop returned an empty product list payload.", false, body, null);
+                return new ProductPageFetchResult(null, null, "SnappShop returned an empty product list payload.", false, false, body, null);
             }
             catch (JsonException jsonEx)
             {
@@ -375,13 +406,13 @@ public sealed class SnappShopMakeAllUnavailableJob
                     shopCode,
                     page,
                     payloadPath ?? "<unknown>");
-                return new ProductPageFetchResult(null, null, "Failed to parse product list response.", true, body, payloadPath);
+                return new ProductPageFetchResult(null, null, "Failed to parse product list response.", true, false, body, payloadPath);
             }
         }
 
         var error = TryDeserializeApiError(body);
         var message = error?.Message ?? "Problem or Forbidden!";
-        return new ProductPageFetchResult(null, error?.Code, message, false, body, null);
+        return new ProductPageFetchResult(null, error?.Code, message, false, false, body, null);
     }
 
     private string? SaveDeserializeErrorPayload(string shopCode, int page, string body)
@@ -684,6 +715,7 @@ public sealed class SnappShopMakeAllUnavailableJob
         int? ErrorCode,
         string ErrorMessage,
         bool DeserializationError,
+        bool NetworkError,
         string? RawBody,
         string? PayloadPath);
 
