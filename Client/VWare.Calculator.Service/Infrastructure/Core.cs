@@ -1333,14 +1333,15 @@ public class Core : BaseClass
 
                     panelProductsByLink.TryGetValue(normalizedLink, out var panelProduct);
 
-                    var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
+                    // FIX RC2: Pass productCode (SnappShop ID from sheet) as primary lookup key
+                    var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts, productCode);
 
                     // Debug: log match result
                     if (matchedSnappProduct == null)
                     {
                         var productNum = ExtractProductNumberFromLink(normalizedLink);
-                        _logger.Warning("{Method}: FindSnappShopProduct returned null for Link={Link}, Color={Color}, ProductNumber={ProductNum}, SnappShopProductsCount={Count}",
-                            GetThis(), normalizedLink, color, productNum, snappShopProducts.Count);
+                        _logger.Warning("{Method}: FindSnappShopProduct returned null for Link={Link}, Color={Color}, ProductNumber={ProductNum}, SnappShopId={SnappShopId}, SnappShopProductsCount={Count}",
+                            GetThis(), normalizedLink, color, productNum, productCode, snappShopProducts.Count);
                     }
 
                     var categoryInfo = DetermineCategory(matchedSnappProduct, panelProduct, normalizedLink, panelCategoryLookup);
@@ -1405,20 +1406,34 @@ public class Core : BaseClass
                             q.Color == color &&
                             q.Seller.Trim() != _settings.ViravinNameInSnappShop);
 
+                    // ==== FIX RC1: NoProductBox fallback to FloorPrice ====
+                    bool useFloorPriceFallback = false;
+
                     if (productBox == null)
                     {
+                        skipNoProductBox++;
+
                         if (_settings.Calculator.SnappShop.OnlyBoxMode)
                         {
+                            // OnlyBoxMode=true: Must have BuyBox to proceed - skip
                             _logger.Information("{Method}: OnlyBoxMode: No BuyBox price found. Skipping SKU. Link={Link}, Color={Color}", GetThis(), link, color);
                             healthRecord.NoStock++;
+                            continue;
                         }
-                        skipNoProductBox++;
-                        continue;
+
+                        // FloorPriceOnly fallback: BuyPrice exists but BuyBox missing
+                        // Business requirement: Still update SnappShop with floor price
+                        useFloorPriceFallback = true;
+                        _logger.Information(
+                            "{Method}: FloorPriceOnly mode: BuyBox missing, using floor price. Link={Link}, Color={Color}, BuyPrice={BuyPrice}, FloorPrice={FloorPrice}",
+                            GetThis(), link, color,
+                            buyPriceOverride, enginePric.FloorPrice);
                     }
 
-                    var productBoxPrice = productBox.PriceWithDiscount > 0
+                    // Handle nullable productBox for FloorPriceOnly fallback
+                    var productBoxPrice = productBox?.PriceWithDiscount > 0
                         ? productBox.PriceWithDiscount
-                        : productBox.Price;
+                        : productBox?.Price ?? 0;
 
                     decimal priceGetBox = 0;
 
@@ -1495,17 +1510,26 @@ public class Core : BaseClass
                     }
                     else
                     {
-                        var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
-
-                        if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
+                        // ==== FIX RC1 (Part 2): FloorPriceOnly mode - use floor price directly when BuyBox missing ====
+                        if (useFloorPriceFallback)
                         {
-                            mainPrice = priceAfterDiscount;
-                            canGetBox = true;
-                        }
-                        else if (enginePric.SellingPrice > 0)
-                        {
-                            mainPrice = enginePric.SellingPrice;
+                            mainPrice = roundedFloorPrice;
                             canGetBox = false;
+                        }
+                        else
+                        {
+                            var priceAfterDiscount = RoundPrice(priceGetBox, _settings.Calculator.RoundPriceRatio);
+
+                            if (enginePric.SellingPrice > 0 && priceAfterDiscount > enginePric.SellingPrice)
+                            {
+                                mainPrice = priceAfterDiscount;
+                                canGetBox = true;
+                            }
+                            else if (enginePric.SellingPrice > 0)
+                            {
+                                mainPrice = enginePric.SellingPrice;
+                                canGetBox = false;
+                            }
                         }
                     }
 
@@ -2003,11 +2027,35 @@ public class Core : BaseClass
         }
     }
 
-    private SnappShopProduct? FindSnappShopProduct(string link, string color, List<SnappShopProduct> snappShopProducts)
+    // ==== FIX RC2: SnappShop UniqId as Primary Key ====
+    private SnappShopProduct? FindSnappShopProduct(
+        string link,
+        string color,
+        List<SnappShopProduct> snappShopProducts,
+        string? snappShopVariantId = null)
     {
         if (snappShopProducts == null || snappShopProducts.Count == 0)
             return null;
 
+        // ==== FIX RC2: Try UniqId (SnappShop variant ID) first - deterministic match ====
+        if (!string.IsNullOrWhiteSpace(snappShopVariantId))
+        {
+            var matchByUniqId = snappShopProducts.FirstOrDefault(q =>
+                string.Equals(q.UniqId, snappShopVariantId, StringComparison.OrdinalIgnoreCase));
+
+            if (matchByUniqId != null)
+            {
+                _logger.Debug("{Method}: Matched by UniqId={UniqId}", "FindSnappShopProduct", snappShopVariantId);
+                return matchByUniqId;
+            }
+
+            // Log fallback when UniqId provided but not found
+            _logger.Warning(
+                "{Method}: UniqId provided but not found in SnappShopProducts. UniqId={UniqId}, Falling back to legacy matching. Link={Link}, Color={Color}",
+                "FindSnappShopProduct", snappShopVariantId, link, color);
+        }
+
+        // ==== Legacy matching (existing logic) ====
         var normalizedLink = NormalizeSnappShopLink(link)?.Replace("?nip", "", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(normalizedLink))
             return null;
@@ -2022,7 +2070,10 @@ public class Core : BaseClass
             string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
 
         if (matchWithColor != null)
+        {
+            _logger.Debug("{Method}: Matched by Link+Color (legacy)", "FindSnappShopProduct");
             return matchWithColor;
+        }
 
         // Try to match by link only
         var matchByLink = snappShopProducts.FirstOrDefault(q =>
@@ -2030,7 +2081,10 @@ public class Core : BaseClass
             NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase));
 
         if (matchByLink != null)
+        {
+            _logger.Debug("{Method}: Matched by Link only (legacy)", "FindSnappShopProduct");
             return matchByLink;
+        }
 
         // Fall back: match by ProductNumber (for cases where sheet has snp-{product_number} instead of snp-{parent_product_number})
         if (productNumberFromLink.HasValue)
@@ -2041,10 +2095,38 @@ public class Core : BaseClass
                 string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
 
             if (matchByProductNumberWithColor != null)
+            {
+                _logger.Debug("{Method}: Matched by ProductNumber+Color (legacy)", "FindSnappShopProduct");
                 return matchByProductNumberWithColor;
+            }
 
-            // Then without color
-            return snappShopProducts.FirstOrDefault(q => q.ProductNumber == productNumberFromLink.Value);
+            // Try ParentProductId match with color
+            var productNumberStr = productNumberFromLink.Value.ToString();
+            var matchByParentWithColor = snappShopProducts.FirstOrDefault(q =>
+                q.ParentProductId == productNumberStr &&
+                string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (matchByParentWithColor != null)
+            {
+                _logger.Debug("{Method}: Matched by ParentProductId+Color (legacy)", "FindSnappShopProduct");
+                return matchByParentWithColor;
+            }
+
+            // ProductNumber only (without color)
+            var matchByProductNumber = snappShopProducts.FirstOrDefault(q => q.ProductNumber == productNumberFromLink.Value);
+            if (matchByProductNumber != null)
+            {
+                _logger.Debug("{Method}: Matched by ProductNumber only (legacy)", "FindSnappShopProduct");
+                return matchByProductNumber;
+            }
+
+            // ParentProductId only (without color)
+            var matchByParent = snappShopProducts.FirstOrDefault(q => q.ParentProductId == productNumberStr);
+            if (matchByParent != null)
+            {
+                _logger.Debug("{Method}: Matched by ParentProductId only (legacy)", "FindSnappShopProduct");
+                return matchByParent;
+            }
         }
 
         return null;
