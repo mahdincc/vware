@@ -33,6 +33,7 @@ using Application.Persistence;
 using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
+using VWare.Calculator.Service.Infrastructure.Qa;
 using VWare.Calculator.Service.Mapper;
 using PanelProductService = SnappShopAdmin.Services.ProductService;
 using AutomationProductService = SnappShopAdmin.Services.Automation.ProductService;
@@ -128,6 +129,18 @@ public class Core : BaseClass
         {
             _logger.Error("{Method}: Settings not found!", GetThis());
             return;
+        }
+
+        // Log run mode at startup
+        if (_settings.IsQaMode)
+        {
+            _logger.Warning("{Method}: *** QA MODE ACTIVE *** SnappShop API calls are DISABLED. Results will be logged only.", GetThis());
+            SnappShopApiGuard.SetMode(RunMode.QA);
+        }
+        else
+        {
+            _logger.Information("{Method}: Running in LIVE mode - SnappShop API updates ENABLED", GetThis());
+            SnappShopApiGuard.SetMode(RunMode.Live);
         }
 
         await ReloadSettingsFromGoogleSheetAsync();
@@ -1200,6 +1213,10 @@ public class Core : BaseClass
         int skipNoEngine = 0, skipNoProductBox = 0, skipFloorPriceHigh = 0;
         int skipZeroPrice = 0, skipNoSnappProduct = 0, successCount = 0;
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
+
+        // QA Mode: Collect results for Google Sheets export
+        var qaRows = new List<CalculatorQaRow>();
+        var qaCounters = new QaRunCounters();
         string token = "";
         var panelToken = await GetSnappShopPanelTokenAsync();
 
@@ -1630,6 +1647,50 @@ public class Core : BaseClass
                         selectedProduct = await dbContext.Products.FindAsync(enginePric.ProductId.Value);
                     }
 
+                    // QA Mode: Collect success row for Google Sheets export
+                    if (_settings.IsQaMode)
+                    {
+                        var supplierShop = enginePric.Shop;
+                        var supplierName = supplierShop.ToString();
+                        var supplierPrice = (long)(buyPriceOverride ?? 0);
+
+                        // Get crawl timestamp from the selected product
+                        DateTime? crawledAt = selectedProduct?.InsertDateTime;
+
+                        // Determine pricing method
+                        var pricingMethod = useFloorPriceFallback ? "FloorPriceOnly" : (canGetBox ? "BuyBox" : "MaxMargin");
+
+                        // Determine sync/match method
+                        var syncMethod = matchedSnappProduct != null ? "UniqId" : "Link+Color";
+
+                        var qaRow = CalculatorQaRow.CreateSuccess(
+                            snappShopId: productCode ?? string.Empty,
+                            supplierName: supplierName,
+                            supplierPrice: supplierPrice,
+                            crawledAt: crawledAt,
+                            finalPrice: mainPrice,
+                            winBuyBox: canGetBox ? 1 : 0,
+                            winAdi: 0,
+                            winSarfe: 0,
+                            winExpress: 0,
+                            syncMethod: syncMethod,
+                            pricingMethod: pricingMethod);
+
+                        qaRow.Link = normalizedLink;
+                        qaRow.Color = color;
+                        qaRow.BuyBoxPrice = productBox != null ? (long)productBoxPrice : null;
+                        qaRow.FloorPrice = (long)enginePric.FloorPrice;
+                        qaRow.BuyPriceDetected = buyPriceOverride.HasValue;
+                        qaRow.CategoryId = categoryInfo.CategoryId;
+                        qaRow.CategoryTitle = categoryInfo.CategoryTitle;
+                        qaRow.MatchStrategy = syncMethod;
+
+                        qaRows.Add(qaRow);
+                        qaCounters.QaRowsPrepared++;
+                        qaCounters.QaRowsWithSupplier++;
+                        qaCounters.IncrementMatchStrategy(syncMethod);
+                    }
+
                     var canonicalVariant =
                         await ResolveVariantForProductAsync(dbContext, selectedProduct);
                     if (canonicalVariant != null)
@@ -1757,22 +1818,33 @@ public class Core : BaseClass
                             Sku = snappProduct.Sku ?? string.Empty
                         };
 
-                        PanelProductService productService = new();
-                        var resultUpdate = await productService.ProductUpdateAsync(panelToken, shopCode, snappProduct.Id, productUpdateRequest);
-
-                        Console.WriteLine("resultUpdate: " + resultUpdate.IsSuccess.ToString());
-
-                        if (resultUpdate != null && resultUpdate.IsSuccess)
+                        // QA Mode Guard: Block SnappShop API calls in QA mode
+                        if (_settings.IsQaMode)
                         {
-                            await SaveChangesHandlingVariantConflictsAsync(dbContext);
-                            Console.WriteLine("Insert: " + productPriceUpdate.Id);
-                            indxUpdate++;
+                            _logger.Warning("{Method}: QA MODE - Skipping Panel API update for {Id}. Would have set Price={Price}",
+                                GetThis(), snappProduct.Id, productUpdateRequest.Price);
+                            Console.WriteLine($"QA MODE: Skipped Panel API update for {snappProduct.Id}");
                         }
-                        else if (resultUpdate != null && resultUpdate.IsFailed)
+                        else
                         {
-                            var msg = GetAllResultErrorMessages(resultUpdate.Errors);
-                            _logger.Error("{Method}: {Message}", GetThis(), msg);
-                            Console.WriteLine("Error: " + msg);
+                            SnappShopApiGuard.ValidateApiCall("PanelProductService.ProductUpdateAsync");
+                            PanelProductService productService = new();
+                            var resultUpdate = await productService.ProductUpdateAsync(panelToken, shopCode, snappProduct.Id, productUpdateRequest);
+
+                            Console.WriteLine("resultUpdate: " + resultUpdate.IsSuccess.ToString());
+
+                            if (resultUpdate != null && resultUpdate.IsSuccess)
+                            {
+                                await SaveChangesHandlingVariantConflictsAsync(dbContext);
+                                Console.WriteLine("Insert: " + productPriceUpdate.Id);
+                                indxUpdate++;
+                            }
+                            else if (resultUpdate != null && resultUpdate.IsFailed)
+                            {
+                                var msg = GetAllResultErrorMessages(resultUpdate.Errors);
+                                _logger.Error("{Method}: {Message}", GetThis(), msg);
+                                Console.WriteLine("Error: " + msg);
+                            }
                         }
                     }
 
@@ -1797,6 +1869,7 @@ public class Core : BaseClass
 
             // === CALCULATOR RUN SUMMARY ===
             _logger.Warning("{Method}: === CALCULATOR RUN SUMMARY ===", GetThis());
+            _logger.Warning("{Method}: Run Mode: {Mode}", GetThis(), _settings.IsQaMode ? "QA (No API Updates)" : "LIVE");
             _logger.Warning("{Method}: Total items processed: {Total}", GetThis(), filteredValues.Count);
             _logger.Warning("{Method}: Skip reasons breakdown:", GetThis());
             _logger.Warning("{Method}:   - NoPriceList (no supplier data): {Count}", GetThis(), skipNoPriceList);
@@ -1808,7 +1881,51 @@ public class Core : BaseClass
             _logger.Warning("{Method}:   - ZeroPrice (mainPrice <= 0): {Count}", GetThis(), skipZeroPrice);
             _logger.Warning("{Method}:   - NoSnappProduct (can't find product to update): {Count}", GetThis(), skipNoSnappProduct);
             _logger.Warning("{Method}: SUCCESS count: {Success}", GetThis(), successCount);
+            if (_settings.IsQaMode)
+            {
+                _logger.Warning("{Method}: QA MODE: API calls blocked, {Count} products would have been updated", GetThis(), successCount);
+            }
             _logger.Warning("{Method}: === END SUMMARY ===", GetThis());
+
+            // QA Mode: Write results to Google Sheets SnappShopQA tab
+            if (_settings.IsQaMode && qaRows.Count > 0)
+            {
+                _logger.Warning("{Method}: QA MODE - Writing {Count} rows to Google Sheets SnappShopQA tab...", GetThis(), qaRows.Count);
+                try
+                {
+                    var sheetsQaSink = new GoogleSheetsQaSink();
+                    var sinkResult = await sheetsQaSink.SaveAsync(qaRows);
+
+                    if (sinkResult.Success)
+                    {
+                        _logger.Warning("{Method}: QA MODE - Google Sheets export SUCCESS. Written={Written}, Matched={Matched}, Missing={Missing}, Duration={Duration}ms",
+                            GetThis(), sinkResult.RowsWritten, sinkResult.RowsMatched, sinkResult.RowsMissing, sinkResult.Duration.TotalMilliseconds);
+                        qaCounters.QaRowsWritten = sinkResult.RowsWritten;
+                        qaCounters.QaRowsMatchedInSheet = sinkResult.RowsMatched;
+                        qaCounters.QaRowsMissingInSheet = sinkResult.RowsMissing;
+                    }
+                    else
+                    {
+                        _logger.Error("{Method}: QA MODE - Google Sheets export FAILED: {Error}", GetThis(), sinkResult.Error);
+                        qaCounters.QaRowsFailedWrite = sinkResult.RowsFailed;
+                    }
+
+                    // Log QA counters summary
+                    _logger.Warning("{Method}: === QA MODE COUNTERS ===", GetThis());
+                    _logger.Warning("{Method}: QA Rows Prepared: {Count}", GetThis(), qaCounters.QaRowsPrepared);
+                    _logger.Warning("{Method}: QA Rows With Supplier: {Count}", GetThis(), qaCounters.QaRowsWithSupplier);
+                    _logger.Warning("{Method}: QA Rows Matched in Sheet: {Count}", GetThis(), qaCounters.QaRowsMatchedInSheet);
+                    _logger.Warning("{Method}: QA Rows Missing in Sheet: {Count}", GetThis(), qaCounters.QaRowsMissingInSheet);
+                    _logger.Warning("{Method}: QA Rows Written: {Count}", GetThis(), qaCounters.QaRowsWritten);
+                    _logger.Warning("{Method}: Match Strategy - UniqId: {Count}", GetThis(), qaCounters.MatchedByUniqId);
+                    _logger.Warning("{Method}: Match Strategy - Link+Color: {Count}", GetThis(), qaCounters.MatchedByLinkColor);
+                    _logger.Warning("{Method}: === END QA COUNTERS ===", GetThis());
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error(ex, "{Method}: QA MODE - Google Sheets export failed with exception", GetThis());
+                }
+            }
 
             if (pendingCategoryUpdates.Count > 0)
             {
@@ -1841,62 +1958,75 @@ public class Core : BaseClass
                     .DistinctBy(p => p.Id)
                     .ToList();
 
-                var automationToken = await GetSnappShopAutomationTokenAsync();
-                AutomationProductService pService = new();
-
-                List<string> errList = new();
-                int batchSize = 50;
-
-                ProductAutomationLUpdateModel productLst = new();
-
-                for (int index = 0; index < ProductsUpdateList.Count; index += batchSize)
+                // QA Mode Guard: Block Automation API batch updates in QA mode
+                if (_settings.IsQaMode)
                 {
-                    var puList = ProductsUpdateList
-                        .Skip(index)
-                        .Take(batchSize)
-                        .ToList();
-
-                    productLst.Products = puList;
-
-                    var resultUpdate = await pService.ProductUpdateAsync(
-                        automationToken,
-                        shopCode,
-                        productLst,
-                        _settings.Calculator.SnappShop.UserAgent);
-
-                    if (resultUpdate != null && resultUpdate.IsSuccess)
-                    {
-                        indxUpdate++;
-
-                        // لاگ پیام‌های SnappShop Automation
-                        foreach (var product in resultUpdate.Value)
-                        {
-                            foreach (var msg in product.Messages)
-                            {
-                                errList.Add($"id: {product.Id} - {msg}");
-                            }
-                        }
-                    }
-                    else if (resultUpdate != null && resultUpdate.IsFailed)
-                    {
-                        var msg = $"{GetThis()}: {GetAllResultErrorMessages(resultUpdate.Errors)}";
-                        errList.Add(msg);
-                    }
-                    else
-                    {
-                        errList.Add("Error in Product Update Service!");
-                    }
-                }
-
-                if (errList.Count > 0)
-                {
-                    _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
-                    result = false;
+                    _logger.Warning("{Method}: QA MODE - Skipping Automation API batch update for {Count} products",
+                        GetThis(), ProductsUpdateList.Count);
+                    Console.WriteLine($"QA MODE: Skipped Automation API batch update for {ProductsUpdateList.Count} products");
+                    // In QA mode, we still want to report success for logging purposes
+                    indxUpdate = ProductsUpdateList.Count;
                 }
                 else
                 {
-                    result = true;
-                }
+                    SnappShopApiGuard.ValidateApiCall("AutomationProductService.ProductUpdateAsync");
+                    var automationToken = await GetSnappShopAutomationTokenAsync();
+                    AutomationProductService pService = new();
+
+                    List<string> errList = new();
+                    int batchSize = 50;
+
+                    ProductAutomationLUpdateModel productLst = new();
+
+                    for (int index = 0; index < ProductsUpdateList.Count; index += batchSize)
+                    {
+                        var puList = ProductsUpdateList
+                            .Skip(index)
+                            .Take(batchSize)
+                            .ToList();
+
+                        productLst.Products = puList;
+
+                        var resultUpdate = await pService.ProductUpdateAsync(
+                            automationToken,
+                            shopCode,
+                            productLst,
+                            _settings.Calculator.SnappShop.UserAgent);
+
+                        if (resultUpdate != null && resultUpdate.IsSuccess)
+                        {
+                            indxUpdate++;
+
+                            // لاگ پیام‌های SnappShop Automation
+                            foreach (var product in resultUpdate.Value)
+                            {
+                                foreach (var msg in product.Messages)
+                                {
+                                    errList.Add($"id: {product.Id} - {msg}");
+                                }
+                            }
+                        }
+                        else if (resultUpdate != null && resultUpdate.IsFailed)
+                        {
+                            var msg = $"{GetThis()}: {GetAllResultErrorMessages(resultUpdate.Errors)}";
+                            errList.Add(msg);
+                        }
+                        else
+                        {
+                            errList.Add("Error in Product Update Service!");
+                        }
+                    }
+
+                    if (errList.Count > 0)
+                    {
+                        _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
+                        result = false;
+                    }
+                    else
+                    {
+                        result = true;
+                    }
+                } // end of Live mode else block
 
                 DateTime EndDate = DateTime.Now;
                 var taskDuration2 = EndDate - StartDate;

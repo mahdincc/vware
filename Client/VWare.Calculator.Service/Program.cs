@@ -141,6 +141,12 @@ namespace VWare.Calculator.Service
                             await RunQaExportAsync(app.Services);
                             return;
 
+                        case "--qa-mode":
+                        case "qa-mode":
+                            // Run full Calculator in QA mode (no SnappShop API updates)
+                            await RunCalculatorQaModeAsync(app.Services);
+                            return;
+
                         case "--sync-products":
                         case "sync-products":
                         case "sync":
@@ -202,6 +208,50 @@ namespace VWare.Calculator.Service
             catch (Exception ex)
             {
                 Log.Error(ex, "Calculator: SnappShop products sync failed with exception.");
+            }
+        }
+
+        /// <summary>
+        /// Runs the full Calculator pipeline in QA mode.
+        /// This runs the complete pricing logic but writes to Google Sheets instead of SnappShop API.
+        /// Uses the SnappShopQA tab in the main spreadsheet.
+        /// </summary>
+        private static async Task RunCalculatorQaModeAsync(IServiceProvider services)
+        {
+            Log.Warning("Calculator QA MODE: Starting full Calculator run in QA mode...");
+            Log.Warning("Calculator QA MODE: SnappShop API calls are DISABLED");
+            Log.Warning("Calculator QA MODE: Results will be written to Google Sheets SnappShopQA tab");
+
+            try
+            {
+                using var scope = services.CreateScope();
+                var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+                var settingsMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<SettingsModel>>();
+
+                // Override RunMode to QA for this execution
+                var settings = settingsMonitor.CurrentValue;
+                settings.RunMode = "QA";
+
+                // Set the global guard mode
+                SnappShopApiGuard.SetMode(RunMode.QA);
+
+                Log.Warning("Calculator QA MODE: RunMode set to QA, SnappShopApiGuard activated");
+
+                // Get the Core service and run the calculator
+                var core = scope.ServiceProvider.GetRequiredService<Core>();
+                await core.RunSnappShopUpdateAsync();
+
+                Log.Warning("Calculator QA MODE: Run completed!");
+                Log.Warning("Calculator QA MODE: Check SnappShopQA tab in Google Sheets for results");
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("QA mode"))
+            {
+                Log.Error("Calculator QA MODE: API guard triggered - {Message}", ex.Message);
+                Log.Error("Calculator QA MODE: This means there's a code path that tried to call SnappShop API in QA mode!");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Calculator QA MODE: Run failed with exception");
             }
         }
 
@@ -275,17 +325,25 @@ namespace VWare.Calculator.Service
             Console.WriteLine("Usage: VWare.Calculator.Service.exe [command]");
             Console.WriteLine();
             Console.WriteLine("Commands:");
-            Console.WriteLine("  (no args)        Run the Calculator service normally");
+            Console.WriteLine("  (no args)        Run the Calculator service normally (Live mode)");
+            Console.WriteLine("  --qa-mode        Run full Calculator in QA mode (no SnappShop API updates)");
+            Console.WriteLine("                   Results written to SnappShopQA tab in Google Sheets");
             Console.WriteLine("  --sync-products  Sync SnappShop products from panel API to database");
             Console.WriteLine("                   (Required before first run or after product changes)");
-            Console.WriteLine("  --qa             Export QA data to Google Sheets (SnappShop - Data Model)");
+            Console.WriteLine("  --qa             Export QA data to Google Sheets (legacy, SnappShop - Data Model)");
             Console.WriteLine("  --export-qa      Same as --qa");
             Console.WriteLine("  --help, -h       Show this help message");
             Console.WriteLine();
+            Console.WriteLine("Run Modes:");
+            Console.WriteLine("  Live (default)   Updates SnappShop panel via API");
+            Console.WriteLine("  QA               Runs full pipeline but writes to Google Sheets instead");
+            Console.WriteLine("                   Set 'RunMode': 'QA' in appsettings.json or use --qa-mode");
+            Console.WriteLine();
             Console.WriteLine("Examples:");
-            Console.WriteLine("  VWare.Calculator.Service.exe                  # Run as service");
+            Console.WriteLine("  VWare.Calculator.Service.exe                  # Run as service (Live mode)");
+            Console.WriteLine("  VWare.Calculator.Service.exe --qa-mode        # Run once in QA mode");
             Console.WriteLine("  VWare.Calculator.Service.exe --sync-products  # Sync products to DB first");
-            Console.WriteLine("  VWare.Calculator.Service.exe --qa             # Export QA to Google Sheets");
+            Console.WriteLine("  VWare.Calculator.Service.exe --qa             # Legacy QA export");
             Console.WriteLine();
         }
     }

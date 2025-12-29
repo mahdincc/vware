@@ -20,6 +20,17 @@ namespace Domains.Models.Calculator
         public required bool UseDB { get; set; }
         public required bool UseGoogleSheetSettings { get; set; }
         public required bool Active { get; set; }
+
+        /// <summary>
+        /// Run mode for the Calculator: "Live" (default) or "QA".
+        /// QA mode runs full pricing pipeline but writes to Google Sheets instead of SnappShop API.
+        /// </summary>
+        public string RunMode { get; set; } = "Live";
+
+        /// <summary>
+        /// Returns true if running in QA mode.
+        /// </summary>
+        public bool IsQaMode => string.Equals(RunMode, "QA", StringComparison.OrdinalIgnoreCase);
     }
     #endregion
 
