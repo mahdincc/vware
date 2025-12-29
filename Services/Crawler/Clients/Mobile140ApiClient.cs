@@ -376,7 +376,7 @@ namespace Crawler.Clients
         public Mobile140OptionType? Type { get; set; }
 
         [JsonPropertyName("amount")]
-        public long Amount { get; set; }
+        public long? Amount { get; set; }
 
         [JsonPropertyName("exist")]
         public bool? Exist { get; set; }

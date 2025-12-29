@@ -99,6 +99,10 @@ internal sealed class KalamikPolicy
     private static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan OneHour = TimeSpan.FromHours(1);
 
+    // Session refresh triggers - when these happen, cookies should be cleared
+    private static bool _sessionRefreshRequired;
+    private static readonly object _sessionRefreshLock = new();
+
     private static readonly HashSet<HttpStatusCode> RetryableStatusCodes = new(new[]
     {
         HttpStatusCode.TooManyRequests,
@@ -184,6 +188,26 @@ internal sealed class KalamikPolicy
         "name=\"captcha\"",
         "کد امنیتی",
         "عبارت امنیتی"
+    };
+
+    // Google reCAPTCHA indicators - treated as Hard CAPTCHA (requires human intervention)
+    private static readonly string[] GoogleRecaptchaIndicators =
+    {
+        "class=\"g-recaptcha\"",
+        "data-sitekey=",
+        "grecaptcha.execute",
+        "recaptcha/api.js",
+        "recaptcha/api2/anchor",
+        "recaptcha/enterprise.js",
+        "<iframe[^>]*recaptcha"
+    };
+
+    // Soft indicators that suggest CAPTCHA might be present but page may still be usable
+    private static readonly string[] SoftCaptchaHints =
+    {
+        "لطفا کد امنیتی",
+        "تایید امنیتی",
+        "robot نیستم"
     };
 
     private readonly Uri _baseUri = new("https://www.kalamik.com/");
@@ -362,8 +386,12 @@ internal sealed class KalamikPolicy
                 _state.LastCaptchaCircuitAt = now;
                 _state.ConsecutiveCaptchas = 0;
                 MarkRequestComplete();
+
+                // Hard CAPTCHA = session is burned, request refresh
+                RequestSessionRefresh($"Hard CAPTCHA: {normalizedReason}");
+
                 Log.Warning(
-                    "Hard CAPTCHA detected — circuit opened until {Utc}. Reason={Reason}",
+                    "Hard CAPTCHA detected — circuit opened until {Utc}. Reason={Reason}. Session refresh queued.",
                     until.ToString("O", CultureInfo.InvariantCulture),
                     normalizedReason);
                 return;
@@ -378,6 +406,13 @@ internal sealed class KalamikPolicy
                 _state.LastCaptchaCircuitAt = now;
                 _state.ConsecutiveCaptchas = 0;
                 MarkRequestComplete();
+
+                // Tier 2+ = session likely fingerprinted, request refresh
+                if (tier >= 2)
+                {
+                    RequestSessionRefresh($"CAPTCHA tier {tier}: {normalizedReason}");
+                }
+
                 Log.Warning(
                     "Soft CAPTCHA streak triggered tier {Tier} pause ({Duration}). Next allowed at {Utc}",
                     tier,
@@ -503,6 +538,7 @@ internal sealed class KalamikPolicy
 
     public CaptchaDetectionResult DetectCaptcha(string requestUrl, string? finalUrl, string? contentType, KalamikRequestIntent intent, string? body)
     {
+        // Check 1: Redirect to CAPTCHA page (HARD)
         if (!string.IsNullOrEmpty(finalUrl) &&
             finalUrl.IndexOf("/cap.php", StringComparison.OrdinalIgnoreCase) >= 0)
         {
@@ -510,25 +546,69 @@ internal sealed class KalamikPolicy
         }
 
         var expectsHtml = intent == KalamikRequestIntent.HtmlDocument;
+
+        // Check 2: Content-type mismatch - got image when expecting HTML (HARD)
         if (expectsHtml && !string.IsNullOrEmpty(contentType))
         {
             var normalized = contentType.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
-                if (!string.IsNullOrEmpty(normalized) &&
-                    ImageContentTypes.Any(t => t.Equals(normalized, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return new CaptchaDetectionResult(true, $"content-type={normalized}", normalized, CaptchaSeverity.Hard);
-                }
+            if (!string.IsNullOrEmpty(normalized) &&
+                ImageContentTypes.Any(t => t.Equals(normalized, StringComparison.OrdinalIgnoreCase)))
+            {
+                return new CaptchaDetectionResult(true, $"content-type={normalized}", normalized, CaptchaSeverity.Hard);
+            }
         }
 
         if (expectsHtml && !string.IsNullOrWhiteSpace(body))
         {
-            var lowered = body;
+            // Early exit: If product content is present, the page loaded successfully
+            // Many sites include reCAPTCHA scripts preloaded even when not actively challenging
+            var hasProductContent = body.IndexOf("productPage", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("product-title", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("productPageSingle", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    body.IndexOf("productPage__item__price", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (hasProductContent)
+            {
+                // Product content is present - no blocking CAPTCHA
+                return CaptchaDetectionResult.None;
+            }
+
+            // Check 3: Google reCAPTCHA indicators (HARD - requires human solving)
+            // Only check if product content is NOT present
+            foreach (var indicator in GoogleRecaptchaIndicators)
+            {
+                if (body.IndexOf(indicator, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return new CaptchaDetectionResult(true, $"google-recaptcha={indicator}", indicator, CaptchaSeverity.Hard);
+                }
+            }
+
+            // Check 4: Kalamik custom CAPTCHA indicators (SOFT - may recover with retry)
             foreach (var indicator in HtmlCaptchaIndicators)
             {
-                if (lowered.IndexOf(indicator, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (body.IndexOf(indicator, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     return new CaptchaDetectionResult(true, $"html-indicator={indicator}", indicator, CaptchaSeverity.Soft);
                 }
+            }
+
+            // Check 5: Soft hints - page content suggests CAPTCHA challenge (SOFT)
+            foreach (var hint in SoftCaptchaHints)
+            {
+                if (body.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return new CaptchaDetectionResult(true, $"soft-hint={hint}", hint, CaptchaSeverity.Soft);
+                }
+            }
+
+            // Check 6: Very short response body with no product data (potential block page)
+            if (body.Length < 2000 &&
+                body.IndexOf("product", StringComparison.OrdinalIgnoreCase) < 0 &&
+                body.IndexOf("price", StringComparison.OrdinalIgnoreCase) < 0 &&
+                (body.IndexOf("blocked", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 body.IndexOf("مسدود", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 body.IndexOf("دسترسی", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                return new CaptchaDetectionResult(true, "suspected-block-page", "short-body-no-product", CaptchaSeverity.Soft);
             }
         }
 
@@ -582,6 +662,51 @@ internal sealed class KalamikPolicy
         {
             _state.SitemapChecked = true;
             _state.SitemapAvailable = available;
+        }
+    }
+
+    /// <summary>
+    /// Checks if a session refresh is needed (after circuit breaker cooldown from CAPTCHA).
+    /// Caller should clear cookies and re-warm if this returns true.
+    /// </summary>
+    public bool ConsumeSessionRefreshFlag()
+    {
+        lock (_sessionRefreshLock)
+        {
+            if (!_sessionRefreshRequired)
+            {
+                return false;
+            }
+
+            _sessionRefreshRequired = false;
+            Log.Information("Kalamik session refresh flag consumed - cookies should be cleared.");
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Returns true if session refresh is pending (without consuming the flag).
+    /// </summary>
+    public bool IsSessionRefreshPending
+    {
+        get
+        {
+            lock (_sessionRefreshLock)
+            {
+                return _sessionRefreshRequired;
+            }
+        }
+    }
+
+    private void RequestSessionRefresh(string reason)
+    {
+        lock (_sessionRefreshLock)
+        {
+            if (!_sessionRefreshRequired)
+            {
+                _sessionRefreshRequired = true;
+                Log.Warning("Kalamik session refresh requested: {Reason}", reason);
+            }
         }
     }
 

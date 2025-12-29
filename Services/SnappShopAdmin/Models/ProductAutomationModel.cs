@@ -42,6 +42,12 @@ public class ProductAutomationList_Data
     [JsonProperty("title_en")]
     public string? TitleEn { get; set; }
 
+    [JsonProperty("url")]
+    public string? Url { get; set; }
+
+    [JsonProperty("product_number")]
+    public long? ProductNumber { get; set; }
+
     [JsonProperty("thumbnail")]
     public string? Thumbnail { get; set; }
 

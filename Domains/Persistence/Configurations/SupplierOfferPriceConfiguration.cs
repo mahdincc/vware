@@ -30,6 +30,18 @@ namespace Application.Persistence.Configurations
                 .IsUnique()
                 .HasDatabaseName("UX_SupplierOfferPrices_CanonicalKey")
                 .HasFilter(null);
+
+            // Index for date-based queries (e.g., "prices updated today", stale price detection)
+            builder.HasIndex(x => x.LastCrawledAtUtc)
+                .HasDatabaseName("IX_SupplierOfferPrices_LastCrawledAtUtc");
+
+            // Index for filtering by supplier
+            builder.HasIndex(x => x.SupplierName)
+                .HasDatabaseName("IX_SupplierOfferPrices_SupplierName");
+
+            // Index for status-based queries (e.g., "all out of stock items")
+            builder.HasIndex(x => x.Status)
+                .HasDatabaseName("IX_SupplierOfferPrices_Status");
         }
     }
 }

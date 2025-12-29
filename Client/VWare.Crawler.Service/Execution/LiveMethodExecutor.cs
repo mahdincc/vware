@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Crawler.Core;
@@ -69,20 +70,34 @@ namespace VWare.Crawler.Service.Execution
                     _ => creator.GetDataAsync(target.Url, cancellationToken),
                     cancellationToken);
 
+                // Check if all products are blocked (e.g., circuit breaker, CAPTCHA)
+                var (isBlocked, blockedReason) = DetectBlockedProducts(products);
+
                 var fetchResult = new CrawlFetchResult
                 {
                     Target = target,
                     CapturedAtUtc = DateTime.UtcNow,
-                    ParsedProducts = products
+                    ParsedProducts = products,
+                    ErrorType = isBlocked ? CrawlErrorType.Blocked : CrawlErrorType.None,
+                    ErrorMessage = isBlocked ? blockedReason : null
                 };
 
-                var warnings = products.Count == 0 ? new List<string> { "no-products" } : new List<string>();
+                var warnings = new List<string>();
+                if (products.Count == 0)
+                {
+                    warnings.Add("no-products");
+                }
+                else if (isBlocked)
+                {
+                    warnings.Add("blocked");
+                }
+
                 return new CrawlParseResult
                 {
                     FetchResult = fetchResult,
                     Products = products,
                     Warnings = warnings,
-                    IsSuccess = products.Count > 0
+                    IsSuccess = products.Count > 0 && !isBlocked
                 };
             }
             catch (OperationCanceledException ex)
@@ -149,6 +164,47 @@ namespace VWare.Crawler.Service.Execution
                 Warnings = new List<string> { "fetch-failed" },
                 IsSuccess = false
             };
+        }
+
+        private static (bool IsBlocked, string? Reason) DetectBlockedProducts(IReadOnlyList<ProductShopViewModel> products)
+        {
+            if (products == null || products.Count == 0)
+            {
+                return (false, null);
+            }
+
+            // Check if ALL products are in blocked/error state with no valid price
+            var blockedStatuses = new[] { "blocked", "error", "captcha", "backoff" };
+            var allBlocked = products.All(p =>
+            {
+                if (string.IsNullOrWhiteSpace(p.Status))
+                {
+                    return false;
+                }
+
+                var statusLower = p.Status.Trim().ToLowerInvariant();
+                var hasBlockedStatus = blockedStatuses.Any(s => statusLower.Contains(s));
+                var hasNoPrice = p.Price <= 0 && p.PriceWithDiscount <= 0;
+
+                return hasBlockedStatus && hasNoPrice;
+            });
+
+            if (!allBlocked)
+            {
+                return (false, null);
+            }
+
+            // Determine the reason from the first blocked product
+            var first = products.First();
+            var reason = first.Status?.Trim().ToLowerInvariant() switch
+            {
+                "blocked" => "circuit-breaker-open",
+                "captcha" => "captcha-detected",
+                "backoff" => "rate-limited",
+                _ => "blocked-by-provider"
+            };
+
+            return (true, reason);
         }
     }
 }

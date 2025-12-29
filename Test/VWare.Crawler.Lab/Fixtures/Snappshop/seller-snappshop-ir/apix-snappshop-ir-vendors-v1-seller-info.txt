@@ -1,0 +1,189 @@
+request:
+
+Method: GET
+URL
+https://apix.snappshop.ir/vendors/v1/seller-info
+Headers
+Accept:
+application/json
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDUiLCJqdGkiOiJkNWM3NzBkOTk4MTY5NzMxYzljMmIwMWNmODczY2FhMWU3YzdjYTFjNGIxNTVjODZmOTZmZDQ1YjRlN2I2MTdlNjllZjIzZTAyNjA2ZmUwOCIsImlhdCI6MTc2NjgyMzI2NS44NzY4MywibmJmIjoxNzY2ODIzMjY1Ljg3NjgzMiwiZXhwIjoxNzY3NDI4MDY1Ljg3NDcyOSwic3ViIjoiMjU0MDIxIiwic2NvcGVzIjpbInJvbGU6c2VsbGVyIl0sImF1dGhvcml6YXRpb25fZGV0YWlscyI6W3sidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCIsIndyaXRlIiwiY29uZmlndXJlIl19LHsidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCJdfV19.O4FUUL1g3EddzNelTgmBgnN5CfWUh6IhkIQGlB19gdYysD4fIaeYsSZYQFA-Jf9Z5LKIM5-ERepCKNbEkT8HHQnhHQbAAS5SWR9QBGT5Z9I9cZaXCAsE8yZYHb_z8i0wP-FCOTp9CrvzcONx8nU4NDVZUvcUumZXEzbyPVeOOIAy9OfIGWri4V0TL5V0sUo1AyQp4pVbDYwe-W-iwtj9Kn8qArfKiBVnDUbJ442I_-b5nTDKfofx5i10yX9pCQiK9q55ob5L6SywHxbvakFjb0Fgp6ZqVmrfajKWG99t26tIhdEOKAbHW--KmsdddKpITiArOVdcsceEi56JjyAnXawn7A9Gx0t4fsTu9E_jpQVuSAMyiZwMbBWbrMCEMNnVq68E4WqqchTnUaWmOWSnIQqNl23DOHb8Bp4SWoMYcz94pe73WAcgWsstuGtpMkECmPCbQtXE5QYvoTuSXLy43qwf-Y7yceH3QTh0OWq8lX3Sqohp9jkdQw5wk19Hd_iDYARcCvV_R1nfiTOV4AbHc9H06vKEBcK8AHBD9OCaLMtCIP_0jvMyZZEz0d9RpkGOsIqt_UF5VXjQ_-TYXIVtCfwNESj90T9xYzM-JUh9jgwME4-gjAiZO4LSvKShmO2YPUz-zUEVHZar64dleLPEMVU2XvGga9_58KnM_ugJM18
+Connection:
+keep-alive
+Host:
+apix.snappshop.ir
+Origin:
+https://seller.snappshop.ir
+Referer:
+https://seller.snappshop.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+SNAPPSHOP-SELLER-CODE:
+q7eWZN
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+uuid:
+89828b63-d8b2-4486-b54a-c678f725ed72
+X-Client-Type:
+seller
+
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+*
+Access-Control-Allow-Origin:
+https://seller.snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+cache-control:
+no-cache, private
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Sat, 27 Dec 2025 08:30:48 GMT
+referrer-policy:
+no-referrer-when-downgrade
+Server:
+Sotoon CDN
+strict-transport-security:
+max-age=31536000
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+via:
+Snapp!-Shop
+x-content-type-options:
+nosniff
+x-frame-options:
+DENY
+x-xss-protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1037
+X-ZRK-US:
+200
+
+
+response body:
+
+{
+  "status": true,
+  "data": {
+    "user": {
+      "id": "gpOZQQ",
+      "first_name": "\u0645\u0647\u062f\u06cc",
+      "last_name": "\u0622\u0642\u0627\u062e\u0627\u0646\u06cc",
+      "mobile": "09336441097",
+      "national_id": "0017461881",
+      "gender": "male",
+      "email": "m.leman@ymail.com",
+      "has_password": true,
+      "date_of_birth": null
+    },
+    "vendor_list": [
+      {
+        "id": "geeanz",
+        "title": "\u0648\u06cc\u0631\u0627 \u0644\u0627\u06cc\u062a",
+        "title_en": "\u0648\u06cc\u0631\u0627 \u0644\u0627\u06cc\u062a",
+        "type": "individual",
+        "mobile": "09100444055",
+        "inventory_id": null,
+        "cold_start": false,
+        "logo": null,
+        "delivery_methods_info": {
+          "delivery_type": "drop_off"
+        },
+        "deliveries": [
+          "express",
+          "normal"
+        ],
+        "shop_deliveries": [
+          "express",
+          "normal"
+        ],
+        "has_shift_hours": true,
+        "has_new_contract": false,
+        "contract_deadline": null,
+        "status": "active",
+        "feature_flags": {
+          "has_direct_cancellation": true,
+          "has_batch_update": true,
+          "pop_supported_vendors": true,
+          "has_vacation_mode": true
+        },
+        "limiters": [],
+        "banners": []
+      },
+      {
+        "id": "q7eWZN",
+        "title": "\u06a9\u0648\u06cc\u06cc\u06a9 \u0633\u0644",
+        "title_en": null,
+        "type": "individual",
+        "mobile": "09379886543",
+        "inventory_id": null,
+        "cold_start": false,
+        "logo": null,
+        "delivery_methods_info": {
+          "delivery_type": "drop_off"
+        },
+        "deliveries": [
+          "express",
+          "normal",
+          "fbm"
+        ],
+        "shop_deliveries": [
+          "express",
+          "normal"
+        ],
+        "has_shift_hours": true,
+        "has_new_contract": false,
+        "contract_deadline": null,
+        "status": "active",
+        "feature_flags": {
+          "has_direct_cancellation": true,
+          "has_batch_update": false,
+          "pop_supported_vendors": true,
+          "has_vacation_mode": true
+        },
+        "limiters": [],
+        "banners": []
+      }
+    ]
+  }
+}

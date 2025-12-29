@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet run:*)",
+      "Bash(dotnet remove:*)",
+      "Bash(dotnet add package:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nOptimize crawler service for improved throughput and reliability\n\nConfiguration changes:\n- Increase MaxConcurrentShops from 2 to 4\n- Increase per-shop MaxConcurrency from 1 to 3\n- Switch Kalamik from Selenium to HtmlAgilityPack mode\n- Reduce retry delays and timeout for faster failure recovery\n- Optimize per-shop TaskDelay and BatchSize settings\n- Increase Google Sheets QA batch size from 50 to 100\n\nCode changes:\n- Add browser pooling to StealthChromeFactory \\(15-min max age\\)\n- Update KalamikProvider to use pooled browser for headless mode\n- Add HttpClient factory with connection pooling\n- Clean up pooled browser on application shutdown\n\nExpected improvements:\n- Max concurrent requests: 2 → 12\n- Kalamik request time: ~10s → ~3-5s\n- Retry blocking time: ~7.5s → ~3.5s\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git push:*)",
+      "Bash(dotnet build:*)",
+      "Bash(Get-ChildItem \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Client\\\\VWare.Crawler.Service\\\\logs\" -Filter \"*.log\")",
+      "Bash(Sort-Object LastWriteTime -Descending)",
+      "Bash(Select-Object -First 1)",
+      "Bash(ForEach-Object { Get-Content $_FullName -Tail 50 })",
+      "Bash(ls:*)",
+      "WebFetch(domain:docs.google.com)",
+      "Bash(powershell:*)",
+      "Bash(timeout 120 dotnet run:*)",
+      "Bash(Select-String -Pattern \"\\(Calculator QA|Export|Completed|Success|columns|Matched\\)\")",
+      "Bash(tee:*)",
+      "Bash(cat:*)"
+    ]
+  }
+}

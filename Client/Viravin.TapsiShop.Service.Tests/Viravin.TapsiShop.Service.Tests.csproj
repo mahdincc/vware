@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\\Viravin.TapsiShop.Service\\Viravin.TapsiShop.Service.csproj" />
+    <ProjectReference Include="..\\SnappshopLinkFiller\\SnappshopLinkFiller.csproj" />
   </ItemGroup>
 
 </Project>

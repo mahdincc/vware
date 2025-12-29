@@ -28,6 +28,7 @@ using SnappShopAdmin.Enums;
 using SnappShopAdmin.Models;
 using SnappShopAdmin.Services;
 using SnappShopAdmin.Services.Automation;
+using VWare.SnappShop.Client;
 using Application.Persistence;
 using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
@@ -70,6 +71,7 @@ public class Core : BaseClass
     private readonly CacheService _cache;
     private readonly Excel _excel;
     private readonly DbService _dbService;
+    private readonly ISnappShopClient _snappShopClient;
     private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
     private readonly SnappShopOfferSnapshotWriter _snapshotWriter;
     #endregion
@@ -88,7 +90,8 @@ public class Core : BaseClass
         Price price,
         CacheService cache,
         Excel excel,
-        DbService dbService)
+        DbService dbService,
+        ISnappShopClient snappShopClient)
     {
         _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
         _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
@@ -98,6 +101,7 @@ public class Core : BaseClass
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         _excel = excel ?? throw new ArgumentNullException(nameof(excel));
         _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
+        _snappShopClient = snappShopClient ?? throw new ArgumentNullException(nameof(snappShopClient));
 
         _snapshotWriter = new SnappShopOfferSnapshotWriter(_dbService);
     }
@@ -378,6 +382,105 @@ public class Core : BaseClass
             }
 
             context.ProductListData.AddRange(productListData);
+
+            // Debug: Log header row with indices to verify column mapping
+            var headerRow = dataList.FirstOrDefault();
+            if (headerRow != null && headerRow.Count > 0)
+            {
+                _logger.Warning("{Method}: === HEADER ROW MAPPING (0-based index -> header text) ===", GetThis());
+                for (int i = 0; i < headerRow.Count; i++)
+                {
+                    var headerText = headerRow[i]?.ToString() ?? "(empty)";
+                    // Only log if header contains relevant keywords
+                    if (headerText.ToLower().Contains("status") ||
+                        headerText.ToLower().Contains("link") ||
+                        headerText.ToLower().Contains("snapp") ||
+                        headerText.ToLower().Contains("id") ||
+                        i == statusIndex ||
+                        i == snappShopLinkIndex ||
+                        i == snappShopIdIndex)
+                    {
+                        _logger.Warning("{Method}: Index {Index} -> '{Header}'", GetThis(), i, headerText);
+                    }
+                }
+                _logger.Warning("{Method}: === END HEADER MAPPING ===", GetThis());
+            }
+
+            // Debug: Log sample data from Google Sheet
+            var allRows = dataList.Skip(1).ToList();
+            _logger.Warning("{Method}: Total rows in Google Sheet (excluding header): {Count}", GetThis(), allRows.Count);
+            _logger.Warning("{Method}: Config indices - StatusIndex={StatusIdx}, SnappShopIdIndex={IdIdx}, SnappShopLinkIndex={LinkIdx}",
+                GetThis(), statusIndex, snappShopIdIndex, snappShopLinkIndex);
+
+            if (allRows.Any())
+            {
+                var sampleRow = allRows.First();
+                _logger.Warning("{Method}: Sample row columns count: {Count}", GetThis(), sampleRow.Count);
+
+                // Log what we're actually reading at each configured index
+                if (sampleRow.Count > statusIndex)
+                {
+                    var statusVal = sampleRow[statusIndex]?.ToString() ?? "(null)";
+                    var headerAtStatusIdx = headerRow != null && headerRow.Count > statusIndex ? headerRow[statusIndex]?.ToString() : "(no header)";
+                    _logger.Warning("{Method}: StatusIndex[{Col}] header='{Header}' value='{Value}'", GetThis(), statusIndex, headerAtStatusIdx, statusVal);
+                }
+                if (sampleRow.Count > snappShopLinkIndex)
+                {
+                    var linkVal = sampleRow[snappShopLinkIndex]?.ToString() ?? "(null)";
+                    var headerAtLinkIdx = headerRow != null && headerRow.Count > snappShopLinkIndex ? headerRow[snappShopLinkIndex]?.ToString() : "(no header)";
+                    _logger.Warning("{Method}: SnappShopLinkIndex[{Col}] header='{Header}' value='{Value}'", GetThis(), snappShopLinkIndex, headerAtLinkIdx, linkVal);
+                }
+                if (sampleRow.Count > snappShopIdIndex)
+                {
+                    var idVal = sampleRow[snappShopIdIndex]?.ToString() ?? "(null)";
+                    var headerAtIdIdx = headerRow != null && headerRow.Count > snappShopIdIndex ? headerRow[snappShopIdIndex]?.ToString() : "(no header)";
+                    _logger.Warning("{Method}: SnappShopIdIndex[{Col}] header='{Header}' value='{Value}'", GetThis(), snappShopIdIndex, headerAtIdIdx, idVal);
+                }
+
+                // Validation: Check if the configured indices make sense
+                if (headerRow != null)
+                {
+                    var headerAtStatus = headerRow.Count > statusIndex ? headerRow[statusIndex]?.ToString()?.ToLower() ?? "" : "";
+                    var headerAtLink = headerRow.Count > snappShopLinkIndex ? headerRow[snappShopLinkIndex]?.ToString()?.ToLower() ?? "" : "";
+
+                    if (!headerAtStatus.Contains("status"))
+                    {
+                        _logger.Error("{Method}: INVALID_COLUMN_MAPPING - StatusIndex[{Col}] header='{Header}' does not contain 'status'. Expected a status column!",
+                            GetThis(), statusIndex, headerRow.Count > statusIndex ? headerRow[statusIndex]?.ToString() : "(out of range)");
+                    }
+                    if (!headerAtLink.Contains("link"))
+                    {
+                        _logger.Error("{Method}: INVALID_COLUMN_MAPPING - SnappShopLinkIndex[{Col}] header='{Header}' does not contain 'link'. Expected a link column!",
+                            GetThis(), snappShopLinkIndex, headerRow.Count > snappShopLinkIndex ? headerRow[snappShopLinkIndex]?.ToString() : "(out of range)");
+                    }
+                }
+
+                // Count rows with "ok" status
+                var okRows = allRows.Where(q => q.Count > statusIndex && q[statusIndex]?.ToString()?.Trim().ToLower() == "ok").ToList();
+                _logger.Warning("{Method}: Rows with 'ok' status: {Count}", GetThis(), okRows.Count);
+
+                // Count rows with non-empty SnappShopLink
+                var linkRows = allRows.Where(q => q.Count > snappShopLinkIndex && !string.IsNullOrWhiteSpace(q[snappShopLinkIndex]?.ToString())).ToList();
+                _logger.Warning("{Method}: Rows with SnappShopLink: {Count}", GetThis(), linkRows.Count);
+
+                // If 0 ok rows found but there are rows, this is likely an index mismatch - help diagnose
+                if (okRows.Count == 0 && allRows.Count > 0)
+                {
+                    _logger.Error("{Method}: ZERO_OK_ROWS_DETECTED - No rows have 'ok' status at index {StatusIdx}. Checking for 'ok' values in other columns...",
+                        GetThis(), statusIndex);
+                    // Scan first row for 'ok' value to help identify correct status column
+                    for (int i = 0; i < sampleRow.Count; i++)
+                    {
+                        var val = sampleRow[i]?.ToString()?.Trim().ToLower();
+                        if (val == "ok" || val == "disabled" || val == "pending")
+                        {
+                            var hdr = headerRow != null && headerRow.Count > i ? headerRow[i]?.ToString() : "(no header)";
+                            _logger.Warning("{Method}: Found status-like value '{Value}' at index {Index} (header='{Header}'). Consider updating StatusIndex to {Index}.",
+                                GetThis(), val, i, hdr, i);
+                        }
+                    }
+                }
+            }
 
             var rows = dataList
                 .Skip(1)
@@ -1091,6 +1194,11 @@ public class Core : BaseClass
         int indx = 1;
         int indxUpdate = 0;
         var ProductsUpdateList = new List<ProductAutomationLUpdate_Product>();
+
+        // Skip reason counters for diagnostics
+        int skipNoPriceList = 0, skipEmptyLink = 0, skipNoSupplierPrices = 0;
+        int skipNoEngine = 0, skipNoProductBox = 0, skipFloorPriceHigh = 0;
+        int skipZeroPrice = 0, skipNoSnappProduct = 0, successCount = 0;
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
         string token = "";
         var panelToken = await GetSnappShopPanelTokenAsync();
@@ -1098,6 +1206,7 @@ public class Core : BaseClass
         try
         {
             List<SnappShopExcelModel> excelList = new();
+            var fetchedSnapshotUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var data in filteredValues)
             {
@@ -1112,7 +1221,10 @@ public class Core : BaseClass
                     Dictionary<Domains.Enums.Shop, PriceModel?>? priceList =
                         await _price.GetPriceListFromCrawlerDBAsync(data);
                     if (priceList == null)
+                    {
+                        skipNoPriceList++;
                         continue;
+                    }
 
                     var lastMarketPrice = await GetLastMarketPriceAsync(dbContext, productCode);
 
@@ -1187,26 +1299,34 @@ public class Core : BaseClass
                     // Call snapshot writer as early as possible per crawled URL
                     var link = data[snappShopLinkIndex].ToString()!.Trim().UrlCorrection();
                     if (link.IsNullOrEmpty())
+                    {
+                        skipEmptyLink++;
                         continue;
+                    }
 
                     var normalizedLink = NormalizeSnappShopLink(link)?.Replace("?nip", "", StringComparison.OrdinalIgnoreCase) ?? string.Empty;
 
-                    // Fetch raw API model and persist snapshots (non-blocking to other flows)
-                    try
+                    // Fetch raw API model and persist snapshots (with caching and rate limiting)
+                    // Controlled by EnableSnapshotFetch setting - disabled by default to avoid rate limiting
+                    if (_settings.Calculator.EnableSnapshotFetch &&
+                        !fetchedSnapshotUrls.Contains(normalizedLink) &&
+                        !string.IsNullOrWhiteSpace(normalizedLink))
                     {
-                        var model = await FetchSnappShopModelAsync(link);
-                        if (model != null)
+                        fetchedSnapshotUrls.Add(normalizedLink);
+                        try
                         {
-                            await _snapshotWriter.WriteSnapshotsAsync(crawlerRun.Id, normalizedLink, model, System.Threading.CancellationToken.None);
+                            // Rate limit: delay between API calls to avoid 429 (500ms base)
+                            await Task.Delay(500);
+                            var model = await FetchSnappShopModelAsync(link);
+                            if (model != null)
+                            {
+                                await _snapshotWriter.WriteSnapshotsAsync(crawlerRun.Id, normalizedLink, model, System.Threading.CancellationToken.None);
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            _logger.Warning("{Method}: SnappShop model not available for {Link}", GetThis(), normalizedLink);
+                            _logger.Warning("{Method}: Snapshot write failed for {Link}: {Message}", GetThis(), normalizedLink, ex.Message);
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Warning("{Method}: Snapshot write failed for {Link}: {Message}", GetThis(), normalizedLink, ex.Message);
                     }
 
                     var color = data[snappShopColorIndex].ToString()!.Trim();
@@ -1214,6 +1334,14 @@ public class Core : BaseClass
                     panelProductsByLink.TryGetValue(normalizedLink, out var panelProduct);
 
                     var matchedSnappProduct = FindSnappShopProduct(link, color, snappShopProducts);
+
+                    // Debug: log match result
+                    if (matchedSnappProduct == null)
+                    {
+                        var productNum = ExtractProductNumberFromLink(normalizedLink);
+                        _logger.Warning("{Method}: FindSnappShopProduct returned null for Link={Link}, Color={Color}, ProductNumber={ProductNum}, SnappShopProductsCount={Count}",
+                            GetThis(), normalizedLink, color, productNum, snappShopProducts.Count);
+                    }
 
                     var categoryInfo = DetermineCategory(matchedSnappProduct, panelProduct, normalizedLink, panelCategoryLookup);
                     var categoryProfile = ResolveCategoryProfile(categoryInfo.CategoryId, categoryInfo.CategoryTitle, NormalizeCategoryKey(categoryInfo.CategoryId ?? categoryInfo.CategoryTitle));
@@ -1253,6 +1381,7 @@ public class Core : BaseClass
                     {
                         _logger.Information("{Method}: No supplier price available. Skipping SKU. Link={Link}, Color={Color}", GetThis(), link, color);
                         healthRecord.NoSupplierPrice++;
+                        skipNoSupplierPrices++;
                         continue;
                     }
 
@@ -1262,6 +1391,7 @@ public class Core : BaseClass
                     if (enginePric == null)
                     {
                         healthRecord.NoStock++;
+                        skipNoEngine++;
                         continue;
                     }
 
@@ -1282,6 +1412,7 @@ public class Core : BaseClass
                             _logger.Information("{Method}: OnlyBoxMode: No BuyBox price found. Skipping SKU. Link={Link}, Color={Color}", GetThis(), link, color);
                             healthRecord.NoStock++;
                         }
+                        skipNoProductBox++;
                         continue;
                     }
 
@@ -1344,6 +1475,7 @@ public class Core : BaseClass
                                 enginePric.FloorPrice,
                                 baseBoxPrice);
                             healthRecord.NoStock++;
+                            skipFloorPriceHigh++;
                             continue;
                         }
 
@@ -1380,6 +1512,7 @@ public class Core : BaseClass
                     if (mainPrice <= 0)
                     {
                         healthRecord.NoStock++;
+                        skipZeroPrice++;
                         continue;
                     }
 
@@ -1387,10 +1520,44 @@ public class Core : BaseClass
 
                     if (_settings.Calculator.SnappShop.UseTokenApi)
                     {
-                        var snpPrd = matchedSnappProduct ?? snappShopProducts.FirstOrDefault(q =>
-                            !string.IsNullOrWhiteSpace(q.Link) &&
-                            q.Link!.Contains(link.Replace("?nip", ""), StringComparison.OrdinalIgnoreCase) &&
-                            q.Color == color);
+                        // Try multiple fallback strategies to find the SnappShopProduct
+                        SnappShopProduct? snpPrd = matchedSnappProduct;
+
+                        // Fallback 1: Try link + color match
+                        if (snpPrd == null)
+                        {
+                            snpPrd = snappShopProducts.FirstOrDefault(q =>
+                                !string.IsNullOrWhiteSpace(q.Link) &&
+                                q.Link!.Contains(link.Replace("?nip", ""), StringComparison.OrdinalIgnoreCase) &&
+                                q.Color == color);
+                        }
+
+                        // Fallback 2: Try by ProductNumber + color (extracted from link)
+                        if (snpPrd == null)
+                        {
+                            var productNumLong = ExtractProductNumberFromLink(normalizedLink);
+                            if (productNumLong.HasValue)
+                            {
+                                snpPrd = snappShopProducts.FirstOrDefault(q =>
+                                    q.ProductNumber == productNumLong.Value &&
+                                    string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
+                            }
+                        }
+
+                        // Fallback 3: Try by ProductNumber only (ignore color mismatch)
+                        if (snpPrd == null)
+                        {
+                            var productNumLong = ExtractProductNumberFromLink(normalizedLink);
+                            if (productNumLong.HasValue)
+                            {
+                                snpPrd = snappShopProducts.FirstOrDefault(q => q.ProductNumber == productNumLong.Value);
+                                if (snpPrd != null)
+                                {
+                                    _logger.Information("{Method}: Using ProductNumber fallback (color mismatch). Link={Link}, RequestedColor={Color}, FoundColor={FoundColor}",
+                                        GetThis(), normalizedLink, color, snpPrd.Color);
+                                }
+                            }
+                        }
 
                         if (snpPrd != null)
                         {
@@ -1408,8 +1575,14 @@ public class Core : BaseClass
                     }
 
                     if (snappProduct == null)
+                    {
+                        skipNoSnappProduct++;
+                        _logger.Warning("{Method}: No SnappShopProduct found to update. Link={Link}, Color={Color}, MatchedSnappProduct={HasMatch}",
+                            GetThis(), normalizedLink, color, matchedSnappProduct != null);
                         continue;
+                    }
 
+                    successCount++;
                     healthRecord.Success++;
 
                     Domains.ProductPriceUpdate productPriceUpdate = new()
@@ -1597,6 +1770,21 @@ public class Core : BaseClass
                     totalDurationMs += rowWatch.Elapsed.TotalMilliseconds;
                 }
             }
+
+            // === CALCULATOR RUN SUMMARY ===
+            _logger.Warning("{Method}: === CALCULATOR RUN SUMMARY ===", GetThis());
+            _logger.Warning("{Method}: Total items processed: {Total}", GetThis(), filteredValues.Count);
+            _logger.Warning("{Method}: Skip reasons breakdown:", GetThis());
+            _logger.Warning("{Method}:   - NoPriceList (no supplier data): {Count}", GetThis(), skipNoPriceList);
+            _logger.Warning("{Method}:   - EmptyLink: {Count}", GetThis(), skipEmptyLink);
+            _logger.Warning("{Method}:   - NoSupplierPrices (no buy price > 0): {Count}", GetThis(), skipNoSupplierPrices);
+            _logger.Warning("{Method}:   - NoEngine (engine returned null): {Count}", GetThis(), skipNoEngine);
+            _logger.Warning("{Method}:   - NoProductBox (no BuyBox found): {Count}", GetThis(), skipNoProductBox);
+            _logger.Warning("{Method}:   - FloorPriceHigh (floor > buybox): {Count}", GetThis(), skipFloorPriceHigh);
+            _logger.Warning("{Method}:   - ZeroPrice (mainPrice <= 0): {Count}", GetThis(), skipZeroPrice);
+            _logger.Warning("{Method}:   - NoSnappProduct (can't find product to update): {Count}", GetThis(), skipNoSnappProduct);
+            _logger.Warning("{Method}: SUCCESS count: {Success}", GetThis(), successCount);
+            _logger.Warning("{Method}: === END SUMMARY ===", GetThis());
 
             if (pendingCategoryUpdates.Count > 0)
             {
@@ -1824,10 +2012,51 @@ public class Core : BaseClass
         if (string.IsNullOrWhiteSpace(normalizedLink))
             return null;
 
-        return snappShopProducts.FirstOrDefault(q =>
+        // Extract product number from link (e.g., /product/snp-723910144 -> 723910144)
+        long? productNumberFromLink = ExtractProductNumberFromLink(normalizedLink);
+
+        // First try to match by link AND color (case-insensitive)
+        var matchWithColor = snappShopProducts.FirstOrDefault(q =>
             !string.IsNullOrWhiteSpace(q.Link) &&
             NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase) &&
-            q.Color == color);
+            string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (matchWithColor != null)
+            return matchWithColor;
+
+        // Try to match by link only
+        var matchByLink = snappShopProducts.FirstOrDefault(q =>
+            !string.IsNullOrWhiteSpace(q.Link) &&
+            NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase));
+
+        if (matchByLink != null)
+            return matchByLink;
+
+        // Fall back: match by ProductNumber (for cases where sheet has snp-{product_number} instead of snp-{parent_product_number})
+        if (productNumberFromLink.HasValue)
+        {
+            // First try with color
+            var matchByProductNumberWithColor = snappShopProducts.FirstOrDefault(q =>
+                q.ProductNumber == productNumberFromLink.Value &&
+                string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (matchByProductNumberWithColor != null)
+                return matchByProductNumberWithColor;
+
+            // Then without color
+            return snappShopProducts.FirstOrDefault(q => q.ProductNumber == productNumberFromLink.Value);
+        }
+
+        return null;
+    }
+
+    private static long? ExtractProductNumberFromLink(string normalizedLink)
+    {
+        // Extract number from patterns like /product/snp-723910144
+        var match = System.Text.RegularExpressions.Regex.Match(normalizedLink, @"snp-(\d+)");
+        if (match.Success && long.TryParse(match.Groups[1].Value, out var number))
+            return number;
+        return null;
     }
 
     private async Task<dynamic?> SnappShopProductAsync(string token, string shopCode, string color, string link)
@@ -2185,192 +2414,144 @@ public class Core : BaseClass
 
     #region SnappShopProducts Sync (Upsert)
 
-    private async Task<bool> SaveSnappShopProductsToDB()
+    /// <summary>
+    /// Syncs products from SnappShop automation API to database.
+    /// Uses ISnappShopClient.GetVendorProductsAsync() which fetches all products for the vendor.
+    /// </summary>
+    public async Task<bool> SyncSnappShopProductsToDBAsync()
     {
-        string token = await GetSnappShopPanelTokenAsync();
         string shopCode = _settings.Calculator.SnappShop.ShopCode;
 
-    inja:
-        Console.Write("Please enter your phone number (e.g. 09123456789):  ");
-        var phoneNumber = Console.ReadLine();
-        long phoneCheck = 0;
-        long.TryParse(phoneNumber, out phoneCheck);
-        if (phoneCheck <= 0)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Phone number must be a number!");
-            goto inja;
-        }
+        Console.WriteLine($"[Sync] Using automation API (VendorId/ShopCode: {shopCode})");
+        Console.WriteLine("[Sync] Fetching products from SnappShop...");
 
-        LoginService loginService = new();
-        await loginService.PreLoginAsync(phoneNumber!);
-
-    inja2:
-        Console.WriteLine();
-        Console.Write("Please enter SnapShop OTP:  ");
-        var otp = Console.ReadLine();
-        if (otp.IsNullOrEmpty())
-        {
-            Console.WriteLine();
-            Console.WriteLine("otp is empty!");
-            goto inja2;
-        }
-
-        var data = await loginService.OtpLoginAsync(phoneNumber!, otp!);
-        if (data.IsSuccess)
-        {
-            token = data.Value.Token;
-        }
-        else
-        {
-            string msg = GetAllResultErrorMessages(data.Errors);
-            Console.WriteLine();
-            Console.WriteLine(msg);
-            return false;
-        }
-
-        Console.WriteLine("Start Process...");
         List<string> errorList = new();
         ApplicationDbContext? dbContext = null;
-        List<ProductList_Data> productListData = new();
-
-        Dictionary<string, object> categories = new()
-        {
-            { "Mobile", new { Id = "AqZkDJ", FaName = "موبایل", EnName = "Mobile" } },
-            { "WearableGadget", new { Id = "5Db1Lq", FaName = "ساعت هوشمند", EnName = "Wearable Gadget" } },
-            { "Headset", new { Id = "JqlK0Z", FaName = "هدفون/هندزفری", EnName = "Headset" } },
-            { "Tablet", new { Id = "rg3QqA", FaName = "تبلت", EnName = "Tablet" } },
-            { "SmartWristband", new { Id = "3gR3W0", FaName = "مچ‌بند هوشمند", EnName = "Smart Wristband" } },
-            { "HomeGamingConsoles", new { Id = "ngywqR", FaName = "کنسول خانگی", EnName = "Home Gaming Consoles" } }
-        };
-
-        Result<ProductListModel> pList;
+        var allVendorProducts = new List<VendorProduct>();
 
         try
         {
-            dbContext = _dbService.DbContext();
-            SnappShopAdmin.Services.ProductService productService = new();
+            // Fetch all pages from automation API
+            int page = 1;
+            int totalPages = 1;
 
-            var allSnappShopProducts = dbContext.SnappShopProducts
+            while (page <= totalPages)
+            {
+                Console.WriteLine($"[Sync] Fetching page {page}...");
+                var result = await _snappShopClient.GetVendorProductsAsync(shopCode, page);
+
+                if (result.Products.Count == 0 && page == 1)
+                {
+                    Console.WriteLine("[Sync] ERROR: No products returned from API. Token may be expired.");
+                    return false;
+                }
+
+                allVendorProducts.AddRange(result.Products);
+                totalPages = result.TotalPages;
+
+                Console.WriteLine($"[Sync] Page {page}/{totalPages}: {result.Products.Count} products");
+
+                if (result.Products.Count < 20 || page >= totalPages)
+                    break;
+
+                page++;
+                await Task.Delay(500); // Rate limiting
+            }
+
+            Console.WriteLine($"[Sync] Total products fetched: {allVendorProducts.Count}");
+
+            if (allVendorProducts.Count == 0)
+            {
+                Console.WriteLine("[Sync] No products to sync.");
+                return false;
+            }
+
+            // Upsert to database
+            dbContext = _dbService.DbContext();
+            var existingProducts = dbContext.SnappShopProducts
                 .ToList()
                 .ToDictionary(p => p.UniqId, p => p);
 
-            foreach (var category in categories.Values)
+            int insertCount = 0;
+            int updateCount = 0;
+
+            foreach (var product in allVendorProducts)
             {
                 try
                 {
-                    var categoryId = category.GetType().GetProperty("Id")?.GetValue(category)?.ToString();
-                    var categoryFaName = category.GetType().GetProperty("FaName")?.GetValue(category)?.ToString();
-                    var categoryEnName = category.GetType().GetProperty("EnName")?.GetValue(category)?.ToString();
+                    var color = product.GetColorValue();
+                    var publicUrl = product.GetPublicUrl();
 
-                    productListData = new List<ProductList_Data>();
-                    pList = await productService.ProductListAsync(token, shopCode, 1, categoryId: categoryId);
-                    if (pList.IsSuccess && pList.Value.Data != null)
+                    // Handle required fields with defaults for NULL values
+                    var productId = product.Id;
+                    var productNumber = product.ProductNumber ?? 0;
+                    var parentProductId = productId; // Use own ID as parent if not available
+                    var link = publicUrl ?? $"https://snappshop.ir/product/{productId}";
+                    var categoryId = product.Category?.Id ?? "unknown";
+                    var categoryTitle = product.Category?.Title ?? "Unknown";
+
+                    if (existingProducts.TryGetValue(product.Id, out var existing))
                     {
-                        productListData = productListData.Concat(pList.Value.Data!).ToList();
-
-                        var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
-                        if (totalPages > 1)
-                        {
-                            for (int i = 2; i <= totalPages; i++)
-                            {
-                                pList = await productService.ProductListAsync(token, shopCode, i, categoryId: categoryId);
-                                if (pList.IsSuccess && pList.Value.Data != null)
-                                {
-                                    productListData = productListData.Concat(pList.Value.Data!).ToList();
-                                }
-                                else
-                                {
-                                    string err = $"Error in {GetThis()} : {GetAllResultErrorMessages(pList.Errors)}";
-                                    Console.WriteLine(err);
-                                    errorList.Add(err);
-                                }
-                            }
-                        }
+                        // Update existing
+                        existing.Title = product.Title ?? "";
+                        existing.TitleEn = product.TitleEn;
+                        existing.ProductId = productId;
+                        existing.ProductNumber = productNumber;
+                        existing.ParentProductId = existing.ParentProductId ?? parentProductId; // Keep existing parent if available
+                        existing.Sku = product.Sku;
+                        existing.Link = link;
+                        existing.CategoryId = categoryId;
+                        existing.CategoryTitle = categoryTitle;
+                        existing.WarrantyId = product.Warranty?.Id;
+                        existing.WarrantyTitle = product.Warranty?.Title;
+                        existing.Color = color;
+                        existing.IsActive = true;
+                        updateCount++;
                     }
                     else
                     {
-                        string err = $"Error in {GetThis()} : {GetAllResultErrorMessages(pList.Errors)}";
-                        Console.WriteLine(err);
-                        errorList.Add(err);
-                    }
-
-                    Console.WriteLine($"All Products in {categoryEnName}: {productListData.Count}");
-                    int index = 1;
-
-                    foreach (ProductList_Data product in productListData)
-                    {
-                        try
+                        // Insert new
+                        var snappShopProduct = new SnappShopProduct
                         {
-                            var color = product.VariationAttributes?
-                                .FirstOrDefault(c => c.Attribute.SwatchType == "color")
-                                ?.Value.Title;
-
-                            if (allSnappShopProducts.TryGetValue(product.Id, out var existing))
-                            {
-                                existing.Title = product.Title;
-                                existing.TitleEn = product.TitleEn;
-                                existing.ProductId = product.ProductId;
-                                existing.ProductNumber = product.ProductNumber;
-                                existing.ParentProductId = product.ParentProductId;
-                                existing.Sku = product.Sku; // مهم برای Automation
-                                existing.Link = $"https://snappshop.ir{product.Url}";
-                                existing.CategoryId = categoryId!;
-                                existing.CategoryTitle = categoryFaName!;
-                                existing.WarrantyId = product.Warranty?.Id;
-                                existing.WarrantyTitle = product.Warranty?.Title;
-                                existing.Color = color;
-                                existing.IsActive = true;
-                            }
-                            else
-                            {
-                                SnappShopProduct snappShopProduct = new()
-                                {
-                                    UniqId = product.Id,
-                                    Title = product.Title,
-                                    TitleEn = product.TitleEn,
-                                    ProductId = product.ProductId,
-                                    ProductNumber = product.ProductNumber,
-                                    ParentProductId = product.ParentProductId,
-                                    Sku = product.Sku,
-                                    Link = $"https://snappshop.ir{product.Url}",
-                                    CategoryId = categoryId!,
-                                    CategoryTitle = categoryFaName!,
-                                    WarrantyId = product.Warranty?.Id,
-                                    WarrantyTitle = product.Warranty?.Title,
-                                    Color = color,
-                                    IsActive = true
-                                };
-                                dbContext.SnappShopProducts.Add(snappShopProduct);
-                                allSnappShopProducts[snappShopProduct.UniqId] = snappShopProduct;
-                            }
-
-                            await SaveChangesHandlingVariantConflictsAsync(dbContext);
-
-                            Console.WriteLine($"upsert Product # {index} - {product.Id}");
-                            index++;
-                        }
-                        catch (Exception ex)
-                        {
-                            string err = $"Error in {GetThis()} : {product.Id} - {GetAllErrorMessages(ex)}";
-                            Console.WriteLine(err);
-                            errorList.Add(err);
-                        }
+                            UniqId = productId,
+                            Title = product.Title ?? "",
+                            TitleEn = product.TitleEn,
+                            ProductId = productId,
+                            ProductNumber = productNumber,
+                            ParentProductId = parentProductId,
+                            Sku = product.Sku,
+                            Link = link,
+                            CategoryId = categoryId,
+                            CategoryTitle = categoryTitle,
+                            WarrantyId = product.Warranty?.Id,
+                            WarrantyTitle = product.Warranty?.Title,
+                            Color = color,
+                            IsActive = true,
+                            ShopCode = shopCode
+                        };
+                        dbContext.SnappShopProducts.Add(snappShopProduct);
+                        existingProducts[snappShopProduct.UniqId] = snappShopProduct;
+                        insertCount++;
                     }
                 }
                 catch (Exception ex)
                 {
-                    string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-                    Console.WriteLine(err);
+                    string err = $"Error processing product {product.Id}: {GetAllErrorMessages(ex)}";
+                    Console.WriteLine($"[Sync] {err}");
                     errorList.Add(err);
                 }
             }
+
+            await SaveChangesHandlingVariantConflictsAsync(dbContext);
+
+            Console.WriteLine($"[Sync] Completed: {insertCount} inserted, {updateCount} updated");
         }
         catch (Exception ex)
         {
-            string err = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-            Console.WriteLine(err);
+            string err = $"Error in {GetThis()}: {GetAllErrorMessages(ex)}";
+            Console.WriteLine($"[Sync] {err}");
             errorList.Add(err);
+            return false;
         }
         finally
         {
@@ -2380,11 +2561,12 @@ public class Core : BaseClass
         if (errorList.Count > 0)
         {
             Directory.CreateDirectory(@"C:\Logs\");
-            string fileName = $"{DateTime.Now:yyyyMMdd-HHmmss}-errors.txt";
+            string fileName = $"{DateTime.Now:yyyyMMdd-HHmmss}-sync-errors.txt";
             File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
+            Console.WriteLine($"[Sync] {errorList.Count} errors logged to C:\\Logs\\{fileName}");
         }
 
-        Console.WriteLine("Finish Process...");
+        Console.WriteLine("[Sync] Finished.");
         return true;
     }
 
@@ -2829,20 +3011,23 @@ public class Core : BaseClass
 
     #endregion
 
-    private async Task<Crawler.Models.Shops.SnappShopModel?> FetchSnappShopModelAsync(string url)
+    private async Task<Crawler.Models.Shops.SnappShopModel?> FetchSnappShopModelAsync(string url, int maxRetries = 3)
     {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(url)) return null;
-            var urlInfo = url.Split('/').ToList();
-            string? productId = urlInfo.FirstOrDefault(q => q.Contains("snp"));
-            if (productId != null)
-            {
-                productId = productId.Replace("snp-", "").Trim();
-                var lat = "35.7035288";
-                var lng = "51.4288843";
-                string apiUrl = $"https://apix.snappshop.ir/products/v2/{productId}?lat={lat}&lng={lng}";
+        if (string.IsNullOrWhiteSpace(url)) return null;
 
+        var urlInfo = url.Split('/').ToList();
+        string? productId = urlInfo.FirstOrDefault(q => q.Contains("snp"));
+        if (productId == null) return null;
+
+        productId = productId.Replace("snp-", "").Trim();
+        var lat = "35.7035288";
+        var lng = "51.4288843";
+        string apiUrl = $"https://apix.snappshop.ir/products/v2/{productId}?lat={lat}&lng={lng}";
+
+        for (int attempt = 0; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
                 using var client = new HttpClient();
                 var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
                 request.Headers.Add("x-origin", "https://snappshop.ir");
@@ -2851,15 +3036,44 @@ public class Core : BaseClass
                 request.Headers.Add("referer", "https://snappshop.ir/");
 
                 var response = await client.SendAsync(request);
+
+                // Handle rate limiting with exponential backoff
+                if ((int)response.StatusCode == 429)
+                {
+                    if (attempt < maxRetries)
+                    {
+                        var backoffMs = (int)Math.Pow(2, attempt + 1) * 1000; // 2s, 4s, 8s
+                        _logger.Information("{Method}: Rate limited on {Url}, waiting {BackoffMs}ms before retry {Attempt}/{MaxRetries}",
+                            GetThis(), url, backoffMs, attempt + 1, maxRetries);
+                        await Task.Delay(backoffMs);
+                        continue;
+                    }
+                    _logger.Warning("{Method}: FetchSnappShopModelAsync failed for {Url}: Rate limited after {MaxRetries} retries", GetThis(), url, maxRetries);
+                    return null;
+                }
+
                 response.EnsureSuccessStatusCode();
                 var responseBody = await response.Content.ReadAsStringAsync();
                 var model = JsonConvert.DeserializeObject<Crawler.Models.Shops.SnappShopModel>(responseBody);
                 return model;
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning("{Method}: FetchSnappShopModelAsync failed for {Url}: {Message}", GetThis(), url, ex.Message);
+            catch (HttpRequestException ex) when (ex.Message.Contains("429"))
+            {
+                if (attempt < maxRetries)
+                {
+                    var backoffMs = (int)Math.Pow(2, attempt + 1) * 1000;
+                    _logger.Information("{Method}: Rate limited (exception) on {Url}, waiting {BackoffMs}ms before retry {Attempt}/{MaxRetries}",
+                        GetThis(), url, backoffMs, attempt + 1, maxRetries);
+                    await Task.Delay(backoffMs);
+                    continue;
+                }
+                _logger.Warning("{Method}: FetchSnappShopModelAsync failed for {Url}: {Message}", GetThis(), url, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning("{Method}: FetchSnappShopModelAsync failed for {Url}: {Message}", GetThis(), url, ex.Message);
+                break;
+            }
         }
         return null;
     }

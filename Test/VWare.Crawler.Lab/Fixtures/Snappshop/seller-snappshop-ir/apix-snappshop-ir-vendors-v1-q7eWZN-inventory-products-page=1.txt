@@ -1,0 +1,1537 @@
+request:
+https://apix.snappshop.ir/vendors/v1/q7eWZN/inventory/products?page=1
+Headers
+Accept:
+application/json
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDUiLCJqdGkiOiJkNWM3NzBkOTk4MTY5NzMxYzljMmIwMWNmODczY2FhMWU3YzdjYTFjNGIxNTVjODZmOTZmZDQ1YjRlN2I2MTdlNjllZjIzZTAyNjA2ZmUwOCIsImlhdCI6MTc2NjgyMzI2NS44NzY4MywibmJmIjoxNzY2ODIzMjY1Ljg3NjgzMiwiZXhwIjoxNzY3NDI4MDY1Ljg3NDcyOSwic3ViIjoiMjU0MDIxIiwic2NvcGVzIjpbInJvbGU6c2VsbGVyIl0sImF1dGhvcml6YXRpb25fZGV0YWlscyI6W3sidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCIsIndyaXRlIiwiY29uZmlndXJlIl19LHsidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCJdfV19.O4FUUL1g3EddzNelTgmBgnN5CfWUh6IhkIQGlB19gdYysD4fIaeYsSZYQFA-Jf9Z5LKIM5-ERepCKNbEkT8HHQnhHQbAAS5SWR9QBGT5Z9I9cZaXCAsE8yZYHb_z8i0wP-FCOTp9CrvzcONx8nU4NDVZUvcUumZXEzbyPVeOOIAy9OfIGWri4V0TL5V0sUo1AyQp4pVbDYwe-W-iwtj9Kn8qArfKiBVnDUbJ442I_-b5nTDKfofx5i10yX9pCQiK9q55ob5L6SywHxbvakFjb0Fgp6ZqVmrfajKWG99t26tIhdEOKAbHW--KmsdddKpITiArOVdcsceEi56JjyAnXawn7A9Gx0t4fsTu9E_jpQVuSAMyiZwMbBWbrMCEMNnVq68E4WqqchTnUaWmOWSnIQqNl23DOHb8Bp4SWoMYcz94pe73WAcgWsstuGtpMkECmPCbQtXE5QYvoTuSXLy43qwf-Y7yceH3QTh0OWq8lX3Sqohp9jkdQw5wk19Hd_iDYARcCvV_R1nfiTOV4AbHc9H06vKEBcK8AHBD9OCaLMtCIP_0jvMyZZEz0d9RpkGOsIqt_UF5VXjQ_-TYXIVtCfwNESj90T9xYzM-JUh9jgwME4-gjAiZO4LSvKShmO2YPUz-zUEVHZar64dleLPEMVU2XvGga9_58KnM_ugJM18
+Connection:
+keep-alive
+Host:
+apix.snappshop.ir
+Origin:
+https://seller.snappshop.ir
+Referer:
+https://seller.snappshop.ir/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+SNAPPSHOP-SELLER-CODE:
+q7eWZN
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+uuid:
+89828b63-d8b2-4486-b54a-c678f725ed72
+X-Client-Type:
+seller
+
+
+response:
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+*
+Access-Control-Allow-Origin:
+https://seller.snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+cache-control:
+no-cache, private
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Sat, 27 Dec 2025 08:30:48 GMT
+referrer-policy:
+no-referrer-when-downgrade
+Server:
+Sotoon CDN
+strict-transport-security:
+max-age=31536000
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+via:
+Snapp!-Shop
+x-content-type-options:
+nosniff
+x-frame-options:
+DENY
+x-xss-protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1036
+X-ZRK-US:
+200
+
+
+response body:
+{
+  "status": true,
+  "data": [
+    {
+      "id": "y2Zrbb",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "42K9dQ",
+      "product_id": "B7MeR5",
+      "parent_product_id": "81MjVv",
+      "product_number": 269584164,
+      "parent_product_number": 767406157,
+      "sku": "fe6de5f5-7af5-45e5-b1a6-72fc83379d6b",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 SIM 64GB And 4GB RAM Mobile",
+      "url": "/product/snp-767406157",
+      "thumbnail": "https://cdn.snappshop.ir/products/97/4a/9d712b75-6ef2-4f17-8076-e5b633d0974a.jpg",
+      "price": 11714000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-03-02 15:54:42",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": 11500000
+    },
+    {
+      "id": "r3wjjY",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "5Vmdwy",
+      "product_id": "LZM35L",
+      "parent_product_id": "81MjVv",
+      "product_number": 1489578454,
+      "parent_product_number": 767406157,
+      "sku": "A05-64-4-silver",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 SIM 64GB And 4GB RAM Mobile",
+      "url": "/product/snp-767406157",
+      "thumbnail": "https://cdn.snappshop.ir/products/97/4a/9d712b75-6ef2-4f17-8076-e5b633d0974a.jpg",
+      "price": 11900000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-03-02 16:02:33",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "dJ4Gpp",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "R3Qb9M",
+      "product_id": "QdYojL",
+      "parent_product_id": "81MjVv",
+      "product_number": 303681865,
+      "parent_product_number": 767406157,
+      "sku": "A05-64-4-green",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت و رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 SIM 64GB And 4GB RAM Mobile",
+      "url": "/product/snp-767406157",
+      "thumbnail": "https://cdn.snappshop.ir/products/97/4a/9d712b75-6ef2-4f17-8076-e5b633d0974a.jpg",
+      "price": 11955000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "E047g8",
+            "title": "سبز",
+            "swatch_value": "#7fcd40"
+          }
+        }
+      ],
+      "created_at": "2025-03-02 16:03:08",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "n3ejQ5",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "a85JxO",
+      "product_id": "EnbZQ8",
+      "parent_product_id": "pO1Zn4",
+      "product_number": 640270348,
+      "parent_product_number": 1138093365,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبايل سامسونگ مدل Galaxy A05 4G ظرفیت 128 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 4G 128GB/4GB Mobile Phone",
+      "url": "/product/snp-1138093365",
+      "thumbnail": "https://cdn.snappshop.ir/products/bc/13/9be02add-adff-4da3-b947-ad8964f3bc13.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:24:15",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 300,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "X98mlA",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "zaLvjx",
+      "product_id": "11j2PA",
+      "parent_product_id": "pO1Zn4",
+      "product_number": 177051623,
+      "parent_product_number": 1138093365,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبايل سامسونگ مدل Galaxy A05 4G ظرفیت 128 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 4G 128GB/4GB Mobile Phone",
+      "url": "/product/snp-1138093365",
+      "thumbnail": "https://cdn.snappshop.ir/products/bc/13/9be02add-adff-4da3-b947-ad8964f3bc13.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "E047g8",
+            "title": "سبز",
+            "swatch_value": "#7fcd40"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:24:33",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "NE7vnV",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "P3ja1M",
+      "product_id": "yaxYQo",
+      "parent_product_id": "pO1Zn4",
+      "product_number": 1860266686,
+      "parent_product_number": 1138093365,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبايل سامسونگ مدل Galaxy A05 4G ظرفیت 128 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 4G 128GB/4GB Mobile Phone",
+      "url": "/product/snp-1138093365",
+      "thumbnail": "https://cdn.snappshop.ir/products/bc/13/9be02add-adff-4da3-b947-ad8964f3bc13.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "EqO1gy",
+            "title": "سفید",
+            "swatch_value": "#FFFFFF"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:24:50",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "JpXw9Z",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "Z4jknr",
+      "product_id": "ya5r3k",
+      "parent_product_id": "pO1Zn4",
+      "product_number": 623898654,
+      "parent_product_number": 1138093365,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبايل سامسونگ مدل Galaxy A05 4G ظرفیت 128 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05 4G 128GB/4GB Mobile Phone",
+      "url": "/product/snp-1138093365",
+      "thumbnail": "https://cdn.snappshop.ir/products/bc/13/9be02add-adff-4da3-b947-ad8964f3bc13.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:25:13",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "7rvXA1",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "vw5PMp",
+      "product_id": "kW4bMJ",
+      "parent_product_id": "B7BWO7",
+      "product_number": 1676087619,
+      "parent_product_number": 2139308648,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت",
+      "title_en": "Samsung Galaxy A05 128GB/6GB Mobile Phone",
+      "url": "/product/snp-2139308648",
+      "thumbnail": "https://cdn.snappshop.ir/products/e9/1d/9be0131e-1612-4a37-907c-7c7705d7e91d.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:26:11",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "kJ7RGZ",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "dJ5j8L",
+      "product_id": "LZB14P",
+      "parent_product_id": "B7BWO7",
+      "product_number": 1182458906,
+      "parent_product_number": 2139308648,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت",
+      "title_en": "Samsung Galaxy A05 128GB/6GB Mobile Phone",
+      "url": "/product/snp-2139308648",
+      "thumbnail": "https://cdn.snappshop.ir/products/e9/1d/9be0131e-1612-4a37-907c-7c7705d7e91d.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "E047g8",
+            "title": "سبز",
+            "swatch_value": "#7fcd40"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:26:26",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "MO73kB",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "ma5pRk",
+      "product_id": "pOGbQQ",
+      "parent_product_id": "B7BWO7",
+      "product_number": 2047900309,
+      "parent_product_number": 2139308648,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت",
+      "title_en": "Samsung Galaxy A05 128GB/6GB Mobile Phone",
+      "url": "/product/snp-2139308648",
+      "thumbnail": "https://cdn.snappshop.ir/products/e9/1d/9be0131e-1612-4a37-907c-7c7705d7e91d.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:26:42",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "a87L1G",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "y2M3pk",
+      "product_id": "kWj621",
+      "parent_product_id": "B75dLd",
+      "product_number": 608227911,
+      "parent_product_number": 1106050924,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 64GB 4GB Smartphone With Wall Charger",
+      "url": "/product/snp-1106050924",
+      "thumbnail": "https://cdn.snappshop.ir/products/2e/56/9d68abe5-607b-4230-b0c1-feefb1f32e56.jpg",
+      "price": 15295000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:29:01",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": 12000000
+    },
+    {
+      "id": "O37P4N",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "YRjkAv",
+      "product_id": "LZWyan",
+      "parent_product_id": "B75dLd",
+      "product_number": 145006878,
+      "parent_product_number": 1106050924,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 64GB 4GB Smartphone With Wall Charger",
+      "url": "/product/snp-1106050924",
+      "thumbnail": "https://cdn.snappshop.ir/products/2e/56/9d68abe5-607b-4230-b0c1-feefb1f32e56.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "E047g8",
+            "title": "سبز",
+            "swatch_value": "#7fcd40"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:29:15",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "vwOQkk",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "X9jkxJ",
+      "product_id": "MYrRzx",
+      "parent_product_id": "B75dLd",
+      "product_number": 1798862057,
+      "parent_product_number": 1106050924,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 64GB 4GB Smartphone With Wall Charger",
+      "url": "/product/snp-1106050924",
+      "thumbnail": "https://cdn.snappshop.ir/products/2e/56/9d68abe5-607b-4230-b0c1-feefb1f32e56.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:29:30",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "9j9EQv",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "xd5LZ4",
+      "product_id": "O3196x",
+      "parent_product_id": "B75dLd",
+      "product_number": 803375630,
+      "parent_product_number": 1106050924,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل Galaxy A05 دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 64GB 4GB Smartphone With Wall Charger",
+      "url": "/product/snp-1106050924",
+      "thumbnail": "https://cdn.snappshop.ir/products/2e/56/9d68abe5-607b-4230-b0c1-feefb1f32e56.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:29:46",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "A7pbZN",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "B346Gy",
+      "product_id": "EnB6JB",
+      "parent_product_id": "pOkEYG",
+      "product_number": 900124676,
+      "parent_product_number": 1363344685,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 128GB 6GB Smartphone With Charger",
+      "url": "/product/snp-1363344685",
+      "thumbnail": "https://cdn.snappshop.ir/products/03/fd/9bf020d9-b56b-4ab1-86c2-9b60801103fd.jpg",
+      "price": 14642000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:31:03",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "p2wbvP",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "kJ58xE",
+      "product_id": "1145n2",
+      "parent_product_id": "pOkEYG",
+      "product_number": 406497247,
+      "parent_product_number": 1363344685,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 128GB 6GB Smartphone With Charger",
+      "url": "/product/snp-1363344685",
+      "thumbnail": "https://cdn.snappshop.ir/products/03/fd/9bf020d9-b56b-4ab1-86c2-9b60801103fd.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "E047g8",
+            "title": "سبز",
+            "swatch_value": "#7fcd40"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:31:17",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "y2vrLl",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "b15KEm",
+      "product_id": "yazNlJ",
+      "parent_product_id": "pOkEYG",
+      "product_number": 2090760886,
+      "parent_product_number": 1363344685,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05 دو سیم کارت ظرفیت 128 گیگابایت رم 6 گیگابایت به همراه شارژر",
+      "title_en": "Samsung Galaxy A05 Dual-SIM 128GB 6GB Smartphone With Charger",
+      "url": "/product/snp-1363344685",
+      "thumbnail": "https://cdn.snappshop.ir/products/03/fd/9bf020d9-b56b-4ab1-86c2-9b60801103fd.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:31:32",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "JpXwxZ",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "zaLvbx",
+      "product_id": "3e8Ake",
+      "parent_product_id": "ZPe6x3",
+      "product_number": 1468035068,
+      "parent_product_number": 1932302373,
+      "sku": "77720ab1-573e-41d7-b3d8-ee7d415ed55f",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05s دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05s Dual Sim Cards 64GB 4GB Smart Mobile",
+      "url": "/product/snp-1932302373",
+      "thumbnail": "https://cdn.snappshop.ir/products/da/2d/9be216c7-4cda-4e5b-8aa5-a8692c4ada2d.jpg",
+      "price": 13390000,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "70K5DJ",
+            "title": "مشکی",
+            "swatch_value": "#000000"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:32:35",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": 14200000
+    },
+    {
+      "id": "5VZXry",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "O3kr5x",
+      "product_id": "2j7lkN",
+      "parent_product_id": "ZPe6x3",
+      "product_number": 511185326,
+      "parent_product_number": 1932302373,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05s دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05s Dual Sim Cards 64GB 4GB Smart Mobile",
+      "url": "/product/snp-1932302373",
+      "thumbnail": "https://cdn.snappshop.ir/products/da/2d/9be216c7-4cda-4e5b-8aa5-a8692c4ada2d.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "J0WmyD",
+            "title": "بنفش",
+            "swatch_value": "#6D244B"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:32:50",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    },
+    {
+      "id": "8P2Xe2",
+      "has_competitive_buy_box": false,
+      "vendor_product_info_id": "34WxvA",
+      "product_id": "9raGkE",
+      "parent_product_id": "ZPe6x3",
+      "product_number": 48227705,
+      "parent_product_number": 1932302373,
+      "sku": "0",
+      "active": true,
+      "capacity": 1,
+      "stock": 0,
+      "warehouse_stock": 0,
+      "is_original": true,
+      "is_blacklist": false,
+      "is_buy_box": false,
+      "title": "گوشی موبایل سامسونگ مدل گلکسی A05s دو سیم کارت ظرفیت 64 گیگابایت رم 4 گیگابایت",
+      "title_en": "Samsung Galaxy A05s Dual Sim Cards 64GB 4GB Smart Mobile",
+      "url": "/product/snp-1932302373",
+      "thumbnail": "https://cdn.snappshop.ir/products/da/2d/9be216c7-4cda-4e5b-8aa5-a8692c4ada2d.jpg",
+      "price": 1001,
+      "warranty": {
+        "id": "lgw7Mg",
+        "title": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      "promotion": null,
+      "discount": null,
+      "variation_attributes": [
+        {
+          "attribute": {
+            "id": "x0QZq8",
+            "title": "رنگ",
+            "unit": null,
+            "swatch_type": "color"
+          },
+          "value": {
+            "id": "gmJN90",
+            "title": "نقره ای",
+            "swatch_value": "#bdc2c2"
+          }
+        }
+      ],
+      "created_at": "2025-04-17 15:33:04",
+      "reference_price": null,
+      "is_buy_box_adjustment_enabled": true,
+      "lead_time": 1,
+      "has_express_delivery": true,
+      "width": 8,
+      "height": 2,
+      "length": 15,
+      "weight": 350,
+      "category": {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "is_warranty_required": false,
+        "back_color": null
+      },
+      "brand": {
+        "id": "04lL30",
+        "title": "سامسونگ",
+        "title_en": "Samsung",
+        "back_color": null
+      },
+      "is_sbs": false,
+      "is_sbs_vendor": false,
+      "is_heavy_product": false,
+      "buy_box": null
+    }
+  ],
+  "meta": {
+    "pagination": {
+      "total": 5376,
+      "count": 20,
+      "per_page": 20,
+      "current_page": 1,
+      "total_pages": 269,
+      "links": {
+        "next": "https://apix.snappshop.ir/vendors/v1/q7eWZN/inventory/products?page=2",
+        "previous": null
+      }
+    }
+  }
+}

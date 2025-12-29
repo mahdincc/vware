@@ -478,6 +478,232 @@ public class Price : BaseClass
         return allProce;
     }
 
+    /// <summary>
+    /// Read supplier prices from VWareCrawlerDB (SupplierOfferPrices table).
+    /// This is the new method that reads from the separate Crawler database.
+    /// </summary>
+    public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromCrawlerDBAsync(List<object> data)
+    {
+        if (data == null)
+        {
+            _logger.Warning("{Method}: data row was null. Skipping.", GetThis());
+            return null;
+        }
+
+        var allPrices = new Dictionary<ShopEnum, PriceModel?>();
+        var dbContext = _dbService.DbContext();
+
+        try
+        {
+            // Get main color from SnappShop column
+            var mainColorCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopColor);
+            var mainColor = mainColorCell?.ToString()?.Trim();
+            var snappWarrantyCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopWarranty);
+            var snappWarrantyText = snappWarrantyCell?.ToString()?.Trim();
+            var warrantyMonthsRequested = ExtractWarrantyMonths(snappWarrantyText);
+
+            if (string.IsNullOrWhiteSpace(mainColor))
+            {
+                _logger.Warning("{Method}: Missing SnappShop color for row. Skipping.", GetThis());
+                return null;
+            }
+
+            // For each supplier shop
+            foreach (var shop in Enum.GetValues<ShopEnum>().Where(IsSupplierShop))
+            {
+                try
+                {
+                    allPrices[shop] = null;
+
+                    if (shop == ShopEnum.SnappShop)
+                    {
+                        continue;
+                    }
+
+                    if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
+                    {
+                        continue;
+                    }
+
+                    var isOfflineManual = IsOfflineManualShop(shop);
+                    var shopCreator = mapping.Creator;
+                    if (!isOfflineManual && (shopCreator == null || !shopCreator.IsActive))
+                    {
+                        continue;
+                    }
+
+                    if (mapping.LinkColumn < 0 || mapping.ColorColumn < 0)
+                    {
+                        _logger.Warning("{Method}: Invalid mapping indexes for {Shop}.", GetThis(), shop);
+                        continue;
+                    }
+
+                    var linkCell = data.ElementAtOrDefault(mapping.LinkColumn);
+                    var colorCell = data.ElementAtOrDefault(mapping.ColorColumn);
+
+                    var linkValue = linkCell?.ToString();
+                    var colorValue = colorCell?.ToString();
+
+                    if (string.IsNullOrWhiteSpace(linkValue))
+                    {
+                        _logger.Information("{Method}: No link for {Shop}. Row skipped.", GetThis(), shop);
+                        continue;
+                    }
+
+                    var color = string.IsNullOrWhiteSpace(colorValue)
+                        ? mainColor
+                        : colorValue.Trim();
+
+                    if (string.IsNullOrWhiteSpace(color))
+                    {
+                        _logger.Warning("{Method}: No usable color for {Shop}. Row skipped.", GetThis(), shop);
+                        continue;
+                    }
+
+                    var normalizedLink = linkValue.Trim().UrlCorrection();
+                    if (string.IsNullOrWhiteSpace(normalizedLink))
+                    {
+                        _logger.Warning("{Method}: Normalized link empty for {Shop}. Row skipped.", GetThis(), shop);
+                        continue;
+                    }
+
+                    // Query SupplierOfferPrices
+                    var supplierName = shop.ToString();
+                    var normalizedColor = color.Trim();
+
+                    // Build query for this supplier
+                    var query = dbContext.SupplierOfferPrices
+                        .AsNoTracking()
+                        .Where(x => x.SupplierName == supplierName &&
+                                    x.SupplierUrl == normalizedLink &&
+                                    x.Status == "OK" &&
+                                    x.Price.HasValue &&
+                                    x.Price > 0);
+
+                    // Get all matching offers for color matching
+                    var offers = await query.ToListAsync(System.Threading.CancellationToken.None);
+
+                    if (offers == null || offers.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    // Filter by color match
+                    var colorMatches = offers
+                        .Where(x => !string.IsNullOrWhiteSpace(x.ColorKey) && MatchesColor(x.ColorKey, normalizedColor))
+                        .ToList();
+
+                    if (colorMatches.Count == 0)
+                    {
+                        var availableColors = offers
+                            .Select(x => x.ColorKey)
+                            .Where(c => !string.IsNullOrWhiteSpace(c))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList();
+
+                        var availableColorsText = availableColors.Any()
+                            ? string.Join(", ", availableColors)
+                            : "none";
+
+                        _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.",
+                            GetThis(), shop, normalizedColor, normalizedLink, availableColorsText);
+                        continue;
+                    }
+
+                    var filteredOffers = colorMatches;
+
+                    // Apply warranty filter if requested
+                    if (warrantyMonthsRequested.HasValue)
+                    {
+                        var warrantyMatches = colorMatches
+                            .Where(x => x.WarrantyMonths == warrantyMonthsRequested.Value)
+                            .ToList();
+
+                        if (warrantyMatches.Count == 0)
+                        {
+                            var availableMonths = colorMatches
+                                .Select(x => x.WarrantyMonths)
+                                .Where(m => m.HasValue)
+                                .Select(m => m!.Value)
+                                .Distinct()
+                                .OrderBy(m => m)
+                                .ToList();
+
+                            var availableMonthsText = availableMonths.Any()
+                                ? string.Join(", ", availableMonths)
+                                : "none";
+
+                            _logger.Warning("{Method}: {Shop}: No variants found for warranty (months={WarrantyMonths}) on {Link}. Available months: {Available}.",
+                                GetThis(), shop, warrantyMonthsRequested.Value, normalizedLink, availableMonthsText);
+                            continue;
+                        }
+
+                        filteredOffers = warrantyMatches;
+                    }
+
+                    // Select the lowest price offer
+                    var selectedOffer = filteredOffers
+                        .OrderBy(x => x.Price!.Value)
+                        .FirstOrDefault();
+
+                    if (selectedOffer == null || !selectedOffer.Price.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var purchasePrice = (long)selectedOffer.Price.Value;
+
+                    var priceModel = new PriceModel
+                    {
+                        shop = shop,
+                        ProductColor = selectedOffer.ColorKey,
+                        ProductName = string.Empty,
+                        ProductSeller = string.Empty,
+                        ProductWarranty = selectedOffer.WarrantyMonths.HasValue
+                            ? $"{selectedOffer.WarrantyMonths} ماه"
+                            : string.Empty,
+                        ProductDeliveryType = string.Empty,
+                        IsViravin = false,
+                        IsNoCompetitor = false,
+                        ProductPrice = purchasePrice,
+                        BuyPrice = purchasePrice,
+                        PriceWithDiscount = null,
+                        ProductLink = selectedOffer.SupplierUrl,
+                        IsInBox = true,
+                        CanGetBox = true
+                    };
+
+                    allPrices[shop] = priceModel;
+                    _logger.Debug("{Method}: {Shop}: Found price {Price} for color '{Color}' on {Link}.",
+                        GetThis(), shop, purchasePrice, normalizedColor, normalizedLink);
+                }
+                catch (Exception ex)
+                {
+                    var msg = ex.Message;
+                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+                        msg += $", Inner: {ex.InnerException.Message}";
+
+                    _logger.Error("{Method}: Error while processing shop {Shop}. {Message}", GetThis(), shop, msg);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
+        }
+        finally
+        {
+            dbContext.Dispose();
+        }
+
+        return allPrices;
+    }
+
       private static bool IsSupplierShop(ShopEnum shop) => _supplierShops.Contains(shop);
       private static bool IsOfflineManualShop(ShopEnum shop) => _offlineManualShops.Contains(shop);
 

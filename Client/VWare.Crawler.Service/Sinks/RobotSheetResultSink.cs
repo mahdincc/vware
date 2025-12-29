@@ -13,6 +13,8 @@ using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Execution;
 using VWare.Crawler.Service.Shops;
 
+using Shop = Domains.Enums.Shop;
+
 namespace VWare.Crawler.Service.Sinks
 {
     public sealed class RobotSheetResultSink : IResultSink
@@ -80,6 +82,10 @@ namespace VWare.Crawler.Service.Sinks
 
             var attemptResults = BuildAttemptResults(attempts, crawlResults);
 
+            // Build and log statistics (R5)
+            var runStatistics = BuildAttemptStatistics(attemptResults);
+            LogRunSummary(runStatistics);
+
             if (plan.Request.UseDb)
             {
                 var activeMappings = attempts
@@ -97,6 +103,11 @@ namespace VWare.Crawler.Service.Sinks
 
                 var canonicalRows = BuildCanonicalRows(attemptResults);
                 await _pricePersister.UpsertAsync(canonicalRows, cancellationToken);
+
+                // Update persistence counts
+                runStatistics.PersistedTotal = canonicalRows.Count;
+                runStatistics.PersistedWithPrice = canonicalRows.Count(r => r.Price.HasValue && r.Price > 0);
+                runStatistics.PersistedStatusOk = canonicalRows.Count(r => r.Status == "OK");
             }
 
             await SafeQaWriteAsync(summaries, cancellationToken);
@@ -333,7 +344,7 @@ namespace VWare.Crawler.Service.Sinks
 
             if (selection.StatusCode == "OK")
             {
-                return new AttemptStatus(selection.Price, selection.StatusCode, null, selection.SelectedProduct, colorForKey);
+                return new AttemptStatus(selection.Price, selection.StatusCode, selection.Detail, selection.SelectedProduct, colorForKey, selection.ColorMatchType);
             }
 
             return new AttemptStatus(
@@ -341,7 +352,8 @@ namespace VWare.Crawler.Service.Sinks
                 selection.StatusCode,
                 selection.Detail,
                 selection.SelectedProduct,
-                colorForKey);
+                colorForKey,
+                selection.ColorMatchType);
         }
 
         private static (string Code, string? Detail) BuildFetchStatus(CrawlFetchResult fetchResult)
@@ -502,12 +514,104 @@ namespace VWare.Crawler.Service.Sinks
             string StatusCode,
             string? Detail,
             ProductShopViewModel? SelectedProduct,
-            string? ColorForKey);
+            string? ColorForKey,
+            ColorMatchType ColorMatchType = ColorMatchType.NoMatch);
 
         private sealed record AttemptResult(
             RobotSheetAttemptContext Attempt,
             AttemptStatus Status,
             DateTimeOffset LastCrawledAtUtc,
             string? EvidenceHash);
+
+        /// <summary>
+        /// Build statistics summary from attempt results.
+        /// </summary>
+        private CrawlRunSummary BuildAttemptStatistics(IReadOnlyList<AttemptResult> attemptResults)
+        {
+            var summary = new CrawlRunSummary
+            {
+                TotalAttempts = attemptResults.Count
+            };
+
+            foreach (var result in attemptResults)
+            {
+                var statusCode = result.Status.StatusCode;
+
+                switch (statusCode)
+                {
+                    case "OK":
+                        summary.OkCount++;
+                        summary.IncrementColorMatch(result.Status.ColorMatchType);
+                        break;
+                    case DuplicateSkippedStatusCode:
+                        summary.DuplicateSkippedCount++;
+                        break;
+                    case "NOT_SUPPORTED":
+                        summary.NotSupportedCount++;
+                        break;
+                    case "PARSE_FAILED":
+                        summary.ParseFailedCount++;
+                        break;
+                    case "OUT_OF_STOCK":
+                        summary.OutOfStockCount++;
+                        break;
+                    case "NOT_FOUND":
+                        if (result.Status.Detail?.Contains("color", StringComparison.OrdinalIgnoreCase) == true)
+                        {
+                            summary.NotFoundColorCount++;
+                        }
+                        else
+                        {
+                            summary.NotFoundOtherCount++;
+                        }
+                        break;
+                    default:
+                        // HTTP errors, TIMEOUT, BLOCKED, etc.
+                        summary.FailureCount++;
+                        break;
+                }
+
+                // Track persistence statistics
+                if (result.Status.Price.HasValue && result.Status.Price > 0)
+                {
+                    summary.PersistedWithPrice++;
+                }
+                if (statusCode == "OK")
+                {
+                    summary.PersistedStatusOk++;
+                }
+            }
+
+            summary.PersistedTotal = attemptResults.Count;
+            return summary;
+        }
+
+        /// <summary>
+        /// Log summary statistics to console and structured logging.
+        /// </summary>
+        private void LogRunSummary(CrawlRunSummary summary)
+        {
+            _logger.LogWarning("=== CRAWLER RUN SUMMARY ===");
+            _logger.LogWarning("Total attempts: {Total}", summary.TotalAttempts);
+            _logger.LogWarning("Status breakdown:");
+            _logger.LogWarning("  - OK: {Ok}", summary.OkCount);
+            _logger.LogWarning("  - NOT_FOUND (color): {NotFoundColor}", summary.NotFoundColorCount);
+            _logger.LogWarning("  - NOT_FOUND (other): {NotFoundOther}", summary.NotFoundOtherCount);
+            _logger.LogWarning("  - PARSE_FAILED: {ParseFailed}", summary.ParseFailedCount);
+            _logger.LogWarning("  - OUT_OF_STOCK: {OutOfStock}", summary.OutOfStockCount);
+            _logger.LogWarning("  - DUPLICATE_SKIPPED: {DuplicateSkipped}", summary.DuplicateSkippedCount);
+            _logger.LogWarning("  - NOT_SUPPORTED: {NotSupported}", summary.NotSupportedCount);
+            _logger.LogWarning("Color match breakdown:");
+            _logger.LogWarning("  - Canonical: {Canonical}", summary.MatchedByCanonical);
+            _logger.LogWarning("  - Alias: {Alias}", summary.MatchedByAlias);
+            _logger.LogWarning("  - Contains: {Contains}", summary.MatchedByContains);
+            _logger.LogWarning("  - TokenOverlap: {TokenOverlap}", summary.MatchedByTokenOverlap);
+            _logger.LogWarning("  - Fallback: {Fallback}", summary.MatchedByFallback);
+            _logger.LogWarning("Persistence:");
+            _logger.LogWarning("  - Total persisted: {Total}", summary.PersistedTotal);
+            _logger.LogWarning("  - With price > 0: {WithPrice}", summary.PersistedWithPrice);
+            _logger.LogWarning("  - Status = OK: {StatusOk}", summary.PersistedStatusOk);
+            _logger.LogWarning("=== END SUMMARY ===");
+        }
     }
 }

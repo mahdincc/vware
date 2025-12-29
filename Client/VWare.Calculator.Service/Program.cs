@@ -2,10 +2,13 @@ using Application.Persistence;
 using Domains.Models.Calculator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Serilog;
 using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Infrastructure;
+using VWare.Calculator.Service.Infrastructure.Qa;
+using VWare.SnappShop.Client;
 
 namespace VWare.Calculator.Service
 {
@@ -58,6 +61,36 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<Price>();
                         services.AddSingleton<Excel>();
                         services.AddSingleton<DbService>();
+
+                        // SnappShop Client for automation API with OTP fallback
+                        services.AddSingleton<SnappShopClientOptions>(sp =>
+                        {
+                            var cfg = sp.GetRequiredService<IConfiguration>();
+                            return new SnappShopClientOptions
+                            {
+                                BaseUrl = cfg["SnappShop:BaseUrl"] ?? "https://apix.snappshop.ir",
+                                AutomationBaseUrl = cfg["SnappShop:AutomationBaseUrl"] ?? "https://apix.snappshop.ir/automation/v1",
+                                Token = cfg["SnappShop:Token"] ?? cfg["Settings:Calculator:SnappShop:Token"] ?? "",
+                                VendorId = cfg["SnappShop:VendorId"] ?? cfg["Settings:Calculator:SnappShop:ShopCode"] ?? "q7eWZN",
+                                ShopCode = cfg["SnappShop:ShopCode"] ?? cfg["Settings:Calculator:SnappShop:ShopCode"] ?? "q7eWZN",
+                                UserAgent = cfg["SnappShop:UserAgent"] ?? "SNV_q7eWZN52fp6tqZ3wVD",
+                                AuthMode = SnappShopAuthMode.TokenThenOtp,
+                                OtpPhoneNumber = cfg["SnappShop:OtpPhoneNumber"]
+                            };
+                        });
+                        services.AddSingleton<ISnappShopAuthProvider>(sp =>
+                        {
+                            var opts = sp.GetRequiredService<SnappShopClientOptions>();
+                            return new SnappShopCompositeAuthProvider(
+                                new SnappShopTokenAuthProvider(opts),
+                                new SnappShopOtpAuthProvider(opts));
+                        });
+                        services.AddSingleton<ISnappShopClient>(sp =>
+                        {
+                            var auth = sp.GetRequiredService<ISnappShopAuthProvider>();
+                            var opts = sp.GetRequiredService<SnappShopClientOptions>();
+                            return new SnappShopClient(auth, opts);
+                        });
                     })
                     .UseSerilog((hostingContext, services, loggerConfiguration) =>
                     {
@@ -96,6 +129,39 @@ namespace VWare.Calculator.Service
                     }
                 }
 
+                // Handle CLI commands
+                if (args.Length > 0)
+                {
+                    var command = args[0].ToLowerInvariant();
+                    switch (command)
+                    {
+                        case "--qa":
+                        case "--export-qa":
+                        case "qa":
+                            await RunQaExportAsync(app.Services);
+                            return;
+
+                        case "--sync-products":
+                        case "sync-products":
+                        case "sync":
+                            await RunSyncProductsAsync(app.Services);
+                            return;
+
+                        case "--help":
+                        case "-h":
+                        case "help":
+                            PrintHelp();
+                            return;
+
+                        default:
+                            if (command.StartsWith("-"))
+                            {
+                                Log.Warning("Unknown command: {Command}. Use --help for available commands.", command);
+                            }
+                            break;
+                    }
+                }
+
                 await app.RunAsync();
             }
             catch (Exception ex)
@@ -106,6 +172,121 @@ namespace VWare.Calculator.Service
             {
                 Log.CloseAndFlush();
             }
+        }
+
+        /// <summary>
+        /// Syncs SnappShop products from panel API to database.
+        /// This is required before running the Calculator service.
+        /// </summary>
+        private static async Task RunSyncProductsAsync(IServiceProvider services)
+        {
+            Log.Warning("Calculator: Starting SnappShop products sync to database...");
+            Log.Warning("Calculator: This will fetch products from SnappShop panel and save to DB.");
+
+            try
+            {
+                using var scope = services.CreateScope();
+                var core = scope.ServiceProvider.GetRequiredService<Core>();
+
+                var success = await core.SyncSnappShopProductsToDBAsync();
+
+                if (success)
+                {
+                    Log.Warning("Calculator: SnappShop products sync completed successfully!");
+                }
+                else
+                {
+                    Log.Error("Calculator: SnappShop products sync failed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Calculator: SnappShop products sync failed with exception.");
+            }
+        }
+
+        /// <summary>
+        /// Runs the QA export to Google Sheets.
+        /// Uses the same data flow as the real Calculator:
+        /// 1. Reads from "Robot - Data Model" sheet
+        /// 2. Calls Price.GetPriceListFromCrawlerDBAsync() for supplier prices
+        /// 3. Calculates final price using Engine
+        /// 4. Exports to "SnappShop - Data Model" sheet
+        /// </summary>
+        private static async Task RunQaExportAsync(IServiceProvider services)
+        {
+            Log.Warning("Calculator QA: Starting QA export to Google Sheets...");
+            Log.Warning("Calculator QA: Source sheet: Robot - Data Model");
+            Log.Warning("Calculator QA: Target sheet: SnappShop - Data Model");
+
+            try
+            {
+                using var scope = services.CreateScope();
+
+                // Get all required services (same as real Calculator)
+                var price = scope.ServiceProvider.GetRequiredService<Price>();
+                var googleSheet = scope.ServiceProvider.GetRequiredService<GoogleSheet>();
+                var settingsMonitor = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<SettingsModel>>();
+
+                var qaService = new CalculatorQaService(price, googleSheet, settingsMonitor);
+                var exporter = new GoogleSheetsCalculatorQaExporter();
+
+                // Build QA results using the same data flow as real Calculator
+                Log.Warning("Calculator QA: Building pricing results from Robot - Data Model sheet...");
+                var results = await qaService.BuildQaResultsAsync();
+
+                if (!results.Any())
+                {
+                    Log.Warning("Calculator QA: No results found to export. Check sheet data and supplier prices.");
+                    return;
+                }
+
+                Log.Warning("Calculator QA: Exporting {Count} results to Google Sheets...", results.Count);
+
+                // Export to Google Sheets
+                var exportResult = await exporter.ExportAsync(results);
+
+                if (exportResult.Success)
+                {
+                    Log.Warning("Calculator QA: Export completed successfully!");
+                    Log.Warning("Calculator QA: Matched: {Processed}, Not found in sheet: {NotFound}",
+                        exportResult.RecordsProcessed, exportResult.RecordsNotFound);
+                }
+                else
+                {
+                    Log.Error("Calculator QA: Export failed. Error: {Error}", exportResult.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Calculator QA: Export failed with exception.");
+            }
+        }
+
+        /// <summary>
+        /// Prints CLI help information.
+        /// </summary>
+        private static void PrintHelp()
+        {
+            Console.WriteLine();
+            Console.WriteLine("VWare Calculator Service - CLI Commands");
+            Console.WriteLine("========================================");
+            Console.WriteLine();
+            Console.WriteLine("Usage: VWare.Calculator.Service.exe [command]");
+            Console.WriteLine();
+            Console.WriteLine("Commands:");
+            Console.WriteLine("  (no args)        Run the Calculator service normally");
+            Console.WriteLine("  --sync-products  Sync SnappShop products from panel API to database");
+            Console.WriteLine("                   (Required before first run or after product changes)");
+            Console.WriteLine("  --qa             Export QA data to Google Sheets (SnappShop - Data Model)");
+            Console.WriteLine("  --export-qa      Same as --qa");
+            Console.WriteLine("  --help, -h       Show this help message");
+            Console.WriteLine();
+            Console.WriteLine("Examples:");
+            Console.WriteLine("  VWare.Calculator.Service.exe                  # Run as service");
+            Console.WriteLine("  VWare.Calculator.Service.exe --sync-products  # Sync products to DB first");
+            Console.WriteLine("  VWare.Calculator.Service.exe --qa             # Export QA to Google Sheets");
+            Console.WriteLine();
         }
     }
 }

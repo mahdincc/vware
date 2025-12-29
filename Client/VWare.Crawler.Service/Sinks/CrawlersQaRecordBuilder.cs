@@ -120,7 +120,7 @@ namespace VWare.Crawler.Service.Sinks
             var hasColorRequest = !string.IsNullOrWhiteSpace(requestedColor);
             var hasWarrantyRequest = warrantyMonthsRequested.HasValue;
 
-            if (hasColorRequest && selected.ColorScore < 3)
+            if (hasColorRequest && selected.ColorScore < 2)
             {
                 return new QaVariantSelection(null, VariantNoColorMatch);
             }

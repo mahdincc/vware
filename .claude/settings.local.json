@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir \"C:\\\\Users\\\\aghaa\\\\.claude\\\\plugins\\\\cache\\\\claude-plugins-official\\\\ralph-wiggum\\\\6d3752c000e2\\\\hooks\")",
+      "Bash(dir:*)",
+      "WebFetch(domain:www.kalamik.com)",
+      "WebSearch",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet restore:*)",
+      "Bash(dotnet ef migrations add:*)",
+      "Bash(dotnet ef database update:*)",
+      "Bash(dotnet run:*)",
+      "Bash(timeout /t 2)",
+      "Bash(powershell -Command \"$input | Select-Object -Last 50\")",
+      "Bash(timeout /t 45:*)"
+    ]
+  }
+}

@@ -13,4 +13,9 @@ public interface ISnappShopClient
     /// Returns null when it cannot be resolved.
     /// </summary>
     Task<string?> GetPublicProductLinkByProductIdAsync(string productId);
+
+    /// <summary>
+    /// Fetches a single page of vendor products from the automation API.
+    /// </summary>
+    Task<VendorProductsPage> GetVendorProductsAsync(string vendorId, int page);
 }

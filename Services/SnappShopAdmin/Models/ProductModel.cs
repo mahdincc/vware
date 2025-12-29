@@ -88,6 +88,33 @@ public class ProductList_Data
 
     [JsonProperty("created_at")]
     public DateTime CreatedAt { get; set; }
+
+    [JsonProperty("category")]
+    public ProductList_Category? Category { get; set; }
+
+    [JsonProperty("brand")]
+    public ProductList_Brand? Brand { get; set; }
+}
+
+public class ProductList_Category
+{
+    [JsonProperty("id")]
+    public string? Id { get; set; }
+
+    [JsonProperty("title")]
+    public string? Title { get; set; }
+}
+
+public class ProductList_Brand
+{
+    [JsonProperty("id")]
+    public string? Id { get; set; }
+
+    [JsonProperty("title")]
+    public string? Title { get; set; }
+
+    [JsonProperty("title_en")]
+    public string? TitleEn { get; set; }
 }
 
 public class ProductList_Data_Discount

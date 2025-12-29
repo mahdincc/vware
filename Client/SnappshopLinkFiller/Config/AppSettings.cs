@@ -16,6 +16,13 @@ namespace SnappshopLinkFiller.Config
         public SnappShopAuthMode AuthMode { get; set; } = SnappShopAuthMode.TokenThenOtp;
         public string? SnappshopOtpPhoneNumber { get; set; }
         public string? SnappshopNameInSnappShop { get; set; }
+        public bool EnablePanelToSheetSync { get; set; } = true;
+        public bool PanelToSheetDryRun { get; set; } = false;
+        public int MaxItemsToSync { get; set; } = 0; // 0 = no limit
+        public bool EnableSyncLogSheet { get; set; } = false;
+        public bool EnableNewItemsSheet { get; set; } = false;
+        public string SyncLogSheetName { get; set; } = "SnappshopLinkFiller - SyncLog";
+        public string NewItemsSheetName { get; set; } = "SnappshopLinkFiller - NewItems";
 
         public AppSettings()
         {
@@ -30,6 +37,13 @@ namespace SnappshopLinkFiller.Config
             SnappshopShopCode = SnappshopVendorId;
             SnappshopUserAgent = "SNV_q7eWZN52fp6tqZ3wVD";
             SnappshopOtpPhoneNumber = null;
+            EnablePanelToSheetSync = true;
+            PanelToSheetDryRun = false;
+            MaxItemsToSync = 0; // Limit for testing - set to 0 for no limit
+            EnableSyncLogSheet = false;
+            EnableNewItemsSheet = false;
+            SyncLogSheetName = "SnappshopLinkFiller - SyncLog";
+            NewItemsSheetName = "SnappshopLinkFiller - NewItems";
             SnappshopNameInSnappShop = "کوییک سل";
         }
     }

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(dotnet run)",
+      "Bash(timeout /t 15 /nobreak)",
+      "Bash(dir:*)",
+      "Bash(wmic:*)",
+      "Bash(powershell -Command \"Get-ChildItem ''D:\\\\Games\\\\V Ware\\\\codex\\\\Databases\\\\'' | Select-Object Name, Length, LastWriteTime\")",
+      "Bash(timeout /t 60 dotnet run)",
+      "Bash(taskkill:*)",
+      "Bash(powershell -Command \"Start-Sleep -Seconds 30\")",
+      "Bash(powershell:*)",
+      "Bash(dotnet ef migrations add:*)",
+      "Bash(dotnet run:*)",
+      "Bash(findstr:*)",
+      "Bash(timeout /t 120 dotnet run)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)"
+    ]
+  }
+}

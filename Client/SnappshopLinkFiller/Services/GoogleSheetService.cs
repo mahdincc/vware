@@ -31,7 +31,7 @@ namespace SnappshopLinkFiller.Services
         {
             var result = new List<RowModel>();
 
-            string range = $"{_settings.SheetName}!A2:M";
+            string range = $"{_settings.SheetName}!A2:L";
             var request = _sheetsService.Spreadsheets.Values.Get(_settings.SpreadsheetId, range);
             ValueRange response = await request.ExecuteAsync();
             IList<IList<object>>? values = response.Values;
@@ -45,8 +45,8 @@ namespace SnappshopLinkFiller.Services
 
             foreach (var row in values)
             {
-                string? editLink = GetCellValue(row, 11);   // L column (12th, zero-based 11)
-                string? publicLink = GetCellValue(row, 12); // M column (13th, zero-based 12)
+                string? editLink = GetCellValue(row, 8);   // I column = 9-Snappshop Edit Link (zero-based 8)
+                string? publicLink = GetCellValue(row, 9); // J column = 10-Snappshop Link (zero-based 9)
 
                 bool hasEditLink = !string.IsNullOrWhiteSpace(editLink);
                 bool hasPublicLink = !string.IsNullOrWhiteSpace(publicLink);
@@ -74,7 +74,7 @@ namespace SnappshopLinkFiller.Services
                 throw new ArgumentException("RowId is required", nameof(rowId));
             }
 
-            string range = $"{_settings.SheetName}!M{rowId}";
+            string range = $"{_settings.SheetName}!J{rowId}"; // J column = 10-Snappshop Link
 
             var valueRange = new ValueRange
             {
@@ -90,6 +90,88 @@ namespace SnappshopLinkFiller.Services
             await updateRequest.ExecuteAsync();
         }
 
+        public async Task<HashSet<string>> GetExistingSnappshopIdsAsync()
+        {
+            var result = new HashSet<string>(StringComparer.Ordinal);
+
+            string range = $"{_settings.SheetName}!F2:F";
+            var request = _sheetsService.Spreadsheets.Values.Get(_settings.SpreadsheetId, range);
+            ValueRange response = await request.ExecuteAsync();
+            IList<IList<object>>? values = response.Values;
+
+            if (values == null || values.Count == 0)
+            {
+                return result;
+            }
+
+            foreach (var row in values)
+            {
+                if (row.Count == 0)
+                {
+                    continue;
+                }
+
+                var raw = row[0]?.ToString();
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+
+                result.Add(raw.Trim());
+            }
+
+            return result;
+        }
+
+        public async Task<int> AppendRowsAsync(IReadOnlyList<NewSnappshopRow> rows)
+        {
+            if (rows == null || rows.Count == 0)
+            {
+                return 0;
+            }
+
+            var valueRange = new ValueRange
+            {
+                Values = rows.Select(row => (IList<object>)row.ToSheetRow()).ToList()
+            };
+
+            var range = $"{_settings.SheetName}!A:L";
+            var appendRequest = _sheetsService.Spreadsheets.Values.Append(valueRange, _settings.SpreadsheetId, range);
+            appendRequest.ValueInputOption = SpreadsheetsResource.ValuesResource.AppendRequest.ValueInputOptionEnum.RAW;
+            appendRequest.InsertDataOption = SpreadsheetsResource.ValuesResource.AppendRequest.InsertDataOptionEnum.INSERTROWS;
+
+            var response = await appendRequest.ExecuteAsync();
+            var updatedRows = response.Updates?.UpdatedRows;
+            return updatedRows.HasValue ? (int)updatedRows.Value : rows.Count;
+        }
+
+        public async Task AppendRowsToSheetAsync(string sheetName, IList<IList<object>> rows)
+        {
+            if (string.IsNullOrWhiteSpace(sheetName))
+            {
+                throw new ArgumentException("Sheet name is required.", nameof(sheetName));
+            }
+
+            if (rows == null || rows.Count == 0)
+            {
+                return;
+            }
+
+            await EnsureSheetExistsAsync(sheetName);
+
+            var valueRange = new ValueRange
+            {
+                Values = rows
+            };
+
+            var range = $"{sheetName}!A:Z";
+            var appendRequest = _sheetsService.Spreadsheets.Values.Append(valueRange, _settings.SpreadsheetId, range);
+            appendRequest.ValueInputOption = SpreadsheetsResource.ValuesResource.AppendRequest.ValueInputOptionEnum.RAW;
+            appendRequest.InsertDataOption = SpreadsheetsResource.ValuesResource.AppendRequest.InsertDataOptionEnum.INSERTROWS;
+
+            await appendRequest.ExecuteAsync();
+        }
+
         private static string? GetCellValue(IList<object> row, int index)
         {
             if (row.Count <= index)
@@ -99,6 +181,34 @@ namespace SnappshopLinkFiller.Services
 
             var value = row[index]?.ToString();
             return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        private async Task EnsureSheetExistsAsync(string sheetName)
+        {
+            var spreadsheet = await _sheetsService.Spreadsheets.Get(_settings.SpreadsheetId).ExecuteAsync();
+            var exists = spreadsheet.Sheets?.Any(sheet => string.Equals(sheet.Properties?.Title, sheetName, StringComparison.OrdinalIgnoreCase)) == true;
+            if (exists)
+            {
+                return;
+            }
+
+            var addSheetRequest = new AddSheetRequest
+            {
+                Properties = new SheetProperties
+                {
+                    Title = sheetName
+                }
+            };
+
+            var batchRequest = new BatchUpdateSpreadsheetRequest
+            {
+                Requests = new List<Request>
+                {
+                    new Request { AddSheet = addSheetRequest }
+                }
+            };
+
+            await _sheetsService.Spreadsheets.BatchUpdate(batchRequest, _settings.SpreadsheetId).ExecuteAsync();
         }
     }
 }

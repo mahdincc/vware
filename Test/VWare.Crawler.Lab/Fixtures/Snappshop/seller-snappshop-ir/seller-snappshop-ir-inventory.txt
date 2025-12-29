@@ -1,0 +1,83 @@
+request:
+
+Method: GET
+URL
+https://seller.snappshop.ir/inventory
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+uuid=89828b63-d8b2-4486-b54a-c678f725ed72; _ga=GA1.1.2142886440.1766823305; _hjSession_3548329=eyJpZCI6IjVkZmY5NWM1LTA3NTUtNGJkMi05ZDAxLTNkZjgyODcyZWNiNyIsImMiOjE3NjY4MjMzMDUxMjgsInMiOjAsInIiOjAsInNiIjowLCJzciI6MCwic2UiOjAsImZzIjoxLCJzcCI6MH0=; access-token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDUiLCJqdGkiOiJkNWM3NzBkOTk4MTY5NzMxYzljMmIwMWNmODczY2FhMWU3YzdjYTFjNGIxNTVjODZmOTZmZDQ1YjRlN2I2MTdlNjllZjIzZTAyNjA2ZmUwOCIsImlhdCI6MTc2NjgyMzI2NS44NzY4MywibmJmIjoxNzY2ODIzMjY1Ljg3NjgzMiwiZXhwIjoxNzY3NDI4MDY1Ljg3NDcyOSwic3ViIjoiMjU0MDIxIiwic2NvcGVzIjpbInJvbGU6c2VsbGVyIl0sImF1dGhvcml6YXRpb25fZGV0YWlscyI6W3sidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCIsIndyaXRlIiwiY29uZmlndXJlIl19LHsidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCJdfV19.O4FUUL1g3EddzNelTgmBgnN5CfWUh6IhkIQGlB19gdYysD4fIaeYsSZYQFA-Jf9Z5LKIM5-ERepCKNbEkT8HHQnhHQbAAS5SWR9QBGT5Z9I9cZaXCAsE8yZYHb_z8i0wP-FCOTp9CrvzcONx8nU4NDVZUvcUumZXEzbyPVeOOIAy9OfIGWri4V0TL5V0sUo1AyQp4pVbDYwe-W-iwtj9Kn8qArfKiBVnDUbJ442I_-b5nTDKfofx5i10yX9pCQiK9q55ob5L6SywHxbvakFjb0Fgp6ZqVmrfajKWG99t26tIhdEOKAbHW--KmsdddKpITiArOVdcsceEi56JjyAnXawn7A9Gx0t4fsTu9E_jpQVuSAMyiZwMbBWbrMCEMNnVq68E4WqqchTnUaWmOWSnIQqNl23DOHb8Bp4SWoMYcz94pe73WAcgWsstuGtpMkECmPCbQtXE5QYvoTuSXLy43qwf-Y7yceH3QTh0OWq8lX3Sqohp9jkdQw5wk19Hd_iDYARcCvV_R1nfiTOV4AbHc9H06vKEBcK8AHBD9OCaLMtCIP_0jvMyZZEz0d9RpkGOsIqt_UF5VXjQ_-TYXIVtCfwNESj90T9xYzM-JUh9jgwME4-gjAiZO4LSvKShmO2YPUz-zUEVHZar64dleLPEMVU2XvGga9_58KnM_ugJM18; _hjSessionUser_3548329=eyJpZCI6Ijc3YTVjYzJkLWIwZTEtNTc5Ni1hNGZhLTRiM2EyZTc0YTI2MiIsImNyZWF0ZWQiOjE3NjY4MjMzMDUxMjcsImV4aXN0aW5nIjp0cnVlfQ==; _ga_5W96XG3GV0=GS2.1.s1766823305$o1$g1$t1766824280$j60$l0$h0
+Host:
+seller.snappshop.ir
+If-None-Match:
+"lx6grkor7uiju"
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 304 Not Modified
+Headers
+Accept-Ranges:
+bytes
+Connection:
+keep-alive
+Content-Security-Policy:
+default-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.clarity.ms data: 'unsafe-inline' https://apix.snappshop.ir data: *.snappshop.ir shop-cdn.snapp.company cdn.snappfood.ir private-assets.s3.thr1.sotoon.ir statics.snapp.ir snappshop.ir blob: cdn.snappshop.ir; connect-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.webengage.com webengage.com *.snappmaps.ir *.hotjar.io *.hotjar.com wss://*.hotjar.com clarity.ms *.clarity.ms snappshop.ir *.snappshop.ir sentry.snapp.ninja wss://push.snappshop.ir https://apix.snappshop.ir data: ws://seller.snappshop.ir 87.247.187.222 *.snappshop.ir shop-cdn.snapp.company cdn.snappfood.ir private-assets.s3.thr1.sotoon.ir statics.snapp.ir snappshop.ir blob: cdn.snappshop.ir; script-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.webengage.com shop-cdn.snapp.company cdn.snappshop.ir *.hotjar.com clarity.ms *.clarity.ms blob: data: 'unsafe-inline' 'unsafe-eval' cdn.snappshop.ir; child-src none cdn.snappshop.ir; worker-src 'self' blob: cdn.snappshop.ir; frame-src 'self' webengage.co *.webengage.co cdn.snappshop.ir; style-src 'self' seller.snappshop.ir *.seller.snappshop.ir 'unsafe-inline' cdn.snappshop.ir; font-src 'self' seller.snappshop.ir *.seller.snappshop.ir cdn.snappshop.ir shop-cdn.snapp.company 'unsafe-inline' cdn.snappshop.ir;
+Date:
+Sat, 27 Dec 2025 08:30:47 GMT
+Etag:
+"lx6grkor7uiju"
+Permissions-Policy:
+fullscreen=(self "https://seller.snappshop.ir"), geolocation=(), web-share=()
+Referrer-Policy:
+strict-origin-when-cross-origin
+Server:
+Sotoon CDN
+Strict-Transport-Security:
+max-age=31536000
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Dns-Prefetch-Control:
+on
+X-Frame-Options:
+SAMEORIGIN
+X-Powered-By:
+Next.js
+X-Xss-Protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1035
+X-ZRK-US:
+200
+
+

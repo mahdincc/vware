@@ -51,6 +51,14 @@ namespace Application.Persistence.Configurations
 
             builder.HasIndex(e => e.RawHash)
                 .HasDatabaseName("IX_CrawlerPages_RawHash");
+
+            // Composite index for fast deduplication during bulk crawls
+            builder.HasIndex(e => new { e.CrawlerRunId, e.SourceUrl, e.RawHash })
+                .HasDatabaseName("IX_CrawlerPages_RunId_SourceUrl_RawHash");
+
+            // Index for date-based queries (e.g., "pages crawled today")
+            builder.HasIndex(e => e.CapturedAtUtc)
+                .HasDatabaseName("IX_CrawlerPages_CapturedAtUtc");
         }
     }
 }

@@ -44,7 +44,7 @@ namespace Domains.Models.Calculator
         public required int OfflineInput2 { get; set; }
         public required int Status { get; set; }
         public required int SnappShopId { get; set; }
-        public required int SnappShopChecksum { get; set; }
+        public int SnappShopChecksum { get; set; } = -1; // Deprecated - not used
         public required int SnappShopLink { get; set; }
         public required int SnappShopColor { get; set; }
         public required int SnappShopWarranty { get; set; }
@@ -84,11 +84,27 @@ namespace Domains.Models.Calculator
         public required int SanaHamrahColor { get; set; }
         public required int KalamikLink { get; set; }
         public required int KalamikColor { get; set; }
-        public required int ZitroStatus { get; set; }
+        public int ZitroStatus { get; set; } = -1;
         public required int ZitroLinks { get; set; }
         public required int ZitroColor { get; set; }
         public required int ZitroPartNumber { get; set; }
-        public required int ZitroGuarantee { get; set; }
+        public int ZitroGuarantee { get; set; } = -1;
+
+        // New suppliers (crawlers not yet implemented)
+        public int TTAriaLink { get; set; } = -1;
+        public int TTAriaColor { get; set; } = -1;
+        public int TTAriaPartNumber { get; set; } = -1;
+        public int UbileLink { get; set; } = -1;
+        public int UbileColor { get; set; } = -1;
+        public int UbilePartNumber { get; set; } = -1;
+        public int NineteenKalaLink { get; set; } = -1; // 19kala.com
+        public int NineteenKalaColor { get; set; } = -1;
+        public int SadralandLink { get; set; } = -1;
+        public int SadralandColor { get; set; } = -1;
+        public int SadralandPartNumber { get; set; } = -1;
+        public int KalatikLink { get; set; } = -1;
+        public int KalatikColor { get; set; } = -1;
+        public int KalatikPartNumber { get; set; } = -1;
     }
     #endregion
 
@@ -102,6 +118,11 @@ namespace Domains.Models.Calculator
         public required int CrawlAndStoreRepetitionInMinutes { get; set; }
         public required int SnappShopUpdateRepetitionInMinutes { get; set; }
         public required int BatchSizeForRunTasks { get; set; }
+        /// <summary>
+        /// When true, fetches and persists SnappShop API snapshots during calculation.
+        /// Disable if experiencing rate limiting (429) errors.
+        /// </summary>
+        public bool EnableSnapshotFetch { get; set; } = false;
         public required decimal MinimumProfitPercentage { get; set; }
         public required decimal MaximumProfitPercentage { get; set; }
         public required int StockQuantity { get; set; }

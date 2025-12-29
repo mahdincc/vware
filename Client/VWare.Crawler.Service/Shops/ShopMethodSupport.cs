@@ -26,7 +26,7 @@ namespace VWare.Crawler.Service.Shops
                 { Shop.HamrahSeeb, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.PershiaMobile, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.SanaHamrah, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
-                { Shop.Kalamik, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } },
+                { Shop.Kalamik, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.Zitro, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } }
             };
 

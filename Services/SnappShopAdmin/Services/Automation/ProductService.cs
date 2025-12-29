@@ -45,7 +45,11 @@ public class ProductService : SnappShopServiceBase
         {
             var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
             request.Headers.Add("Authorization", "Bearer " + token);
-            //client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            // Add seller headers to avoid aggressive rate limiting
+            request.Headers.Add("x-client-type", "seller");
+            request.Headers.Add("snappshop-seller-code", vendorId);
+            request.Headers.Add("referer", "https://seller.snappshop.ir/");
+            request.Headers.Add("origin", "https://seller.snappshop.ir");
             var response = await client.SendAsync(request);
             //response.EnsureSuccessStatusCode();
             var responseBody = await response.Content.ReadAsStringAsync();
@@ -69,8 +73,9 @@ public class ProductService : SnappShopServiceBase
                     break;
                 case System.Net.HttpStatusCode.Forbidden:
                 default:
-                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    Console.WriteLine($"[ProductService] Forbidden at page {page}: {responseBody}");
+                    result.WithErrors(new List<string> { $"Forbidden (page={page}): {responseBody}" });
+                    Serilog.Log.Error($"{GetThis()}: Forbidden response at page {page}: {responseBody}");
                     break;
             }
         }
@@ -167,6 +172,84 @@ public class ProductService : SnappShopServiceBase
             }
             Serilog.Log.Error($"{GetThis()}: {msg}");
             //
+            result.WithError(errorMessage: msg);
+        }
+        return result.ConvertToDtxResult();
+    }
+
+    /// <summary>
+    /// Get product info from automation API. Returns product details by ID.
+    /// </summary>
+    public async Task<Result<ProductAutomationList_Data>> ProductInfoAsync(string token, string shopCode, string productId, string? userAgent = null)
+    {
+        var result = new FluentResults.Result<ProductAutomationList_Data>();
+        var vendorId = GetVendorId(shopCode);
+        string apiUrl = BuildAutomationUrl($"vendors/{vendorId}/products/{productId}");
+        using var client = new HttpClient();
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+            request.Headers.Add("Authorization", "Bearer " + token);
+            var ua = string.IsNullOrWhiteSpace(GetUserAgent()) ? userAgent : GetUserAgent();
+            if (string.IsNullOrWhiteSpace(ua))
+            {
+                ua = "SNV_q7eWZN52fp6tqZ3wVD";
+            }
+            request.Headers.Add("User-Agent", ua);
+
+            var response = await client.SendAsync(request);
+            var responseBody = await response.Content.ReadAsStringAsync();
+
+            switch (response.StatusCode)
+            {
+                case System.Net.HttpStatusCode.OK:
+                    var successData = JsonConvert.DeserializeObject<ApiSuccessResponse<ProductAutomationList_Data>>(responseBody);
+                    if (successData?.Data != null)
+                    {
+                        result.WithValue(successData.Data);
+                        result.WithSuccess("Done!");
+                    }
+                    else
+                    {
+                        result.WithError("No data in response");
+                    }
+                    break;
+                case System.Net.HttpStatusCode.NotFound:
+                case System.Net.HttpStatusCode.BadRequest:
+                case System.Net.HttpStatusCode.UnprocessableContent:
+                case System.Net.HttpStatusCode.Unauthorized:
+                    var errorData = JsonConvert.DeserializeObject<ApiErrorResponse>(responseBody);
+                    List<string> errors = errorData!.Errors
+                                          .SelectMany(err => err.ErrorMessages)
+                                          .ToList();
+                    errors.Insert(0, errorData.Message);
+                    result.WithErrors(errors);
+                    break;
+                case System.Net.HttpStatusCode.Forbidden:
+                default:
+                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
+                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    break;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
+            result.WithError(errorMessage: msg);
+        }
+        catch (Exception ex)
+        {
+            var msg = $"{ex.Message}";
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += $", Inner: {ex.InnerException.Message}";
+            }
+            Serilog.Log.Error($"{GetThis()}: {msg}");
             result.WithError(errorMessage: msg);
         }
         return result.ConvertToDtxResult();

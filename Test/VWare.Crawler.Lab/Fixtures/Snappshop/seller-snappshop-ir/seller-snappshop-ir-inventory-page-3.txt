@@ -1,0 +1,644 @@
+request:
+
+Method: GET
+URL
+https://seller.snappshop.ir/inventory?page=3
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+uuid=89828b63-d8b2-4486-b54a-c678f725ed72; _ga=GA1.1.2142886440.1766823305; _hjSession_3548329=eyJpZCI6IjVkZmY5NWM1LTA3NTUtNGJkMi05ZDAxLTNkZjgyODcyZWNiNyIsImMiOjE3NjY4MjMzMDUxMjgsInMiOjAsInIiOjAsInNiIjowLCJzciI6MCwic2UiOjAsImZzIjoxLCJzcCI6MH0=; access-token=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxMDUiLCJqdGkiOiJkNWM3NzBkOTk4MTY5NzMxYzljMmIwMWNmODczY2FhMWU3YzdjYTFjNGIxNTVjODZmOTZmZDQ1YjRlN2I2MTdlNjllZjIzZTAyNjA2ZmUwOCIsImlhdCI6MTc2NjgyMzI2NS44NzY4MywibmJmIjoxNzY2ODIzMjY1Ljg3NjgzMiwiZXhwIjoxNzY3NDI4MDY1Ljg3NDcyOSwic3ViIjoiMjU0MDIxIiwic2NvcGVzIjpbInJvbGU6c2VsbGVyIl0sImF1dGhvcml6YXRpb25fZGV0YWlscyI6W3sidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvcXVldWU6bXF0dC0qL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCIsIndyaXRlIiwiY29uZmlndXJlIl19LHsidHlwZSI6InB1c2giLCJsb2NhdGlvbnMiOlsiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtZ2VlYW56IiwiY2x1c3RlcjoxMDUvdmhvc3Q6cHMvZXhjaGFuZ2U6YW1xLnRvcGljL3JvdXRpbmcta2V5OnYtcTdlV1pOIl0sImFjdGlvbnMiOlsicmVhZCJdfV19.O4FUUL1g3EddzNelTgmBgnN5CfWUh6IhkIQGlB19gdYysD4fIaeYsSZYQFA-Jf9Z5LKIM5-ERepCKNbEkT8HHQnhHQbAAS5SWR9QBGT5Z9I9cZaXCAsE8yZYHb_z8i0wP-FCOTp9CrvzcONx8nU4NDVZUvcUumZXEzbyPVeOOIAy9OfIGWri4V0TL5V0sUo1AyQp4pVbDYwe-W-iwtj9Kn8qArfKiBVnDUbJ442I_-b5nTDKfofx5i10yX9pCQiK9q55ob5L6SywHxbvakFjb0Fgp6ZqVmrfajKWG99t26tIhdEOKAbHW--KmsdddKpITiArOVdcsceEi56JjyAnXawn7A9Gx0t4fsTu9E_jpQVuSAMyiZwMbBWbrMCEMNnVq68E4WqqchTnUaWmOWSnIQqNl23DOHb8Bp4SWoMYcz94pe73WAcgWsstuGtpMkECmPCbQtXE5QYvoTuSXLy43qwf-Y7yceH3QTh0OWq8lX3Sqohp9jkdQw5wk19Hd_iDYARcCvV_R1nfiTOV4AbHc9H06vKEBcK8AHBD9OCaLMtCIP_0jvMyZZEz0d9RpkGOsIqt_UF5VXjQ_-TYXIVtCfwNESj90T9xYzM-JUh9jgwME4-gjAiZO4LSvKShmO2YPUz-zUEVHZar64dleLPEMVU2XvGga9_58KnM_ugJM18; _hjSessionUser_3548329=eyJpZCI6Ijc3YTVjYzJkLWIwZTEtNTc5Ni1hNGZhLTRiM2EyZTc0YTI2MiIsImNyZWF0ZWQiOjE3NjY4MjMzMDUxMjcsImV4aXN0aW5nIjp0cnVlfQ==; _ga_5W96XG3GV0=GS2.1.s1766823305$o1$g1$t1766824899$j34$l0$h0
+Host:
+seller.snappshop.ir
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+
+response:
+Status: 200 OK
+Headers
+Accept-Ranges:
+bytes
+Connection:
+keep-alive
+Content-Encoding:
+gzip
+Content-Security-Policy:
+default-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.clarity.ms data: 'unsafe-inline' https://apix.snappshop.ir data: *.snappshop.ir shop-cdn.snapp.company cdn.snappfood.ir private-assets.s3.thr1.sotoon.ir statics.snapp.ir snappshop.ir blob: cdn.snappshop.ir; connect-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.webengage.com webengage.com *.snappmaps.ir *.hotjar.io *.hotjar.com wss://*.hotjar.com clarity.ms *.clarity.ms snappshop.ir *.snappshop.ir sentry.snapp.ninja wss://push.snappshop.ir https://apix.snappshop.ir data: ws://seller.snappshop.ir 87.247.187.222 *.snappshop.ir shop-cdn.snapp.company cdn.snappfood.ir private-assets.s3.thr1.sotoon.ir statics.snapp.ir snappshop.ir blob: cdn.snappshop.ir; script-src 'self' seller.snappshop.ir *.seller.snappshop.ir *.googletagmanager.com googletagmanager.com *.google-analytics.com google-analytics.com *.webengage.com shop-cdn.snapp.company cdn.snappshop.ir *.hotjar.com clarity.ms *.clarity.ms blob: data: 'unsafe-inline' 'unsafe-eval' cdn.snappshop.ir; child-src none cdn.snappshop.ir; worker-src 'self' blob: cdn.snappshop.ir; frame-src 'self' webengage.co *.webengage.co cdn.snappshop.ir; style-src 'self' seller.snappshop.ir *.seller.snappshop.ir 'unsafe-inline' cdn.snappshop.ir; font-src 'self' seller.snappshop.ir *.seller.snappshop.ir cdn.snappshop.ir shop-cdn.snapp.company 'unsafe-inline' cdn.snappshop.ir;
+Content-Type:
+text/html; charset=utf-8
+Date:
+Sat, 27 Dec 2025 08:40:53 GMT
+Etag:
+"ttnhiytt3xik4"
+Permissions-Policy:
+fullscreen=(self "https://seller.snappshop.ir"), geolocation=(), web-share=()
+Referrer-Policy:
+strict-origin-when-cross-origin
+Server:
+Sotoon CDN
+Strict-Transport-Security:
+max-age=31536000
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Dns-Prefetch-Control:
+on
+X-Frame-Options:
+SAMEORIGIN
+X-Powered-By:
+Next.js
+X-Xss-Protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1037
+X-ZRK-US:
+200
+
+
+respose body:
+<!DOCTYPE html>
+<html lang="fa-IR">
+
+<head>
+  <meta charSet="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="next-head-count" content="2" />
+  <link rel="preconnect" href="https://seller.snappshop.ir" />
+  <link rel="preconnect" href="https://cdn.snappshop.ir" />
+  <link rel="preconnect" href="https://apix.snappshop.ir" />
+  <link rel="preconnect" href="https://www.google-analytics.com" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://www.clarity.ms" crossorigin="anonymous" />
+  <script id="gtm-script" type="text/javascript">
+    (function(w, d, s, l, i) {
+      w[l] = w[l] || [];
+      w[l].push({
+        'gtm.start': new Date().getTime(),
+        event: 'gtm.js'
+      });
+      if ('{"gtm.blocklist":[""]}') {
+        w[l].push('{"gtm.blocklist":[""]}')
+      };
+      var f = d.getElementsByTagName(s)[0],
+        j = d.createElement(s),
+        dl = l != 'dataLayer' ? '&l=' + l : '';
+      j.async = true;
+      j.src =
+        'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', 'GTM-MC6GD68');
+  </script>
+  <script id="hotjar_script_tag" type="text/javascript">
+    (function(h, o, t, j, a, r) {
+      h.hj = h.hj || function() {
+        (h.hj.q = h.hj.q || []).push(arguments)
+      };
+      h._hjSettings = {
+        hjid: 3548329,
+        hjsv: 6
+      };
+      a = o.getElementsByTagName('head')[0];
+      r = o.createElement('script');
+      r.async = 1;
+      r.src = t + h._hjSettings.hjid + j + h._hjSettings.hjsv;
+      a.appendChild(r);
+    })(window, document, 'https://static.hotjar.com/c/hotjar-', '.js?sv=');
+  </script>
+  <link rel="preload" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/8b6ecc5bd64a037e.css" as="style" />
+  <link rel="stylesheet" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/8b6ecc5bd64a037e.css" data-n-g="" />
+  <link rel="preload" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/02f43583081e3f46.css" as="style" />
+  <link rel="stylesheet" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/02f43583081e3f46.css" data-n-p="" />
+  <link rel="preload" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/8df875a3d199b64e.css" as="style" />
+  <link rel="stylesheet" href="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/css/8df875a3d199b64e.css" data-n-p="" /><noscript data-n-css=""></noscript>
+  <script defer="" nomodule="" src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/polyfills-c67a75d1b6f99dc8.js"></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/webpack-fad1bd82a801ffa4.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/framework-fee8a7e75612eda8.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/main-ea49847a62111933.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/pages/_app-7103eeb859f0a684.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/9923-ffb601a534c7343d.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/8228-347d7b472ad9446c.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/6960-1bed9d3cdf767f02.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/2050-ce0ec75775500548.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/1673-1f934e16627c43d1.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/130-87ef533200606bb1.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/chunks/pages/inventory-85964ef756f4f1d5.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/DShTrnbsp-75R5J8X9UV2/_buildManifest.js" defer=""></script>
+  <script src="https://cdn.snappshop.ir/seller-production-assets/1.160.3-20/_next/static/DShTrnbsp-75R5J8X9UV2/_ssgManifest.js" defer=""></script>
+</head>
+
+<body><noscript>Your browser does not support JavaScript!</noscript><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MC6GD68" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <div id="__next"></div>
+  <script id="__NEXT_DATA__" type="application/json">
+    {
+      "props": {
+        "pageProps": {},
+        "__lang": "fa-IR",
+        "__namespaces": {
+          "common": {
+            "copy": "کپی متن",
+            "new": "جدید",
+            "greeting": "خوش آمدید",
+            "please-fill-the-field": "لطفا فیلد را کامل کنید",
+            "male": "مرد",
+            "female": "زن",
+            "field-is-incorrect": "{{ field }} وارد شده نامعتبر است",
+            "field-is-required": "{{ field }} را وارد نمایید",
+            "field-has-to-be-x-digits-long": "{{ field }} باید  {{ length }} رقم باشد",
+            "field-maximum-size": "{{ field }} باید حداکثر {{ max }} کاراکتر داشته باشد",
+            "field-has-incorrect-size": "{{ field }} باید بیشتر از {{ min }} و کمتر از {{ max }} کاراکتر داشته باشد",
+            "you-have-to-change-the-fields-which-has-error": "شما باید فیلد های دارای ارور را تغییر دهید",
+            "comma": "،",
+            "category": "دسته بندی",
+            "brand": "برند",
+            "search": "جستجو",
+            "min-query-length": "برای جستجو حداقل {{ length }} حرف وارد کنید",
+            "group": "گروه",
+            "time-period": "{{start}} تا {{end}}",
+            "from-till-time-period": "از {{start}} تا {{end}}",
+            "none": "ندارد",
+            "all": "همه",
+            "today": "امروز",
+            "time": "ساعت",
+            "date-and-time": "تاریخ و ساعت",
+            "status": "وضعیت",
+            "until": "الی",
+            "sku": "کد محصول فروشنده",
+            "product-number": "کد محصول",
+            "number": "عدد",
+            "cancel": "انصراف",
+            "confirm": "تایید",
+            "summarize": "{{word}}‌ها",
+            "min-char-err-msg": "حداقل تعداد کاراکتر {{min}} هست",
+            "mandatory": "الزامی",
+            "request-error-description": "برای بررسی مجدد لطفا موارد زیر را تغییر دهید:",
+            "toman": "تومان",
+            "page-not-found": "متاسفانه، صفحه مورد نظر یافت نشد!",
+            "page-error": "اسنپ شاپ در حال حاضر در دسترس نیست!",
+            "retry": "تلاش مجدد",
+            "back-to-home-page": "بازگشت به صفحه اصلی",
+            "do-not-have-access-to-page": "درحال حاضر امکان دسترسی به این صفحه را ندارید.",
+            "indexed-page-title": "پنل و مرکز فروشندگان - فروشگاه اینترنتی اسنپ شاپ",
+            "no-indexed-page-title": "اسنپ شاپ - فروشندگان",
+            "page-description": "پنل و مرکز فروشندگان - فروشگاه اینترنتی اسنپ شاپ",
+            "default-warranty-original": "ضمانت صحت و اصالت کالا",
+            "default-warranty-fake": "7 روز تضمین بازگشت کالا",
+            "logging-out": "از حساب کاربری خود خارج می‌شوید؟",
+            "confirm-logout": "خارج می‌شوم",
+            "logout": "خروج",
+            "did-not-you-receive-the-otp": "کدی دریافت نکردید؟ ",
+            "try-again": "دریافت مجدد",
+            "try-again-after-some-seconds": "دریافت مجدد {{ seconds }} ثانیه.",
+            "page-not-found-description": "صفحه مورد نظر شما وجود ندارد یا خطای دیگری رخ داده است.",
+            "page-error-description": "متاسفانه خطایی رخ داده است، لطفا چند دقیقه دیگر دوباره تلاش کنید.",
+            "warranty": "گارانتی",
+            "tomorrow": "فردا",
+            "sunday": "یک‌‌شنبه",
+            "monday": "دوشنبه",
+            "tuesday": "سه‌شنبه",
+            "wednesday": "چهارشنبه",
+            "thursday": "پنج‌شنبه",
+            "friday": "جمعه",
+            "saturday": "شنبه",
+            "next-days": "{{day}} به بعد",
+            "delivery-address": "آدرس تحویل",
+            "parcel-serial": "شناسه محموله",
+            "see-all-stores": "مشاهده همه فروشگاه‌ها",
+            "there-is-a-problem": "مشکلی به وجود آمده است. لطفا بعدا تلاش نمایید.",
+            "important": "مهم",
+            "back": "بازگشت",
+            "close": "بستن",
+            "step-number": "مرحله {{currentStep}} از {{totalStep}}",
+            "date-picker": {
+              "year-selection": "انتخاب سال",
+              "month-selection": "انتخاب ماه",
+              "day-selection": "انتخاب روز"
+            },
+            "from": "از",
+            "print-parcel-description": "تعداد بسته‌های محموله توسط فروشنده و یا هاب تکمیل می‌شود",
+            "print-all": "پرینت همه",
+            "print": "پرینت",
+            "go": "برو",
+            "understood": "متوجه شدم",
+            "search-placeholder": "متنی را وارد کنید ..",
+            "nothing-found": "موردی یافت نشد.",
+            "download-file": "دانلود فایل",
+            "delete-filter": "حذف فیلتر",
+            "apply-filter": "اعمال",
+            "by": "توسط",
+            "parcel": "بسته",
+            "submit-otp": "تایید کد یکبار مصرف",
+            "drawer": {
+              "description": "امضا قرارداد به صورت ارسال کد تایید به صاحب یا صاحبین امضا وارد شده می‌باشد. و همه صاحبین امضا باید کد ارسال شده را وارد نمایند.",
+              "sign-contract": "امضا قرارداد {{name}}",
+              "send-otp": "ارسال کد تایید",
+              "otp-message": "برای امضا قرارداد ، کد ارسال شده به \u003c0\u003e {{phone}} \u003c/0\u003e را وارد کنید",
+              "approved-message": "قرارداد {{name}} با شماره {{phone}} امضا شد."
+            },
+            "image": "عکس",
+            "video": "ویدیو",
+            "excel": "اکسل",
+            "upload-image-status": "حداقل {{size}} {{type}} را بارگزاری کنید.",
+            "upload-max-size-error": "شما قبلاً حداکثر {{size}} {{file}} را بارگذاری کرده‌اید.",
+            "validation-max-file-size": "سایز فایل {{file}} نباید بیشتر از {{size}} مگابایت باشد.",
+            "upload-image-caption": "حداکثر حجم {{type}} {{size}} مگابایت باشد",
+            "upload-attachment": "بارگذاری پیوست",
+            "validation-invalid-file-type": "فرمت فایل {{name}} درست نمیباشد",
+            "is-optional-status": "می‌توانید تا {{number}} {{type}} را بارگذاری کنید (اختیاری).",
+            "save": "ذخیره",
+            "no-search-result": "موردی یافت نشد"
+          },
+          "panel-layout": {
+            "dashboard": "پیشخوان",
+            "shipments": "محموله‌ها",
+            "shipments-detail": "مشاهده جزئیات محموله",
+            "products": "محصولات",
+            "reports": "گزارشات",
+            "account": "حساب",
+            "logout": "خروج",
+            "profile": "حساب کاربری",
+            "orders": "سفارشات",
+            "campaigns": "تبلیغات",
+            "campaign-product-selection": "انتخاب محصولات",
+            "campaign-product-pricing": "پیشنهاد قیمت",
+            "campaign-request-detail": "جزئیات درخواست",
+            "store-setting": "تنظیمات فروشگاه",
+            "logging-out": "از حساب کاربری خود خارج می‌شوید؟",
+            "confirm-logout": "خارج می‌شوم",
+            "product-management": "مدیریت محصولات",
+            "edit-product": "ویرایش محصول",
+            "add-new-product": "افزودن محصول جدید",
+            "product-list": "لیست محصولات",
+            "add-variation": "ایجاد تنوع",
+            "my-product-list": "لیست محصولات من",
+            "sellers-support-center": "مرکز پشتیبانی فروشندگان",
+            "bulk-update-product": "به‌روزرسانی دسته‌جمعی",
+            "requests": "درخواست‌ها",
+            "my-requests": "درخواست های من",
+            "delivered-products": "گزارش محصولات تحویل داده‌شده",
+            "shipment-expenses": "گزارش هزینه‌های ارسال",
+            "dashboard-message": "{{ name }} عزیز، خوش آمدید.",
+            "seller": "فروشنده",
+            "request-variation": "درخواست تنوع جدید",
+            "request-product": "درخواست محصول جدید",
+            "policies-and-penalties": "قوانین و هزینه‌ها",
+            "panel-contract-alert-not-expired": "قرارداد شما نیازمند به‌روزرسانی میباشد. لطفا تا {{date}} نسبت به مطالعه و تایید قرارداد اقدام نمایید.",
+            "panel-alert-expired": "فروشگاه شما به علت تایید نکردن قرارداد جدید معلق می‌باشد. برای رفع تعلیق نسبت به مطالعه و تایید قرارداد اقدام ‌نمایید.",
+            "alert-button-title": "مطالعه قرارداد",
+            "contract-drawer-title": "به‌روزرسانی قرارداد",
+            "contract-drawer-description": "قرارداد شما نیازمند به‌روزرسانی میباشد. \u003cbr /\u003e لطفا تا \u003cstrong \u003e {{date}} \u003c/strong\u003e اقدام به مطالعه و قبول قرارداد جدید نمایید. درغیر این صورت فروشگاه شما به حالت معلق تغییر خواهد کرد. ",
+            "accept-contract": "قرارداد را قبول دارم",
+            "cancel": "بستن",
+            "description-for-otp-page": "برای تایید، کد ارسال شده به شماره \u003c0\u003e{{ phone }}\u003c/0\u003e را وارد کنید",
+            "contract-accepted": "قرارداد شما با موفقت به‌روزرسانی شد.",
+            "back": "بازگشت",
+            "vendor-phone-number": " موبایل فروشگاه ",
+            "delivery-method-is-not-selected-alert": "برای دریافت سفارش، باید نوع ارسال و ساعات ارسال خود را مشخص کنید.",
+            "delivery-method-is-not-selected-link-title": "تعیین نوع و ساعات ارسال",
+            "express-orders-description": "ارسال سریع کالا حداکثر تا سه ساعت به مشتری از طریق پیک‌های مخصوص اسنپ شاپ.",
+            "normal-orders-description": "ارسال کالا به انبار اسنپ شاپ.",
+            "ship-by-seller-orders-description": "تحویل زیر سه ساعت.",
+            "inventory-warehouse-items-reports": "گزارشات محصولات در انبار",
+            "inventory-warehouse-items-report-details": "مشاهده جزئیات",
+            "blog-tooltip-content": "سوالات متداول و ویدیو های آموزشی",
+            "order": {
+              "orders": "سفارشات",
+              "history": "تاریخچه سفارشات",
+              "express": "سفارشات اکسپرس",
+              "normal": "سفارشات ارسال به انبار",
+              "ship-by-seller": "سفارشات ارسال توسط فروشنده",
+              "return": "مرجوعی",
+              "next-day": "ارسال فوری به انبار",
+              "detail": "مشاهده جزئیات سفارش",
+              "next-day-delivered-consignment": "محموله‌های ارسال شده"
+            },
+            "inbox": {
+              "empty-text": "اعلان جدیدی ندارید!",
+              "title": "اعلان‌ها"
+            },
+            "new": "جدید",
+            "request-brand": "درخواست برند جدید",
+            "request-warranty": "درخواست گارانتی جدید",
+            "ticketing": "درخواست پشتیبانی",
+            "ticketing-category": "انتخاب دسته‌بندی",
+            "contract": {
+              "info": "به روز رسانی قرارداد به صورت ارسال کد تایید به صاحب یا صاحبین امضا وارد شده می‌باشد. و همه صاحبین امضا باید کد ارسال شده را وارد نمایند."
+            }
+          },
+          "dashboard": {
+            "reserved": "رزرو شده",
+            "pending": "درحال بررسی مدارک",
+            "approved": "تایید شده",
+            "rejected": "رد شده",
+            "canceled": "لغو شده",
+            "canceled-description": "ثبت نام شما لغو شده است. برای پیگیری، با پشتیبانی تماس بگیرید.",
+            "participated": "شرکت کرده اید",
+            "your-webinar": "تاریخ دوره آموزشی شما",
+            "webinar": "دوره آموزشی",
+            "document-status": "وضعیت بررسی مدارک",
+            "today-pending-orders": "سفارشات در انتظار تایید امروز",
+            "today-shipped-orders": "سفارشات ارسال امروز",
+            "my-products": "محصولات من",
+            "no-pending-order": "سفارش در انتظاری ندارید!",
+            "no-active-orders": "سفارش فعالی ندارید!",
+            "no-product": "محصولی در فروشگاه خود ندارید!",
+            "please-complete-your-registration": "لطفا ثبت نام خود را تکمیل کنید",
+            "sale-statics": "آمار فروش",
+            "monthly": "ماهیانه",
+            "weekly": "هفتگی",
+            "quarterly": "۳ماهه",
+            "activate-vendor-successfully": "فروشگاه شما با موفقیت فعال شد",
+            "submit-first-product": "اولین محصول خود را ثبت کنید",
+            "add-new-product": "افزودن محصول جدید",
+            "sum-value": "جمع {{value}}",
+            "add-product": "افزودن محصول‌",
+            "sale": "فروش (تومان):",
+            "active": "فعال",
+            "close": "بسته",
+            "suspend": "معلق",
+            "newly-added": "تازه وارد",
+            "pending-status-title": "ثبت‌نام شما باموفقیت انجام شد.",
+            "pending-status-description": "نتیجه بررسی مدارک به شما اطلاع داده خواهد شد.",
+            "automated-sign-up-title": "برای فعال‌سازی نهایی فروشگاه خود اطلاعات زیر را تکمیل نمایید.",
+            "webinar-selection-step": "شرکت در دوره آموزشی",
+            "delivery-method-step": "نوع ارسال",
+            "store-delivery-hour": "ساعات ارسال فروشگاه",
+            "webinar-selection-step-description": "آموزش کار با پنل فروشگاه",
+            "webinar-selection-title": "تاریخ شرکت در دوره آموزشی را انتخاب کنید.",
+            "delivery-method-title": "نوع ارسال خود را مشخص کنید.",
+            "changeable-step-description": "می‌توانید هرزمان از طریق حساب کاربری ویرایش کنید",
+            "delivery-method-step-description": "انتخاب نوع و نحوه ارسال شما",
+            "store-delivery-hour-description": "انتخاب روز و ساعاتی که امکان ارسال محصولات را دارید.",
+            "submit-and-continue": "ثبت و ادامه",
+            "webinar-absent-error": "در تاریخ انتخاب شده شرکت نکرده اید!",
+            "rejected-document-title": "مدارک شما رد شد!",
+            "rejected-document-description": "لطفا مدارک خودرا بررسی و دوباره ارسال کنید.",
+            "rejected-document-link": "بررسی مدارک",
+            "successful-message-automated-sign-up": "اطلاعات تکمیلی با موفقیت ثبت شد.",
+            "webinar-empty-state-title": "متاسفانه دوره آموزشی فعالی وجود ندارد!",
+            "webinar-empty-state-try-again": "لطفا درساعات آینده تلاش کنید.",
+            "join-webinar": "ورود به دوره آموزشی",
+            "webinar-card-title": "برای فعال شدن حساب کاربری نیاز به شرکت در دوره آموزشی دارید.",
+            "webinar-card-description": "بعد از مشاهده کامل ویدیو آموزشی این مرحله برای شما تکمیل خواهد شد",
+            "individual-documents-inform-message": "بعد از بررسی و تایید مدارک به بخش های مختلف پنل کاربری دسترسی خواهید داشت.",
+            "official-documents-inform-message": "بعد از تایید مدارک و امضا قرارداد فیزیکی به بخش های مختلف پنل کاربری دسترسی خواهید داشت.",
+            "store-setting": "تنظیمات فروشگاه",
+            "account-information": "اطلاعات فروشگاه",
+            "blog-slider-title": "آخرین مطالب آموزشی",
+            "sent-at": "ارسال شده در",
+            "see-all": "مشاهده همه",
+            "seller-score": {
+              "title": "امتیاز عملکرد",
+              "empty-description": "امتیاز عملکرد شما بر اساس تامین به موقع ،تعهد ارسال و میزان مرجوعی محاسبه و نمایش داده خواهد شد.",
+              "on-time-delivery-commitment": "تامین به موقع",
+              "no-cancel-commitment": "تعهد ارسال",
+              "no-return-commitment": "بدون مرجوعی",
+              "total-score": "امتیاز کلی شما",
+              "vote": "از {{count}} رای"
+            },
+            "tour": {
+              "faq": "سوالات متداول",
+              "from-to": "{{step}} از {{sum}}",
+              "next": "بعدی",
+              "previous": "قبلی",
+              "understood": "متوجه شدم",
+              "business-days-message": "با استفاده از دکمه زیر می‌توانید ساعات ارسال روزهای شنبه تا چهارشنبه خود را به صورت گروهی و سریع تر وارد کنید.",
+              "profile-message": "برای مشاهده فروشگاه، ورود به اطلاعات حساب کاربری و تنظیمات فروشگاه از این قسمت استفاده کنید. ",
+              "faq-message": "برای مشاهده سوالات متداول و ویدیو های آموزشی از این قسمت استفاده کنید",
+              "orders-message": "سفارشات اکسپرس، ارسال به انبار و تاریخچه سفارشات شما از این قسمت قابل مشاهده است.",
+              "shipments-message": "محموله‌های ساخته شده از سفارشات ارسال به انبار در این قسمت قرار می‌گیرند.",
+              "products-message": "برای مدیریت محصولات، افزودن محصول جدید، درخواست ها و گزارشات از این قسمت استفاده کنید.",
+              "reports-message": "برای دریافت گزارشات مالی خود از این قسمت اقدام کنید.",
+              "campaign-message": "برای شرکت در کمپین های مختلف و افزایش فروش می‌توانید از این قسمت استفاده کنید"
+            },
+            "limiter": {
+              "action": "مشاهده",
+              "vendor-ignored-auto-nfc-orders": {
+                "text": "\u003c0\u003e{{boldPart}}\u003c/0\u003e لطفا برای دریافت سفارشات جدید نسبت به فعال سازی پنل اکسپرس اقدام کنید",
+                "bold-part": "سفارشات اکسپرس شما بسته شده است. "
+              },
+              "not-found-active-delivery-info": {
+                "text": "\u003c0\u003e{{boldPart}}\u003c/0\u003e",
+                "bold-part": "سفارش‌گیری شما به دلیل نداشتن ظرفیت فروش ارسال به انبار و اکسپرس بسته می‌باشد."
+              }
+            },
+            "gold-price": "قیمت طلا",
+            "last-update": "آخرین بروزرسانی",
+            "register-pin-carousel": "ثبت درخواست جایگاه ویژه جستجو"
+          },
+          "product/inventory-products": {
+            "filters-title": "جستجو محصولات",
+            "filters-description": "محصولی که قصد فعال و غیرفعال کردن، تغییر قیمت، تغییر موجودی و اعمال تخفیف آن را دارید، جستجو کنید",
+            "category": "دسته‌بندی نتایج",
+            "product-status": "وضعیت کالا",
+            "research-input-placeholder": "جستجو نام یا کد محصول",
+            "number-of-existed-products": "{{count}} کالا یافت شد.",
+            "request-new-product-link-title": "افزودن محصول جدید",
+            "request-new-product-card-products-found": "{{count}} کالا یافت شد",
+            "request-new-product-card-products-not-found": "کالایی یافت نشد",
+            "sku": "کد فروشنده",
+            "product-number": "کد محصول",
+            "active": "فعال",
+            "inactive": "غیر فعال",
+            "price": "قیمت (تومان)",
+            "price-with-discount": "قیمت با تخفیف (تومان)",
+            "promotion-price": "قیمت در پروموشن",
+            "promotion-period": "بازه پروموشن",
+            "product-in-promotion": "محصول در پروموشن",
+            "discount-period": "بازه تخفیف",
+            "store-stock": "موجودی مغازه",
+            "snapp-stock": "موجودی انبار اسنپ",
+            "warranty": "گارانتی",
+            "color": "رنگ",
+            "capacity": "سقف سفارش",
+            "edit-product": "ویرایش محصول",
+            "empty-state": "هنوز محصولی در فروشگاه خود ندارید",
+            "inactivation-toast-message": "محصول با موفقیت غیرفعال شد.",
+            "activation-toast-message": "محصول با موفقیت فعال شد.",
+            "stock-status": "وضعیت موجودی",
+            "all": "همه",
+            "available": "موجود",
+            "almost-out-of-stock": "درحال اتمام",
+            "out-of-stock": "ناموجود",
+            "shop-available": "موجود در انبار اسنپ شاپ",
+            "batch-update": "ویرایش گروهی",
+            "please-use-desktop": "خواهشا از یک دستگاه دسکتاپ استفاده کنید.",
+            "actions": {
+              "add-variation": "افزودن تنوع",
+              "activate": " فعال کردن",
+              "inactivate": "غیر فعال کردن",
+              "clone": "تغییر جزیی و تبدیل به کالای جدید",
+              "tour-title": "امکان تغییر جزیی و تبدیل به کالای جدید",
+              "tour-content": "در صورتی که نیاز دارید یک محصول را ویرایش و به صورت کالای جدید ثبت کنید، امکان (تغییر جزیی و تبدیل به کالای جدید) برای محصولات از این دکمه قابل دسترسی است. ",
+              "inactivate-title": "از غیرفعال کردن محصول اطمینان دارید؟",
+              "inactivate-description": "در صورت وجود سفارش فعال از این محصول و عدم تامین سفارش، جریمه اعمال خواهد شد.",
+              "inactivate-confirm": "بله، غیرفعال میکنم"
+            },
+            "filters": {
+              "delete": "حذف فیلتر",
+              "submit": "اعمال"
+            },
+            "buy-box": {
+              "title": "بای باکس",
+              "include": "برنده بای باکس",
+              "not-included": "بدون بای باکس",
+              "is-won": "برنده بای باکس",
+              "pricing-is-active": "کاهش قیمت هوشمند فعال"
+            }
+          },
+          "product/product-common": {
+            "min-price-error": "قیمت باید بین ۱,۰۰۰ تا ۱,۰۰۰,۰۰۰,۰۰۰ تومان باشد.",
+            "price-step-error": "۳ رقم آخر قیمت باید ۰ باشد.",
+            "incorrect-dimension": "{{field}} باید بین ۱ تا ۳۰۰ سانتی‌متر باشد.",
+            "incorrect-weight": "وزن باید بین ۱ تا ۵۰۰۰۰۰ گرم باشد.",
+            "product-successfully-added": "{{product}} با موفقیت به محصولات فروشگاه شما اضافه شد.",
+            "add-another-variation": "افزودن تنوع دیگر",
+            "invalid-capacity": "سقف سفارش باید بین ۱ تا ۹۹۹ باشد.",
+            "edit-product": "ویرایش محصول",
+            "product-brand": "برند یا نام سازنده کالا",
+            "submit-request": "ثبت درخواست",
+            "request-was-successful": "درخواست شما با موفقیت ثبت شد.",
+            "fields-should-be-filled": "تمامی فیلدها باید پر شوند.",
+            "is-uploading": "درحال بارگذاری",
+            "remove-image": "حذف تصویر",
+            "no-revert-on-image-removal": "در صورت حذف تصویر امکان بازگرداندن آن وجود ندارد.",
+            "warranty": {
+              "request-new-warranty": "درخواست ثبت گارانتی جدید",
+              "name": "نام گارانتی",
+              "certificate-serial": "شماره شناسنامه گارانتی",
+              "company-title": "نام شرکت گارانتی کننده",
+              "duration": "مدت زمان گارانتی (ماه)",
+              "warranty-name-helper": "نام گارانتی باید دقیقا مشابه سامانه جامع خدمات پس از فروش باشد.",
+              "warranty-alert": "ابتدا عنوان گارانتی و شماره شناسنامه گارانتی را از سایت زیر پیدا کرده و سپس در این قسمت وارد کنید.",
+              "validate-site": "سامانه جامع خدمات پس از فروش"
+            },
+            "brand": {
+              "request-new": "درخواست ثبت برند جدید",
+              "title": "نام فارسی برند",
+              "title-en": "نام انگلیسی برند",
+              "domestic": "برند ایرانی",
+              "foreign": "برند خارجی",
+              "brand-alert": "برند ایرانی فاقد «گواهی ثبت علامت تجاری» در اسنپ شاپ ثبت نمی‌شود.",
+              "upload-logo": "بارگذاری لوگو برند",
+              "upload-logo-description": "تصویر آپلود شده باید به صورت مربعی و حداقل طول و عرض ۴۰۰ باشد.",
+              "upload-placeholder": "لوگو برند را \u003c0\u003e بارگذاری کنید \u003c/0\u003e ",
+              "is-domestic": "نوع برند",
+              "certificate-image": "بارگذاری تصویر ثبت برند",
+              "upload-image": "تصویر ثبت برند را \u003c0\u003e بارگذاری کنید \u003c/0\u003e "
+            },
+            "understood": "متوجه شدم",
+            "heavy-product": {
+              "title": "ارسال محصولات فوق سنگین",
+              "description": "قابلیت ارسال محصولات فوق سنگین (یخچال، ماشین لباسشویی و...) برای شما فعال نشده است.",
+              "sub-description": "بعد از بررسی کارشناسان ما در صورتی که واجد شرایط باشید با شما تماس گرفته خواهد شد."
+            },
+            "file-size-alert": "حجم تصویر از ۱۰ مگابایت باید کمتر باشد.",
+            "retry": "تلاش مجدد",
+            "new-pricing-methods-title": "روش های جدید برای قیمت گذاری محصولات اضافه شده است. لطفا آنها را بررسی نمایید.",
+            "see-details": "مشاهده جزيیات",
+            "product-section-title": "اطلاعات محصول",
+            "packing-section-title": "اطلاعات بسته‌بندی",
+            "gold-price": "قیمت طلا",
+            "product-price": "قیمت محصول",
+            "wage": "اجرت ساخت",
+            "profit": "سود",
+            "tax": "مالیات",
+            "weight": "وزن",
+            "other-prices": "متعلقات (اختیاری)",
+            "total-price": "قیمت کل",
+            "tooltip-content-title": "نحوه محاسبه قیمت کل: ",
+            "required-filed-error": "وارد کنید.",
+            "max-value-error": "حداکثر مقدار: 100",
+            "edit": {
+              "button-text": "ویرایش",
+              "title": "ویرایش تصویر",
+              "crop": "برش تصویر",
+              "remove-background": "حذف بک‌گراند",
+              "rotate": "چرخش",
+              "delete-image": "حذف این تصویر",
+              "delete": "حذف",
+              "disabled-rotation": "ابتدا تصویر خود را برش دهید و سپس در صورت نیاز بچرخانید."
+            },
+            "delete-filter": "حذف فیلتر",
+            "buy-box": {
+              "smart-pricing": "کاهش هوشمند قیمت",
+              "tour-content": "با فعال‌سازی این قابلیت، شانس شما برای دریافت بای‌باکس افزایش می‌یابد.",
+              "understood": "متوجه شدم",
+              "modal-title": "کاهش هوشمند قیمت برای بای‌باکس",
+              "alert-title": "ابزار کاهش قیمت هوشمند به شما کمک می‌کند تا راحت‌تر برنده بای‌باکس شوید.",
+              "alert-title-description": "با فعال‌سازی این قابلیت: ",
+              "alert-messages": ["کاهش قیمت به‌صورت تدریجی و تا حداقل قیمت پیشنهادی شما ادامه پیدا می‌کند.", "تا زمانی که کاهش هوشمند قیمت فعال است، نمی‌توانید قیمت را به‌صورت دستی تغییر دهید یا تخفیف اعمال کنید.", "کاهش قیمت به صورت تخفیف نسبت به برنده بای‌باکس قبلی تنظیم می‌شود."],
+              "see-rules": "مشاهده قوانین"
+            },
+            "price-reduction": {
+              "active": "فعال",
+              "inactive": "غیرفعال",
+              "activation": "فعال‌سازی کاهش هوشمند قیمت",
+              "amount-title": "چند تومان قیمت محصول شما کمتر از بای‌باکس تنظیم شود؟",
+              "reduction-label": "مبلغ کاهش",
+              "reduction-helper": "مبلغ کاهش باید بیشتر از {{min}} تومان باشد",
+              "after-reduction": "قیمت فروش شما بعد از کاهش هوشمند",
+              "after-reduction-helper": "قیمت فعلی بای باکس: {{price}} تومان",
+              "limitation-message": "تا چه مبلغی مایلید قیمت محصول کاهش یابد؟",
+              "limitation-label": "مبلغ",
+              "limitation-helper": "حداقل قیمت پیشنهادی را وارد کنید تا اگر قیمت به این حد برسد، کاهش متوقف شود.",
+              "successful-message": "کاهش هوشمند قیمت برای بای‌باکس این محصول {{ status }} شد."
+            },
+            "active-pricing": {
+              "sell-price": "قیمت فروش",
+              "activation-title": "کاهش هوشمند فعال است",
+              "tooltip-message": "تا زمانی که کاهش هوشمند قیمت فعال است امکان تخفیف گذاری دستی را ندارید."
+            },
+            "reference-price-tooltip-title": "به دلیل قیمت گذاری خارج از قیمت مرجع امکان تخفیف گذاری را ندارید.",
+            "uploader": {
+              "main": "بارگذاری تصویر اصلی",
+              "album": "بارگذاری تصویر آلبوم",
+              "ai-suggestion": "پیشنهاد AI: "
+            }
+          }
+        }
+      },
+      "page": "/inventory",
+      "query": {
+        "page": "3"
+      },
+      "buildId": "DShTrnbsp-75R5J8X9UV2",
+      "assetPrefix": "https://cdn.snappshop.ir/seller-production-assets/1.160.3-20",
+      "isFallback": false,
+      "isExperimentalCompile": false,
+      "appGip": true,
+      "scriptLoader": []
+    }
+  </script>
+</body>
+
+</html>

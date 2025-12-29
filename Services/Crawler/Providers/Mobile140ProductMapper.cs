@@ -41,12 +41,12 @@ namespace Crawler.Providers
             foreach (var variant in product.Variants)
             {
                 var cashOption = SelectCashOption(variant);
-                if (cashOption == null)
+                if (cashOption == null || !cashOption.Amount.HasValue)
                 {
                     continue;
                 }
 
-                var priceOriginal = cashOption.Amount;
+                var priceOriginal = cashOption.Amount.Value;
                 var rebateAmount = cashOption.Rebate?.Amount ?? 0;
                 var priceWithDiscount = priceOriginal;
                 var discountPercent = 0;
@@ -208,8 +208,8 @@ namespace Crawler.Providers
             }
 
             return variant.Options
-                .Where(option => option != null && IsCashOption(option))
-                .OrderBy(option => option.Amount)
+                .Where(option => option != null && IsCashOption(option) && option.Amount.HasValue)
+                .OrderBy(option => option.Amount!.Value)
                 .FirstOrDefault();
         }
 

@@ -1,4 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using Domains.Enums;
 using Domains.ViewModels;
 using GiliX.Common;
@@ -11,16 +15,48 @@ namespace VWare.Crawler.Service.Execution
         ProductShopViewModel? SelectedProduct,
         string StatusCode,
         string? Detail,
-        string VariantMatchStatus);
+        string VariantMatchStatus,
+        ColorMatchType ColorMatchType = ColorMatchType.NoMatch);
 
     public sealed class SupplierPriceSelector
     {
         private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
+
+        // Match status constants
         private const string MatchExactColor = "ExactColorOnly";
         private const string MatchExactColorWarranty = "ExactColor+Warranty";
         private const string MatchPartNumber = "PartNumberMatch";
         private const string MatchFallback = "LowestPriceFallback";
         private const string MatchNoPriced = "NoVariantPriced";
+        private const string MatchNoColorMatch = "NoColorMatch";
+        private const string MatchAliasColor = "AliasColorMatch";
+        private const string MatchContainsColor = "ContainsColorMatch";
+        private const string MatchTokenOverlap = "TokenOverlapMatch";
+        private const string MatchSingleVariantFallback = "SingleVariantFallback";
+
+        // Per-supplier color matching configurations
+        // All suppliers default to relaxed matching (known to have color inconsistencies)
+        private static readonly Dictionary<Shop, ColorMatchingConfig> ShopColorConfigs = new()
+        {
+            { Shop.Mobile140, ColorMatchingConfig.Relaxed },
+            { Shop.GooshiOnline, ColorMatchingConfig.Relaxed },
+            { Shop.GooshiShop, ColorMatchingConfig.Relaxed },
+            { Shop.Zitro, ColorMatchingConfig.Relaxed },
+            { Shop.Farnaa, ColorMatchingConfig.Relaxed },
+            { Shop.Kalamik, ColorMatchingConfig.Relaxed },
+            { Shop.Lipak, ColorMatchingConfig.Relaxed },
+            { Shop.TechnoLife, ColorMatchingConfig.Relaxed },
+            { Shop.HamrahTel, ColorMatchingConfig.Relaxed },
+            { Shop.HamrahSeeb, ColorMatchingConfig.Relaxed },
+            { Shop.GooshiPlaza, ColorMatchingConfig.Relaxed },
+            { Shop.Barsam, ColorMatchingConfig.Relaxed },
+            { Shop.Avaneed, ColorMatchingConfig.Relaxed },
+            { Shop.Ctelecom, ColorMatchingConfig.Relaxed },
+            { Shop.PershiaMobile, ColorMatchingConfig.Relaxed },
+            { Shop.TellStar, ColorMatchingConfig.Relaxed },
+            { Shop.SanaHamrah, ColorMatchingConfig.Relaxed },
+            { Shop.Digikala, ColorMatchingConfig.Relaxed },
+        };
 
         public SupplierPriceSelection Select(
             Shop shop,
@@ -34,21 +70,27 @@ namespace VWare.Crawler.Service.Execution
         {
             if (products == null || products.Count == 0)
             {
-                return new SupplierPriceSelection(null, null, "PARSE_FAILED", "no-products", MatchNoPriced);
+                return new SupplierPriceSelection(null, null, "PARSE_FAILED", "no-products", MatchNoPriced, ColorMatchType.NoMatch);
             }
+
+            // Get color matching config for this shop (default to relaxed)
+            var colorConfig = GetColorConfigForShop(shop, preferExactColor);
+            var colorMatcher = new ColorMatcher(colorConfig);
 
             var normalizedColor = string.IsNullOrWhiteSpace(color) ? mainColor.Trim() : color.Trim();
             var normalizedPartNumber = NormalizeToken(requestedPartNumber);
 
+            // Filter to priced variants
             var priced = products
                 .Where(p => GetFinalPriceValue(p).HasValue)
                 .ToList();
 
             if (priced.Count == 0)
             {
-                return new SupplierPriceSelection(null, null, "NOT_FOUND", "no-priced-variants", MatchNoPriced);
+                return new SupplierPriceSelection(null, null, "NOT_FOUND", "no-priced-variants", MatchNoPriced, ColorMatchType.NoMatch);
             }
 
+            // Filter to in-stock variants
             var inStock = priced.Where(IsInStock).ToList();
             if (inStock.Count == 0)
             {
@@ -56,36 +98,105 @@ namespace VWare.Crawler.Service.Execution
                     .OrderBy(p => GetFinalPriceValue(p)!.Value)
                     .FirstOrDefault();
 
-                return new SupplierPriceSelection(null, fallback, "OUT_OF_STOCK", "out-of-stock", MatchNoPriced);
+                return new SupplierPriceSelection(null, fallback, "OUT_OF_STOCK", "out-of-stock", MatchNoPriced, ColorMatchType.NoMatch);
             }
 
-            var candidates = inStock;
-            if (!string.IsNullOrWhiteSpace(normalizedColor) && preferExactColor)
+            // Try color matching using the new multi-step matcher
+            var (colorMatchedVariant, colorMatchResult) = colorMatcher.SelectBestMatch(
+                normalizedColor,
+                inStock,
+                p => p.Color);
+
+            if (!colorMatchResult.IsMatch)
             {
-                var exactColorMatches = candidates
-                    .Where(p => IsExactColorMatch(p.Color, normalizedColor))
+                // No color match found
+                var detail = ColorMatcher.GetStatusDetail(colorMatchResult.MatchType, colorMatchResult.MatchDetail);
+                return new SupplierPriceSelection(null, null, "NOT_FOUND", detail, MatchNoColorMatch, ColorMatchType.NoMatch);
+            }
+
+            // We have color matches - filter to color-matched variants
+            var colorMatchedVariants = FilterByColorMatch(inStock, normalizedColor, colorMatcher);
+            if (colorMatchedVariants.Count == 0)
+            {
+                // Should not happen if colorMatchResult.IsMatch, but be safe
+                colorMatchedVariants = new List<ProductShopViewModel> { colorMatchedVariant! };
+            }
+
+            // Apply warranty filter if requested
+            var candidates = colorMatchedVariants;
+            if (warrantyMonthsRequested.HasValue)
+            {
+                var warrantyMatches = colorMatchedVariants
+                    .Where(p => ExtractWarrantyMonths(p.Warranty) == warrantyMonthsRequested.Value)
                     .ToList();
 
-                if (exactColorMatches.Count > 0)
+                if (warrantyMatches.Count > 0)
                 {
-                    candidates = exactColorMatches;
+                    candidates = warrantyMatches;
                 }
+                // If no warranty match, continue with color-matched variants (don't fail)
             }
 
-            var selection = SelectBestCandidate(candidates, normalizedColor, warrantyMonthsRequested, normalizedPartNumber, preferExactColor);
+            // Select best candidate considering part number and price
+            var selection = SelectBestCandidate(candidates, normalizedColor, warrantyMonthsRequested, normalizedPartNumber, colorMatcher);
             if (selection == null)
             {
-                return new SupplierPriceSelection(null, null, "NOT_FOUND", "no-candidate", MatchNoPriced);
+                var detail = ColorMatcher.GetStatusDetail(colorMatchResult.MatchType, colorMatchResult.MatchDetail);
+                return new SupplierPriceSelection(null, null, "NOT_FOUND", detail, MatchNoPriced, colorMatchResult.MatchType);
             }
 
-            var matchStatus = ResolveMatchStatus(selection, normalizedColor, warrantyMonthsRequested, normalizedPartNumber);
+            var matchStatus = ResolveMatchStatus(selection, normalizedColor, warrantyMonthsRequested, normalizedPartNumber, colorMatchResult.MatchType);
             var purchasePrice = GetFinalPriceValue(selection.Product);
             if (!purchasePrice.HasValue || purchasePrice.Value <= 0)
             {
-                return new SupplierPriceSelection(null, selection.Product, "NOT_FOUND", "price-missing", MatchNoPriced);
+                var detail = ColorMatcher.GetStatusDetail(colorMatchResult.MatchType, colorMatchResult.MatchDetail);
+                return new SupplierPriceSelection(null, selection.Product, "NOT_FOUND", "price-missing", MatchNoPriced, colorMatchResult.MatchType);
             }
 
-            return new SupplierPriceSelection(purchasePrice.Value, selection.Product, "OK", null, matchStatus);
+            var statusDetail = ColorMatcher.GetStatusDetail(colorMatchResult.MatchType, colorMatchResult.MatchDetail);
+            return new SupplierPriceSelection(purchasePrice.Value, selection.Product, "OK", statusDetail, matchStatus, colorMatchResult.MatchType);
+        }
+
+        private static ColorMatchingConfig GetColorConfigForShop(Shop shop, bool preferExactColorOverride)
+        {
+            // If caller explicitly requests exact match, use strict config
+            if (preferExactColorOverride)
+            {
+                // Still allow fallback but require exact canonical match
+                return new ColorMatchingConfig
+                {
+                    PreferExactColor = true,
+                    AllowColorFallback = false,
+                    MinTokenOverlapScore = 0.6
+                };
+            }
+
+            // Use shop-specific config or default to relaxed
+            if (ShopColorConfigs.TryGetValue(shop, out var config))
+            {
+                return config;
+            }
+
+            return ColorMatchingConfig.Relaxed;
+        }
+
+        private static List<ProductShopViewModel> FilterByColorMatch(
+            IReadOnlyList<ProductShopViewModel> variants,
+            string requestedColor,
+            ColorMatcher matcher)
+        {
+            var matches = new List<ProductShopViewModel>();
+
+            foreach (var variant in variants)
+            {
+                var result = matcher.Match(requestedColor, variant.Color);
+                if (result.IsMatch)
+                {
+                    matches.Add(variant);
+                }
+            }
+
+            return matches;
         }
 
         private static long? GetFinalPriceValue(ProductShopViewModel product)
@@ -120,7 +231,7 @@ namespace VWare.Crawler.Service.Execution
             string requestedColor,
             int? warrantyMonthsRequested,
             string? requestedPartNumber,
-            bool preferExactColor)
+            ColorMatcher colorMatcher)
         {
             if (candidates.Count == 0)
             {
@@ -130,7 +241,8 @@ namespace VWare.Crawler.Service.Execution
             var scored = candidates
                 .Select((product, index) =>
                 {
-                    var colorScore = GetColorScore(product.Color, requestedColor, preferExactColor);
+                    var colorResult = colorMatcher.Match(requestedColor, product.Color);
+                    var colorScore = GetColorScore(colorResult);
                     var warrantyScore = GetWarrantyScore(product, warrantyMonthsRequested, out var warrantyDelta);
                     var partScore = GetPartNumberScore(product.PartNumber, requestedPartNumber);
                     var totalScore = (colorScore * 100) + (warrantyScore * 10) + partScore;
@@ -143,7 +255,8 @@ namespace VWare.Crawler.Service.Execution
                         warrantyScore,
                         partScore,
                         warrantyDelta,
-                        GetFinalPriceValue(product));
+                        GetFinalPriceValue(product),
+                        colorResult.MatchType);
                 })
                 .OrderByDescending(x => x.TotalScore)
                 .ThenBy(x => x.WarrantyDelta ?? int.MaxValue)
@@ -154,58 +267,22 @@ namespace VWare.Crawler.Service.Execution
             return scored;
         }
 
-        private static int GetColorScore(string? variantColor, string requestedColor, bool preferExactColor)
+        private static int GetColorScore(ColorMatchResult result)
         {
-            if (string.IsNullOrWhiteSpace(requestedColor) || string.IsNullOrWhiteSpace(variantColor))
+            if (!result.IsMatch)
             {
                 return 0;
             }
 
-            if (IsExactColorMatch(variantColor, requestedColor))
+            return result.MatchType switch
             {
-                return 3;
-            }
-
-            if (preferExactColor)
-            {
-                return 0;
-            }
-
-            if (HasAliasColorMatch(variantColor, requestedColor))
-            {
-                return 2;
-            }
-
-            return variantColor.Contains(requestedColor, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        }
-
-        private static bool HasAliasColorMatch(string variantColor, string requestedColor)
-        {
-            if (ColorAliasDictionary.Aliases.TryGetValue(requestedColor, out var aliasList))
-            {
-                foreach (var alias in aliasList)
-                {
-                    if (!string.IsNullOrWhiteSpace(alias) &&
-                        variantColor.Contains(alias, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            if (ColorAliasDictionary.Aliases.TryGetValue(variantColor, out var reverseAliasList))
-            {
-                foreach (var alias in reverseAliasList)
-                {
-                    if (!string.IsNullOrWhiteSpace(alias) &&
-                        alias.Contains(requestedColor, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+                ColorMatchType.Canonical => 4,
+                ColorMatchType.Alias => 3,
+                ColorMatchType.Contains => 2,
+                ColorMatchType.TokenOverlap => 1,
+                ColorMatchType.Fallback => 0,
+                _ => 0
+            };
         }
 
         private static int GetWarrantyScore(ProductShopViewModel product, int? warrantyMonthsRequested, out int? warrantyDelta)
@@ -245,7 +322,8 @@ namespace VWare.Crawler.Service.Execution
             VariantScore selection,
             string requestedColor,
             int? warrantyMonthsRequested,
-            string? requestedPartNumber)
+            string? requestedPartNumber,
+            ColorMatchType colorMatchType)
         {
             var hasRequests = !string.IsNullOrWhiteSpace(requestedColor)
                               || warrantyMonthsRequested.HasValue
@@ -256,22 +334,30 @@ namespace VWare.Crawler.Service.Execution
                 return MatchFallback;
             }
 
-            if (selection.ColorScore >= 3 && selection.WarrantyScore >= 2)
-            {
-                return MatchExactColorWarranty;
-            }
-
+            // Reflect the actual match type achieved
             if (selection.PartNumberScore >= 2)
             {
                 return MatchPartNumber;
             }
 
-            if (selection.ColorScore >= 3)
+            if (selection.ColorScore >= 4 && selection.WarrantyScore >= 2)
+            {
+                return MatchExactColorWarranty;
+            }
+
+            if (selection.ColorScore >= 4)
             {
                 return MatchExactColor;
             }
 
-            return MatchFallback;
+            return colorMatchType switch
+            {
+                ColorMatchType.Alias => MatchAliasColor,
+                ColorMatchType.Contains => MatchContainsColor,
+                ColorMatchType.TokenOverlap => MatchTokenOverlap,
+                ColorMatchType.Fallback => MatchSingleVariantFallback,
+                _ => MatchFallback
+            };
         }
 
         private static bool IsInStock(ProductShopViewModel product)
@@ -303,19 +389,6 @@ namespace VWare.Crawler.Service.Execution
             return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
         }
 
-        private static bool IsExactColorMatch(string? variantColor, string colorFilter)
-        {
-            if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
-            {
-                return false;
-            }
-
-            return string.Equals(
-                variantColor.Trim(),
-                colorFilter.Trim(),
-                StringComparison.OrdinalIgnoreCase);
-        }
-
         private sealed record VariantScore(
             ProductShopViewModel Product,
             int Index,
@@ -324,34 +397,7 @@ namespace VWare.Crawler.Service.Execution
             int WarrantyScore,
             int PartNumberScore,
             int? WarrantyDelta,
-            long? Price);
-
-        private static bool MatchesColor(string variantColor, string colorFilter, bool preferExact)
-        {
-            if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
-                return false;
-
-            if (preferExact)
-            {
-                return string.Equals(
-                    variantColor.Trim(),
-                    colorFilter.Trim(),
-                    StringComparison.OrdinalIgnoreCase);
-            }
-
-            if (variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
-            {
-                foreach (var alias in aliasList)
-                {
-                    if (variantColor.Contains(alias, StringComparison.OrdinalIgnoreCase))
-                        return true;
-                }
-            }
-
-            return false;
-        }
+            long? Price,
+            ColorMatchType MatchType = ColorMatchType.NoMatch);
     }
 }

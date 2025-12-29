@@ -15,6 +15,9 @@ namespace VWare.Calculator.Service.Infrastructure
         }
         #endregion
 
+        /// <summary>
+        /// Get the database context (VWareCrawlerDB - single database for both Crawler and Calculator)
+        /// </summary>
         public ApplicationDbContext DbContext()
         {
             var scope = _serviceProvider.CreateScope();

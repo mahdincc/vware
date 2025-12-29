@@ -22,6 +22,83 @@ namespace Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Domains.CalculatorRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OptionsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("QaExported")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("QaExportedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RunKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("SkippedCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SuccessCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalVariants")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UpdatesAppliedCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CalculatorRuns_RunKey")
+                        .HasFilter("[RunKey] IS NOT NULL");
+
+                    b.HasIndex("StartedAtUtc")
+                        .HasDatabaseName("IX_CalculatorRuns_StartedAtUtc");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_CalculatorRuns_Status");
+
+                    b.HasIndex("Status", "StartedAtUtc")
+                        .HasDatabaseName("IX_CalculatorRuns_Status_StartedAtUtc");
+
+                    b.ToTable("CalculatorRuns", (string)null);
+                });
+
             modelBuilder.Entity("Domains.Crawler", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,6 +280,9 @@ namespace Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CapturedAtUtc")
+                        .HasDatabaseName("IX_CrawlerPages_CapturedAtUtc");
+
                     b.HasIndex("CrawlerRunId")
                         .HasDatabaseName("IX_CrawlerPages_CrawlerRunId");
 
@@ -211,6 +291,9 @@ namespace Persistence.Migrations
 
                     b.HasIndex("SourceShop", "SourceUrl")
                         .HasDatabaseName("IX_CrawlerPages_SourceShop_SourceUrl");
+
+                    b.HasIndex("CrawlerRunId", "SourceUrl", "RawHash")
+                        .HasDatabaseName("IX_CrawlerPages_RunId_SourceUrl_RawHash");
 
                     b.ToTable("CrawlerPages", (string)null);
                 });
@@ -601,6 +684,311 @@ namespace Persistence.Migrations
                     b.ToTable("Shops");
                 });
 
+            modelBuilder.Entity("Domains.SnappShopOfferSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AttributeValueId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("AttributesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BestSupplierName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal?>("BestSupplierPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BestSupplierShop")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BrandTitleEn")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("BrandTitleFa")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("BuyBoxDerivationMode")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("BuyBoxPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BuyBoxSellerName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal?>("CalculatedPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("CalculatorRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("CategoryId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CategoryTitle")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("ColorNormalized")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ColorRaw")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int?>("CompetitorCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CompetitorsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CrawlRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DeliveryTypeText")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FeaturePackJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("HeavyEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("HeavyShipBySellerEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsAvailableInShop")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsAvailableInVendorInventory")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsInBox")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NormalizedVariantKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ParentProductId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PriceUnit")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("PricingMethodUsed")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ProductAvailabilityMeta")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<long?>("ProductNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ProductRating")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("ProductReviewCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductUrl")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("RawDomText")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RawJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SellerRank")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ShipAsapEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("ShipBySellerEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("ShipNormalEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Shop")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ShowRemainingStock")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SkipReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Sku")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("SnappShopProductId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal?>("SpecialPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SpecialPriceDiscountType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("SpecialPricePercentDiscount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Stock")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("TitleFa")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<bool>("UpdateApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("VWareProductVariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VariationId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("VendorHref")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("VendorId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("VendorKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("VendorProductInfoId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("VendorRate")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("VendorTitle")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("WarrantyDuration")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("WarrantyId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("WarrantyTitle")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool?>("WinAdi")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("WinAdiReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool?>("WinBuyBox")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("WinBuyBoxReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool?>("WinExpress")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("WinExpressReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool?>("WinbSarfe")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("WinbSarfeReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalculatorRunId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_CalculatorRunId");
+
+                    b.HasIndex("CrawlRunId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_CrawlRunId");
+
+                    b.HasIndex("NormalizedVariantKey")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_NormalizedVariantKey");
+
+                    b.HasIndex("ProductUrl")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_ProductUrl");
+
+                    b.HasIndex("SnappShopProductId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_SnappShopProductId");
+
+                    b.HasIndex("VWareProductVariantId");
+
+                    b.HasIndex("VariationId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_VariationId");
+
+                    b.HasIndex("VendorId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_VendorId");
+
+                    b.HasIndex("SnappShopProductId", "VariationId", "VendorId", "CrawlRunId")
+                        .HasDatabaseName("IX_SnappShopOfferSnapshots_LatestPerVariant");
+
+                    b.ToTable("SnappShopOfferSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("Domains.SnappShopProduct", b =>
                 {
                     b.Property<Guid>("Id")
@@ -803,6 +1191,15 @@ namespace Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LastCrawledAtUtc")
+                        .HasDatabaseName("IX_SupplierOfferPrices_LastCrawledAtUtc");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_SupplierOfferPrices_Status");
+
+                    b.HasIndex("SupplierName")
+                        .HasDatabaseName("IX_SupplierOfferPrices_SupplierName");
 
                     b.HasIndex("SupplierName", "SupplierUrl", "ColorKey", "WarrantyMonths")
                         .IsUnique()
@@ -1063,6 +1460,31 @@ namespace Persistence.Migrations
                     b.Navigation("VWareProductVariant");
                 });
 
+            modelBuilder.Entity("Domains.SnappShopOfferSnapshot", b =>
+                {
+                    b.HasOne("Domains.CalculatorRun", "CalculatorRun")
+                        .WithMany("SnappShopOfferSnapshots")
+                        .HasForeignKey("CalculatorRunId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Domains.CrawlerRun", "CrawlerRun")
+                        .WithMany()
+                        .HasForeignKey("CrawlRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domains.VWareProductVariant", "VWareProductVariant")
+                        .WithMany()
+                        .HasForeignKey("VWareProductVariantId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("CalculatorRun");
+
+                    b.Navigation("CrawlerRun");
+
+                    b.Navigation("VWareProductVariant");
+                });
+
             modelBuilder.Entity("Domains.SupplierOffer", b =>
                 {
                     b.HasOne("Domains.VWareProductVariant", "VWareProductVariant")
@@ -1093,6 +1515,11 @@ namespace Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Domains.CalculatorRun", b =>
+                {
+                    b.Navigation("SnappShopOfferSnapshots");
                 });
 
             modelBuilder.Entity("Domains.Crawler", b =>

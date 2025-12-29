@@ -29,6 +29,8 @@ namespace VWare.Crawler.Service.Configuration
 
         public bool Smoke { get; set; }
 
+        public bool ResetCircuit { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -111,6 +113,12 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--smoke", StringComparison.OrdinalIgnoreCase))
                 {
                     options.Smoke = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--resetCircuit", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.ResetCircuit = true;
                     continue;
                 }
             }
