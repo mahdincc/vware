@@ -439,3 +439,16 @@ screenshots/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# Local debug/troubleshooting docs (not for repo)
+docs/COMMON_FAILURE_MODES.md
+docs/HOW_TO_DEBUG_PRICING_RUNS.md
+docs/SYSTEM_DEBUG_REPORT.md
+docs/patches/
+
+# Data files and Word docs
+Data/
+
+# Local test fixtures
+Test/VWare.Crawler.Lab/Fixtures/Dollar rates/
+Test/VWare.Crawler.Lab/Fixtures/eways/
