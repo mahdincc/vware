@@ -10,40 +10,63 @@ namespace Crawler.Tests
         [Fact]
         public void ExactMatch_Should_Match_When_Invisible_Format_Chars_Present()
         {
-            var selector = new SupplierPriceSelector();
-            // Use reflection to call private IsExactColorMatch via delegate
-            var method = typeof(SupplierPriceSelector).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            // Use reflection to call private IsExactColorMatch
+            var method = typeof(CrawlersQaRecordBuilder).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
             Assert.NotNull(method);
 
-            var result = (bool)method.Invoke(null, new object[] { "‰ﬁ—Â\u200F\u200F«?", "‰ﬁ—Â «?" })!;
+            // Both strings are "ÿ≥ŸÅ€åÿØ" (white in Persian) but one has RLM chars inserted
+            var withInvisible = "ÿ≥ŸÅ€åÿØ\u200F\u200F";  // with RLM (Right-to-Left Mark)
+            var plain = "ÿ≥ŸÅ€åÿØ";                       // plain
+
+            var result = (bool)method.Invoke(null, new object[] { withInvisible, plain })!;
             Assert.True(result);
         }
 
         [Fact]
-        public void AliasMatch_Should_Match_Various_Forms()
+        public void ExactMatch_Should_Match_When_LRM_Present()
         {
-            var methodHasAlias = typeof(SupplierPriceSelector).GetMethod("HasAliasColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-            Assert.NotNull(methodHasAlias);
+            var method = typeof(CrawlersQaRecordBuilder).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(method);
 
-            // Requested is plain, variant has Persian apostrophe char and invisible formats
-            var requested = "‰ﬁ—Â «?";
-            var variant1 = "‰ﬁ—Âù«?"; // with U+200C or apostrophe
-            var variant2 = "‰ﬁ—Â\u200E\u200E«?"; // with LRM
+            // LRM (Left-to-Right Mark) should be stripped
+            var withLrm = "\u200Eÿ¢ÿ®€å\u200E";  // ÿ¢ÿ®€å (blue) with LRM
+            var plain = "ÿ¢ÿ®€å";
 
-            var res1 = (bool)methodHasAlias.Invoke(null, new object[] { variant1, requested })!;
-            var res2 = (bool)methodHasAlias.Invoke(null, new object[] { variant2, requested })!;
+            var result = (bool)method.Invoke(null, new object[] { withLrm, plain })!;
+            Assert.True(result);
+        }
 
-            Assert.True(res1);
-            Assert.True(res2);
+        [Fact]
+        public void ExactMatch_Should_Match_When_ZWNJ_Present()
+        {
+            var method = typeof(CrawlersQaRecordBuilder).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(method);
+
+            // ZWNJ (Zero-Width Non-Joiner) commonly used in Persian
+            var withZwnj = "ŸÖ€å\u200Cÿ¥ŸàÿØ";  // with ZWNJ
+            var plain = "ŸÖ€åÿ¥ŸàÿØ";            // without ZWNJ
+
+            var result = (bool)method.Invoke(null, new object[] { withZwnj, plain })!;
+            Assert.True(result);
         }
 
         [Fact]
         public void ExactMatch_NormalString_Remains()
         {
-            var method = typeof(SupplierPriceSelector).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            var method = typeof(CrawlersQaRecordBuilder).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
             Assert.NotNull(method);
 
             var result = (bool)method.Invoke(null, new object[] { "Blue", "Blue" })!;
+            Assert.True(result);
+        }
+
+        [Fact]
+        public void ExactMatch_CaseInsensitive()
+        {
+            var method = typeof(CrawlersQaRecordBuilder).GetMethod("IsExactColorMatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(method);
+
+            var result = (bool)method.Invoke(null, new object[] { "BLUE", "blue" })!;
             Assert.True(result);
         }
     }

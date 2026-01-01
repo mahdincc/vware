@@ -191,7 +191,27 @@ namespace VWare.Crawler.Service.Sinks
 
         private static string NormalizeColor(string? color)
         {
-            return string.IsNullOrWhiteSpace(color) ? string.Empty : color.Trim();
+            return string.IsNullOrWhiteSpace(color) ? string.Empty : StripInvisibleChars(color.Trim());
+        }
+
+        /// <summary>
+        /// Strips invisible Unicode formatting characters commonly found in Persian/RTL text.
+        /// </summary>
+        private static string StripInvisibleChars(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+            {
+                return input;
+            }
+
+            // Remove: RLM, LRM, ZWNJ, ZWJ, Zero-Width Space, BOM
+            return input
+                .Replace("\u200F", "", StringComparison.Ordinal)  // Right-to-Left Mark
+                .Replace("\u200E", "", StringComparison.Ordinal)  // Left-to-Right Mark
+                .Replace("\u200C", "", StringComparison.Ordinal)  // Zero-Width Non-Joiner
+                .Replace("\u200D", "", StringComparison.Ordinal)  // Zero-Width Joiner
+                .Replace("\u200B", "", StringComparison.Ordinal)  // Zero-Width Space
+                .Replace("\uFEFF", "", StringComparison.Ordinal); // BOM
         }
 
         private static bool IsExactColorMatch(string? variantColor, string colorFilter)
@@ -202,8 +222,8 @@ namespace VWare.Crawler.Service.Sinks
             }
 
             return string.Equals(
-                variantColor.Trim(),
-                colorFilter.Trim(),
+                StripInvisibleChars(variantColor.Trim()),
+                StripInvisibleChars(colorFilter.Trim()),
                 StringComparison.OrdinalIgnoreCase);
         }
 
@@ -257,24 +277,27 @@ namespace VWare.Crawler.Service.Sinks
 
         private static bool HasAliasColorMatch(string variantColor, string colorFilter)
         {
-            if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
+            var normalizedVariant = StripInvisibleChars(variantColor);
+            var normalizedFilter = StripInvisibleChars(colorFilter);
+
+            if (ColorAliasDictionary.Aliases.TryGetValue(normalizedFilter, out var aliasList))
             {
                 foreach (var alias in aliasList)
                 {
                     if (!string.IsNullOrWhiteSpace(alias) &&
-                        variantColor.Contains(alias, StringComparison.OrdinalIgnoreCase))
+                        normalizedVariant.Contains(alias, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }
                 }
             }
 
-            if (ColorAliasDictionary.Aliases.TryGetValue(variantColor, out var reverseAliasList))
+            if (ColorAliasDictionary.Aliases.TryGetValue(normalizedVariant, out var reverseAliasList))
             {
                 foreach (var alias in reverseAliasList)
                 {
                     if (!string.IsNullOrWhiteSpace(alias) &&
-                        alias.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
+                        alias.Contains(normalizedFilter, StringComparison.OrdinalIgnoreCase))
                     {
                         return true;
                     }

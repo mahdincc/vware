@@ -70,7 +70,8 @@ namespace Crawler.Tests
         [Fact]
         public void ParseVariantLabels_ShouldCaptureWarrantyAndPartNumber()
         {
-            var path = FindFixturePath("SE 2024 - In Stock apple smartwatch product page.html");
+            // File: خرید ساعت هوشمند اپل SE 2024 - قیمت و ویژگی_ها _ گوشی آنلاین - In Stock apple smartwatch product page.html
+            var path = FindFixturePath("اپل SE 2024");
             var html = LoadHtml(path);
             var provider = new GooshiOnlineProvider();
 
