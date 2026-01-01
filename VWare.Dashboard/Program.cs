@@ -52,7 +52,7 @@ app.MapFallbackToPage("/_Host");
 // lightweight health/log endpoints (optional)
 app.MapGet("/api/simple-status", (IWebHostEnvironment env) =>
 {
-    return Results.Json(new { running = true, lastRun = DateTime.Now, environment = env.EnvironmentName });
+    return Results.Json(new { running = true, lastRun = DateTimeOffset.UtcNow, environment = env.EnvironmentName });
 });
 
 app.Run();

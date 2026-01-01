@@ -41,7 +41,7 @@ namespace VWare.Dashboard.Controllers
         public ActionResult<string[]> GetLogs()
         {
             // Return newest first, limit to 100 entries
-            var items = _logs.ToArray().Reverse().Take(100).ToArray();
+            var items = _logs.Reverse().Take(100).ToArray();
             return Ok(items);
         }
 

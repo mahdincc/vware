@@ -513,7 +513,7 @@ namespace VWare.TelegramBot.Service.Handlers
         {
             _cache.Set<UserDataModel>(currentUser.ChatId,
                                           currentUser,
-                                          DateTimeOffset.Now.AddHours(8));
+                                          DateTimeOffset.UtcNow.AddHours(8));
         }
 
         private UserDataModel GetCurrentUser(string chatId)

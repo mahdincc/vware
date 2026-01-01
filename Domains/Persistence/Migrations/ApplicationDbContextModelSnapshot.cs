@@ -1011,6 +1011,11 @@ namespace Persistence.Migrations
                     b.Property<DateTime>("InsertDateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("InsertDateTimeUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 

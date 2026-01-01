@@ -18,8 +18,12 @@ public class SnappShopProduct :
         // شاپ‌کد ثابت SnappShop
         ShopCode = "q7eWZN";
 
-        // برای اینکه مقدار خالی نداشته باشی
-        InsertDateTime = DateTime.Now;
+        // Set both for backwards compatibility during migration period
+        var utcNow = DateTime.UtcNow;
+        InsertDateTimeUtc = utcNow;
+#pragma warning disable CS0618 // Type or member is obsolete
+        InsertDateTime = utcNow;
+#pragma warning restore CS0618
     }
 
     #endregion /Constructor
@@ -144,9 +148,19 @@ public class SnappShopProduct :
     public string ShopCode { get; set; }
 
     /// <summary>
-    /// زمان آخرین بارگذاری/به‌روزرسانی از crawler
+    /// [OBSOLETE] Use InsertDateTimeUtc instead.
+    /// زمان آخرین بارگذاری/به‌روزرسانی از crawler (UTC).
     /// dbo.SnappShopProducts.InsertDateTime (datetime2, NOT NULL)
     /// </summary>
     [Required]
-    public DateTime InsertDateTime { get; set; }
+    [Obsolete("Use InsertDateTimeUtc instead. This property will be removed in a future release.")]
+    public new DateTime InsertDateTime { get; set; }
+
+    /// <summary>
+    /// زمان آخرین بارگذاری/به‌روزرسانی از crawler (UTC).
+    /// dbo.SnappShopProducts.InsertDateTimeUtc (datetime2, NOT NULL, default SYSUTCDATETIME())
+    /// All new writes should use this property. DB default is SYSUTCDATETIME().
+    /// </summary>
+    [Required]
+    public DateTime InsertDateTimeUtc { get; set; }
 }

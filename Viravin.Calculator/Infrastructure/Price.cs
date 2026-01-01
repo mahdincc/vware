@@ -55,7 +55,7 @@ namespace Viravin.Calculator.Infrastructure
             {
                 productList = await shopCreator.GetDataAsync(link);
 
-                _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+                _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
             }
 
             var product = productList.FirstOrDefault(x => x.Color.Contains(color) && x.IsInBox);
@@ -99,7 +99,7 @@ namespace Viravin.Calculator.Infrastructure
                 //{
                 //    _logger.Information($"{link}");
                 //}
-                _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+                _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
             }
         }
 

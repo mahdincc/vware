@@ -150,9 +150,23 @@ namespace Viravin.TapsiShop.Service.Core
                 }
 
                 _currentToken = result.Data.Token;
-                _currentExpiry = result.Data.ExpireDate ?? DateTimeOffset.UtcNow.AddHours(1);
 
-                _logger.Information("Tapsi token refreshed. Expires at {ExpireDate}.", _currentExpiry);
+                // Robustly handle expiry date: if missing or invalid, use conservative short expiry
+                if (result.Data.ExpireDate.HasValue)
+                {
+                    // Ensure we store as UTC for consistent comparisons with DateTimeOffset.UtcNow
+                    _currentExpiry = result.Data.ExpireDate.Value.ToUniversalTime();
+                    _logger.Information("Tapsi token refreshed. Expires at {ExpireDate} (UTC).", _currentExpiry);
+                }
+                else
+                {
+                    // Conservative fallback: short expiry to avoid auth failures from stale tokens
+                    _currentExpiry = DateTimeOffset.UtcNow.AddHours(1);
+                    _logger.Warning(
+                        "Tapsi token refresh response missing ExpireDate. Using conservative fallback: {ExpireDate} (UTC). " +
+                        "This may indicate an API change.",
+                        _currentExpiry);
+                }
             }
             catch (Exception ex)
             {

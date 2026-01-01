@@ -65,7 +65,7 @@ public class GoogleSheet : BaseClass, IGoogleSheet
 
     public async Task<List<List<object>>?> GetGoogleSheetDataAsync(string sheetTitle, string sheetRange, string sheetSpreadId)
     {
-        DateTime StartDate = DateTime.Now;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         List<List<object>>? lists = null;
 
         try
@@ -115,9 +115,8 @@ public class GoogleSheet : BaseClass, IGoogleSheet
         }
         finally
         {
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
-            _logger.Warning($"Reading Data from GoogleSheet (Duration: {taskDuration})");
+            stopwatch.Stop();
+            _logger.Warning($"Reading Data from GoogleSheet (Duration: {stopwatch.Elapsed})");
         }
 
         return lists;

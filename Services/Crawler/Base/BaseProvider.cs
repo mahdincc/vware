@@ -1,4 +1,5 @@
-﻿using Crawler.Models.Domains;
+﻿using System.Net;
+using Crawler.Models.Domains;
 using Domains.Models.Crawler;
 using GiliX.Common;
 using OpenQA.Selenium;
@@ -10,6 +11,37 @@ namespace Crawler.Base
 {
     public abstract class BaseProvider
     {
+        /// <summary>
+        /// Shared HttpClient for all providers to prevent socket exhaustion.
+        /// HttpClient is designed to be long-lived and reused.
+        /// </summary>
+        private static readonly Lazy<HttpClient> _sharedHttpClient = new(() =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                MaxConnectionsPerServer = 10,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+            };
+
+            var client = new HttpClient(handler)
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            };
+
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9,fa;q=0.8");
+
+            return client;
+        });
+
+        /// <summary>
+        /// Gets the shared HttpClient instance. Use this instead of creating new HttpClient instances.
+        /// </summary>
+        protected static HttpClient SharedHttpClient => _sharedHttpClient.Value;
 
         public string GetThis([System.Runtime.CompilerServices.CallerMemberName] string memberName = "")
         {

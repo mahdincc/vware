@@ -22,6 +22,11 @@ namespace Persistence.Configurations
                 .HasIndex(current => new { current.UniqId })
                 .IsUnique(unique: true)
                 ;
+
+            // InsertDateTimeUtc: new column with DB default for UTC time
+            builder.Property(e => e.InsertDateTimeUtc)
+                .HasDefaultValueSql("SYSUTCDATETIME()")
+                .IsRequired();
         }
     }
 }

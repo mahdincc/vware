@@ -167,12 +167,9 @@ namespace Crawler.Providers
             while (cnt <= options.RepeatCount)
             {
                 cnt++;
-                using HttpClient client = new HttpClient();
-
-                var httpClient = new HttpClient();
                 try
                 {
-                    var html = await httpClient.GetStringAsync(url);
+                    var html = await SharedHttpClient.GetStringAsync(url);
                     var htmlDocument = new HtmlDocument();
                     htmlDocument.LoadHtml(html);
 
@@ -288,10 +285,6 @@ namespace Crawler.Providers
                     {
                         find = true;
                     }
-                }
-                finally
-                {
-                    httpClient.Dispose();
                 }
 
                 if (find)

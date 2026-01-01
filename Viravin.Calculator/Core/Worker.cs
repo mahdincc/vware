@@ -1,11 +1,13 @@
-﻿using Calculator;
+﻿using System.Diagnostics;
+using System.Globalization;
+using Calculator;
+using Calculator.Time;
 using Crawler.Core;
 using Domains.Enums;
 using Domains.Models.Calculator;
 using Domains.ViewModels;
 using GiliX.Common;
 using Microsoft.Extensions.Options;
-using PersianDate.Standard;
 using Serilog;
 using Viravin.Calculator.Base;
 using Viravin.Calculator.Cache;
@@ -23,17 +25,19 @@ namespace Viravin.Calculator.Core
         private readonly Price _price;
         private readonly CacheService _cache;
         private readonly Excel _excel;
+        private readonly IAppClock _clock;
         //private readonly CacheManager _cache;
         #endregion
 
         #region Constructor
-        public Worker(IOptions<SettingsModel> settings, GoogleSheet googleSheet, Price price, CacheService cache, Excel excel)
+        public Worker(IOptions<SettingsModel> settings, GoogleSheet googleSheet, Price price, CacheService cache, Excel excel, IAppClock clock)
         {
             _googleSheet = googleSheet;
             _settings = settings.Value;
             _price = price;
             _cache = cache;
             _excel = excel;
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
         #endregion
 
@@ -101,14 +105,13 @@ namespace Viravin.Calculator.Core
         {
             _cache.ClearAll();
 
-            DateTime StartDate = DateTime.Now;
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            var stopwatch = Stopwatch.StartNew();
+            var startedAtTehran = _clock.TehranNow;
 
             Console.WriteLine();
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"Start of Finding All Data at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+            Console.WriteLine($"Start of Finding All Data at {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
             Console.WriteLine();
             Console.WriteLine();
             Console.WriteLine();
@@ -147,19 +150,16 @@ namespace Viravin.Calculator.Core
                 Console.WriteLine(msg);
 
                 result = false;
-
-                EndDate = DateTime.Now;
-                taskDuration = EndDate - StartDate;
             }
 
-            EndDate = DateTime.Now;
-            taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
+            var endedAtTehran = _clock.TehranNow;
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Finding All Data at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
             Console.WriteLine();
 
-            string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd").ToString()}_{EndDate.ToString("HH-mm-ss")}.json";
+            string cacheFile = $"cache_{_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd_HH-mm-ss")}.json";
             _cache.SaveCacheToFile(cacheFile);
 
             return result;
@@ -173,7 +173,7 @@ namespace Viravin.Calculator.Core
                 int index = 0;
                 int totalTasks = links.Count;
                 int batchSize = (shopCreator.Options != null) ? shopCreator.Options.BatchSizeForRunTasks : _settings.Calculator.BatchSizeForRunTasks;
-                DateTime StartDate = DateTime.Now;
+                var stopwatch = Stopwatch.StartNew();
                 var shopName = ReverseStringWithNumbers(shopCreator.Name);
 
                 Console.Write($"Crawling ({totalTasks} links) on ");
@@ -181,7 +181,6 @@ namespace Viravin.Calculator.Core
                 Console.Write(shopName);
                 Console.ForegroundColor = ConsoleColor.White;
                 Console.ResetColor();
-                //Console.Write($" at  {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")} (Method: {shopCreator.Options.Method.ToString()})");
                 Console.Write($" (Method: {shopCreator.Options.Method.ToString()})");
                 Console.WriteLine();
                 Console.WriteLine();
@@ -203,13 +202,10 @@ namespace Viravin.Calculator.Core
                     progress.Report((double)((index * 100) / totalTasks) / 100);
                     index += linkBatchList.Count();
                 }
-                DateTime EndDate = DateTime.Now;
-                var taskDuration = EndDate - StartDate;
+                stopwatch.Stop();
                 progress.Dispose();
-                Console.WriteLine($"[########################################]  100%   (Duration: {taskDuration})");
+                Console.WriteLine($"[########################################]  100%   (Duration: {stopwatch.Elapsed})");
                 Console.WriteLine();
-                //Console.WriteLine($"End of Finding All Data on {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")}");
-                //Console.WriteLine();
 
                 result = true;
             }
@@ -231,10 +227,11 @@ namespace Viravin.Calculator.Core
         #region Methods
         private async Task<bool> RunCalculatorAsync(List<List<object>> filteredValues)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
+            var startedAtTehran = _clock.TehranNow;
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"Start of Calculate and Save to Google Sheets Price on {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+            Console.WriteLine($"Start of Calculate and Save to Google Sheets Price on {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
             Console.WriteLine();
             Console.WriteLine();
 
@@ -337,9 +334,10 @@ namespace Viravin.Calculator.Core
                                 HasDiscount = 1,
                                 PriceAfterDiscount = priceAfterDiscount,
                                 AvailableOnDiscount = _settings.Calculator.StockQuantity,
-                                DiscountStartDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/01",
+                                // Gregorian discount dates (Tehran timezone, first/last of current month)
+                                DiscountStartDate = $"{startedAtTehran.Year:0000}/{startedAtTehran.Month:00}/01",
                                 DiscountStartTime = "00:01",
-                                DiscountEndDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/{_settings.LastMonthDay.ToString()}",
+                                DiscountEndDate = $"{startedAtTehran.Year:0000}/{startedAtTehran.Month:00}/{_settings.LastMonthDay:00}",
                                 DiscountEndTime = "23:59",
                                 Checksum = data[_settings.GoogleSheet.ColumnIndex.SnappShopChecksum].ToString(),
                                 //GooshiShopLink = productLinks[Shop.GooshiShop].UrlCorrection(),
@@ -356,8 +354,8 @@ namespace Viravin.Calculator.Core
 
                 if (excelList != null && excelList.Count > 0)
                 {
-                    // Save to Google Sheet
-                    string sheetTitle = $"{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
+                    // Save to Google Sheet - Gregorian Tehran time format
+                    string sheetTitle = _clock.FormatTehran(_clock.TehranNow, "yyyy-MM-dd_HH-mm-ss");
                     var body = SnappShopPriceExcelMapper.MapToRangeData(items: excelList, withHeader: true);
                     string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
                     result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
@@ -377,15 +375,15 @@ namespace Viravin.Calculator.Core
 
                 result = false;
             }
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
+            var endedAtTehran = _clock.TehranNow;
             progress.Dispose();
             Console.WriteLine("[########################################]  100%");
             Console.WriteLine("Done!");
 
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"End of Calculate and Save to Google Sheets Price on {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Calculate and Save to Google Sheets Price on {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
 
             Console.WriteLine();
 
@@ -428,10 +426,11 @@ namespace Viravin.Calculator.Core
 
         private async Task<bool> RunQaModeAsync(List<List<object>> filteredValues)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
+            var startedAtTehran = _clock.TehranNow;
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"Start of Calculate For QA Mode at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+            Console.WriteLine($"Start of Calculate For QA Mode at {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
             Console.WriteLine();
             Console.WriteLine();
 
@@ -537,8 +536,8 @@ namespace Viravin.Calculator.Core
 
                 if (excelList != null && excelList.Count > 0)
                 {
-                    // Save to Google Sheet
-                    string sheetTitle = $"QA_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
+                    // Save to Google Sheet - Gregorian Tehran time format
+                    string sheetTitle = $"QA_{_clock.FormatTehran(_clock.TehranNow, "yyyy-MM-dd_HH-mm-ss")}";
                     var body = QaMapper.MapToRangeData(items: excelList, withHeader: true);
                     string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
                     result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
@@ -558,15 +557,15 @@ namespace Viravin.Calculator.Core
 
                 result = false;
             }
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
+            var endedAtTehran = _clock.TehranNow;
             progress.Dispose();
             Console.WriteLine("[########################################]  100%");
             Console.WriteLine("Done!");
 
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"End of Calculate For QA Mode at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Calculate For QA Mode at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
 
             Console.WriteLine();
 
@@ -575,10 +574,11 @@ namespace Viravin.Calculator.Core
 
         private async Task<bool> RunQaModeWithCalculateAsync(List<List<object>> filteredValues)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
+            var startedAtTehran = _clock.TehranNow;
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"Start of Calculate For QA Mode at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
+            Console.WriteLine($"Start of Calculate For QA Mode at {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
             Console.WriteLine();
             Console.WriteLine();
 
@@ -762,8 +762,8 @@ namespace Viravin.Calculator.Core
 
                 if (excelList != null && excelList.Count > 0)
                 {
-                    // Save to Google Sheet
-                    string sheetTitle = $"QaWithCalculate_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
+                    // Save to Google Sheet - Gregorian Tehran time format
+                    string sheetTitle = $"QaWithCalculate_{_clock.FormatTehran(_clock.TehranNow, "yyyy-MM-dd_HH-mm-ss")}";
                     var body = QaMapper.MapToRangeDataWithCalculate(items: excelList, withHeader: true);
                     string sheetSpreadId = _settings.Calculator.SnappShop.SpreadId;
                     result = await SendDataToGoogleSheetAsync(sheetSpreadId, sheetTitle, body);
@@ -783,15 +783,15 @@ namespace Viravin.Calculator.Core
 
                 result = false;
             }
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
+            var endedAtTehran = _clock.TehranNow;
             progress.Dispose();
             Console.WriteLine("[########################################]  100%");
             Console.WriteLine("Done!");
 
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine($"End of Calculate For QA Mode at {EndDate.ToFa("yyyy-MM-dd").ToString()} {EndDate.ToString("HH:mm:ss")} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Calculate For QA Mode at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
 
             Console.WriteLine();
 
@@ -800,7 +800,8 @@ namespace Viravin.Calculator.Core
 
         private async Task<bool> RunBoxCalculatorAsync(List<List<object>> filteredValues)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
+            var startedAtTehran = _clock.TehranNow;
             Console.WriteLine();
             Console.WriteLine();
             //Console.WriteLine($"Start of Calculate and Save to Google Sheets Price at {StartDate.ToFa("yyyy-MM-dd").ToString()} {StartDate.ToString("HH:mm:ss")}");
@@ -961,9 +962,10 @@ namespace Viravin.Calculator.Core
                                                 HasDiscount = 1,
                                                 PriceAfterDiscount = priceAfterDiscount,
                                                 AvailableOnDiscount = _settings.Calculator.StockQuantity,
-                                                DiscountStartDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/01",
+                                                // Gregorian discount dates (Tehran timezone)
+                                                DiscountStartDate = $"{startedAtTehran.Year:0000}/{startedAtTehran.Month:00}/01",
                                                 DiscountStartTime = "00:01",
-                                                DiscountEndDate = $"{DateTime.Now.ToFa("yyyy")}/{DateTime.Now.ToFa("MM")}/{_settings.LastMonthDay.ToString()}",
+                                                DiscountEndDate = $"{startedAtTehran.Year:0000}/{startedAtTehran.Month:00}/{_settings.LastMonthDay:00}",
                                                 DiscountEndTime = "23:59",
                                                 Checksum = checksum ?? ""
                                             };
@@ -1008,7 +1010,8 @@ namespace Viravin.Calculator.Core
                 {
                     var calculator = _settings.Calculator;
                     IList<IList<object>> body = SnappShopPriceExcelMapper.MapToRangeData(items: excelList, withHeader: true);
-                    string title = $"Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
+                    // Gregorian Tehran time format for title
+                    string title = $"Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{_clock.FormatTehran(_clock.TehranNow, "yyyy-MM-dd_HH-mm-ss")}";
 
                     switch (calculator.Convertor)
                     {
@@ -1057,10 +1060,9 @@ namespace Viravin.Calculator.Core
 
                 result = false;
             }
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
             progress.Dispose();
-            Console.WriteLine($"[########################################]  100%   (Duration: {taskDuration})");
+            Console.WriteLine($"[########################################]  100%   (Duration: {stopwatch.Elapsed})");
             //Console.WriteLine("Done!");
 
             Console.WriteLine();
@@ -1097,7 +1099,7 @@ namespace Viravin.Calculator.Core
 
         private async Task<bool> RunAllSiteAsync(List<List<object>> filteredValues)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = Stopwatch.StartNew();
             Console.WriteLine();
             Console.WriteLine();
             Console.Write("Calculate and Save data in ");
@@ -1253,15 +1255,15 @@ namespace Viravin.Calculator.Core
                 if (excelList.Count > 0)
                 {
                     var calculator = _settings.Calculator;
-                    title = $"All_Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{DateTime.Now.ToFa("yyyy-MM-dd").ToString()}_{DateTime.Now.ToString("HH-mm-ss")}";
+                    // Gregorian Tehran time format for title
+                    title = $"All_Profit_{_settings.Calculator.MinimumProfitPercentage}%_Commission_{_settings.Calculator.SnappShop.Commission}%_{_clock.FormatTehran(_clock.TehranNow, "yyyy-MM-dd_HH-mm-ss")}";
                     await SendDataToGoogleSheetAsync(calculator.SnappShop.SpreadId, title, excelList);
                 }
                 progress.Report((double)((index * 100) / totalTasks) / 100);
 
-                DateTime EndDate = DateTime.Now;
-                var taskDuration = EndDate - StartDate;
+                stopwatch.Stop();
                 progress.Dispose();
-                Console.WriteLine($"[########################################]  100%   (Duration: {taskDuration})");
+                Console.WriteLine($"[########################################]  100%   (Duration: {stopwatch.Elapsed})");
 
                 Console.WriteLine();
                 Console.WriteLine();

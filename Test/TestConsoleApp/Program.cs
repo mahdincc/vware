@@ -245,7 +245,7 @@ namespace TestConsoleApp
             var noDataShops = new List<Shop>();
             var errorShops = new List<Shop>();
 
-            DateTime globalStart = DateTime.Now;
+            var globalStopwatch = System.Diagnostics.Stopwatch.StartNew();
             int globalCount = 0;
 
             foreach (var kvp in mappings)
@@ -275,7 +275,7 @@ namespace TestConsoleApp
                     continue;
                 }
 
-                DateTime start = DateTime.Now;
+                var shopStopwatch = System.Diagnostics.Stopwatch.StartNew();
                 int batchSize = 1;
 
                 List<List<ProductShopViewModel>> list = new();
@@ -310,8 +310,8 @@ namespace TestConsoleApp
                     }
                 }
 
-                DateTime end = DateTime.Now;
-                var du = end - start;
+                shopStopwatch.Stop();
+                var du = shopStopwatch.Elapsed;
 
                 Console.WriteLine();
                 Console.WriteLine($"--- Results for {shop} ---");
@@ -353,8 +353,8 @@ namespace TestConsoleApp
                 }
             }
 
-            DateTime globalEnd = DateTime.Now;
-            var globalDu = globalEnd - globalStart;
+            globalStopwatch.Stop();
+            var globalDu = globalStopwatch.Elapsed;
 
             Console.WriteLine();
             Console.WriteLine("############################################################");

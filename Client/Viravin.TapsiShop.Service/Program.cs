@@ -274,7 +274,9 @@ namespace Viravin.TapsiShop.Service
                         Log.Information("Scheduled TapsiShop price update run completed. Next run in {Minutes} minutes.", PriceUpdateInterval.TotalMinutes);
 
                         Console.WriteLine();
-                        Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Price update finished.");
+                        var tehranTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
+                            TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"));
+                        Console.WriteLine($"[{tehranTime:yyyy-MM-dd HH:mm:ss}] Price update finished.");
                         Console.WriteLine($"Next run in {PriceUpdateInterval.TotalMinutes} minutes.");
                         Console.WriteLine("Press Ctrl+C to stop the auto-update loop.");
                         Console.WriteLine();

@@ -364,7 +364,7 @@ namespace TestSnappShopAdmin
             }
             if (errorList.Count > 0)
             {
-                string fileName = $"{DateTime.Now.ToString("yyyyMMdd-HHmmss")}-InsertProducts-Errors.txt";
+                string fileName = $"{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}-InsertProducts-Errors.txt";
                 File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
             }
             index--;

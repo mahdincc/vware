@@ -8,6 +8,7 @@ using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Infrastructure;
 using VWare.Calculator.Service.Infrastructure.Qa;
+using VWare.Calculator.Service.Infrastructure.Time;
 using VWare.SnappShop.Client;
 
 namespace VWare.Calculator.Service
@@ -55,6 +56,11 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<CacheService>();
                         services.AddSingleton(typeof(GoogleSheetsHelper));
                         services.Configure<SettingsModel>(context.Configuration.GetSection("Settings"));
+
+                        // AppClock: Central time service for Tehran business timezone
+                        services.Configure<AppClockOptions>(context.Configuration.GetSection("AppClock"));
+                        services.AddSingleton<IAppClock, AppClock>();
+
                         services.AddSingleton<GoogleSheet>();
                         services.AddSingleton<Core>();
                         //services.AddScoped<Core>();

@@ -11,6 +11,7 @@ using VWare.Crawler.Service.Domain;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Diagnostics;
 using VWare.Crawler.Service.Sources;
+using VWare.Crawler.Service.Infrastructure;
 
 namespace VWare.Crawler.Service.Sinks
 {
@@ -345,18 +346,7 @@ namespace VWare.Crawler.Service.Sinks
         }
 
         private static DateTimeOffset EnsureUtc(DateTime timestamp)
-        {
-            if (timestamp.Kind == DateTimeKind.Utc)
-            {
-                return new DateTimeOffset(timestamp);
-            }
-
-            var utc = timestamp.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(timestamp, DateTimeKind.Utc)
-                : timestamp.ToUniversalTime();
-
-            return new DateTimeOffset(utc);
-        }
+            => DateTimeUtcConverter.EnsureUtc(timestamp);
 
         private static string BuildFailureStatus(CrawlParseResult parseResult)
         {

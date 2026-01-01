@@ -883,7 +883,7 @@ namespace Viravin.TapsiShop.Service
 
                 int index = 0;
                 int totalTasks = linkList.Count;
-                DateTime StartDate = DateTime.Now;
+                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
                 for (int i = 0; i < linkList.Count; i += batchSize)
                 {
@@ -892,7 +892,7 @@ namespace Viravin.TapsiShop.Service
 
                     var linkBatchList = lastValues.Skip(i).Take(batchSize).ToList();
                     var batchNumber = i / batchSize + 1;
-                    var batchStart = DateTime.UtcNow;
+                    var batchStopwatch = System.Diagnostics.Stopwatch.StartNew();
                     _logger.Information(
                         "Tapsi Worker: Cache batch {BatchNumber} starting with {BatchSize} links.",
                         batchNumber,
@@ -903,18 +903,17 @@ namespace Viravin.TapsiShop.Service
                         tasks.Add(Task.Run(() => GetAllShopDataAsync(shopCreator, url)));
                     }
                     await Task.WhenAll(tasks);
-                    var batchDuration = DateTime.UtcNow - batchStart;
+                    batchStopwatch.Stop();
                     _logger.Information(
                         "Tapsi Worker: Cache batch {BatchNumber} completed in {BatchDurationMs} ms.",
                         batchNumber,
-                        batchDuration.TotalMilliseconds);
+                        batchStopwatch.Elapsed.TotalMilliseconds);
                     index += linkBatchList.Count();
                 }
-                DateTime EndDate = DateTime.Now;
-                var taskDuration = EndDate - StartDate;
+                stopwatch.Stop();
                 _logger.Information(
                     "Tapsi Worker: FillingCacheAsync completed. DurationMs={DurationMs}.",
-                    taskDuration.TotalMilliseconds);
+                    stopwatch.Elapsed.TotalMilliseconds);
                 result = true;
             }
             catch (Exception ex)
@@ -1120,7 +1119,7 @@ namespace Viravin.TapsiShop.Service
                 if (_cache.Get<List<ProductShopViewModel>>(link) == null)
                 {
                     List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
-                    _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+                    _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
                 }
             }
             catch (Exception ex)

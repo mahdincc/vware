@@ -73,7 +73,7 @@ public class CacheManager
                 {
                     foreach (var entry in cacheEntries)
                     {
-                        _cache.Set(entry.Key, entry.Value, DateTimeOffset.Now.AddHours(2));
+                        _cache.Set(entry.Key, entry.Value, DateTimeOffset.UtcNow.AddHours(2));
                         _cacheKeys.Add(entry.Key);
                     }
                     result = true;

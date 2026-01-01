@@ -176,7 +176,7 @@ namespace VWare.SnappShop.Service.Controllers
         public async Task<Result<string>> ChangeAllProductStockAsync([FromBody] FromBody_ChangeAllProductStock model)
         {
             var result = new FluentResults.Result<string>();
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var token = model.token;
             var shopCode = model.shopCode;
             var dbContext = _dbService.DbContext();
@@ -238,9 +238,8 @@ namespace VWare.SnappShop.Service.Controllers
                 }
                 else
                 {
-                    DateTime EndDate = DateTime.Now;
-                    var taskDuration = EndDate - StartDate;
-                    var msg = $"Changed All Products Stock (set to: {model.stock.ToString()}) (Duration: {taskDuration}).";
+                    stopwatch.Stop();
+                    var msg = $"Changed All Products Stock (set to: {model.stock.ToString()}) (Duration: {stopwatch.Elapsed}).";
                     result.WithSuccess(successMessage: "done");
                     result.WithValue(value: msg);
                 }

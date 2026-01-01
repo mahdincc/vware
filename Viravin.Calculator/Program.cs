@@ -1,4 +1,5 @@
-﻿using Domains.Models.Calculator;
+﻿using Calculator.Time;
+using Domains.Models.Calculator;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -74,6 +75,11 @@ namespace Viravin.Calculator
                         services.AddSingleton<CacheService>();
                         services.AddSingleton(typeof(GoogleSheetsHelper));
                         services.Configure<SettingsModel>(context.Configuration.GetSection("Settings"));
+
+                        // AppClock: Central time service for Tehran business timezone
+                        services.Configure<AppClockOptions>(context.Configuration.GetSection("AppClock"));
+                        services.AddSingleton<IAppClock, AppClock>();
+
                         services.AddSingleton<GoogleSheet>();
                         services.AddSingleton<Worker>();
                         services.AddSingleton<Price>();

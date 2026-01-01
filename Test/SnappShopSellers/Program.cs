@@ -187,7 +187,7 @@ namespace SnappShopSellers
 
         public static async Task Main(string[] args)
         {
-            DateTime start = DateTime.Now;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             Console.WriteLine("Start Process...");
 
             CrawlerOptions option = new()
@@ -218,12 +218,11 @@ namespace SnappShopSellers
                 await new Excel().GenerateExcelWithFormatAsync(list, "SnappShopSellerList", "D:\\ViravinExcels\\");
             }
 
-            DateTime end = DateTime.Now;
-            var du = end - start;
+            stopwatch.Stop();
 
             Console.WriteLine();
             Console.WriteLine();
-            Console.WriteLine("Duration: " + du);
+            Console.WriteLine("Duration: " + stopwatch.Elapsed);
             Console.WriteLine("Done!");
             Console.ReadKey();
         }

@@ -61,7 +61,7 @@ namespace Viravin.Calculator.Infrastructure
 
         public async Task<List<List<object>>?> GetGoogleSheetDataAsync(string sheetTitle, string sheetRange, string sheetSpreadId)
         {
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             List<List<object>>? lists = null;
 
             Console.WriteLine();
@@ -125,13 +125,12 @@ namespace Viravin.Calculator.Infrastructure
                 }
                 _logger.Error($"{GetThis()}: {msg}");
             }
-            finally 
+            finally
             {
-                DateTime EndDate = DateTime.Now;
-                var taskDuration = EndDate - StartDate;
+                stopwatch.Stop();
 
                 progress.Dispose();
-                Console.WriteLine($"[########################################]  100%   (Duration: {taskDuration})");
+                Console.WriteLine($"[########################################]  100%   (Duration: {stopwatch.Elapsed})");
             }
 
             return lists;

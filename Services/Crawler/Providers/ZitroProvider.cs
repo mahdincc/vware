@@ -485,7 +485,7 @@ namespace Crawler.Providers
             var featurePack = BuildFeaturePack(flatAttributes);
             var galleryJson = JsonConvert.SerializeObject(productToken["productImages"] ?? new JArray(), Formatting.None);
             var mainImage = GetMainImage(productToken);
-            var crawledAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            var crawledAt = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
 
             var properties = productToken["properties"] as JArray;
             if (properties != null && properties.Count > 0)

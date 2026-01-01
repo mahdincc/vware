@@ -6,33 +6,17 @@
         {
         }
 
-        public static System.DateTime Now
-        {
-            get
-            {
-                var currentCulture =
-                    System.Threading.Thread.CurrentThread.CurrentCulture;
+        /// <summary>
+        /// Returns current UTC time. Culture manipulation is no longer needed
+        /// since we use DateTimeOffset.UtcNow which is culture-independent.
+        /// </summary>
+        public static System.DateTimeOffset UtcNow => System.DateTimeOffset.UtcNow;
 
-                var currentUICulture =
-                    System.Threading.Thread.CurrentThread.CurrentUICulture;
-
-                var englishCulture =
-                    new System.Globalization.CultureInfo(name: "en-US");
-
-                System.Threading.Thread.CurrentThread.CurrentCulture = englishCulture;
-                System.Threading.Thread.CurrentThread.CurrentUICulture = englishCulture;
-
-                var result =
-                    System.DateTime.Now;
-
-                //var result =
-                //	System.DateTime.Now.AddMinutes(value: 210);
-
-                System.Threading.Thread.CurrentThread.CurrentCulture = currentCulture;
-                System.Threading.Thread.CurrentThread.CurrentUICulture = currentUICulture;
-
-                return result;
-            }
-        }
+        /// <summary>
+        /// Legacy property for backwards compatibility.
+        /// Prefer using UtcNow instead.
+        /// </summary>
+        [System.Obsolete("Use UtcNow instead. DateTime.Now is timezone-dependent.")]
+        public static System.DateTime Now => System.DateTimeOffset.UtcNow.DateTime;
     }
 }

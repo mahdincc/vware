@@ -236,10 +236,9 @@ namespace Crawler.Providers
             while (cnt <= options.RepeatCount)
             {
                 cnt++;
-                var httpClient = new HttpClient();
                 try
                 {
-                    var html = await httpClient.GetStringAsync(url);
+                    var html = await SharedHttpClient.GetStringAsync(url);
                     var htmlDocument = new HtmlDocument();
                     htmlDocument.LoadHtml(html);
 
@@ -388,10 +387,6 @@ namespace Crawler.Providers
                         msg += ", Inner: " + ex.InnerException.Message;
                     }
                     Serilog.Log.Error($"{GetThis()}: {msg}");
-                }
-                finally
-                {
-                    httpClient.Dispose();
                 }
 
                 if (find)

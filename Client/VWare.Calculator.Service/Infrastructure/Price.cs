@@ -72,7 +72,7 @@ public class Price : BaseClass
         {
             productList = await shopCreator.GetDataAsync(link);
 
-            _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+            _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
         }
 
         var normalizedColor = color.Trim();
@@ -178,7 +178,7 @@ public class Price : BaseClass
             //{
             //    _logger.Warning($"{link}");
             //}
-            _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.Now.AddHours(2));
+            _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
         }
     }
 

@@ -34,6 +34,7 @@ using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
 using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Infrastructure.Qa;
+using VWare.Calculator.Service.Infrastructure.Time;
 using VWare.Calculator.Service.Mapper;
 using PanelProductService = SnappShopAdmin.Services.ProductService;
 using AutomationProductService = SnappShopAdmin.Services.Automation.ProductService;
@@ -73,6 +74,7 @@ public class Core : BaseClass
     private readonly Excel _excel;
     private readonly DbService _dbService;
     private readonly ISnappShopClient _snappShopClient;
+    private readonly IAppClock _clock;
     private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
     private readonly SnappShopOfferSnapshotWriter _snapshotWriter;
     #endregion
@@ -92,7 +94,8 @@ public class Core : BaseClass
         CacheService cache,
         Excel excel,
         DbService dbService,
-        ISnappShopClient snappShopClient)
+        ISnappShopClient snappShopClient,
+        IAppClock clock)
     {
         _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
         _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
@@ -103,6 +106,7 @@ public class Core : BaseClass
         _excel = excel ?? throw new ArgumentNullException(nameof(excel));
         _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
         _snappShopClient = snappShopClient ?? throw new ArgumentNullException(nameof(snappShopClient));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
         _snapshotWriter = new SnappShopOfferSnapshotWriter(_dbService);
     }
@@ -539,28 +543,28 @@ public class Core : BaseClass
         _cache.ClearAll();
         bool result = false;
 
-        DateTime StartDate = DateTime.Now;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var startedAtTehran = _clock.TehranNow;
 
         Console.WriteLine();
-        Console.WriteLine($"Start of Finding All Data at {StartDate.ToFa("yyyy-MM-dd")} {StartDate:HH:mm:ss}");
+        Console.WriteLine($"Start of Finding All Data at {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
         Console.WriteLine();
 
         async Task<bool> CompleteAndReturnAsync(bool value)
         {
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
+            var endedAtTehran = _clock.TehranNow;
 
-            string cacheFile = $"cache_{EndDate.ToFa("yyyy-MM-dd")}_{EndDate:HH-mm-ss}.json";
+            string cacheFile = $"cache_{_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd_HH-mm-ss")}.json";
             _cache.SaveCacheToFile(cacheFile);
 
             _logger.Warning(
-                "End of Finding All Data at {Date} {Time} (Duration: {Duration})",
-                EndDate.ToFa("yyyy-MM-dd"),
-                EndDate.ToString("HH:mm:ss"),
-                taskDuration);
+                "End of Finding All Data at {Timestamp} (Duration: {Duration})",
+                _clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss"),
+                stopwatch.Elapsed);
 
             Console.WriteLine();
-            Console.WriteLine($"End of Finding All Data at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration})");
+            Console.WriteLine($"End of Finding All Data at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
             Console.WriteLine();
 
             return value;
@@ -637,7 +641,7 @@ public class Core : BaseClass
             }
 
             var dbContext = _dbService.DbContext();
-            DateTime dt = DateTime.Now;
+            var nowTehran = _clock.TehranNow;
 
             dbContext.Crawlers
                 .Where(current => current.IsActive)
@@ -647,7 +651,7 @@ public class Core : BaseClass
             {
                 IsActive = true,
                 IsSystemic = true,
-                Title = $"{dt.ToFa("yyyy-MM-dd")} {dt:HH:mm:ss}"
+                Title = _clock.FormatTehran(nowTehran, "yyyy-MM-dd HH:mm:ss")
             };
             dbContext.Crawlers.Add(crawler);
 
@@ -706,7 +710,7 @@ public class Core : BaseClass
                 ? shopCreator.Options.BatchSizeForRunTasks
                 : _settings.Calculator.BatchSizeForRunTasks;
 
-            DateTime StartDate = DateTime.Now;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var shopName = shopCreator.Name;
 
             var lastValues = links
@@ -738,7 +742,7 @@ public class Core : BaseClass
                         if (!string.IsNullOrWhiteSpace(url))
                         {
                             var shopCacheKey = GetShopCacheKey(url);
-                            _cache.Set(shopCacheKey, shop, DateTimeOffset.Now.AddHours(2));
+                            _cache.Set(shopCacheKey, shop, DateTimeOffset.UtcNow.AddHours(2));
                         }
 
                         tasks.Add(Task.Run(() => _price.GetAllShopDataAsync(shopCreator, url)));
@@ -752,10 +756,9 @@ public class Core : BaseClass
 
             result = true;
 
-            DateTime EndDate = DateTime.Now;
-            var taskDuration = EndDate - StartDate;
+            stopwatch.Stop();
             _logger.Warning("Crawling ({Count} links) on {Shop} (Method: {Method}) (Duration: {Duration})",
-                totalTasks, shopName, shopCreator.Options!.Method, taskDuration);
+                totalTasks, shopName, shopCreator.Options!.Method, stopwatch.Elapsed);
         }
         catch (Exception ex)
         {
@@ -892,7 +895,7 @@ public class Core : BaseClass
     private async Task<bool> SaveDataToDbAsync()
     {
         bool result = false;
-        DateTime dt = DateTime.Now;
+        var nowTehran = _clock.TehranNow;
 
         var dbContext = _dbService.DbContext();
         try
@@ -908,7 +911,7 @@ public class Core : BaseClass
                 {
                     IsActive = true,
                     IsSystemic = true,
-                    Title = $"{dt.ToFa("yyyy-MM-dd")} {dt:HH:mm:ss}"
+                    Title = _clock.FormatTehran(nowTehran, "yyyy-MM-dd HH:mm:ss")
                 };
                 dbContext.Crawlers.Add(crawler);
 
@@ -1140,7 +1143,8 @@ public class Core : BaseClass
         List<SnappShopProduct>? snappShopProducts = null,
         Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup = null)
     {
-        DateTime StartDate = DateTime.Now;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var startedAtTehran = _clock.TehranNow;
         bool result = false;
 
         var snappShopLinkIndex = _settings.GoogleSheet.ColumnIndex.SnappShopLink;
@@ -1654,8 +1658,8 @@ public class Core : BaseClass
                         var supplierName = supplierShop.ToString();
                         var supplierPrice = (long)(buyPriceOverride ?? 0);
 
-                        // Get crawl timestamp from the selected product
-                        DateTime? crawledAt = selectedProduct?.InsertDateTime;
+                        // Get crawl timestamp from the matched SnappShopProduct (UTC)
+                        DateTime? crawledAt = matchedSnappProduct?.InsertDateTimeUtc;
 
                         // Determine pricing method
                         var pricingMethod = useFloorPriceFallback ? "FloorPriceOnly" : (canGetBox ? "BuyBox" : "MaxMargin");
@@ -1773,8 +1777,11 @@ public class Core : BaseClass
                         price = RoundPrice(mainPrice * discountPercentage, _settings.Calculator.RoundPriceRatio);
                         specialPrice = mainPrice;
                         hasDiscount = new ProductUpdate_HasDiscount { Id = "1", Label = "yes", Value = "yes" };
-                        specialPriceStartAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-                        specialPriceEndAt = DateTime.Now.AddDays(_settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay).ToString("yyyy-MM-dd HH:mm:ss");
+                        // Use Tehran business time for SnappShop discount windows (Gregorian format)
+                        var nowUtc = _clock.UtcNow;
+                        var deliveryDays = _settings.Calculator.SnappShop.DeliveryPeriodToWarehouseDay;
+                        specialPriceStartAt = _clock.FormatTehran(nowUtc, "yyyy-MM-dd HH:mm:ss");
+                        specialPriceEndAt = _clock.FormatTehran(nowUtc.AddDays(deliveryDays), "yyyy-MM-dd HH:mm:ss");
                         specialPriceStock = stock;
                     }
                     else
@@ -2028,12 +2035,12 @@ public class Core : BaseClass
                     }
                 } // end of Live mode else block
 
-                DateTime EndDate = DateTime.Now;
-                var taskDuration2 = EndDate - StartDate;
-                _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", taskDuration2);
+                stopwatch.Stop();
+                var endedAtTehran = _clock.TehranNow;
+                _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", stopwatch.Elapsed);
 
                 Console.WriteLine();
-                Console.WriteLine($"End of Run SnappShop Admin at {EndDate.ToFa("yyyy-MM-dd")} {EndDate:HH:mm:ss} (Duration: {taskDuration2})");
+                Console.WriteLine($"End of Run SnappShop Admin at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
                 Console.WriteLine();
                 Console.WriteLine("Product Updated: " + indxUpdate);
             }
@@ -2417,7 +2424,7 @@ public class Core : BaseClass
 
     private async Task<(bool Success, int DisabledCount)> DisableAllProductAsync()
     {
-        DateTime StartDate = DateTime.Now;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         bool result = false;
         var panelToken = await GetSnappShopPanelTokenAsync();
         var automationToken = await GetSnappShopAutomationTokenAsync();
@@ -2503,16 +2510,15 @@ public class Core : BaseClass
             result = false;
         }
 
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-        _logger.Warning("Disabled All Products (Duration: {Duration})", taskDuration);
+        stopwatch.Stop();
+        _logger.Warning("Disabled All Products (Duration: {Duration})", stopwatch.Elapsed);
 
         return (result, productIdList.Count);
     }
 
     private async Task<(bool Success, int AffectedCount)> ChangeAllProductStockAsync(int stock = 0)
     {
-        DateTime StartDate = DateTime.Now;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         Console.WriteLine("Start Change All Product Stock");
         bool result = false;
         var token = await GetSnappShopAutomationTokenAsync();
@@ -2616,9 +2622,8 @@ public class Core : BaseClass
         }
 
         Console.WriteLine("Finish Change All Product Stock");
-        DateTime EndDate = DateTime.Now;
-        var taskDuration = EndDate - StartDate;
-        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, taskDuration);
+        stopwatch.Stop();
+        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, stopwatch.Elapsed);
 
         return (result, affected);
     }
@@ -2773,7 +2778,7 @@ public class Core : BaseClass
         if (errorList.Count > 0)
         {
             Directory.CreateDirectory(@"C:\Logs\");
-            string fileName = $"{DateTime.Now:yyyyMMdd-HHmmss}-sync-errors.txt";
+            string fileName = $"{_clock.FormatTehran(_clock.TehranNow, "yyyyMMdd-HHmmss")}-sync-errors.txt";
             File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
             Console.WriteLine($"[Sync] {errorList.Count} errors logged to C:\\Logs\\{fileName}");
         }

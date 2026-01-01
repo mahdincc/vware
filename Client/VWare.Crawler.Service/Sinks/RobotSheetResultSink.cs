@@ -12,6 +12,7 @@ using VWare.Crawler.Service.Domain;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Execution;
 using VWare.Crawler.Service.Shops;
+using VWare.Crawler.Service.Infrastructure;
 
 using Shop = Domains.Enums.Shop;
 
@@ -496,18 +497,7 @@ namespace VWare.Crawler.Service.Sinks
         }
 
         private static DateTimeOffset EnsureUtc(DateTime timestamp)
-        {
-            if (timestamp.Kind == DateTimeKind.Utc)
-            {
-                return new DateTimeOffset(timestamp);
-            }
-
-            var utc = timestamp.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(timestamp, DateTimeKind.Utc)
-                : timestamp.ToUniversalTime();
-
-            return new DateTimeOffset(utc);
-        }
+            => DateTimeUtcConverter.EnsureUtc(timestamp);
 
         private sealed record AttemptStatus(
             decimal? Price,
