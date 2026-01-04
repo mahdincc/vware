@@ -1,57 +1,66 @@
 using Domains.ViewModels.TapsiShop;
 using Microsoft.Extensions.Options;
 using Serilog;
-using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Net.Http;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Viravin.TapsiShop.Service.Models.TapsiShop;
+using Viravin.TapsiShop.Service.Options;
+using Viravin.TapsiShop.Service.Services.Interfaces;
 using ILogger = Serilog.ILogger;
 
 namespace Viravin.TapsiShop.Service.Core
 {
     public class ClearTapsiStock
     {
-        private const string ProductsEndpointTemplate = "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products/{0}/{1}";
         private readonly SettingsViewModel _settings;
+        private readonly ITapsiShopApiClient _tapsiApiClient;
+        private readonly TapsiApiOptions _apiOptions;
         private readonly ILogger _logger = Log.ForContext<ClearTapsiStock>();
 
-        public ClearTapsiStock(IOptions<SettingsViewModel> settings)
+        public ClearTapsiStock(
+            IOptions<SettingsViewModel> settings,
+            ITapsiShopApiClient tapsiApiClient,
+            IOptions<TapsiApiOptions> apiOptions)
         {
             _settings = settings.Value;
+            _tapsiApiClient = tapsiApiClient;
+            _apiOptions = apiOptions?.Value ?? new TapsiApiOptions();
         }
 
-        private async Task<bool> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
+        private async Task<bool> UpdateProductAsync(TapsiProductViewModel tapsiProduct, CancellationToken cancellationToken)
         {
-            try
+            var productCount = tapsiProduct.products?.Count ?? 0;
+            if (!_apiOptions.Enabled || _apiOptions.DryRun)
             {
-                _logger.Information("ClearTapsiStock: Sending stock reset for {ProductCount} products.", tapsiProduct.products?.Count ?? 0);
-                var client = new HttpClient();
-                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
-                request.Headers.Add("accept", "text/plain");
-                request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
-                request.Headers.Add("client-version", "1.0.0.0");
-                request.Headers.Add("TapsiShop.Hub.Authorization", _settings.TapsiShopAuthorization);
-
-                var options = new JsonSerializerOptions
-                {
-                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-                };
-                var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
-                request.Content = content;
-                var response = await client.SendAsync(request);
-                _logger.Information("ClearTapsiStock: PUT response StatusCode={StatusCode}", response.StatusCode);
-                response.EnsureSuccessStatusCode();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "ClearTapsiStock: UpdateProductAsync failed.");
+                _logger.Information("ClearTapsiStock: API disabled or dry-run. Would reset stock for {ProductCount} products.", productCount);
                 return false;
             }
+
+            TapsiApiGuard.ValidateApiCall("ClearTapsiStock.UpdateProductAsync");
+            var response = await _tapsiApiClient.UpdateProductsAsync(tapsiProduct, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.Error("ClearTapsiStock: Update failed. StatusCode={StatusCode}, Body={Body}", response.StatusCode, response.Body);
+                return false;
+            }
+
+            var parsed = TapsiUpdateResponseParser.Parse(response.Payload);
+            var failed = parsed.Items.Where(item => !item.Status).ToList();
+            if (failed.Count > 0)
+            {
+                _logger.Warning("ClearTapsiStock: {FailureCount} items failed during reset.", failed.Count);
+                foreach (var item in failed)
+                {
+                    _logger.Warning(
+                        "ClearTapsiStock: Failed SKU={Sku}, ReferenceCode={ReferenceCode}, Messages={Messages}",
+                        item.Sku ?? item.Id ?? string.Empty,
+                        item.ReferenceCode ?? string.Empty,
+                        string.Join("; ", item.Messages));
+                }
+            }
+
+            return failed.Count == 0;
         }
 
         public async Task<bool> ResetAllStockAsync(int targetStock, CancellationToken cancellationToken = default)
@@ -60,35 +69,51 @@ namespace Viravin.TapsiShop.Service.Core
             {
                 targetStock = Math.Max(0, targetStock);
                 var pageSize = Math.Max(1, _settings.TapsiShopGetMethodPageCount);
+                var updateBatchSize = Math.Max(1, _apiOptions.BatchSize);
+                var runId = Guid.NewGuid().ToString("N");
+
                 _logger.Information("ClearTapsiStock: ResetAllStockAsync starting with target stock {TargetStock}.", targetStock);
 
-                using var client = new HttpClient();
-                int pageNumber = 1;
-
+                var pageNumber = 1;
                 while (!cancellationToken.IsCancellationRequested)
                 {
                     _logger.Information("ClearTapsiStock: Fetching product page {PageNumber}.", pageNumber);
-                    var pageData = await FetchProductPageAsync(client, pageNumber, pageSize, cancellationToken);
-                    if (pageData == null || pageData.Data == null || pageData.Data.Items == null || pageData.Data.Items.Count == 0 || pageData.Success != true)
+                    var pageData = await _tapsiApiClient.GetProductsAsync(pageNumber, pageSize, cancellationToken);
+                    if (pageData.Data?.Items == null || pageData.Data.Items.Count == 0 || pageData.Success != true)
                     {
                         _logger.Information("ClearTapsiStock: No products returned for page {PageNumber}; ending pagination.", pageNumber);
                         break;
                     }
 
-                    var resetProducts = BuildProductsForReset(pageData.Data.Items, targetStock);
-                    if (resetProducts.Count > 0)
-                    {
-                        var tapsiProduct = new TapsiProductViewModel { products = resetProducts };
-                        var updateResult = await UpdateProductAsync(tapsiProduct);
-                        _logger.Information(
-                            "ClearTapsiStock: PUT completed for page {PageNumber}. Success={Success}. Products={ProductCount}",
-                            pageNumber,
-                            updateResult,
-                            resetProducts.Count);
-                    }
-                    else
+                    var resetProducts = BuildProductsForReset(pageData.Data.Items, targetStock, runId);
+                    if (resetProducts.Count == 0)
                     {
                         _logger.Information("ClearTapsiStock: Page {PageNumber} contained no valid SKUs.", pageNumber);
+                        pageNumber++;
+                        continue;
+                    }
+
+                    for (var i = 0; i < resetProducts.Count; i += updateBatchSize)
+                    {
+                        var batch = resetProducts.Skip(i).Take(updateBatchSize).ToList();
+                        var tapsiProduct = new TapsiProductViewModel { products = batch };
+                        var updateResult = await UpdateProductAsync(tapsiProduct, cancellationToken);
+                        _logger.Information(
+                            "ClearTapsiStock: PUT completed for page {PageNumber} batch {BatchNumber}. Success={Success}. Products={ProductCount}",
+                            pageNumber,
+                            i / updateBatchSize + 1,
+                            updateResult,
+                            batch.Count);
+
+                        if (_apiOptions.DelayBetweenBatchesMs > 0)
+                        {
+                            await Task.Delay(_apiOptions.DelayBetweenBatchesMs, cancellationToken);
+                        }
+                    }
+
+                    if (pageData.Data.Items.Count < pageSize)
+                    {
+                        break;
                     }
 
                     pageNumber++;
@@ -109,7 +134,7 @@ namespace Viravin.TapsiShop.Service.Core
             await ResetAllStockAsync(_settings.CustomProductCount);
         }
 
-        private static List<product> BuildProductsForReset(List<Item> items, int stock)
+        private static List<product> BuildProductsForReset(IReadOnlyList<TapsiProductItem> items, int stock, string runId)
         {
             var products = new List<product>();
             foreach (var item in items)
@@ -125,47 +150,20 @@ namespace Viravin.TapsiShop.Service.Core
                     continue;
                 }
 
+                var original = item.OriginalPrice ?? 0m;
+                var final = item.FinalPrice ?? 0m;
+
                 products.Add(new product
                 {
                     id = sku,
                     stock = stock,
-                    price = ConvertPrice(item.OriginalPrice),
-                    specialprice = ConvertPrice(item.FinalPrice)
+                    price = TapsiPriceNormalizer.ToLongRial(original, TapsiPriceNormalizer.MinimumMultiple),
+                    specialprice = TapsiPriceNormalizer.ToLongRial(final, TapsiPriceNormalizer.MinimumMultiple),
+                    referenceCode = $"{runId}:{sku}:reset"
                 });
             }
 
             return products;
-        }
-
-        private async Task<TapsiGetProductViewModel?> FetchProductPageAsync(HttpClient client, int pageNumber, int pageSize, CancellationToken cancellationToken)
-        {
-            var endpoint = string.Format(ProductsEndpointTemplate, pageNumber, pageSize);
-            using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-            request.Headers.Add("accept", "text/plain");
-            request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
-            request.Headers.Add("client-version", "1.0.0.0");
-            request.Headers.Add("TapsiShop.Hub.Authorization", _settings.TapsiShopAuthorization);
-            request.Content = new StringContent(string.Empty, null, "application/json");
-
-            var response = await client.SendAsync(request, cancellationToken);
-            if (response.StatusCode == HttpStatusCode.BadRequest)
-            {
-                _logger.Information("ClearTapsiStock: BadRequest received while fetching page {PageNumber}.", pageNumber);
-                return null;
-            }
-
-            response.EnsureSuccessStatusCode();
-            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-            return JsonSerializer.Deserialize<TapsiGetProductViewModel>(responseBody, options);
-        }
-
-        private static long ConvertPrice(decimal value)
-        {
-            return (long)Math.Round(value, MidpointRounding.AwayFromZero);
         }
     }
 }

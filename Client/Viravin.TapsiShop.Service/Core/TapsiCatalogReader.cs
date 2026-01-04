@@ -5,7 +5,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Viravin.TapsiShop.Service.Models.TapsiShop;
+using Viravin.TapsiShop.Service.Options;
 using Viravin.TapsiShop.Service.Services.Interfaces;
 
 namespace Viravin.TapsiShop.Service.Core
@@ -13,11 +15,16 @@ namespace Viravin.TapsiShop.Service.Core
     public class TapsiCatalogReader : ITapsiCatalogReader
     {
         private readonly ITapsiShopApiClient _client;
+        private readonly TapsiShopOptions _options;
         private readonly ILogger<TapsiCatalogReader> _logger;
 
-        public TapsiCatalogReader(ITapsiShopApiClient client, ILogger<TapsiCatalogReader> logger)
+        public TapsiCatalogReader(
+            ITapsiShopApiClient client,
+            IOptions<TapsiShopOptions> options,
+            ILogger<TapsiCatalogReader> logger)
         {
             _client = client ?? throw new ArgumentNullException(nameof(client));
+            _options = options?.Value ?? new TapsiShopOptions();
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -27,52 +34,32 @@ namespace Viravin.TapsiShop.Service.Core
             var dict = new Dictionary<string, TapsiCatalogItem>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                int pageSize = 100; // reasonable default
-                int page = 1;
-                int pagesFetched = 0;
-                int totalFetched = 0;
+                var pageSize = _options.PageSize > 0 ? _options.PageSize : 100;
+                var items = await _client.GetAllProductsAsync(pageSize, cancellationToken);
 
-                while (true)
+                var pagesFetched = (int)Math.Ceiling(items.Count / (double)pageSize);
+                foreach (var it in items)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var response = await _client.GetProductsAsync(page, pageSize, cancellationToken);
-                    pagesFetched++;
-                    if (response?.Data?.Items == null || response.Data.Items.Count == 0)
+                    if (string.IsNullOrWhiteSpace(it.Sku))
                     {
-                        break;
+                        continue;
                     }
 
-                    foreach (var it in response.Data.Items)
+                    var sku = it.Sku.Trim();
+                    var originalPrice = it.OriginalPrice ?? 0m;
+                    var finalPrice = it.FinalPrice ?? 0m;
+                    var stock = it.OnHandQuantity ?? 0;
+
+                    if (!dict.ContainsKey(sku))
                     {
-                        if (string.IsNullOrWhiteSpace(it.Sku))
-                            continue;
-
-                        var sku = it.Sku.Trim();
-                        decimal price = it.FinalPrice ?? 0m;
-                        int stock = it.OnHandQuantity ?? 0;
-
-                        if (!dict.ContainsKey(sku))
+                        dict[sku] = new TapsiCatalogItem
                         {
-                            dict[sku] = new TapsiCatalogItem
-                            {
-                                Sku = sku,
-                                PriceRial = price,
-                                Stock = stock
-                            };
-                        }
+                            Sku = sku,
+                            OriginalPriceRial = originalPrice,
+                            FinalPriceRial = finalPrice,
+                            Stock = stock
+                        };
                     }
-
-                    totalFetched += response.Data.Items.Count;
-
-                    // pagination stop
-                    if (response.Data.Items.Count < pageSize)
-                        break;
-
-                    page++;
-
-                    // safety guard
-                    if (page > 10000)
-                        break;
                 }
 
                 sw.Stop();

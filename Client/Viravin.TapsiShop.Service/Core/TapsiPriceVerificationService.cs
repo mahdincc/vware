@@ -5,13 +5,12 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Viravin.TapsiShop.Service.Helper;
+using Viravin.TapsiShop.Service.Models.TapsiShop;
 using Viravin.TapsiShop.Service.Options;
+using Viravin.TapsiShop.Service.Services.Interfaces;
 using ILogger = Serilog.ILogger;
 
 namespace Viravin.TapsiShop.Service.Core
@@ -27,14 +26,11 @@ namespace Viravin.TapsiShop.Service.Core
 
     public class TapsiPriceVerificationService
     {
-        private const string ProductsEndpointTemplate = "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products/{0}/{1}";
-
         private readonly SettingsViewModel _settings;
         private readonly ITapsiPricingInputMapper _pricingInputMapper;
         private readonly ITapsiPricingEngine _pricingEngine;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
-        private readonly TapsiTokenManager _tokenManager;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly ITapsiShopApiClient _tapsiApiClient;
         private readonly SpreadsheetsResource.ValuesResource _googleSheetValues;
         private readonly GoogleSheetOptions _googleSheetOptions;
         private readonly ILogger _logger = Log.ForContext<TapsiPriceVerificationService>();
@@ -45,16 +41,14 @@ namespace Viravin.TapsiShop.Service.Core
             ITapsiPricingInputMapper pricingInputMapper,
             ITapsiPricingEngine pricingEngine,
             IOptions<TapsiPricingOptions> pricingOptions,
-            TapsiTokenManager tokenManager,
-            IHttpClientFactory httpClientFactory,
+            ITapsiShopApiClient tapsiApiClient,
             IOptions<GoogleSheetOptions> googleSheetOptions)
         {
             _settings = settings.Value;
             _pricingInputMapper = pricingInputMapper;
             _pricingEngine = pricingEngine;
             _pricingOptions = pricingOptions;
-            _tokenManager = tokenManager;
-            _httpClientFactory = httpClientFactory;
+            _tapsiApiClient = tapsiApiClient;
             _googleSheetValues = googleSheetsHelper.Service.Spreadsheets.Values;
             _googleSheetOptions = googleSheetOptions.Value;
         }
@@ -104,13 +98,15 @@ namespace Viravin.TapsiShop.Service.Core
                     summary.CheckedSkuCount++;
 
                     var extraPercent = _pricingOptions.Value.OriginalPriceExtraPercent;
-                    var expectedSpecial = priceResult.SpecialPriceRial;
-                    var expectedPrice = Math.Round(
+                    var expectedSpecial = (decimal)TapsiPriceNormalizer.ToLongRial(
+                        priceResult.SpecialPriceRial,
+                        TapsiPriceNormalizer.MinimumMultiple);
+                    var expectedPrice = (decimal)TapsiPriceNormalizer.ToLongRial(
                         expectedSpecial * (1m + extraPercent / 100m),
-                        MidpointRounding.AwayFromZero);
+                        TapsiPriceNormalizer.MinimumMultiple);
 
-                    var actualPrice = tapsiItem.OriginalPrice;
-                    var actualSpecial = tapsiItem.FinalPrice;
+                    var actualPrice = tapsiItem.OriginalPrice ?? 0m;
+                    var actualSpecial = tapsiItem.FinalPrice ?? 0m;
 
                     if (actualPrice != expectedPrice || actualSpecial != expectedSpecial)
                     {
@@ -153,6 +149,111 @@ namespace Viravin.TapsiShop.Service.Core
             }
 
             return summary;
+        }
+
+        public async Task<TapsiReconciliationReport> BuildReconciliationReportAsync(
+            int topDiffs,
+            decimal toleranceRial,
+            CancellationToken cancellationToken = default)
+        {
+            var report = new TapsiReconciliationReport();
+
+            if (!_pricingOptions.Value.Enabled)
+            {
+                _logger.Information("Tapsi reconciliation skipped because pricing is disabled.");
+                return report;
+            }
+
+            try
+            {
+                var expectedSkuRows = await LoadExpectedSkuRowsAsync(cancellationToken);
+                _logger.Information("Tapsi reconciliation: loaded {Count} expected SKUs from Google Sheet.", expectedSkuRows.Count);
+
+                var tapsiProducts = await LoadTapsiProductsAsync(cancellationToken);
+                _logger.Information("Tapsi reconciliation: loaded {Count} products from Tapsi.", tapsiProducts.Count);
+
+                var diffs = new List<TapsiDriftEntry>();
+                var extraPercent = _pricingOptions.Value.OriginalPriceExtraPercent;
+                var tolerance = Math.Max(0m, toleranceRial);
+
+                foreach (var entry in expectedSkuRows)
+                {
+                    var sku = entry.Key;
+                    var (row, rowIndex) = entry.Value;
+
+                    if (!tapsiProducts.TryGetValue(sku, out var tapsiItem))
+                    {
+                        report.MissingTapsiProductCount++;
+                        continue;
+                    }
+
+                    var pricingInput = await _pricingInputMapper.MapAsync(row, rowIndex, cancellationToken);
+                    if (pricingInput == null)
+                    {
+                        report.MissingDbPriceCount++;
+                        continue;
+                    }
+
+                    var priceResult = _pricingEngine.Calculate(pricingInput);
+                    if (priceResult == null)
+                    {
+                        report.MissingDbPriceCount++;
+                        continue;
+                    }
+
+                    report.CheckedSkuCount++;
+
+                    var expectedSpecial = (decimal)TapsiPriceNormalizer.ToLongRial(
+                        priceResult.SpecialPriceRial,
+                        TapsiPriceNormalizer.MinimumMultiple);
+                    var expectedPrice = (decimal)TapsiPriceNormalizer.ToLongRial(
+                        expectedSpecial * (1m + extraPercent / 100m),
+                        TapsiPriceNormalizer.MinimumMultiple);
+                    var expectedStock = pricingInput.Stock;
+
+                    var actualPrice = tapsiItem.OriginalPrice ?? 0m;
+                    var actualSpecial = tapsiItem.FinalPrice ?? 0m;
+                    var actualStock = tapsiItem.OnHandQuantity ?? 0;
+
+                    var originalDiff = Math.Abs(actualPrice - expectedPrice);
+                    var finalDiff = Math.Abs(actualSpecial - expectedSpecial);
+                    var stockDiff = Math.Abs(actualStock - expectedStock);
+
+                    if (originalDiff <= tolerance && finalDiff <= tolerance && stockDiff == 0)
+                    {
+                        report.MatchCount++;
+                        continue;
+                    }
+
+                    report.MismatchCount++;
+                    diffs.Add(new TapsiDriftEntry
+                    {
+                        Sku = sku,
+                        ExpectedOriginalPriceRial = expectedPrice,
+                        ExpectedFinalPriceRial = expectedSpecial,
+                        ExpectedStock = expectedStock,
+                        ActualOriginalPriceRial = actualPrice,
+                        ActualFinalPriceRial = actualSpecial,
+                        ActualStock = actualStock,
+                        OriginalPriceDiffRial = actualPrice - expectedPrice,
+                        FinalPriceDiffRial = actualSpecial - expectedSpecial,
+                        StockDiff = actualStock - expectedStock
+                    });
+                }
+
+                var top = Math.Max(1, topDiffs);
+                report.TopDiffs = diffs
+                    .OrderByDescending(d => Math.Max(Math.Abs(d.OriginalPriceDiffRial), Math.Abs(d.FinalPriceDiffRial)))
+                    .ThenByDescending(d => Math.Abs(d.StockDiff))
+                    .Take(top)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Tapsi reconciliation: unexpected error during reconciliation.");
+            }
+
+            return report;
         }
 
         private async Task<Dictionary<string, (List<object> Row, int RowIndex)>> LoadExpectedSkuRowsAsync(CancellationToken cancellationToken)
@@ -281,9 +382,9 @@ namespace Viravin.TapsiShop.Service.Core
             return sku;
         }
 
-        private async Task<Dictionary<string, Item>> LoadTapsiProductsAsync(CancellationToken cancellationToken)
+        private async Task<Dictionary<string, TapsiProductItem>> LoadTapsiProductsAsync(CancellationToken cancellationToken)
         {
-            var result = new Dictionary<string, Item>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, TapsiProductItem>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -293,76 +394,18 @@ namespace Viravin.TapsiShop.Service.Core
                     pageSize = 50;
                 }
 
-                var client = _httpClientFactory.CreateClient(nameof(TapsiPriceVerificationService));
-
-                var maxPages = 1000;
-                for (var page = 1; page <= maxPages; page++)
+                var items = await _tapsiApiClient.GetAllProductsAsync(pageSize, cancellationToken);
+                foreach (var item in items)
                 {
-                    var endpoint = string.Format(ProductsEndpointTemplate, page, pageSize);
-                    var token = await _tokenManager.GetValidTokenAsync(cancellationToken);
-
-                    using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-                    request.Headers.Add("accept", "text/plain");
-                    request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
-                    request.Headers.Add("client-version", "1.0.0.0");
-                    request.Headers.Add("TapsiShop.Hub.Authorization", token);
-
-                    var response = await client.SendAsync(request, cancellationToken);
-                    if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    if (string.IsNullOrWhiteSpace(item.Sku))
                     {
-                        _logger.Warning("Tapsi verification: unauthorized when reading products. Marking token as invalid and retrying once.");
-                        await _tokenManager.HandleUnauthorizedAsync();
-                        page--;
                         continue;
                     }
 
-                    if (response.StatusCode == HttpStatusCode.BadRequest)
-                    {
-                        _logger.Information("Tapsi verification: reached end of product pages (BadRequest) at page {Page}.", page);
-                        break;
-                    }
-
-                    response.EnsureSuccessStatusCode();
-
-                    var body = await response.Content.ReadAsStringAsync(cancellationToken);
-                    var options = new JsonSerializerOptions
-                    {
-                        PropertyNameCaseInsensitive = true
-                    };
-                    var data = JsonSerializer.Deserialize<TapsiGetProductViewModel>(body, options);
-
-                    if (data?.Success != true || data.Data == null || data.Data.Items == null || data.Data.Items.Count == 0)
-                    {
-                        _logger.Information("Tapsi verification: no items returned at page {Page}. Ending pagination.", page);
-                        break;
-                    }
-
-                    _logger.Information(
-                        "Tapsi verification: fetched page {Page} with {ItemCount} products from Tapsi.",
-                        page,
-                        data.Data.Items.Count);
-
-                    foreach (var item in data.Data.Items)
-                    {
-                        if (string.IsNullOrWhiteSpace(item.Sku))
-                        {
-                            continue;
-                        }
-
-                        result[item.Sku.Trim()] = item;
-                    }
-
-                    var totalCount = data.Data.TotalCount;
-                    if (page * pageSize >= totalCount)
-                    {
-                        _logger.Information(
-                            "Tapsi verification: reached total count boundary. Page={Page}, PageSize={PageSize}, TotalCount={TotalCount}.",
-                            page,
-                            pageSize,
-                            totalCount);
-                        break;
-                    }
+                    result[item.Sku.Trim()] = item;
                 }
+
+                _logger.Information("Tapsi verification: fetched {Count} products from Tapsi.", result.Count);
             }
             catch (Exception ex)
             {

@@ -17,5 +17,6 @@ namespace Domains.ViewModels.TapsiShop
         public int stock { get; set; }
         public long price { get; set; }
         public long specialprice { get; set; }
+        public string? referenceCode { get; set; }
     }
 }

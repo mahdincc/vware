@@ -10,12 +10,17 @@ using Google.Apis.Sheets.v4;
 using Microsoft.Extensions.Options;
 using OpenQA.Selenium.Chrome;
 using Serilog;
+using Serilog.Context;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Viravin.TapsiShop.Service.Cache;
 using Viravin.TapsiShop.Service.Core;
+using Viravin.TapsiShop.Service.Core.Locking;
+using Viravin.TapsiShop.Service.Core.Models;
+using Viravin.TapsiShop.Service.Core.Qa;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
@@ -45,6 +50,8 @@ namespace Viravin.TapsiShop.Service
         private readonly ClearTapsiStock _clearTapsiStock;
         private readonly ITapsiCatalogReader _catalogReader;
         private readonly Services.Interfaces.ITapsiShopApiClient _tapsiApiClient;
+        private readonly ITapsiQaSink _qaSink;
+        private readonly IRunLock _runLock;
 
         private ChromeDriver Driver
         {
@@ -91,7 +98,9 @@ namespace Viravin.TapsiShop.Service
             ClearTapsiStock clearTapsiStock,
             ITapsiCatalogReader catalogReader,
             IOptions<TapsiApiOptions> tapsiApiOptions,
-            Services.Interfaces.ITapsiShopApiClient tapsiApiClient)
+            Services.Interfaces.ITapsiShopApiClient tapsiApiClient,
+            ITapsiQaSink qaSink,
+            IRunLock runLock)
         {
             //, CommandLineArgs commandLineArgs
             //IHostApplicationLifetime hostApplicationLifetime,
@@ -108,6 +117,8 @@ namespace Viravin.TapsiShop.Service
             _tapsiApiOptions = tapsiApiOptions;
             _catalogReader = catalogReader;
             _tapsiApiClient = tapsiApiClient;
+            _qaSink = qaSink;
+            _runLock = runLock;
         }
         #endregion
 
@@ -183,7 +194,39 @@ namespace Viravin.TapsiShop.Service
 
         public async Task StartAsync(CommandLineArgs dataArg)
         {
-            _logger.Information("Tapsi Worker.StartAsync entered. CommandType={Type}, Count={Count}", dataArg.Type, dataArg.Count);
+            var runId = Guid.NewGuid().ToString("N");
+            using var runScope = LogContext.PushProperty("RunId", runId);
+
+            var tapsiApiOptions = _tapsiApiOptions.Value;
+            var runMode = dataArg.RunMode;
+            if (tapsiApiOptions.DryRun && runMode == TapsiRunMode.Live)
+            {
+                runMode = TapsiRunMode.QA;
+            }
+
+            TapsiApiGuard.SetMode(runMode);
+
+            _logger.Information(
+                "Tapsi Worker.StartAsync entered. RunId={RunId}, RunMode={RunMode}, CommandType={Type}, Count={Count}",
+                runId,
+                runMode,
+                dataArg.Type,
+                dataArg.Count);
+
+            // P1: Acquire run lock to prevent concurrent instances
+            var lockAcquired = await _runLock.TryAcquireAsync();
+            if (!lockAcquired)
+            {
+                _logger.Error(
+                    "Tapsi Worker: Failed to acquire run lock. Another instance may be running. LockFile={LockFilePath}",
+                    _runLock.LockFilePath);
+                throw new InvalidOperationException(
+                    $"Cannot start TapsiShop Worker: another instance is already running. Lock file: {_runLock.LockFilePath}");
+            }
+            _logger.Information("Tapsi Worker: Run lock acquired. LockFile={LockFilePath}", _runLock.LockFilePath);
+
+            try
+            {
 
             if (dataArg.Type == Domain.Type.UpdateCount)
             {
@@ -197,8 +240,16 @@ namespace Viravin.TapsiShop.Service
             int skippedRows = 0;
             int failedRows = 0;
             int skippedUnchanged = 0;
+            int duplicateSkus = 0;
+            int apiRequestSuccesses = 0;
+            int apiRequestFailures = 0;
+            int itemSuccessCount = 0;
+            int itemFailureCount = 0;
+            int authErrorCount = 0;
+            int validationErrorCount = 0;
+            int transientErrorCount = 0;
+            int unknownErrorCount = 0;
             var pricingOptions = _pricingOptions.Value;
-            var tapsiApiOptions = _tapsiApiOptions.Value;
             if (!pricingOptions.Enabled)
             {
                 _logger.Warning("Tapsi Worker: Pricing is disabled via TapsiPricing.Enabled. Exiting.");
@@ -214,6 +265,32 @@ namespace Viravin.TapsiShop.Service
                 pricingOptions.FixedCostRial,
                 pricingOptions.RoundingStepRial,
                 pricingOptions.OriginalPriceExtraPercent);
+
+            if (runMode == TapsiRunMode.Verify)
+            {
+                _logger.Information("Tapsi Worker: Verify mode requested; skipping price updates.");
+                return;
+            }
+
+            var pushOnlyDiffs = dataArg.PushOnlyDiffs || tapsiApiOptions.PushOnlyDiffs;
+            var diffTolerance = dataArg.DiffToleranceRial ?? tapsiApiOptions.DiffToleranceRial;
+            var updateBatchSize = Math.Max(1, tapsiApiOptions.BatchSize);
+            var report = new TapsiRunReport
+            {
+                RunId = runId,
+                Mode = runMode.ToString(),
+                StartedAt = DateTimeOffset.UtcNow
+            };
+            var reportRowsBySku = new Dictionary<string, TapsiUpdateReportRow>(StringComparer.OrdinalIgnoreCase);
+
+            _logger.Information(
+                "Tapsi Worker settings: BatchSize={BatchSize}, PushOnlyDiffs={PushOnlyDiffs}, DiffToleranceRial={DiffToleranceRial}, DryRun={DryRun}, ApiEnabled={ApiEnabled}",
+                updateBatchSize,
+                pushOnlyDiffs,
+                diffTolerance,
+                tapsiApiOptions.DryRun,
+                tapsiApiOptions.Enabled);
+            var apiEnabled = tapsiApiOptions.Enabled && !tapsiApiOptions.DryRun && TapsiApiGuard.IsApiCallAllowed;
 
             // load live snapshot from Tapsi instead of local state file
             IReadOnlyDictionary<string, TapsiCatalogItem> currentCatalog;
@@ -231,6 +308,10 @@ namespace Viravin.TapsiShop.Service
             var previousManagedSkus = new HashSet<string>(currentCatalog.Keys, StringComparer.OrdinalIgnoreCase);
             var currentManagedSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var nextStateSkus = new Dictionary<string, TapsiSkuState>(StringComparer.OrdinalIgnoreCase);
+            var seenSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // P0-1: Run-level dedupe for QA rows - prevents duplicate rows per SKU in the same run
+            var qaWrittenSkus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int qaSinkFailures = 0;
 
             if (pricingOptions.ResetAllStockBeforeUpdate)
             {
@@ -281,13 +362,15 @@ namespace Viravin.TapsiShop.Service
                 int index = 1;
                 var totalTasks = filteredRows.Count == 0 ? 1 : filteredRows.Count;
 
-                for (int i = 0; i < filteredRows.Count; i += 30)
+                for (int i = 0; i < filteredRows.Count; i += updateBatchSize)
                 {
                     List<product> products = new List<product>();
-                    var newList = filteredRows.Skip(i).Take(30).ToList();
+                    var pricingInputsBySku = new Dictionary<string, TapsiPricingInput>(StringComparer.OrdinalIgnoreCase);
+                    var batchSkus = new List<string>();
+                    var newList = filteredRows.Skip(i).Take(updateBatchSize).ToList();
                     _logger.Information(
                         "Tapsi Worker: Processing batch {BatchIndex} with {BatchSize} rows.",
-                        i / 30 + 1,
+                        i / updateBatchSize + 1,
                         newList.Count);
                     foreach (var (row, rowIndexValue) in newList)
                     {
@@ -300,51 +383,69 @@ namespace Viravin.TapsiShop.Service
                             continue;
                         }
 
+                        // Track for QA sink
+                        batchSkus.Add(pricingInput.Sku);
+                        pricingInputsBySku[pricingInput.Sku] = pricingInput;
+
+                        currentManagedSkus.Add(pricingInput.Sku);
+
+                        if (!seenSkus.Add(pricingInput.Sku))
+                        {
+                            duplicateSkus++;
+                            skippedRows++;
+                            _logger.Warning("Tapsi Worker: Duplicate SKU={Sku} encountered; skipping duplicate row.", pricingInput.Sku);
+                            EnsureReportRow(report, reportRowsBySku, pricingInput.Sku, 0, 0, pricingInput.Stock, "Skipped", "DuplicateSku", null);
+                            progress.Report((double)((index * 100) / totalTasks) / 100);
+                            index++;
+                            continue;
+                        }
+
                         var priceResult = _pricingEngine.Calculate(pricingInput);
                         if (priceResult == null)
                         {
                             skippedRows++;
+                            EnsureReportRow(report, reportRowsBySku, pricingInput.Sku, 0, 0, pricingInput.Stock, "Skipped", "NoPricingResult", null);
                             progress.Report((double)((index * 100) / totalTasks) / 100);
                             index++;
                             continue;
                         }
 
-                        currentManagedSkus.Add(pricingInput.Sku);
-
-                        var discountedPrice = priceResult.SpecialPriceRial;
                         var extraPercent = pricingOptions.OriginalPriceExtraPercent;
-                        var originalPrice = Math.Round(
-                            discountedPrice * (1m + extraPercent / 100m),
-                            MidpointRounding.AwayFromZero);
-
-                        var priceValue = (long)originalPrice;
-                        var specialValue = (long)discountedPrice;
+                        var specialValue = TapsiPriceNormalizer.ToLongRial(
+                            priceResult.SpecialPriceRial,
+                            TapsiPriceNormalizer.MinimumMultiple);
+                        var priceValue = TapsiPriceNormalizer.ToLongRial(
+                            specialValue * (1m + extraPercent / 100m),
+                            TapsiPriceNormalizer.MinimumMultiple);
                         var stockValue = pricingInput.Stock;
 
-                        // compare against live snapshot
-                        if (currentCatalog.TryGetValue(pricingInput.Sku, out var current) &&
-                            current.Stock == stockValue &&
-                            (long)current.PriceRial == priceValue &&
-                            (long)current.PriceRial == specialValue)
+                        if (pushOnlyDiffs &&
+                            currentCatalog.TryGetValue(pricingInput.Sku, out var current) &&
+                            !IsDiffBeyondTolerance(current, priceValue, specialValue, stockValue, diffTolerance))
                         {
                             skippedUnchanged++;
                             _logger.Information("Tapsi Worker: Skipped unchanged SKU={Sku} based on Tapsi snapshot.", pricingInput.Sku);
+                            EnsureReportRow(report, reportRowsBySku, pricingInput.Sku, priceValue, specialValue, stockValue, "Skipped", "NoDiff", null);
                             progress.Report((double)((index * 100) / totalTasks) / 100);
                             index++;
                             continue;
                         }
 
+                        var referenceCode = GenerateReferenceCode(runId, pricingInput.Sku, "update");
                         product product = new product
                         {
                             price = priceValue,
                             specialprice = specialValue,
                             id = pricingInput.Sku,
-                            stock = stockValue
+                            stock = stockValue,
+                            referenceCode = referenceCode
                         };
 
                         products.Add(product);
                         updatedCount++;
                         processedRows++;
+                        EnsureReportRow(report, reportRowsBySku, pricingInput.Sku, priceValue, specialValue, stockValue, "Queued", null, referenceCode);
+
                         var suppliersSummary = pricingInput.SupplierCandidates.Any()
                             ? string.Join(", ", pricingInput.SupplierCandidates.Select(candidate =>
                                 $"{candidate.SupplierName}(active={candidate.IsActive},link={candidate.LinkPresent},dbRows={candidate.DbRowsFound},price={(candidate.MinPriceToman?.ToString("0", CultureInfo.InvariantCulture) ?? "n/a")})"))
@@ -352,7 +453,7 @@ namespace Viravin.TapsiShop.Service
                         var profileKey = pricingInput.CategoryProfile?.CategoryKey ?? pricingInput.CategoryKey;
 
                         _logger.Information(
-                            "Tapsi pricing audit: HSIN={Hsin}, SKU={Sku}, CategoryName={CategoryName}, CategoryKey={CategoryKey}, ProfileKey={ProfileKey}, Suppliers={Suppliers}, ChosenSupplier={ChosenSupplier}, ChosenPriceToman={ChosenPriceToman}, SupplierCostRial={SupplierCostRial}, SpecialPrice={SpecialPrice}, OriginalPrice={OriginalPrice}, Stock={Stock}",
+                            "Tapsi pricing audit: HSIN={Hsin}, SKU={Sku}, CategoryName={CategoryName}, CategoryKey={CategoryKey}, ProfileKey={ProfileKey}, Suppliers={Suppliers}, ChosenSupplier={ChosenSupplier}, ChosenPriceToman={ChosenPriceToman}, SupplierCostRial={SupplierCostRial}, SpecialPrice={SpecialPrice}, OriginalPrice={OriginalPrice}, Stock={Stock}, ReferenceCode={ReferenceCode}",
                             pricingInput.Hsin ?? string.Empty,
                             pricingInput.Sku,
                             pricingInput.RawCategoryName ?? string.Empty,
@@ -364,44 +465,184 @@ namespace Viravin.TapsiShop.Service
                             priceResult.SupplierPriceRial,
                             specialValue,
                             priceValue,
-                            pricingInput.Stock);
+                            pricingInput.Stock,
+                            referenceCode);
 
                         progress.Report((double)((index * 100) / totalTasks) / 100);
                         index++;
                     }
 
+                    // P0-2: Always-write semantics - build QA rows BEFORE API call to capture intent
+                    // even if API throws an exception
+                    List<TapsiQaRow>? qaRows = null;
+                    Exception? apiException = null;
+
                     if (products.Count > 0)
                     {
-                        TapsiProductViewModel tapsiProduct = new TapsiProductViewModel();
-                        tapsiProduct.products = products;
-                        if (tapsiApiOptions.DryRun)
+                        var tapsiProduct = new TapsiProductViewModel { products = products };
+                        if (!apiEnabled)
                         {
-                            _logger.Information("Tapsi Worker: Dry-run enabled. Would send {ProductCount} products in this batch.", products.Count);
+                            _logger.Information("Tapsi Worker: API disabled or QA mode. Would send {ProductCount} products in this batch.", products.Count);
+                            foreach (var p in products)
+                            {
+                                UpdateReportOutcome(reportRowsBySku, p.id, "DryRun", "ApiDisabledOrQa", null, null, null);
+                            }
                         }
                         else
                         {
-                            var (rtn, sendSuccess) = await UpdateProductAsync(tapsiProduct);
-                            _logger.Information(
-                                "Tapsi Worker: UpdateProductAsync returned for batch. ProductCount={ProductCount}",
-                                products.Count);
-                            messageList.Add(rtn);
+                            try
+                            {
+                                var (parsed, rtn, requestSucceeded, statusCode) = await UpdateProductAsync(tapsiProduct, CancellationToken.None);
+                                _logger.Information(
+                                    "Tapsi Worker: UpdateProductAsync returned for batch. ProductCount={ProductCount}, StatusCode={StatusCode}",
+                                    products.Count,
+                                    statusCode);
 
-                                    if (sendSuccess)
+                                messageList.Add(rtn);
+
+                                var now = DateTimeOffset.UtcNow;
+                                if (requestSucceeded)
+                                {
+                                    apiRequestSuccesses++;
+                                    var (successItems, failedItems) = ApplyUpdateResponse(parsed, products, reportRowsBySku, nextStateSkus, now);
+                                    itemSuccessCount += successItems;
+                                    itemFailureCount += failedItems;
+                                }
+                                else
+                                {
+                                    apiRequestFailures++;
+                                    CountStatusCategory(statusCode, ref authErrorCount, ref validationErrorCount, ref transientErrorCount, ref unknownErrorCount);
+                                    foreach (var p in products)
                                     {
-                                        var now = DateTimeOffset.UtcNow;
-                                        foreach (var p in products)
+                                        UpdateReportOutcome(reportRowsBySku, p.id, "Failed", $"HTTP {(int)statusCode} {statusCode}", null, null, null);
+                                    }
+                                    itemFailureCount += products.Count;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                // P0-2: Capture exception but continue to write QA rows
+                                apiException = ex;
+                                apiRequestFailures++;
+                                unknownErrorCount++;
+                                _logger.Error(ex, "Tapsi Worker: UpdateProductAsync threw exception for batch {BatchIndex}", i / updateBatchSize + 1);
+
+                                // Mark all products as EXCEPTION in report
+                                var shortError = TruncateExceptionMessage(ex);
+                                foreach (var p in products)
+                                {
+                                    UpdateReportOutcome(reportRowsBySku, p.id, "EXCEPTION", shortError, null, null, null);
+                                }
+                                itemFailureCount += products.Count;
+                            }
+                        }
+                    }
+
+                    // P0-2: Always write QA rows, even if API threw (finally-like semantics)
+                    if (batchSkus.Count > 0)
+                    {
+                        qaRows = BuildQaRowsFromBatch(runId, runMode, batchSkus, reportRowsBySku, pricingInputsBySku);
+
+                        // P0-1: Dedupe - filter out SKUs already written in this run
+                        var rowsBeforeDedupe = qaRows.Count;
+                        qaRows = qaRows.Where(r => !qaWrittenSkus.Contains(r.Sku)).ToList();
+                        var duplicatesSkipped = rowsBeforeDedupe - qaRows.Count;
+
+                        if (duplicatesSkipped > 0)
+                        {
+                            _logger.Information(
+                                "QaSink: Batch {BatchIndex} dedupe: rowsBefore={RowsBefore}, rowsAfter={RowsAfter}, duplicatesSkipped={DuplicatesSkipped}",
+                                i / updateBatchSize + 1,
+                                rowsBeforeDedupe,
+                                qaRows.Count,
+                                duplicatesSkipped);
+                        }
+
+                        if (qaRows.Count > 0)
+                        {
+                            try
+                            {
+                                var sinkResult = await _qaSink.SaveAsync(qaRows);
+                                if (sinkResult.Success)
+                                {
+                                    // Track written SKUs for dedupe
+                                    foreach (var row in qaRows)
+                                    {
+                                        qaWrittenSkus.Add(row.Sku);
+                                    }
+
+                                    _logger.Information(
+                                        "QaSink: Batch {BatchIndex} wrote {RowCount} rows in {DurationMs}ms",
+                                        i / updateBatchSize + 1,
+                                        sinkResult.RowsWritten,
+                                        sinkResult.Duration.TotalMilliseconds);
+                                }
+                                else
+                                {
+                                    qaSinkFailures++;
+                                    _logger.Warning(
+                                        "QaSink: Batch {BatchIndex} failed to write {RowCount} rows. Error={Error}",
+                                        i / updateBatchSize + 1,
+                                        qaRows.Count,
+                                        sinkResult.Error);
+
+                                    // Fail-fast in QA mode; fallback to CSV in Live mode
+                                    if (runMode == TapsiRunMode.QA)
+                                    {
+                                        _logger.Error("QaSink: Aborting run in QA mode due to sink failure");
+                                        throw new InvalidOperationException($"QA sink failed: {sinkResult.Error}");
+                                    }
+                                    else
+                                    {
+                                        // P1: Write fallback CSV in LIVE mode when Google Sheets fails
+                                        var fallbackPath = TapsiFallbackCsvWriter.WriteFallbackCsv(qaRows, runId);
+                                        if (fallbackPath != null)
                                         {
-                                            // maintain in-memory nextStateSkus for reporting
-                                            nextStateSkus[p.id] = new TapsiSkuState
-                                            {
-                                                Price = p.price,
-                                                SpecialPrice = p.specialprice,
-                                                Stock = p.stock,
-                                                LastAppliedAt = now
-                                            };
+                                            _logger.Warning(
+                                                "QaSink: Wrote fallback CSV to {FallbackPath} for batch {BatchIndex}",
+                                                fallbackPath,
+                                                i / updateBatchSize + 1);
                                         }
                                     }
+                                }
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                throw; // Re-throw fail-fast exception
+                            }
+                            catch (Exception ex)
+                            {
+                                qaSinkFailures++;
+                                _logger.Error(ex, "QaSink: Unexpected error writing batch {BatchIndex}", i / updateBatchSize + 1);
+                                if (runMode == TapsiRunMode.QA)
+                                {
+                                    throw;
+                                }
+                                else
+                                {
+                                    // P1: Write fallback CSV in LIVE mode when Google Sheets fails
+                                    var fallbackPath = TapsiFallbackCsvWriter.WriteFallbackCsv(qaRows, runId);
+                                    if (fallbackPath != null)
+                                    {
+                                        _logger.Warning(
+                                            "QaSink: Wrote fallback CSV to {FallbackPath} for batch {BatchIndex} after exception",
+                                            fallbackPath,
+                                            i / updateBatchSize + 1);
+                                    }
+                                }
+                            }
                         }
+                    }
+
+                    // Re-throw API exception after QA rows are written
+                    if (apiException != null && runMode == TapsiRunMode.QA)
+                    {
+                        throw apiException;
+                    }
+
+                    if (tapsiApiOptions.DelayBetweenBatchesMs > 0 && i + updateBatchSize < filteredRows.Count)
+                    {
+                        await Task.Delay(tapsiApiOptions.DelayBetweenBatchesMs);
                     }
                 }
 
@@ -419,51 +660,90 @@ namespace Viravin.TapsiShop.Service
                 if (toDisable.Count > 0)
                 {
                     _logger.Information("Tapsi Worker: Disabling {Count} SKUs missing from current sheet.", toDisable.Count);
-                    if (tapsiApiOptions.DryRun)
+                    if (!apiEnabled)
                     {
-                        _logger.Information("Tapsi Worker: Dry-run enabled. Would disable SKUs: {SkuList}", string.Join(", ", toDisable));
+                        _logger.Information("Tapsi Worker: API disabled or QA mode. Would disable SKUs: {SkuList}", string.Join(", ", toDisable));
+                        foreach (var sku in toDisable)
+                        {
+                            UpdateReportOutcome(reportRowsBySku, sku, "DryRun", "DisableMissingFromSheet", null, null, null);
+                        }
                     }
                     else
                     {
-                        for (int d = 0; d < toDisable.Count; d += 30)
+                        for (int d = 0; d < toDisable.Count; d += updateBatchSize)
                         {
-                            var batch = toDisable.Skip(d).Take(30).ToList();
+                            var batch = toDisable.Skip(d).Take(updateBatchSize).ToList();
                             var disableProducts = new List<product>();
                             foreach (var sku in batch)
                             {
                                 // use snapshot if available otherwise use defaults
                                 if (currentCatalog.TryGetValue(sku, out var current))
                                 {
+                                    var referenceCode = GenerateReferenceCode(runId, sku, "disable");
                                     disableProducts.Add(new product
                                     {
                                         id = sku,
                                         stock = 0,
-                                        price = (long)current.PriceRial,
-                                        specialprice = (long)current.PriceRial
+                                        price = TapsiPriceNormalizer.ToLongRial(current.OriginalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
+                                        specialprice = TapsiPriceNormalizer.ToLongRial(current.FinalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
+                                        referenceCode = referenceCode
                                     });
+                                    EnsureReportRow(
+                                        report,
+                                        reportRowsBySku,
+                                        sku,
+                                        TapsiPriceNormalizer.ToLongRial(current.OriginalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
+                                        TapsiPriceNormalizer.ToLongRial(current.FinalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
+                                        0,
+                                        "Queued",
+                                        "DisableMissingFromSheet",
+                                        referenceCode);
                                 }
                                 else
                                 {
+                                    var referenceCode = GenerateReferenceCode(runId, sku, "disable");
                                     disableProducts.Add(new product
                                     {
                                         id = sku,
                                         stock = 0,
                                         price = 0,
-                                        specialprice = 0
+                                        specialprice = 0,
+                                        referenceCode = referenceCode
                                     });
+                                    EnsureReportRow(report, reportRowsBySku, sku, 0, 0, 0, "Queued", "DisableMissingFromSheet", referenceCode);
                                 }
                             }
 
                             var tapsiProduct = new TapsiProductViewModel { products = disableProducts };
-                            var (_, sendSuccess) = await UpdateProductAsync(tapsiProduct);
+                            var (parsed, rtn, requestSucceeded, statusCode) = await UpdateProductAsync(tapsiProduct, CancellationToken.None);
+                            messageList.Add(rtn);
                             _logger.Information(
                                 "Tapsi Worker: Disabled batch {BatchIndex} with {BatchSize} SKUs.",
-                                d / 30 + 1,
+                                d / updateBatchSize + 1,
                                 disableProducts.Count);
 
-                            if (sendSuccess)
+                            var now = DateTimeOffset.UtcNow;
+                            if (requestSucceeded)
                             {
-                                // Disabled SKUs are intentionally not added to nextStateSkus so they are not considered managed in the next run.
+                                apiRequestSuccesses++;
+                                var (successItems, failedItems) = ApplyUpdateResponse(parsed, disableProducts, reportRowsBySku, null, now);
+                                itemSuccessCount += successItems;
+                                itemFailureCount += failedItems;
+                            }
+                            else
+                            {
+                                apiRequestFailures++;
+                                CountStatusCategory(statusCode, ref authErrorCount, ref validationErrorCount, ref transientErrorCount, ref unknownErrorCount);
+                                foreach (var p in disableProducts)
+                                {
+                                    UpdateReportOutcome(reportRowsBySku, p.id, "Failed", $"HTTP {(int)statusCode} {statusCode}", null, null, null);
+                                }
+                                itemFailureCount += disableProducts.Count;
+                            }
+
+                            if (tapsiApiOptions.DelayBetweenBatchesMs > 0 && d + updateBatchSize < toDisable.Count)
+                            {
+                                await Task.Delay(tapsiApiOptions.DelayBetweenBatchesMs);
                             }
                         }
                     }
@@ -475,8 +755,8 @@ namespace Viravin.TapsiShop.Service
                     {
                         nextStateSkus[sku] = new TapsiSkuState
                         {
-                            Price = (long)current.PriceRial,
-                            SpecialPrice = (long)current.PriceRial,
+                            Price = TapsiPriceNormalizer.ToLongRial(current.OriginalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
+                            SpecialPrice = TapsiPriceNormalizer.ToLongRial(current.FinalPriceRial, TapsiPriceNormalizer.MinimumMultiple),
                             Stock = current.Stock,
                             LastAppliedAt = DateTimeOffset.UtcNow
                         };
@@ -484,6 +764,39 @@ namespace Viravin.TapsiShop.Service
                 }
 
                 // no local state persistence; snapshot-driven run only
+                report.FinishedAt = DateTimeOffset.UtcNow;
+                if (tapsiApiOptions.ReportEnabled && report.Rows.Count > 0)
+                {
+                    var reportPath = TapsiReportWriter.WriteUpdateReport(report, tapsiApiOptions.ReportDirectory, tapsiApiOptions.ReportPrefix);
+                    if (!string.IsNullOrWhiteSpace(reportPath))
+                    {
+                        _logger.Information("Tapsi Worker: Run report written to {ReportPath}", reportPath);
+                    }
+                }
+
+                _logger.Information(
+                    "Tapsi Worker summary: Updated={UpdatedCount}, SkippedUnchanged={SkippedUnchanged}, Skipped={Skipped}, DuplicateSkus={DuplicateSkus}, ApiRequestOk={ApiOk}, ApiRequestFailed={ApiFail}, ItemSuccess={ItemSuccess}, ItemFailed={ItemFailed}, AuthErrors={AuthErrors}, ValidationErrors={ValidationErrors}, TransientErrors={TransientErrors}, UnknownErrors={UnknownErrors}, QaSinkFailures={QaSinkFailures}",
+                    updatedCount,
+                    skippedUnchanged,
+                    skippedRows,
+                    duplicateSkus,
+                    apiRequestSuccesses,
+                    apiRequestFailures,
+                    itemSuccessCount,
+                    itemFailureCount,
+                    authErrorCount,
+                    validationErrorCount,
+                    transientErrorCount,
+                    unknownErrorCount,
+                    qaSinkFailures);
+
+                // P1 Fix: Warn if any QA sink failures occurred (observability for debugging)
+                if (qaSinkFailures > 0)
+                {
+                    _logger.Warning(
+                        "Tapsi Worker: {QaSinkFailures} QA sink batch(es) failed to write. Some QA rows may be missing from the sheet.",
+                        qaSinkFailures);
+                }
             }
             Console.ResetColor();
             progress.Dispose();
@@ -574,6 +887,13 @@ namespace Viravin.TapsiShop.Service
                 failedRows);
 
             await ReturnMenuQuit();
+            }
+            finally
+            {
+                // P1: Always release the run lock
+                _runLock.Release();
+                _logger.Information("Tapsi Worker: Run lock released.");
+            }
         }
 
         public void MakeReturnMenu()
@@ -925,167 +1245,444 @@ namespace Viravin.TapsiShop.Service
             return result;
         }
 
-        private async Task<(Dictionary<ReturnType, List<string>> Messages, bool Success)> UpdateProductAsync(TapsiProductViewModel tapsiProduct)
+        private async Task<(TapsiUpdateResponse Parsed, Dictionary<ReturnType, List<string>> Messages, bool RequestSucceeded, HttpStatusCode StatusCode)> UpdateProductAsync(
+            TapsiProductViewModel tapsiProduct,
+            CancellationToken cancellationToken)
         {
-            Dictionary<ReturnType, List<string>> messageList = new Dictionary<ReturnType, List<string>>();
-            List<string> errorMessageList = new List<string>();
-            List<string> successMessageList = new List<string>();
-            bool requestSucceeded = false;
+            var messageList = new Dictionary<ReturnType, List<string>>();
+            var errorMessageList = new List<string>();
+            var successMessageList = new List<string>();
+            var requestBySku = tapsiProduct.products?.ToDictionary(p => p.id, StringComparer.OrdinalIgnoreCase)
+                               ?? new Dictionary<string, product>(StringComparer.OrdinalIgnoreCase);
+            var parsed = new TapsiUpdateResponse();
+            var statusCode = HttpStatusCode.OK;
+            var requestSucceeded = false;
 
             try
             {
                 var productCount = tapsiProduct.products?.Count ?? 0;
-                var tapsiApiOptions = _tapsiApiOptions.Value;
-
-                if (!tapsiApiOptions.Enabled)
-                {
-                    _logger.Information(
-                        "Tapsi Worker: Tapsi API is disabled via configuration. Dry-run: would send {ProductCount} products in this batch.",
-                        productCount);
-
-                    if (tapsiProduct.products != null)
-                    {
-                        foreach (var p in tapsiProduct.products)
-                        {
-                            successMessageList.Add(string.Format(
-                                "{0,-20} | {1,-16} | {2,-16} | {3}",
-                                p.id,
-                                p.specialprice.ToString("#,##0"),
-                                p.specialprice.ToString("#,##0"),
-                                p.stock.ToString("#,##0")));
-                        }
-                    }
-
-                    messageList.Add(ReturnType.Failure, errorMessageList);
-                    messageList.Add(ReturnType.Success, successMessageList);
-                    return (messageList, false);
-                }
-
-                if (tapsiApiOptions.DryRun)
-                {
-                    _logger.Information(
-                        "Tapsi Worker: Tapsi API dry-run mode enabled. Logging {ProductCount} products without sending HTTP request.",
-                        productCount);
-
-                    if (tapsiProduct.products != null)
-                    {
-                        foreach (var p in tapsiProduct.products)
-                        {
-                            _logger.Information(
-                                "Tapsi Worker Dry-Run: SKU={Sku}, Price={Price}, SpecialPrice={SpecialPrice}, Stock={Stock}",
-                                p.id,
-                                p.price,
-                                p.specialprice,
-                                p.stock);
-
-                            successMessageList.Add(string.Format(
-                                "{0,-20} | {1,-16} | {2,-16} | {3}",
-                                p.id,
-                                p.specialprice.ToString("#,##0"),
-                                p.specialprice.ToString("#,##0"),
-                                p.stock.ToString("#,##0")));
-                        }
-                    }
-
-                    messageList.Add(ReturnType.Failure, errorMessageList);
-                    messageList.Add(ReturnType.Success, successMessageList);
-                    return (messageList, false);
-                }
-
                 _logger.Information(
                     "Tapsi Worker: Sending Tapsi product update. Endpoint={Endpoint}, ProductCount={Count}",
-                    "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products",
+                    "/web/hub/vendors/v1/products",
                     productCount);
 
-                var client = new HttpClient();
-                var request = new HttpRequestMessage(HttpMethod.Put, "https://vendorgw.tapsi.shop/web/hub/vendors/v1/products");
-                request.Headers.Add("accept", "text/plain");
-                request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
-                request.Headers.Add("client-version", "1.0.0.0");
-                request.Headers.Add("TapsiShop.Hub.Authorization", _settings.TapsiShopAuthorization);
+                var response = await _tapsiApiClient.UpdateProductsAsync(tapsiProduct, cancellationToken);
+                statusCode = response.StatusCode;
+                parsed = TapsiUpdateResponseParser.Parse(response.Payload);
 
-                var options = new JsonSerializerOptions
+                if (!response.IsSuccessStatusCode)
                 {
-                    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-                };
+                    _logger.Error(
+                        "Tapsi Worker: Tapsi API update failed. StatusCode={StatusCode}, Body={Body}",
+                        response.StatusCode,
+                        response.Body);
+                    errorMessageList.Add($"HTTP {(int)response.StatusCode} {response.StatusCode}");
+                    messageList.Add(ReturnType.Failure, errorMessageList);
+                    messageList.Add(ReturnType.Success, successMessageList);
+                    return (parsed, messageList, false, response.StatusCode);
+                }
 
-                var content = new StringContent(JsonSerializer.Serialize(tapsiProduct, options), null, "application/json");
-                request.Content = content;
+                if (parsed.Items.Count == 0)
+                {
+                    _logger.Warning("Tapsi Worker: Update response contained no per-item data.");
+                }
 
-                var response = await client.SendAsync(request);
-                _logger.Information("Tapsi Worker: Tapsi API responded with StatusCode={StatusCode}", response.StatusCode);
-                response.EnsureSuccessStatusCode();
                 requestSucceeded = true;
 
-                var body = await response.Content.ReadAsStringAsync();
-                var result = JsonSerializer.Deserialize<TapsiResultViewModel>(body);
-
-                if (result != null && result.Data != null && result.Data.Data != null)
+                var failureItems = parsed.Items.Where(item => !item.Status).ToList();
+                foreach (var failure in failureItems)
                 {
-                    var errorList = result.Data.Data.Where(item => item.Status == false).ToList();
-                    foreach (var error in errorList)
+                    var sku = failure.Sku ?? failure.Id ?? string.Empty;
+                    requestBySku.TryGetValue(sku, out var requested);
+
+                    var messages = failure.Messages.Count > 0 ? failure.Messages : new List<string> { "Unknown error" };
+                    foreach (var msg in messages)
                     {
-                        foreach (var msg in error.Messages)
-                        {
-                            var ps = tapsiProduct.products?.FirstOrDefault(p => p.id == error.Sku);
-                            if (msg != null)
-                            {
-                                var messageText = msg.ToString() ?? string.Empty;
-                                var chars = messageText.ToCharArray();
-                                Array.Reverse(chars);
-                                var reversedMessage = new string(chars);
+                        var reversedMessage = ReverseStringWithNumbers(msg);
+                        errorMessageList.Add(string.Format(
+                            "{0,-20} | {1,-16} | {2,-16} | {3}",
+                            sku,
+                            failure.CurrentFinalPrice?.ToString("#,##0") ?? "-",
+                            requested == null ? "-" : requested.specialprice.ToString("#,##0"),
+                            reversedMessage));
 
-                                errorMessageList.Add(string.Format(
-                                    "{0,-20} | {1,-16} | {2,-16} | {3}",
-                                    error.Sku,
-                                    error.CurrentFinalPrice?.ToString("#,##0"),
-                                    ps == null ? "-" : ps.specialprice.ToString("#,##0"),
-                                    reversedMessage));
-
-                                _logger.Error(
-                                    "UpdateProduct => Sku: {Sku} | CurrentOriginalPrice: {CurrentOriginalPrice} | currentFinalPrice: {CurrentFinalPrice} | Error Msg: {Message}",
-                                    error.Sku,
-                                    error.CurrentOriginalPrice,
-                                    error.CurrentFinalPrice,
-                                    msg);
-                            }
-                        }
+                        _logger.Error(
+                            "UpdateProduct => Sku={Sku} | ReferenceCode={ReferenceCode} | CurrentOriginalPrice={CurrentOriginalPrice} | CurrentFinalPrice={CurrentFinalPrice} | ErrorMsg={Message}",
+                            sku,
+                            failure.ReferenceCode ?? string.Empty,
+                            failure.CurrentOriginalPrice,
+                            failure.CurrentFinalPrice,
+                            msg);
                     }
+                }
 
-                    var successList = result.Data.Data.Where(item => item.Status == true).ToList();
+                var successItems = parsed.Items.Where(item => item.Status).ToList();
+                _logger.Information(
+                    "Tapsi Worker: Tapsi API batch result. SuccessCount={SuccessCount}, FailureCount={FailureCount}",
+                    successItems.Count,
+                    failureItems.Count);
 
-                    _logger.Information(
-                        "Tapsi Worker: Tapsi API batch result. SuccessCount={SuccessCount}, FailureCount={FailureCount}",
-                        successList.Count,
-                        errorList.Count);
-
-                    foreach (var success in successList)
+                foreach (var success in successItems)
+                {
+                    var sku = success.Sku ?? success.Id ?? string.Empty;
+                    requestBySku.TryGetValue(sku, out var requested);
+                    if (requested != null)
                     {
-                        var ps = tapsiProduct.products?.FirstOrDefault(p => p.id == success.Sku);
-                        if (ps != null)
-                        {
-                            successMessageList.Add(string.Format(
-                                "{0,-20} | {1,-16} | {2,-16} | {3}",
-                                success.Sku,
-                                success.CurrentFinalPrice?.ToString("#,##0"),
-                                ps.specialprice.ToString("#,##0"),
-                                ps.stock.ToString("#,##0")));
-                        }
+                        successMessageList.Add(string.Format(
+                            "{0,-20} | {1,-16} | {2,-16} | {3}",
+                            sku,
+                            success.CurrentFinalPrice?.ToString("#,##0") ?? requested.specialprice.ToString("#,##0"),
+                            requested.specialprice.ToString("#,##0"),
+                            requested.stock.ToString("#,##0")));
                     }
-                    requestSucceeded = true;
                 }
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Tapsi Worker: UpdateProductAsync failed.");
-
                 errorMessageList = new List<string>();
                 successMessageList = new List<string>();
+                statusCode = HttpStatusCode.InternalServerError;
             }
 
             messageList.Add(ReturnType.Failure, errorMessageList);
             messageList.Add(ReturnType.Success, successMessageList);
-            return (messageList, requestSucceeded);
+            return (parsed, messageList, requestSucceeded, statusCode);
+        }
+
+        private static bool IsDiffBeyondTolerance(TapsiCatalogItem current, long targetOriginal, long targetFinal, int targetStock, decimal toleranceRial)
+        {
+            var tolerance = Math.Max(0m, toleranceRial);
+            var originalDiff = Math.Abs(current.OriginalPriceRial - targetOriginal);
+            var finalDiff = Math.Abs(current.FinalPriceRial - targetFinal);
+            var stockDiff = current.Stock != targetStock;
+            return originalDiff > tolerance || finalDiff > tolerance || stockDiff;
+        }
+
+        private static void EnsureReportRow(
+            TapsiRunReport report,
+            Dictionary<string, TapsiUpdateReportRow> reportRowsBySku,
+            string sku,
+            long targetOriginal,
+            long targetFinal,
+            int targetStock,
+            string outcome,
+            string? reason,
+            string? referenceCode)
+        {
+            if (string.IsNullOrWhiteSpace(sku))
+            {
+                return;
+            }
+
+            if (!reportRowsBySku.TryGetValue(sku, out var row))
+            {
+                row = new TapsiUpdateReportRow
+                {
+                    Sku = sku,
+                    TargetOriginalPriceRial = targetOriginal,
+                    TargetFinalPriceRial = targetFinal,
+                    TargetStock = targetStock,
+                    Outcome = outcome,
+                    Reason = reason,
+                    ReferenceCode = referenceCode
+                };
+
+                report.Rows.Add(row);
+                reportRowsBySku[sku] = row;
+                return;
+            }
+
+            if (targetOriginal > 0)
+            {
+                row.TargetOriginalPriceRial = targetOriginal;
+            }
+
+            if (targetFinal > 0)
+            {
+                row.TargetFinalPriceRial = targetFinal;
+            }
+
+            row.TargetStock = targetStock;
+
+            if (!string.IsNullOrWhiteSpace(outcome))
+            {
+                row.Outcome = outcome;
+            }
+
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                row.Reason = reason;
+            }
+
+            if (!string.IsNullOrWhiteSpace(referenceCode))
+            {
+                row.ReferenceCode = referenceCode;
+            }
+        }
+
+        private static void UpdateReportOutcome(
+            Dictionary<string, TapsiUpdateReportRow> reportRowsBySku,
+            string sku,
+            string outcome,
+            string? reason,
+            decimal? currentOriginal,
+            decimal? currentFinal,
+            int? currentStock)
+        {
+            if (string.IsNullOrWhiteSpace(sku))
+            {
+                return;
+            }
+
+            if (!reportRowsBySku.TryGetValue(sku, out var row))
+            {
+                return;
+            }
+
+            row.Outcome = outcome;
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                row.Reason = reason;
+            }
+
+            if (currentOriginal.HasValue)
+            {
+                row.CurrentOriginalPriceRial = currentOriginal.Value;
+            }
+
+            if (currentFinal.HasValue)
+            {
+                row.CurrentFinalPriceRial = currentFinal.Value;
+            }
+
+            if (currentStock.HasValue)
+            {
+                row.CurrentStock = currentStock.Value;
+            }
+        }
+
+        private static (int Success, int Failure) ApplyUpdateResponse(
+            TapsiUpdateResponse response,
+            IReadOnlyList<product> requestProducts,
+            Dictionary<string, TapsiUpdateReportRow> reportRowsBySku,
+            Dictionary<string, TapsiSkuState>? nextStateSkus,
+            DateTimeOffset appliedAt)
+        {
+            var requestBySku = requestProducts.ToDictionary(p => p.id, StringComparer.OrdinalIgnoreCase);
+            var matched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var successCount = 0;
+            var failureCount = 0;
+
+            foreach (var item in response.Items)
+            {
+                var sku = item.Sku ?? item.Id ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(sku))
+                {
+                    continue;
+                }
+
+                matched.Add(sku);
+                requestBySku.TryGetValue(sku, out var requested);
+
+                if (item.Status)
+                {
+                    successCount++;
+                    UpdateReportOutcome(reportRowsBySku, sku, "Success", null, item.CurrentOriginalPrice, item.CurrentFinalPrice, item.CurrentOnHandQuantity);
+
+                    if (nextStateSkus != null && requested != null)
+                    {
+                        var price = (long)(item.CurrentOriginalPrice ?? requested.price);
+                        var special = (long)(item.CurrentFinalPrice ?? requested.specialprice);
+                        var stock = item.CurrentOnHandQuantity ?? requested.stock;
+
+                        nextStateSkus[sku] = new TapsiSkuState
+                        {
+                            Price = price,
+                            SpecialPrice = special,
+                            Stock = stock,
+                            LastAppliedAt = appliedAt
+                        };
+                    }
+                }
+                else
+                {
+                    failureCount++;
+                    var reason = item.Messages.Count > 0 ? string.Join("; ", item.Messages) : "Rejected";
+                    UpdateReportOutcome(reportRowsBySku, sku, "Failed", reason, item.CurrentOriginalPrice, item.CurrentFinalPrice, item.CurrentOnHandQuantity);
+                }
+            }
+
+            foreach (var sku in requestBySku.Keys)
+            {
+                if (matched.Contains(sku))
+                {
+                    continue;
+                }
+
+                failureCount++;
+                UpdateReportOutcome(reportRowsBySku, sku, "Failed", "MissingResponseItem", null, null, null);
+            }
+
+            return (successCount, failureCount);
+        }
+
+        /// <summary>
+        /// Builds QA rows from report rows for a batch of SKUs.
+        /// </summary>
+        private static List<TapsiQaRow> BuildQaRowsFromBatch(
+            string runId,
+            TapsiRunMode mode,
+            IEnumerable<string> batchSkus,
+            Dictionary<string, TapsiUpdateReportRow> reportRowsBySku,
+            Dictionary<string, TapsiPricingInput>? pricingInputsBySku = null)
+        {
+            var qaRows = new List<TapsiQaRow>();
+
+            foreach (var sku in batchSkus)
+            {
+                if (!reportRowsBySku.TryGetValue(sku, out var reportRow))
+                {
+                    continue;
+                }
+
+                var qaRow = new TapsiQaRow
+                {
+                    RunId = runId,
+                    TimestampUtc = DateTimeOffset.UtcNow,
+                    TimestampLocal = ToTehranTime(DateTimeOffset.UtcNow),
+                    Sku = reportRow.Sku,
+                    ReferenceCode = reportRow.ReferenceCode,
+                    TargetOriginalPriceRial = reportRow.TargetOriginalPriceRial,
+                    TargetSpecialPriceRial = reportRow.TargetFinalPriceRial,
+                    TargetStock = reportRow.TargetStock,
+                    ApiResult = reportRow.Outcome,
+                    ApiMessage = reportRow.Reason,
+                    RemoteOriginalPriceRial = reportRow.CurrentOriginalPriceRial,
+                    RemoteSpecialPriceRial = reportRow.CurrentFinalPriceRial,
+                    RemoteStock = reportRow.CurrentStock,
+                    GuardVerdict = mode == TapsiRunMode.QA ? "DryRun" : "Allowed",
+                    GuardReason = mode == TapsiRunMode.QA ? "QAMode" : null
+                };
+
+                // Enrich with pricing input data if available
+                if (pricingInputsBySku != null && pricingInputsBySku.TryGetValue(sku, out var pricingInput))
+                {
+                    qaRow.Hsin = pricingInput.Hsin;
+                    qaRow.SupplierName = pricingInput.ChosenSupplierName;
+                    qaRow.SupplierPriceToman = pricingInput.ChosenSupplierPriceToman;
+                    qaRow.SupplierPriceRial = (pricingInput.ChosenSupplierPriceToman ?? 0) * 10;
+                    qaRow.CategoryKey = pricingInput.CategoryKey;
+                    // CrawledAt not available in TapsiPricingInput
+                }
+
+                // Detect diff
+                if (reportRow.CurrentOriginalPriceRial.HasValue || reportRow.CurrentFinalPriceRial.HasValue)
+                {
+                    var originalDiff = reportRow.CurrentOriginalPriceRial.HasValue &&
+                                       Math.Abs(reportRow.CurrentOriginalPriceRial.Value - reportRow.TargetOriginalPriceRial) > 0;
+                    var finalDiff = reportRow.CurrentFinalPriceRial.HasValue &&
+                                    Math.Abs(reportRow.CurrentFinalPriceRial.Value - reportRow.TargetFinalPriceRial) > 0;
+                    var stockDiff = reportRow.CurrentStock.HasValue && reportRow.CurrentStock.Value != reportRow.TargetStock;
+                    qaRow.DiffDetected = (originalDiff || finalDiff || stockDiff) ? 1 : 0;
+                }
+
+                // Set success flag based on outcome
+                qaRow.IsSuccess = reportRow.Outcome == "Success" || reportRow.Outcome == "DryRun";
+
+                // Build error flags
+                var errorFlags = new List<string>();
+                if (reportRow.Outcome == "Skipped")
+                {
+                    errorFlags.Add("SKIPPED");
+                    if (!string.IsNullOrEmpty(reportRow.Reason))
+                    {
+                        errorFlags.Add(reportRow.Reason.ToUpperInvariant().Replace(" ", "_"));
+                    }
+                }
+                else if (reportRow.Outcome == "Failed")
+                {
+                    errorFlags.Add("API_ERROR");
+                }
+
+                qaRow.ErrorFlag = string.Join("|", errorFlags);
+
+                qaRows.Add(qaRow);
+            }
+
+            return qaRows;
+        }
+
+        private static DateTimeOffset ToTehranTime(DateTimeOffset utc)
+        {
+            try
+            {
+                var tehranZone = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
+                return TimeZoneInfo.ConvertTime(utc, tehranZone);
+            }
+            catch
+            {
+                // Fallback: UTC+3:30
+                return utc.ToOffset(TimeSpan.FromHours(3.5));
+            }
+        }
+
+        /// <summary>
+        /// P0-2: Truncates exception message for QA row storage.
+        /// </summary>
+        private static string TruncateExceptionMessage(Exception ex, int maxLength = 200)
+        {
+            var message = ex.Message ?? ex.GetType().Name;
+            if (message.Length > maxLength)
+            {
+                message = message.Substring(0, maxLength - 3) + "...";
+            }
+            return message;
+        }
+
+        /// <summary>
+        /// P0-3: Generates a deterministic reference code for a given run, SKU, and action.
+        /// Format: {runId}:{sku}:{action}
+        /// </summary>
+        /// <param name="runId">The unique run identifier.</param>
+        /// <param name="sku">The product SKU.</param>
+        /// <param name="action">The action type: "update", "disable", or "verify".</param>
+        public static string GenerateReferenceCode(string runId, string sku, string action = "update")
+        {
+            return $"{runId}:{sku}:{action}";
+        }
+
+        private static void CountStatusCategory(
+            HttpStatusCode statusCode,
+            ref int authErrors,
+            ref int validationErrors,
+            ref int transientErrors,
+            ref int unknownErrors)
+        {
+            if (statusCode == HttpStatusCode.Unauthorized || statusCode == HttpStatusCode.Forbidden)
+            {
+                authErrors++;
+                return;
+            }
+
+            if (statusCode == HttpStatusCode.BadRequest || statusCode == HttpStatusCode.UnprocessableEntity)
+            {
+                validationErrors++;
+                return;
+            }
+
+            if (statusCode == HttpStatusCode.RequestTimeout ||
+                (int)statusCode == 429 ||
+                statusCode == HttpStatusCode.InternalServerError ||
+                statusCode == HttpStatusCode.BadGateway ||
+                statusCode == HttpStatusCode.ServiceUnavailable ||
+                statusCode == HttpStatusCode.GatewayTimeout)
+            {
+                transientErrors++;
+                return;
+            }
+
+            unknownErrors++;
         }
 
         private async Task SetCustomProductCountAsync(CommandLineArgs dataArg)

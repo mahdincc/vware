@@ -20,6 +20,7 @@ namespace Viravin.TapsiShop.Service.Core
         private readonly IOptions<SettingsViewModel> _settings;
         private readonly IOptions<TapsiPricingOptions> _pricingOptions;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly ITapsiTokenStore _tokenStore;
         private readonly ILogger _logger = Log.ForContext<TapsiTokenManager>();
         private readonly SemaphoreSlim _refreshLock = new SemaphoreSlim(1, 1);
 
@@ -29,13 +30,28 @@ namespace Viravin.TapsiShop.Service.Core
         public TapsiTokenManager(
             IOptions<SettingsViewModel> settings,
             IOptions<TapsiPricingOptions> pricingOptions,
-            IHttpClientFactory httpClientFactory)
+            IHttpClientFactory httpClientFactory,
+            ITapsiTokenStore tokenStore)
         {
             _settings = settings;
             _pricingOptions = pricingOptions;
             _httpClientFactory = httpClientFactory;
-            _currentToken = _settings.Value.TapsiShopAuthorization;
-            _logger.Information("Tapsi token manager initialized. InitialTokenPresent={HasToken}", !string.IsNullOrWhiteSpace(_currentToken));
+            _tokenStore = tokenStore ?? new NullTapsiTokenStore();
+
+            if (_tokenStore.TryLoad(out var snapshot))
+            {
+                _currentToken = snapshot.Token;
+                _currentExpiry = snapshot.ExpiresAt;
+                _logger.Information(
+                    "Tapsi token manager initialized from store. TokenPresent={HasToken}, ExpiresAt={ExpiresAt}",
+                    !string.IsNullOrWhiteSpace(_currentToken),
+                    _currentExpiry);
+            }
+            else
+            {
+                _currentToken = _settings.Value.TapsiShopAuthorization;
+                _logger.Information("Tapsi token manager initialized. InitialTokenPresent={HasToken}", !string.IsNullOrWhiteSpace(_currentToken));
+            }
         }
 
         public async Task<string> GetValidTokenAsync(CancellationToken cancellationToken = default)
@@ -113,7 +129,7 @@ namespace Viravin.TapsiShop.Service.Core
                 request.Headers.Add("accept", "text/plain");
                 request.Headers.Add("client-name", "Swagger on HIT.Hastim.Hub.Endpoints.WebApi");
                 request.Headers.Add("client-version", "1.0.0.0");
-                request.Headers.Add("TapsiShop.Hub.Authorization", _settings.Value.TapsiShopAuthorization);
+                request.Headers.Add("TapsiShop.Hub.Authorization", requestBody.Token ?? _settings.Value.TapsiShopAuthorization);
 
                 var response = await client.SendAsync(request, cancellationToken);
                 var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -167,6 +183,15 @@ namespace Viravin.TapsiShop.Service.Core
                         "This may indicate an API change.",
                         _currentExpiry);
                 }
+
+                if (!string.IsNullOrWhiteSpace(_currentToken))
+                {
+                    _tokenStore.Save(new TapsiTokenSnapshot
+                    {
+                        Token = _currentToken,
+                        ExpiresAt = _currentExpiry
+                    });
+                }
             }
             catch (Exception ex)
             {
@@ -180,21 +205,34 @@ namespace Viravin.TapsiShop.Service.Core
 
         private sealed class RefreshTokenRequest
         {
+            [System.Text.Json.Serialization.JsonPropertyName("token")]
             public string? Token { get; set; }
+
+            [System.Text.Json.Serialization.JsonPropertyName("name")]
             public string Name { get; set; } = "5";
+
+            [System.Text.Json.Serialization.JsonPropertyName("revokeCurrentToken")]
             public bool RevokeCurrentToken { get; set; }
+
+            [System.Text.Json.Serialization.JsonPropertyName("expiredAt")]
             public DateTime ExpiredAt { get; set; }
         }
 
         private sealed class RefreshTokenResponse
         {
+            [System.Text.Json.Serialization.JsonPropertyName("success")]
             public bool Success { get; set; }
+
+            [System.Text.Json.Serialization.JsonPropertyName("data")]
             public RefreshTokenResponseData? Data { get; set; }
         }
 
         private sealed class RefreshTokenResponseData
         {
+            [System.Text.Json.Serialization.JsonPropertyName("token")]
             public string? Token { get; set; }
+
+            [System.Text.Json.Serialization.JsonPropertyName("expireDate")]
             public DateTimeOffset? ExpireDate { get; set; }
         }
     }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Serilog;
 using Viravin.TapsiShop.Service.Cache;
 using Viravin.TapsiShop.Service.Core;
+using Viravin.TapsiShop.Service.Core.Qa;
 using Viravin.TapsiShop.Service.Domain;
 using Viravin.TapsiShop.Service.Helper;
 using Viravin.TapsiShop.Service.Options;
@@ -15,6 +16,9 @@ using System.Collections.Generic;
 using Viravin.TapsiShop.Service.Services;
 using Viravin.TapsiShop.Service.Services.Interfaces;
 using System.Globalization;
+using Microsoft.Extensions.Options;
+using System.Threading;
+using Viravin.TapsiShop.Service.Core.Locking;
 
 
 namespace Viravin.TapsiShop.Service
@@ -32,6 +36,31 @@ namespace Viravin.TapsiShop.Service
             Log.Information("TapsiShop service starting. Args: {Args}", args);
             Console.OutputEncoding = System.Text.Encoding.Unicode;
 
+            if (!TryParseDiffToleranceArgument(args, out var diffToleranceOverride, out var diffToleranceError))
+            {
+                Log.Error(diffToleranceError);
+                Environment.ExitCode = 1;
+                return;
+            }
+
+            var runMode = ParseRunMode(args);
+            var pushOnlyDiffs = args.Any(a => string.Equals(a, "--push-only-diffs", StringComparison.OrdinalIgnoreCase));
+            var reconcileFlag = args.Any(a => string.Equals(a, "--reconcile", StringComparison.OrdinalIgnoreCase));
+            if (reconcileFlag)
+            {
+                var exitCode = await RunReconcileAsync(args, diffToleranceOverride);
+                Environment.ExitCode = exitCode;
+                return;
+            }
+
+            var webhookFlag = args.Any(a => string.Equals(a, "--webhook-listener", StringComparison.OrdinalIgnoreCase));
+            if (webhookFlag)
+            {
+                var exitCode = await RunWebhookListenerAsync(args);
+                Environment.ExitCode = exitCode;
+                return;
+            }
+
             var autoUpdateFlag = args.Any(a => string.Equals(a, "--tapsi-auto-update", StringComparison.OrdinalIgnoreCase));
             if (autoUpdateFlag)
             {
@@ -40,7 +69,10 @@ namespace Viravin.TapsiShop.Service
                 var data = new CommandLineArgs
                 {
                     Count = -1,
-                    Type = Domain.Type.UpdatePrice
+                    Type = Domain.Type.UpdatePrice,
+                    RunMode = runMode,
+                    PushOnlyDiffs = pushOnlyDiffs,
+                    DiffToleranceRial = diffToleranceOverride
                 };
 
                 var exitCode = await RunAutoUpdateAsync(args, data);
@@ -97,7 +129,7 @@ namespace Viravin.TapsiShop.Service
                     break;
                 case ConsoleKey.NumPad2:
                 case ConsoleKey.D2:
-                    await UpdateProductPrice(args);
+                    await UpdateProductPrice(args, runMode, pushOnlyDiffs, diffToleranceOverride);
                     break;
                 case ConsoleKey.NumPad0:
                 case ConsoleKey.D0:
@@ -223,7 +255,7 @@ namespace Viravin.TapsiShop.Service
             await DoCalculateAsync(args, data);
         }
 
-        private static async Task UpdateProductPrice(string[] args)
+        private static async Task UpdateProductPrice(string[] args, TapsiRunMode runMode, bool pushOnlyDiffs, decimal? diffToleranceOverride)
         {
             ConsoleKey input;
             do
@@ -258,7 +290,10 @@ namespace Viravin.TapsiShop.Service
                     CommandLineArgs data = new CommandLineArgs
                     {
                         Count = -1,
-                        Type = Domain.Type.UpdatePrice
+                        Type = Domain.Type.UpdatePrice,
+                        RunMode = runMode,
+                        PushOnlyDiffs = pushOnlyDiffs,
+                        DiffToleranceRial = diffToleranceOverride
                     };
 
                     Log.Information("TapsiShop command selected. Type={CommandType}, Count={Count}", data.Type, data.Count);
@@ -346,6 +381,8 @@ namespace Viravin.TapsiShop.Service
                           services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
                           services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                           services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                          services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                          services.Configure<TapsiTokenStoreOptions>(context.Configuration.GetSection("TapsiTokenStore"));
                           services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                           ConfigureCategoryPricingServices(context, services);
                            services.AddHttpClient();
@@ -356,12 +393,18 @@ namespace Viravin.TapsiShop.Service
                           services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                           services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
                           services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
+                          services.AddSingleton<ITapsiTokenStore, FileTapsiTokenStore>();
                           services.AddSingleton<TapsiTokenManager>();
                           services.AddSingleton<TapsiPriceVerificationService>();
                           services.AddSingleton<ClearTapsiStock>();
+                          // QA sink for Google Sheets export
+                          services.AddTapsiQaSink(context.Configuration);
                            // state persistence removed; use live catalog snapshot instead
                            // services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
                            // TapsiCatalogReader and ITapsiShopApiClient are registered by AddTapsiCatalogReader()
+                          // P1: Run-level concurrency lock
+                          services.Configure<RunLockOptions>(context.Configuration.GetSection("RunLock"));
+                          services.AddSingleton<IRunLock, FileRunLock>();
                           services.AddSingleton<Worker>();
                       })
                      .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -451,6 +494,8 @@ namespace Viravin.TapsiShop.Service
                              services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
                              services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                              services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                             services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                             services.Configure<TapsiTokenStoreOptions>(context.Configuration.GetSection("TapsiTokenStore"));
                              services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                               ConfigureCategoryPricingServices(context, services);
                              services.AddHttpClient();
@@ -461,10 +506,16 @@ namespace Viravin.TapsiShop.Service
                               services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
                               services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
                               services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
+                              services.AddSingleton<ITapsiTokenStore, FileTapsiTokenStore>();
                               services.AddSingleton<TapsiTokenManager>();
                               services.AddSingleton<TapsiPriceVerificationService>();
                               services.AddSingleton<ClearTapsiStock>();
+                              // QA sink for Google Sheets export
+                              services.AddTapsiQaSink(context.Configuration);
                            // legacy state store removed: services.AddSingleton<ITapsiAutoUpdateStateStore, FileTapsiAutoUpdateStateStore>();
+                              // P1: Run-level concurrency lock
+                              services.Configure<RunLockOptions>(context.Configuration.GetSection("RunLock"));
+                              services.AddSingleton<IRunLock, FileRunLock>();
                               services.AddSingleton<Worker>();
                           })
                         .UseSerilog((hostingContext, services, loggerConfiguration) => loggerConfiguration
@@ -562,11 +613,17 @@ namespace Viravin.TapsiShop.Service
 
                             services.AddSingleton<CacheService>();
                             services.AddSingleton(typeof(GoogleSheetsHelper));
+                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
                             services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
                             services.Configure<RobotSheetSyncOptions>(context.Configuration.GetSection("RobotSheet"));
                             services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                            services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                            services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                            services.Configure<TapsiTokenStoreOptions>(context.Configuration.GetSection("TapsiTokenStore"));
                             services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
                             services.AddHttpClient<ITapsiShopApiClient, TapsiShopApiClient>();
+                            services.AddSingleton<ITapsiTokenStore, FileTapsiTokenStore>();
+                            services.AddSingleton<TapsiTokenManager>();
                             services.AddSingleton<IRobotSheetClient, RobotSheetClient>();
                             services.AddSingleton(new TapsiSyncSettings
                             {
@@ -667,6 +724,198 @@ namespace Viravin.TapsiShop.Service
             var configured = configuration.GetValue<double?>("TapsiSync:MinScoreForMatch");
             var resolved = cliOverride ?? configured ?? 95d;
             return Math.Clamp(resolved, 0d, 100d);
+        }
+
+        private static TapsiRunMode ParseRunMode(string[] args)
+        {
+            if (args.Any(a => string.Equals(a, "--qa-mode", StringComparison.OrdinalIgnoreCase)) ||
+                args.Any(a => string.Equals(a, "--dry-run", StringComparison.OrdinalIgnoreCase)))
+            {
+                return TapsiRunMode.QA;
+            }
+
+            if (args.Any(a => string.Equals(a, "--verify", StringComparison.OrdinalIgnoreCase)))
+            {
+                return TapsiRunMode.Verify;
+            }
+
+            return TapsiRunMode.Live;
+        }
+
+        private static bool TryParseDiffToleranceArgument(string[] args, out decimal? diffToleranceOverride, out string? errorMessage)
+        {
+            diffToleranceOverride = null;
+            errorMessage = null;
+
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (!string.Equals(args[i], "--diff-tolerance-rial", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (i + 1 >= args.Length)
+                {
+                    errorMessage = "Missing value for --diff-tolerance-rial; supply a non-negative number.";
+                    return false;
+                }
+
+                var rawValue = args[i + 1];
+                if (!decimal.TryParse(rawValue, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed))
+                {
+                    errorMessage = $"Invalid --diff-tolerance-rial value '{rawValue}'; expected a number.";
+                    return false;
+                }
+
+                if (parsed < 0)
+                {
+                    errorMessage = $"--diff-tolerance-rial value {parsed} is negative; supply a non-negative number.";
+                    return false;
+                }
+
+                diffToleranceOverride = parsed;
+                return true;
+            }
+
+            return true;
+        }
+
+        private static async Task<int> RunReconcileAsync(string[] args, decimal? diffToleranceOverride)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+            try
+            {
+                Log.Information("TapsiShop reconciliation starting.");
+
+                using IHost app =
+                    Host.CreateDefaultBuilder(args)
+                        .ConfigureAppConfiguration((context, config) =>
+                        {
+                            config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                            config.AddCommandLine(args);
+                        })
+                        .ConfigureServices((context, services) =>
+                        {
+                            services.AddDbContext<ApplicationDbContext>(options =>
+                            {
+                                var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                                if (string.IsNullOrWhiteSpace(cs))
+                                    cs = context.Configuration.GetConnectionString("VWareDB");
+
+                                if (string.IsNullOrWhiteSpace(cs))
+                                {
+                                    throw new InvalidOperationException(
+                                        "Connection string 'DefaultConnection' or 'VWareDB' is not configured. Check appsettings.json.");
+                                }
+
+                                options.UseLazyLoadingProxies()
+                                       .UseSqlServer(cs);
+                            });
+
+                            services.AddSingleton(typeof(GoogleSheetsHelper));
+                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                            services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                            services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                            services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                            services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                            services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                            services.Configure<TapsiTokenStoreOptions>(context.Configuration.GetSection("TapsiTokenStore"));
+                            services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
+                            ConfigureCategoryPricingServices(context, services);
+
+                            services.AddHttpClient();
+                            services.AddTapsiCatalogReader();
+                            services.AddSingleton<ITapsiTokenStore, FileTapsiTokenStore>();
+                            services.AddSingleton<TapsiTokenManager>();
+                            services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                            services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
+                            services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
+                            services.AddSingleton<TapsiPriceVerificationService>();
+                        })
+                        .UseSerilog((hostingContext, _, loggerConfiguration) => loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration))
+                        .Build();
+
+                var verifier = app.Services.GetRequiredService<TapsiPriceVerificationService>();
+                var apiOptions = app.Services.GetRequiredService<IOptions<TapsiApiOptions>>().Value;
+                var tolerance = diffToleranceOverride ?? apiOptions.DiffToleranceRial;
+                var report = await verifier.BuildReconciliationReportAsync(apiOptions.ReconcileTopDiffs, tolerance);
+
+                if (apiOptions.ReportEnabled)
+                {
+                    var reportPath = TapsiReportWriter.WriteReconciliationReport(report, apiOptions.ReportDirectory, $"{apiOptions.ReportPrefix}-reconcile");
+                    if (!string.IsNullOrWhiteSpace(reportPath))
+                    {
+                        Log.Information("Tapsi reconciliation report written to {ReportPath}", reportPath);
+                    }
+                }
+
+                Log.Information(
+                    "Tapsi reconciliation summary: Checked={CheckedSkuCount}, Match={MatchCount}, Mismatch={MismatchCount}, MissingDbPrice={MissingDbPriceCount}, MissingTapsi={MissingTapsiProductCount}",
+                    report.CheckedSkuCount,
+                    report.MatchCount,
+                    report.MismatchCount,
+                    report.MissingDbPriceCount,
+                    report.MissingTapsiProductCount);
+
+                return report.MismatchCount > 0 ? 1 : 0;
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "TapsiShop reconciliation failed.");
+                return 1;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+        }
+
+        private static async Task<int> RunWebhookListenerAsync(string[] args)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+            try
+            {
+                Log.Information("TapsiShop webhook listener starting.");
+
+                using IHost app =
+                    Host.CreateDefaultBuilder(args)
+                        .ConfigureAppConfiguration((context, config) =>
+                        {
+                            config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                            config.AddCommandLine(args);
+                        })
+                        .ConfigureServices((context, services) =>
+                        {
+                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                            services.Configure<TapsiWebhookOptions>(context.Configuration.GetSection("TapsiWebhook"));
+                            services.AddSingleton<TapsiWebhookListener>();
+                        })
+                        .UseSerilog((hostingContext, _, loggerConfiguration) => loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration))
+                        .Build();
+
+                var listener = app.Services.GetRequiredService<TapsiWebhookListener>();
+                using var cts = new CancellationTokenSource();
+                Console.CancelKeyPress += (_, e) =>
+                {
+                    e.Cancel = true;
+                    cts.Cancel();
+                    Log.Information("TapsiShop webhook listener stopping (Ctrl+C).");
+                };
+
+                await listener.RunAsync(cts.Token);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "TapsiShop webhook listener failed.");
+                return 1;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
         }
     }
 }

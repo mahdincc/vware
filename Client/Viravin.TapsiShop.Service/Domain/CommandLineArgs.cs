@@ -10,6 +10,9 @@ namespace Viravin.TapsiShop.Service.Domain
     {
         public Type Type { get; set; }
         public int Count { get; set; }
+        public Core.TapsiRunMode RunMode { get; set; } = Core.TapsiRunMode.Live;
+        public bool PushOnlyDiffs { get; set; }
+        public decimal? DiffToleranceRial { get; set; }
     }
 
     public enum Type : int
