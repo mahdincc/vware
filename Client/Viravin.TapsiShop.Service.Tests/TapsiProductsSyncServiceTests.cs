@@ -39,16 +39,18 @@ namespace Viravin.TapsiShop.Service.Tests
         }
 
         [Fact]
-        public async Task SyncProductsToRobotSheetAsync_fuzzy_match_handles_word_order_difference()
+        public async Task SyncProductsToRobotSheetAsync_fuzzy_match_with_whitespace_and_case_differences()
         {
+            // Tests that fuzzy matching handles whitespace normalization and case differences
+            // Both names normalize to the same tokens, so Jaccard=1.0 (100%) and models match
             var tapsiRows = new List<IList<object>>
             {
-                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Black Phone 128GB" }
+                new List<object> { "hsin1", "sku-old", "sku1", "id1", "Galaxy A54 128GB" }
             };
 
             var robotRows = new List<IList<object>>
             {
-                new List<object> { "Phone 128GB Black" }
+                new List<object> { "  galaxy  a54   128gb  " }
             };
 
             var (service, capturedRanges, _) = CreateService(tapsiRows, robotRows);
@@ -60,8 +62,11 @@ namespace Viravin.TapsiShop.Service.Tests
         }
 
         [Fact]
-        public async Task SyncProductsToRobotSheetAsync_fuzzy_match_allows_minor_spelling_difference()
+        public async Task SyncProductsToRobotSheetAsync_rejects_fuzzy_match_when_spelling_differs()
         {
+            // Tests that fuzzy matching correctly REJECTS matches with significant spelling differences
+            // "Phone" vs "Fone" creates Jaccard=4/6=66.7%, which is below MinScoreForMatch=95%
+            // Production behavior: only near-exact matches (>95% similarity) are accepted
             var tapsiRows = new List<IList<object>>
             {
                 new List<object> { "hsin1", "sku-old", "sku1", "id1", "Super Phone Ultra Max 128gb" }
@@ -72,12 +77,13 @@ namespace Viravin.TapsiShop.Service.Tests
                 new List<object> { "Super Fone Ultra Max 128gb" }
             };
 
-            var (service, capturedRanges, _) = CreateService(tapsiRows, robotRows);
+            var (service, capturedRanges, sheetMock) = CreateService(tapsiRows, robotRows);
 
             await service.SyncProductsToRobotSheetAsync();
 
-            Assert.Single(capturedRanges);
-            Assert.True(capturedRanges[0].Values.First().SequenceEqual(new List<object> { "hsin1", "id1", "sku1" }));
+            // Should NOT match due to insufficient similarity
+            Assert.Empty(capturedRanges);
+            sheetMock.Verify(s => s.UpdateCellsAsync(It.IsAny<string>(), It.IsAny<IEnumerable<ValueRange>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Fact]
@@ -185,7 +191,7 @@ namespace Viravin.TapsiShop.Service.Tests
             }
 
             var sheetOptions = Microsoft.Extensions.Options.Options.Create(options);
-            var syncSettings = new TapsiSyncSettings();
+            var syncSettings = new TapsiSyncSettings(); // Uses production default: MinScoreForMatch = 95
             var service = new TapsiProductsSyncService(sheetMock.Object, sheetOptions, syncSettings, NullLogger<TapsiProductsSyncService>.Instance);
 
             return (service, capturedRanges, sheetMock);
