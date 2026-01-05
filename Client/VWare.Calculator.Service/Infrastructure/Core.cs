@@ -147,6 +147,12 @@ public class Core : BaseClass
             SnappShopApiGuard.SetMode(RunMode.Live);
         }
 
+        // HOTFIX: Log color alias status
+        if (Price.DisableColorAlias)
+        {
+            _logger.Warning("{Method}: ColorAlias matching is DISABLED (temporary hotfix)", GetThis());
+        }
+
         await ReloadSettingsFromGoogleSheetAsync();
 
         var dataList = await LoadSourceDataAsync();

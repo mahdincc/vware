@@ -19,6 +19,14 @@ public class Price : BaseClass
 {
     #region Fields and Variables
     private static readonly Serilog.ILogger _logger = Log.ForContext<Price>();
+
+    /// <summary>
+    /// TEMPORARY HOTFIX: Set to true to disable color alias matching.
+    /// When disabled, only exact/substring matches are allowed for supplier variant selection.
+    /// Set to false to re-enable alias matching.
+    /// </summary>
+    internal const bool DisableColorAlias = true;
+
     private static readonly HashSet<ShopEnum> _supplierShops = Enum.GetValues<ShopEnum>()
         .Where(s => s != ShopEnum.SnappShop)
         .ToHashSet();
@@ -905,6 +913,10 @@ public class Price : BaseClass
           // Direct match or substring match
           if (variantColor.Contains(colorFilter, StringComparison.OrdinalIgnoreCase))
               return true;
+
+          // HOTFIX: Skip alias matching when disabled
+          if (DisableColorAlias)
+              return false;
 
           // Alias match
           if (ColorAliasDictionary.Aliases.TryGetValue(colorFilter, out var aliasList))
