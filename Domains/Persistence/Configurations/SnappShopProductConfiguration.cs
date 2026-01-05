@@ -27,6 +27,13 @@ namespace Persistence.Configurations
             builder.Property(e => e.InsertDateTimeUtc)
                 .HasDefaultValueSql("SYSUTCDATETIME()")
                 .IsRequired();
+
+            // Decimal precision to match DB schema: decimal(18,2)
+            builder.Property(e => e.Price)
+                .HasPrecision(18, 2);
+
+            builder.Property(e => e.BuyBox)
+                .HasPrecision(18, 2);
         }
     }
 }
