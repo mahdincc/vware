@@ -86,9 +86,20 @@ namespace VWare.Crawler.Service.Execution
                 .Where(p => p.IsActive)
                 .ToListAsync(cancellationToken);
 
-            _byUniqId = products
-                .Where(p => !string.IsNullOrWhiteSpace(p.UniqId))
-                .ToDictionary(p => p.UniqId.Trim(), p => p, StringComparer.OrdinalIgnoreCase);
+            _byUniqId = new Dictionary<string, SnappShopProduct>(StringComparer.OrdinalIgnoreCase);
+            foreach (var product in products)
+            {
+                if (string.IsNullOrWhiteSpace(product.UniqId))
+                {
+                    continue;
+                }
+
+                var key = product.UniqId.Trim();
+                if (!_byUniqId.ContainsKey(key))
+                {
+                    _byUniqId[key] = product;
+                }
+            }
 
             _byLinkColor = new Dictionary<(string, string), SnappShopProduct>();
             foreach (var product in products)
