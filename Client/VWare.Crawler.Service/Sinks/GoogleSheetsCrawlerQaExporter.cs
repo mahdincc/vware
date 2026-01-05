@@ -120,13 +120,6 @@ namespace VWare.Crawler.Service.Sinks
             _options = options.Value ?? new CrawlersQaOptions();
             _retryOptions = settings.RetryPolicy ?? new RetryPolicyOptions();
             _logger = logger;
-
-            if (_options.ClearBeforeWrite)
-            {
-                _logger.LogWarning("CrawlersQA.ClearBeforeWrite is ignored; header append mode is enforced.");
-                _options.ClearBeforeWrite = false;
-            }
-
         }
 
         public async Task BeginRunAsync(CrawlRequest request, CancellationToken cancellationToken)
@@ -146,6 +139,14 @@ namespace VWare.Crawler.Service.Sinks
             await ExecuteWithRetryAsync(
                 ct => EnsureCrawlersQaHeadersAsync(ct),
                 cancellationToken);
+
+            if (_options.ClearBeforeWrite)
+            {
+                await ExecuteWithRetryAsync(
+                    ct => ClearDataRowsAsync(ct),
+                    cancellationToken);
+                _logger.LogInformation("CrawlersQA sheet cleared (headers preserved).");
+            }
 
             if (_options.BatchingEnabled)
             {
@@ -945,6 +946,18 @@ namespace VWare.Crawler.Service.Sinks
             }
         }
 
+        private async Task ClearDataRowsAsync(CancellationToken cancellationToken)
+        {
+            // Clear all rows except the header row (row 1)
+            // Range A2:ZZ means from row 2 to the end
+            var range = $"{_options.SheetName}!A2:ZZ";
+            var clearRequest = _service!.Spreadsheets.Values.Clear(
+                new Google.Apis.Sheets.v4.Data.ClearValuesRequest(),
+                _options.SpreadsheetId,
+                range);
+            await clearRequest.ExecuteAsync(cancellationToken);
+        }
+
         private async Task<IReadOnlyList<string>> ReadHeaderRowAsync(CancellationToken cancellationToken)
         {
             var range = $"{_options.SheetName}!1:1";
@@ -1151,7 +1164,9 @@ namespace VWare.Crawler.Service.Sinks
                 return string.Empty;
             }
 
-            return timestamp.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+            // Convert UTC to Tehran time (UTC+3:30) for consistency with RecordedAt
+            var tehranTime = ConvertToTehran(timestamp.Value);
+            return tehranTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         }
 
         private static object FormatDelaySeconds(double? delaySeconds)
