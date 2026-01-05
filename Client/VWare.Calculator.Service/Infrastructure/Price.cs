@@ -567,6 +567,12 @@ public class Price : BaseClass
                         continue;
                     }
 
+                    // Match Crawler's URL normalization: lowercase for non-Zitro shops
+                    if (shop != ShopEnum.Zitro)
+                    {
+                        normalizedLink = normalizedLink.ToLowerInvariant();
+                    }
+
                     // Query SupplierOfferPrices
                     var supplierName = shop.ToString();
                     var normalizedColor = color.Trim();
@@ -670,7 +676,8 @@ public class Price : BaseClass
                         PriceWithDiscount = null,
                         ProductLink = selectedOffer.SupplierUrl,
                         IsInBox = true,
-                        CanGetBox = true
+                        CanGetBox = true,
+                        LastCrawledAtUtc = selectedOffer.LastCrawledAtUtc
                     };
 
                     allPrices[shop] = priceModel;

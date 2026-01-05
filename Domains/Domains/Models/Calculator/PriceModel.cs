@@ -34,6 +34,11 @@ namespace Domains.Models.Calculator
         public bool CanGetBox { get; set; }
 
         public System.Guid? ProductId { get; set; } = null;
+
+        /// <summary>
+        /// UTC timestamp when the supplier price was last crawled (from SupplierOfferPrices.LastCrawledAtUtc).
+        /// </summary>
+        public System.DateTime? LastCrawledAtUtc { get; set; }
     }
 
     public class ExtraPriceModel

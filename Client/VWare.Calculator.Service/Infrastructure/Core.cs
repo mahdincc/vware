@@ -1658,8 +1658,10 @@ public class Core : BaseClass
                         var supplierName = supplierShop.ToString();
                         var supplierPrice = (long)(buyPriceOverride ?? 0);
 
-                        // Get crawl timestamp from the matched SnappShopProduct (UTC)
-                        DateTime? crawledAt = matchedSnappProduct?.InsertDateTimeUtc;
+                        // Get crawl timestamp from the winning supplier's PriceModel (from SupplierOfferPrices.LastCrawledAtUtc)
+                        DateTime? crawledAt = priceList.TryGetValue(supplierShop, out var winningPrice)
+                            ? winningPrice?.LastCrawledAtUtc
+                            : null;
 
                         // Determine pricing method
                         var pricingMethod = useFloorPriceFallback ? "FloorPriceOnly" : (canGetBox ? "BuyBox" : "MaxMargin");

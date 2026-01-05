@@ -1123,7 +1123,25 @@ namespace VWare.Crawler.Service.Sinks
                 return string.Empty;
             }
 
-            return timestamp.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+            // Convert UTC to Tehran time (UTC+3:30)
+            var tehranTime = ConvertToTehran(timestamp);
+            return tehranTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        }
+
+        private static DateTime ConvertToTehran(DateTimeOffset utcTimestamp)
+        {
+            try
+            {
+                // Try Windows timezone ID first, then IANA
+                var tzId = OperatingSystem.IsWindows() ? "Iran Standard Time" : "Asia/Tehran";
+                var tehranZone = TimeZoneInfo.FindSystemTimeZoneById(tzId);
+                return TimeZoneInfo.ConvertTimeFromUtc(utcTimestamp.UtcDateTime, tehranZone);
+            }
+            catch
+            {
+                // Fallback: manual UTC+3:30 offset
+                return utcTimestamp.UtcDateTime.AddHours(3).AddMinutes(30);
+            }
         }
 
         private static string FormatLegacyTimestamp(DateTimeOffset? timestamp)
