@@ -94,7 +94,7 @@ public class GoogleSheetsCalculatorQaExporter
 
     /// <summary>
     /// Exports QA results to the Google Sheet.
-    /// Matches by SnappshopID (User) only and overwrites all VWare columns.
+    /// Clears all VWare columns first, then matches by SnappshopID (User) and writes fresh data.
     /// </summary>
     public async Task<ExportResult> ExportAsync(List<QaCalculatorResult> results)
     {
@@ -136,12 +136,7 @@ public class GoogleSheetsCalculatorQaExporter
             // Build column index map from header row
             BuildColumnIndices(headerRow);
 
-            // Log available columns
-            _logger.Information("GoogleSheetsCalculatorQaExporter: Found {Count} columns in sheet. Available: {Columns}",
-                _columnIndices.Count,
-                string.Join(", ", _columnIndices.Keys.Take(30)));
-
-            // Validate required columns exist
+            // Validate required columns exist before clearing
             var missingColumns = ValidateRequiredColumns();
             if (missingColumns.Any())
             {
@@ -154,6 +149,19 @@ public class GoogleSheetsCalculatorQaExporter
                     RecordsProcessed = 0
                 };
             }
+
+            // Clear all VWare columns before writing fresh data
+            _logger.Information("GoogleSheetsCalculatorQaExporter: Clearing VWare columns before writing fresh data...");
+            await ClearVWareColumnsAsync(dataRows.Count);
+            _logger.Information("GoogleSheetsCalculatorQaExporter: VWare columns cleared");
+
+            // Re-read sheet data after clearing (to get fresh state for row lookup)
+            (headerRow, dataRows) = await ReadSheetDataAsync();
+
+            // Log available columns
+            _logger.Information("GoogleSheetsCalculatorQaExporter: Found {Count} columns in sheet. Available: {Columns}",
+                _columnIndices.Count,
+                string.Join(", ", _columnIndices.Keys.Take(30)));
 
             // Build SnappshopID -> row index lookup (1-based, row 1 is header)
             var snappshopIdColumn = _columnIndices[ColSnappshopIdUser];
@@ -335,6 +343,56 @@ public class GoogleSheetsCalculatorQaExporter
             _logger.Debug("GoogleSheetsCalculatorQaExporter: Updated batch {Start}-{End} of {Total}",
                 i + 1, Math.Min(i + batchSize, updates.Count), updates.Count);
         }
+    }
+
+    /// <summary>
+    /// Clears all VWare columns in the sheet (excluding header row).
+    /// This ensures old data is removed before writing fresh data.
+    /// </summary>
+    private async Task ClearVWareColumnsAsync(int dataRowCount)
+    {
+        if (dataRowCount <= 0)
+        {
+            _logger.Information("GoogleSheetsCalculatorQaExporter: No data rows to clear");
+            return;
+        }
+
+        var vwareColumns = new[]
+        {
+            ColSupplierNameVWare,
+            ColSupplierPriceVWare,
+            ColLastCrawledAtVWare,
+            ColSnappshopFinalPriceVWare,
+            ColWinBuyBoxVWare,
+            ColWinAdiVWare,
+            ColWinbSarfeVWare,
+            ColWinExpressVWare,
+            ColErrorFlagVWare
+        };
+
+        foreach (var columnName in vwareColumns)
+        {
+            if (_columnIndices.TryGetValue(columnName, out var colIndex))
+            {
+                var colLetter = GetColumnLetter(colIndex);
+                // Clear from row 2 (skip header) to the last data row
+                var range = $"'{SheetName}'!{colLetter}2:{colLetter}{dataRowCount + 1}";
+
+                // Use ClearValuesRequest for efficient clearing
+                var clearRequest = _sheetsService!.Spreadsheets.Values.Clear(
+                    new ClearValuesRequest(),
+                    SpreadsheetId,
+                    range);
+
+                await clearRequest.ExecuteAsync();
+
+                _logger.Debug("GoogleSheetsCalculatorQaExporter: Cleared column {Column} ({Letter})",
+                    columnName, colLetter);
+            }
+        }
+
+        _logger.Information("GoogleSheetsCalculatorQaExporter: Cleared {Count} VWare columns ({Rows} rows each)",
+            vwareColumns.Length, dataRowCount);
     }
 
     private static string GetColumnLetter(int columnIndex)
