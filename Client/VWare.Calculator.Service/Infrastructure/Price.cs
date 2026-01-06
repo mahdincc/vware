@@ -489,6 +489,7 @@ public class Price : BaseClass
     /// <summary>
     /// Read supplier prices from VWareCrawlerDB (SupplierOfferPrices table).
     /// This is the new method that reads from the separate Crawler database.
+    /// Only uses prices from suppliers that were crawled in the most recent crawler run session.
     /// </summary>
     public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromCrawlerDBAsync(List<object> data)
     {
@@ -516,6 +517,20 @@ public class Price : BaseClass
                 return null;
             }
 
+            // Get shops from the most recent crawler run session
+            var recentCrawlerShops = await GetRecentCrawlerRunShopsAsync(dbContext);
+            if (recentCrawlerShops == null || recentCrawlerShops.Count == 0)
+            {
+                _logger.Warning("{Method}: No recent crawler runs found. Will use all suppliers.", GetThis());
+                // Fall back to all suppliers if no recent runs
+                recentCrawlerShops = null;
+            }
+            else
+            {
+                _logger.Information("{Method}: Recent crawler session includes {Count} shops: {Shops}",
+                    GetThis(), recentCrawlerShops.Count, string.Join(", ", recentCrawlerShops));
+            }
+
             // For each supplier shop
             foreach (var shop in Enum.GetValues<ShopEnum>().Where(IsSupplierShop))
             {
@@ -525,6 +540,13 @@ public class Price : BaseClass
 
                     if (shop == ShopEnum.SnappShop)
                     {
+                        continue;
+                    }
+
+                    // Skip shops that weren't in the most recent crawler run session
+                    if (recentCrawlerShops != null && !recentCrawlerShops.Contains(shop))
+                    {
+                        _logger.Debug("{Method}: Skipping {Shop} - not in recent crawler session.", GetThis(), shop);
                         continue;
                     }
 
@@ -983,6 +1005,66 @@ public class Price : BaseClass
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Gets the list of shops that have prices in the most recent crawler session.
+    /// A "session" is defined as all prices crawled within 30 minutes of the latest price timestamp.
+    /// This ensures Calculator only uses fresh prices from the most recent crawl.
+    /// Note: Uses actual price timestamps from SupplierOfferPrices, not CrawlerRuns status,
+    /// because crawler runs may have Failed status but still recorded prices.
+    /// </summary>
+    private async Task<HashSet<ShopEnum>?> GetRecentCrawlerRunShopsAsync(Application.Persistence.ApplicationDbContext dbContext)
+    {
+        try
+        {
+            // Find the most recent price timestamp from SupplierOfferPrices
+            var latestPriceTime = await dbContext.SupplierOfferPrices
+                .AsNoTracking()
+                .MaxAsync(p => (DateTime?)p.LastCrawledAtUtc, System.Threading.CancellationToken.None);
+
+            if (!latestPriceTime.HasValue)
+            {
+                _logger.Warning("{Method}: No prices found in SupplierOfferPrices table.", GetThis());
+                return null;
+            }
+
+            // Define the session window (30 minutes before the latest price)
+            var sessionWindowStart = latestPriceTime.Value.AddMinutes(-30);
+
+            // Get all distinct supplier names that have prices within this window
+            var recentSupplierNames = await dbContext.SupplierOfferPrices
+                .AsNoTracking()
+                .Where(p => p.LastCrawledAtUtc >= sessionWindowStart)
+                .Select(p => p.SupplierName)
+                .Distinct()
+                .ToListAsync(System.Threading.CancellationToken.None);
+
+            // Map supplier names to ShopEnum values
+            var recentShops = new HashSet<ShopEnum>();
+            foreach (var supplierName in recentSupplierNames)
+            {
+                if (!string.IsNullOrEmpty(supplierName) && Enum.TryParse<ShopEnum>(supplierName, ignoreCase: true, out var shop))
+                {
+                    recentShops.Add(shop);
+                }
+            }
+
+            _logger.Information("{Method}: Latest price at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC. Session window: {WindowStart:yyyy-MM-dd HH:mm:ss} - {WindowEnd:yyyy-MM-dd HH:mm:ss} UTC. Found {Count} suppliers: {Shops}",
+                GetThis(),
+                latestPriceTime.Value,
+                sessionWindowStart,
+                latestPriceTime.Value,
+                recentShops.Count,
+                string.Join(", ", recentShops));
+
+            return recentShops;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "{Method}: Failed to get recent crawler run shops.", GetThis());
+            return null;
+        }
     }
 
     #endregion
