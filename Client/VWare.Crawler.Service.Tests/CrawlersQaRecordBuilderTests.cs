@@ -58,7 +58,7 @@ namespace VWare.Crawler.Service.Tests
         }
 
         [Fact]
-        public void Build_FallsBackToFirstProduct_WhenNoColorMatch()
+        public void Build_ReturnsNullPrice_WhenNoColorMatch()
         {
             var plan = BuildPlan();
             var attempt = BuildAttempt("Purple");
@@ -70,9 +70,9 @@ namespace VWare.Crawler.Service.Tests
 
             var record = CrawlersQaRecordBuilder.Build(plan, attempt, parseResult);
 
-            record.PriceRaw.Should().Be(100m);
-            record.VariantKey.Should().Be("PN-RED");
-            record.QaVariantMatchStatus.Should().Be("LowestPriceFallback");
+            // Strict matching: no color match means no price returned
+            record.PriceRaw.Should().BeNull();
+            record.QaVariantMatchStatus.Should().Be("NoColorMatch");
         }
 
         [Fact]
@@ -190,7 +190,7 @@ namespace VWare.Crawler.Service.Tests
             };
         }
 
-        private static ProductShopViewModel CreateProduct(string color, long price, string partNumber, string? warranty = null)
+        private static ProductShopViewModel CreateProduct(string color, long price, string partNumber, string? warranty = null, string status = "InStock")
         {
             return new ProductShopViewModel
             {
@@ -207,7 +207,8 @@ namespace VWare.Crawler.Service.Tests
                 PriceDiscountPercent = 0,
                 PriceUnit = "IRT",
                 Warranty = warranty,
-                PartNumber = partNumber
+                PartNumber = partNumber,
+                Status = status
             };
         }
 
