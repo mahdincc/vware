@@ -1408,20 +1408,35 @@ namespace Crawler.Providers
 
         private bool TryParseInt(string? text, out int value)
         {
-            value =0;
+            value = 0;
             if (string.IsNullOrWhiteSpace(text))
             {
                 return false;
             }
 
-            var normalized = text.PersianToEnglish();
+            var normalized = text.PersianToEnglish().Trim();
+
+            // Check for negative sign before extracting digits
+            var isNegative = normalized.StartsWith("-");
+
             var digits = Regex.Matches(normalized, "\\d+").Select(m => m.Value).Aggregate("", (a, b) => a + b);
             if (string.IsNullOrWhiteSpace(digits))
             {
                 return false;
             }
 
-            return int.TryParse(digits, out value);
+            if (!int.TryParse(digits, out value))
+            {
+                return false;
+            }
+
+            // Apply negative sign if present
+            if (isNegative)
+            {
+                value = -value;
+            }
+
+            return true;
         }
 
         private static int CalculateDiscountPercent(long originalPrice, long finalPrice)

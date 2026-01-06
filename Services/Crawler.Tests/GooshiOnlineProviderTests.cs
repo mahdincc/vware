@@ -83,6 +83,29 @@ namespace Crawler.Tests
         }
 
         [Fact]
+        public void ParseNegativeStockVariants_ShouldReturnOutOfStock()
+        {
+            // File: out of stock mobile product page - urgent to fix.html
+            // This product has variants with data-stock="-3" (negative) and valid prices
+            var path = FindFixturePath("urgent to fix");
+            var html = LoadHtml(path);
+            var provider = new GooshiOnlineProvider();
+
+            var result = provider.ParseHtml("https://gooshi.online/samsung-galaxy-a73-5g-256gb-8gb-ram-dual-sim-mobile-phone", html);
+
+            // Should have priced variants (those with data-price > 0)
+            Assert.NotEmpty(result.Variants);
+            Assert.Equal(GooshiOnlinePriceSource.VariantOptions, result.PriceSource);
+
+            // All variants should be out of stock (data-stock="-3")
+            Assert.All(result.Variants, v => Assert.False(v.InStock));
+
+            // Verify at least one variant has correct price
+            var pricedVariant = result.Variants.First(v => v.Price == 300_000);
+            Assert.False(pricedVariant.InStock);
+        }
+
+        [Fact]
         public void ParseJsonLdFallback_ShouldNormalizeScaleMismatch()
         {
             var html = @"
