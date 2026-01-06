@@ -159,7 +159,7 @@ public class CalculatorQaService
                         SnappshopId = snappshopId,
                         SupplierName = supplierName,
                         SupplierPrice = supplierPrice,
-                        LastCrawledAt = DateTime.UtcNow, // Will be updated from actual data if available
+                        LastCrawledAt = bestSupplier.Value.LastCrawledAtUtc,
                         SnappshopFinalPrice = enginePrice.SellingPrice,
                         WinBuyBox = null, // Would need competitor data
                         WinAdi = null,
