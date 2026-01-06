@@ -72,7 +72,14 @@ public class QaCalculatorResult
     public static string FormatDateTime(DateTime? value)
     {
         if (!value.HasValue) return string.Empty;
-        return value.Value.ToString("yyyy-MM-dd HH:mm:ss");
+
+        // Convert UTC to Tehran timezone (Iran Standard Time, UTC+3:30)
+        var tehranTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
+        var tehranTime = TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(value.Value, DateTimeKind.Utc),
+            tehranTimeZone);
+
+        return tehranTime.ToString("yyyy-MM-dd HH:mm:ss");
     }
 
     public static string FormatPrice(decimal? value)
