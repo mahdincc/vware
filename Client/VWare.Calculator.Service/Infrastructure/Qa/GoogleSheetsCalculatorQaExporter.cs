@@ -155,8 +155,8 @@ public class GoogleSheetsCalculatorQaExporter
             await ClearVWareColumnsAsync(dataRows.Count);
             _logger.Information("GoogleSheetsCalculatorQaExporter: VWare columns cleared");
 
-            // Re-read sheet data after clearing (to get fresh state for row lookup)
-            (headerRow, dataRows) = await ReadSheetDataAsync();
+            // Note: We don't need to re-read the sheet since we only cleared VWare columns,
+            // and the SnappshopID column (used for row lookup) is unchanged.
 
             // Log available columns
             _logger.Information("GoogleSheetsCalculatorQaExporter: Found {Count} columns in sheet. Available: {Columns}",
