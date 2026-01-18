@@ -197,17 +197,36 @@ namespace VWare.Crawler.Service.Execution
             }
 
             // Step 5: Fallback (if allowed and single variant)
+            // IMPORTANT: Only allow fallback when:
+            // - No specific color was requested (empty requestedNorm), OR
+            // - The single variant has no color info (supplier doesn't provide colors)
+            // Do NOT fallback when a specific color is requested but a different specific color exists
+            // (e.g., requested Purple but only Black available = NOT_FOUND, not fallback)
             if (_config.AllowColorFallback && variants.Count == 1)
             {
                 var singleVariant = variants[0];
                 var singleColor = colorSelector(singleVariant);
-                return (singleVariant, new ColorMatchResult(
-                    true,
-                    ColorMatchType.Fallback,
-                    requestedNorm,
-                    NormalizeColor(singleColor),
-                    null,
-                    "single-variant-fallback"));
+                var singleColorNorm = NormalizeColor(singleColor);
+
+                // Allow fallback only if:
+                // 1. No color was requested (requestedNorm is empty), OR
+                // 2. Variant has no color info (singleColorNorm is empty)
+                var noColorRequested = string.IsNullOrEmpty(requestedNorm);
+                var variantHasNoColor = string.IsNullOrEmpty(singleColorNorm);
+
+                if (noColorRequested || variantHasNoColor)
+                {
+                    return (singleVariant, new ColorMatchResult(
+                        true,
+                        ColorMatchType.Fallback,
+                        requestedNorm,
+                        singleColorNorm,
+                        null,
+                        "single-variant-fallback"));
+                }
+
+                // Specific color requested but different color available - NOT a match
+                // Return no-match so the system correctly reports "color not available"
             }
 
             return (default, new ColorMatchResult(
