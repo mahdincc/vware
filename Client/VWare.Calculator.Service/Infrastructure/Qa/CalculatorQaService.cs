@@ -1,3 +1,4 @@
+using System.Text;
 using Calculator;
 using Domains.Models.Calculator;
 using Microsoft.Extensions.Options;
@@ -54,9 +55,19 @@ public class CalculatorQaService
 
             var sheetData = await _googleSheet.GetGoogleSheetDataAsync(sheetName, columnRange, spreadId);
 
+            // Fallback to CSV if Google Sheets returned no data and CSV is configured
+            if ((sheetData == null || sheetData.Count == 0) &&
+                !string.IsNullOrWhiteSpace(_settings.GoogleSheet.CsvPath) &&
+                File.Exists(_settings.GoogleSheet.CsvPath))
+            {
+                _logger.Warning("CalculatorQaService: Google Sheet returned no data, falling back to CSV at {Path}",
+                    _settings.GoogleSheet.CsvPath);
+                sheetData = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+            }
+
             if (sheetData == null || sheetData.Count == 0)
             {
-                _logger.Warning("CalculatorQaService: No data in sheet '{SheetName}'", sheetName);
+                _logger.Warning("CalculatorQaService: No data from sheet or CSV. Skipping QA run.");
                 return results;
             }
 
@@ -197,4 +208,92 @@ public class CalculatorQaService
 
         return results;
     }
+
+    #region CSV Fallback
+    private List<List<object>> LoadValuesFromCsv(string path)
+    {
+        var result = new List<List<object>>();
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                _logger.Error("CalculatorQaService: CsvPath is null or empty.");
+                return result;
+            }
+
+            if (!File.Exists(path))
+            {
+                _logger.Error("CalculatorQaService: CSV file not found at path: {Path}", path);
+                return result;
+            }
+
+            using var reader = new StreamReader(path, Encoding.UTF8);
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                var columns = ParseCsvLine(line);
+                var row = columns.Cast<object>().ToList();
+                result.Add(row);
+            }
+
+            _logger.Information("CalculatorQaService: Loaded {RowCount} rows from CSV file: {Path}",
+                result.Count, path);
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+                msg += $", Inner: {ex.InnerException.Message}";
+
+            _logger.Error("CalculatorQaService: Error while reading CSV. {Message}", msg);
+        }
+
+        return result;
+    }
+
+    private static List<string> ParseCsvLine(string line)
+    {
+        var values = new List<string>();
+        if (string.IsNullOrEmpty(line))
+            return values;
+
+        var sb = new StringBuilder();
+        bool inQuotes = false;
+
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+
+            if (c == '"')
+            {
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                {
+                    // "" => "
+                    sb.Append('"');
+                    i++;
+                }
+                else
+                {
+                    inQuotes = !inQuotes;
+                }
+            }
+            else if (c == ',' && !inQuotes)
+            {
+                values.Add(sb.ToString());
+                sb.Clear();
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+
+        values.Add(sb.ToString());
+        return values;
+    }
+    #endregion
 }
