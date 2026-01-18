@@ -111,6 +111,7 @@ namespace VWare.Crawler.Service.Sinks
         private long _lastWriteTicks;
         private bool _sampleSuccessLogged;
         private bool _sampleFailureLogged;
+        private int _consecutiveBatchFailures;
 
         public GoogleSheetsCrawlerQaExporter(
             IOptions<CrawlersQaOptions> options,
@@ -136,16 +137,34 @@ namespace VWare.Crawler.Service.Sinks
             await StopQueueProcessorAsync();
             ResetRunState();
 
-            await ExecuteWithRetryAsync(
-                ct => EnsureCrawlersQaHeadersAsync(ct),
-                cancellationToken);
+            try
+            {
+                await ExecuteWithRetryAsync(
+                    ct => EnsureCrawlersQaHeadersAsync(ct),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Crawler QA export failed to connect to Google Sheets; QA mode disabled for this run.");
+                _disabled = true;
+                return;
+            }
 
             if (_options.ClearBeforeWrite)
             {
-                await ExecuteWithRetryAsync(
-                    ct => ClearDataRowsAsync(ct),
-                    cancellationToken);
-                _logger.LogInformation("CrawlersQA sheet cleared (headers preserved).");
+                try
+                {
+                    await ExecuteWithRetryAsync(
+                        ct => ClearDataRowsAsync(ct),
+                        cancellationToken);
+                    _logger.LogInformation("CrawlersQA sheet cleared (headers preserved).");
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    _logger.LogWarning(ex, "Crawler QA export failed to clear sheet; QA mode disabled for this run.");
+                    _disabled = true;
+                    return;
+                }
             }
 
             if (_options.BatchingEnabled)
@@ -177,9 +196,18 @@ namespace VWare.Crawler.Service.Sinks
                 return;
             }
 
-            await ExecuteWithRetryAsync(
-                ct => EnsureCrawlersQaHeadersAsync(ct),
-                cancellationToken);
+            try
+            {
+                await ExecuteWithRetryAsync(
+                    ct => EnsureCrawlersQaHeadersAsync(ct),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Crawler QA export failed to connect to Google Sheets; QA mode disabled for this run.");
+                _disabled = true;
+                return;
+            }
 
             var finalRecord = string.IsNullOrWhiteSpace(record.QaWrite)
                 ? record with { QaWrite = "OK" }
@@ -218,9 +246,18 @@ namespace VWare.Crawler.Service.Sinks
                 return;
             }
 
-            await ExecuteWithRetryAsync(
-                ct => EnsureCrawlersQaHeadersAsync(ct),
-                cancellationToken);
+            try
+            {
+                await ExecuteWithRetryAsync(
+                    ct => EnsureCrawlersQaHeadersAsync(ct),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Crawler QA export failed to connect to Google Sheets; QA mode disabled for this run.");
+                _disabled = true;
+                return;
+            }
 
             foreach (var row in rows)
             {
@@ -241,11 +278,18 @@ namespace VWare.Crawler.Service.Sinks
                 Interlocked.Increment(ref _qaRowsWrittenOk);
                 LogSampleRow(record);
             }
-            catch
+            catch (OperationCanceledException)
+            {
+                Interlocked.Increment(ref _qaRowsFailed);
+                throw;
+            }
+            catch (Exception ex)
             {
                 Interlocked.Increment(ref _qaRowsFailed);
                 LogSampleRow(record);
-                throw;
+                _logger.LogWarning(ex, "Crawler QA export failed to write row; QA mode disabled for this run.");
+                _disabled = true;
+                // Don't throw - just disable QA and continue crawling
             }
             finally
             {
@@ -441,6 +485,7 @@ namespace VWare.Crawler.Service.Sinks
             {
                 await SendBatchWithRetryAsync(rows, cancellationToken);
                 Interlocked.Add(ref _qaRowsWrittenOk, records.Count);
+                Interlocked.Exchange(ref _consecutiveBatchFailures, 0);
                 LogSampleRow(records[0]);
             }
             catch (OperationCanceledException)
@@ -450,7 +495,17 @@ namespace VWare.Crawler.Service.Sinks
             catch (Exception ex)
             {
                 Interlocked.Add(ref _qaRowsFailed, records.Count);
-                _logger.LogWarning(ex, "Crawler QA export batch write failed.");
+                var failures = Interlocked.Increment(ref _consecutiveBatchFailures);
+
+                if (failures >= 3)
+                {
+                    _logger.LogWarning(ex, "Crawler QA export batch write failed {Count} consecutive times; QA mode disabled for this run.", failures);
+                    _disabled = true;
+                }
+                else
+                {
+                    _logger.LogWarning(ex, "Crawler QA export batch write failed ({Count}/3 consecutive failures).", failures);
+                }
                 LogSampleRow(records[0]);
             }
             finally
@@ -797,6 +852,9 @@ namespace VWare.Crawler.Service.Sinks
             Interlocked.Exchange(ref _pendingRecords, 0);
             Interlocked.Exchange(ref _lastBatchLatencyMs, 0);
             Interlocked.Exchange(ref _currentWriteDelayMs, 0);
+            Interlocked.Exchange(ref _consecutiveBatchFailures, 0);
+            _disabled = false; // Reset disabled flag for new run
+            _headersEnsured = false; // Re-check headers on new run
             Interlocked.Exchange(ref _lastWriteTicks, 0);
             _lastHeartbeat = DateTimeOffset.UtcNow;
             _rowsSinceHeartbeat = 0;
