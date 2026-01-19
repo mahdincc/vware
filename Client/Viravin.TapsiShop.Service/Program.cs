@@ -96,6 +96,16 @@ namespace Viravin.TapsiShop.Service
                 return;
             }
 
+            // TapsiShopQA mode: QA-only pricing computation (no API calls)
+            var tapsishopqaMode = ParseMode(args);
+            if (string.Equals(tapsishopqaMode, "tapsishopqa", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Information("TapsiShopQA mode detected. Starting QA-only pricing computation.");
+                var exitCode = await RunTapsiShopQaAsync(args);
+                Environment.ExitCode = exitCode;
+                return;
+            }
+
             ConsoleKey input;
             do
             {
@@ -910,6 +920,153 @@ namespace Viravin.TapsiShop.Service
             catch (Exception ex)
             {
                 Log.Fatal(ex, "TapsiShop webhook listener failed.");
+                return 1;
+            }
+            finally
+            {
+                Log.CloseAndFlush();
+            }
+        }
+
+        /// <summary>
+        /// Parses the --mode=VALUE argument.
+        /// </summary>
+        private static string? ParseMode(string[] args)
+        {
+            foreach (var arg in args)
+            {
+                if (arg.StartsWith("--mode=", StringComparison.OrdinalIgnoreCase))
+                {
+                    return arg.Substring("--mode=".Length).Trim();
+                }
+
+                // Also support --mode VALUE format
+                var idx = Array.IndexOf(args, arg);
+                if (string.Equals(arg, "--mode", StringComparison.OrdinalIgnoreCase) && idx + 1 < args.Length)
+                {
+                    return args[idx + 1].Trim();
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Runs TapsiShopQA mode: QA-only pricing computation with Google Sheet I/O.
+        /// NO Tapsi API calls are made in this mode.
+        /// </summary>
+        private static async Task<int> RunTapsiShopQaAsync(string[] args)
+        {
+            Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
+            try
+            {
+                Log.Information("TapsiShopQA mode starting.");
+
+                // CRITICAL: Set guard mode FIRST before any service resolution
+                TapsiApiGuard.SetMode(TapsiRunMode.QA);
+
+                using IHost app =
+                    Host.CreateDefaultBuilder(args)
+                        .ConfigureAppConfiguration((context, config) =>
+                        {
+                            config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                            config.AddCommandLine(args);
+                        })
+                        .ConfigureServices((context, services) =>
+                        {
+                            services.AddDbContext<ApplicationDbContext>(options =>
+                            {
+                                var cs = context.Configuration.GetConnectionString("DefaultConnection");
+                                if (string.IsNullOrWhiteSpace(cs))
+                                    cs = context.Configuration.GetConnectionString("VWareDB");
+
+                                if (string.IsNullOrWhiteSpace(cs))
+                                {
+                                    throw new InvalidOperationException(
+                                        "Connection string 'DefaultConnection' or 'VWareDB' is not configured. Check appsettings.json.");
+                                }
+
+                                options.UseLazyLoadingProxies()
+                                       .UseSqlServer(cs);
+                            });
+
+                            services.AddSingleton<CacheService>();
+                            services.AddSingleton(typeof(GoogleSheetsHelper));
+                            services.Configure<SettingsViewModel>(context.Configuration.GetSection("Settings"));
+                            services.Configure<TapsiIndependentPriceOptions>(context.Configuration.GetSection("TapsiIndependentPrice"));
+                            services.Configure<TapsiPricingOptions>(context.Configuration.GetSection("TapsiPricing"));
+                            services.Configure<GoogleSheetOptions>(context.Configuration.GetSection("GoogleSheet"));
+                            services.Configure<TapsiApiOptions>(context.Configuration.GetSection("TapsiApi"));
+                            services.Configure<TapsiShopOptions>(context.Configuration.GetSection("TapsiShop"));
+                            services.Configure<TapsiTokenStoreOptions>(context.Configuration.GetSection("TapsiTokenStore"));
+                            services.Configure<SupplierPriceColumnsOptions>(context.Configuration.GetSection("SupplierPriceColumns"));
+                            services.Configure<TapsiShopQaOptions>(context.Configuration.GetSection("TapsiShopQa"));
+                            ConfigureCategoryPricingServices(context, services);
+
+                            services.AddHttpClient();
+                            services.AddTapsiCatalogReader();
+
+                            services.AddSingleton<ITapsiPriceCalculator, TapsiPriceCalculator>();
+                            services.AddSingleton<ITapsiSupplierPriceProvider, TapsiSupplierPriceProvider>();
+                            services.AddSingleton<ITapsiPricingEngine, TapsiPricingEngine>();
+                            services.AddSingleton<ITapsiPricingInputMapper, TapsiPricingInputMapper>();
+                            services.AddSingleton<ITapsiTokenStore, FileTapsiTokenStore>();
+                            services.AddSingleton<TapsiTokenManager>();
+
+                            // QA-specific lock
+                            services.Configure<RunLockOptions>(opt =>
+                            {
+                                var qaOpts = context.Configuration.GetSection("TapsiShopQa").Get<TapsiShopQaOptions>();
+                                opt.LockFilePath = qaOpts?.LockFilePath ?? Path.Combine("Cache", "Locks", "TapsiShopQA.lock");
+                                opt.Enabled = true;
+                            });
+                            services.AddSingleton<IRunLock, FileRunLock>();
+
+                            // Register the QA runner
+                            services.AddScoped<TapsiShopQaRunner>();
+                        })
+                        .UseSerilog((hostingContext, _, loggerConfiguration) => loggerConfiguration
+                            .ReadFrom.Configuration(hostingContext.Configuration))
+                        .Build();
+
+                Log.Information("TapsiShopQA host built. Resolving runner.");
+
+                using var scope = app.Services.CreateScope();
+                var runner = scope.ServiceProvider.GetRequiredService<TapsiShopQaRunner>();
+
+                using var cts = new CancellationTokenSource();
+                Console.CancelKeyPress += (_, e) =>
+                {
+                    e.Cancel = true;
+                    cts.Cancel();
+                    Log.Information("TapsiShopQA stopping (Ctrl+C).");
+                };
+
+                var summary = await runner.RunAsync(cts.Token);
+
+                Log.Information(
+                    "TapsiShopQA completed. RunId={RunId}, Total={Total}, Enabled={Enabled}, Processed={Processed}, " +
+                    "Allowed={Allowed}, Blocked={Blocked}, Errors={Errors}, Written={Written}",
+                    summary.RunId,
+                    summary.TotalRows,
+                    summary.EnabledRows,
+                    summary.ProcessedRows,
+                    summary.AllowedRows,
+                    summary.BlockedRows,
+                    summary.ErroredRows,
+                    summary.RowsWritten);
+
+                // Return non-zero if there were errors
+                return summary.ErroredRows > 0 ? 1 : 0;
+            }
+            catch (OperationCanceledException)
+            {
+                Log.Warning("TapsiShopQA was cancelled.");
+                return 130; // Standard SIGINT exit code
+            }
+            catch (Exception ex)
+            {
+                Log.Fatal(ex, "TapsiShopQA failed.");
                 return 1;
             }
             finally

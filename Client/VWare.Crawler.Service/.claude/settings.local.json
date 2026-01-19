@@ -18,7 +18,12 @@
       "Bash(timeout 120 dotnet run:*)",
       "Bash(Select-String -Pattern \"\\(Calculator QA|Export|Completed|Success|columns|Matched\\)\")",
       "Bash(tee:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(Select-Object -Last 20)",
+      "Bash(timeout 60 dotnet run:*)",
+      "Bash(timeout 600 dotnet run:*)",
+      "Bash(test:*)",
+      "Bash(sqlcmd:*)"
     ]
   }
 }

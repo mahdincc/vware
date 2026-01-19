@@ -41,6 +41,46 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public double MinConfidence { get; set; } = 7.0;
 
+        /// <summary>
+        /// Run in crawler generator mode to record HAR and generate crawler code.
+        /// </summary>
+        public bool GenerateCrawler { get; set; }
+
+        /// <summary>
+        /// URL to record for crawler generation.
+        /// </summary>
+        public string? RecordUrl { get; set; }
+
+        /// <summary>
+        /// Path to an existing HAR file to analyze.
+        /// </summary>
+        public string? HarFile { get; set; }
+
+        /// <summary>
+        /// Output directory for generated crawler code.
+        /// </summary>
+        public string? OutputDir { get; set; }
+
+        /// <summary>
+        /// Run in headless mode (no browser window).
+        /// </summary>
+        public bool Headless { get; set; } = true;
+
+        /// <summary>
+        /// Generate crawler code after analysis.
+        /// </summary>
+        public bool GenerateCode { get; set; }
+
+        /// <summary>
+        /// Path to an existing fixture file (HTML/TXT) to analyze.
+        /// </summary>
+        public string? FixtureFile { get; set; }
+
+        /// <summary>
+        /// Optimize an existing crawler by analyzing fixtures.
+        /// </summary>
+        public bool Optimize { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -144,6 +184,62 @@ namespace VWare.Crawler.Service.Configuration
                     {
                         options.MinConfidence = confidence;
                     }
+                    continue;
+                }
+
+                if (string.Equals(arg, "--generate-crawler", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--generatecrawler", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.GenerateCrawler = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--record-url", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.RecordUrl = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--har-file", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.HarFile = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--output-dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.OutputDir = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--headless", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Headless = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--no-headless", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Headless = false;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--generate-code", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--generatecode", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.GenerateCode = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fixture-file", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.FixtureFile = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--optimize", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Optimize = true;
                     continue;
                 }
             }

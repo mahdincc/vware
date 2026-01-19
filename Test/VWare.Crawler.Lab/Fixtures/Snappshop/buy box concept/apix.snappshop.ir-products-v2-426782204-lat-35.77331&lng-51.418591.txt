@@ -1,0 +1,1069 @@
+request:
+
+Method: GET
+URL
+https://apix.snappshop.ir/products/v2/426782204?lat=35.77331&lng=51.418591
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1N2ZjZjllMzM4NWJhNWI5NDQwOWJjZDdlMTk1NGRhIiwiZXhwIjoxNzcxNDEzOTQyLCJuYmYiOjE3Njg4MjE5NDIsImlhdCI6MTc2ODgyMTk0MiwianRpIjoiNjU3ZmNmOWUzMzg1YmE1Yjk0NDA5YmNkN2UxOTU0ZGEifQ.yyr11Fu8WU6AHkenNMEkSEcqkCVaJZ2nh_YSg4MWfUc
+Connection:
+keep-alive
+Host:
+apix.snappshop.ir
+Origin:
+https://snappshop.ir
+Referer:
+https://snappshop.ir/
+s-device:
+MOBILE
+s-device-source:
+shop
+S-Session-Id:
+d2325c88-b7f3-47e7-9e10-24f5c44226a6
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+uuid:
+4df163a3-ae0f-4f76-a5f1-eddc703bd577
+X-Origin:
+https://snappshop.ir
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+GET
+Access-Control-Allow-Methods:
+PUT
+Access-Control-Allow-Methods:
+PATCH
+Access-Control-Allow-Methods:
+POST
+Access-Control-Allow-Methods:
+DELETE
+Access-Control-Allow-Origin:
+https://snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Mon, 19 Jan 2026 11:30:23 GMT
+Server:
+Sotoon CDN
+Source:
+GIZMO
+Strict-Transport-Security:
+max-age=31536000
+Trace_id:
+6ded8efe-9fe5-4e25-b911-7a1c46e1f768
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+Via:
+Snapp!-Shop
+X-Robots-Tag:
+noindex
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1028
+X-ZRK-US:
+200
+
+response body:
+
+{
+  "status": true,
+  "data": {
+    "id": "B7RBXY",
+    "configurable_attribute": [
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "EqO1gy",
+          "title": "سفید",
+          "hex_code": "#FFFFFF"
+        }
+      },
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "70K5DJ",
+          "title": "مشکی",
+          "hex_code": "#000000"
+        }
+      }
+    ],
+    "variants": [
+      {
+        "variation_id": "LZ9BR5",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "EqO1gy"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "K4XLwl",
+            "vendor_id": "gRW4aV",
+            "price": 6495000,
+            "special_price": 5895000,
+            "special_price_percent_discount": 10,
+            "price_changed_at": "2026-01-14T14:38:58+03:30",
+            "special-price_changed_at": "2026-01-18T11:09:15+03:30",
+            "stock": 3,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "nqPLwq",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "jwAa8J",
+            "vendor_id": "gpA9kb",
+            "price": 6900000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-07T14:59:51+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 2,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "x0QZq8",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "wK7Zxr",
+            "vendor_id": "097pjZ",
+            "price": 7470000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-14T12:07:58+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "very-good",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": false,
+                "fbm_percent": 0
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          }
+        ],
+        "active_vendors": 3,
+        "min_price_vendor": null
+      },
+      {
+        "variation_id": "kWZ4zZ",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "70K5DJ"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "zpJEMK",
+            "vendor_id": "gRW4aV",
+            "price": 6415000,
+            "special_price": 5995000,
+            "special_price_percent_discount": 7,
+            "price_changed_at": "2026-01-18T09:38:37+03:30",
+            "special-price_changed_at": "2026-01-18T11:08:59+03:30",
+            "stock": 3,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "nqPLwq",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "5VKAB5",
+            "vendor_id": "gN1dYL",
+            "price": 7300000,
+            "special_price": 6420000,
+            "special_price_percent_discount": 13,
+            "price_changed_at": "2025-12-30T11:43:47+03:30",
+            "special-price_changed_at": "2026-01-15T19:10:50+03:30",
+            "stock": 2,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "KlpKk5",
+            "vendor_id": "qZazBk",
+            "price": 6425000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-15T16:13:33+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "very-good",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "LPQEn5",
+            "vendor_id": "gwEA64",
+            "price": 6490000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-07T10:45:28+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "70KeQD",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": false,
+                "fbm_percent": 0
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          }
+        ],
+        "active_vendors": 4,
+        "min_price_vendor": null
+      }
+    ],
+    "default_variant": {
+      "variation_id": "LZ9BR5",
+      "vendor_product_info_id": "K4XLwl",
+      "vendor_id": "gRW4aV",
+      "attribute": [
+        {
+          "attribute_id": "x0QZq8",
+          "attribute_value_id": "EqO1gy"
+        }
+      ],
+      "min_price_vendor": null
+    },
+    "vendors": [
+      {
+        "id": "gRW4aV",
+        "title": "تله سورن",
+        "title_en": "تله سورن",
+        "href": "/seller/gRW4aV",
+        "logo": ""
+      },
+      {
+        "id": "gpA9kb",
+        "title": "آکام دیجی",
+        "title_en": "acomdigi",
+        "href": "/seller/gpA9kb",
+        "logo": ""
+      },
+      {
+        "id": "097pjZ",
+        "title": "سامسونگ چارسو",
+        "title_en": "",
+        "href": "/seller/097pjZ",
+        "logo": ""
+      },
+      {
+        "id": "gN1dYL",
+        "title": "گرین",
+        "title_en": "گرین",
+        "href": "/seller/gN1dYL",
+        "logo": ""
+      },
+      {
+        "id": "qZazBk",
+        "title": "رایا دیجیتال",
+        "title_en": "",
+        "href": "/seller/qZazBk",
+        "logo": ""
+      },
+      {
+        "id": "gwEA64",
+        "title": "موبایل ماح",
+        "title_en": "",
+        "href": "/seller/gwEA64",
+        "logo": ""
+      }
+    ],
+    "promotion": null,
+    "attributes": [
+      {
+        "id": "BgePBD",
+        "title": "نحوه اتصال",
+        "value": "بی سیم"
+      },
+      {
+        "id": "x0Qmo0",
+        "title": "نوع گوشی",
+        "value": "دو گوشی"
+      },
+      {
+        "id": "gepp4D",
+        "title": "مناسب",
+        "value": "کاربری عمومی"
+      },
+      {
+        "id": "DzLxK0",
+        "title": "رابط‌ها",
+        "value": "Bluetooth"
+      },
+      {
+        "id": "50akJD",
+        "title": "باتری",
+        "value": "دارد"
+      },
+      {
+        "id": "ngpjKq",
+        "title": "ابعاد",
+        "value": "22.2×19.2×17.1 میلی متر (ایرباد)، 50×50×27.7 میلی‌متر (محفظه شارژ)"
+      },
+      {
+        "id": "kqEx30",
+        "title": "وزن",
+        "value": "۴۰ گرم (محفظه شارژ)"
+      },
+      {
+        "id": "W0Vokq",
+        "title": "ظرفیت باتری",
+        "value": "60 میلی‌آمپر ساعت (ایرباد)، 479 میلی‌آمپر ساعت (محفظه شارژ)"
+      },
+      {
+        "id": "nqPKz0",
+        "title": "میزان شارژدهی باتری در حالت پخش موسیقی",
+        "value": "با روشن بودن حذف نویز حداکثر 5 ساعت (تا 21 ساعت با محفظه شارژ)، با خاموش بودن حذف نویز حداکثر 8.5 ساعت (تا 30 ساعت با محفظه شارژ)"
+      },
+      {
+        "id": "O0Mnxq",
+        "title": "اقلام همراه",
+        "value": "محفظه شارژ، دفترچه راهنما، کابل شارژ، دو عدد WingTip و دو سری اضافه با ابعاد مختلف"
+      },
+      {
+        "id": "g3xrO0",
+        "title": "سایر ویژگی ها",
+        "value": "کنترل لمسی و ضربه زدن به ایرباد برای اتصال و قطع تماس و تغییر محتوا در حال پخش، قابلیت کنترل صدا از روی دستگاه، حالت Ambient Sound برای شنیدن صدای محیط اطراف در حین پخش محتوا"
+      },
+      {
+        "id": "qEpMw0",
+        "title": "زمان موردنیاز برای شارژ هدفون",
+        "value": "1 ساعت"
+      },
+      {
+        "id": "Do5Ye0",
+        "title": "زمان مورد نیاز برای شارژ محفظه",
+        "value": "1 ساعت"
+      },
+      {
+        "id": "02wl6q",
+        "title": "عمر باتری محفظه شارژ",
+        "value": "12 ساعت"
+      },
+      {
+        "id": "0Xj7aD",
+        "title": "امپدانس",
+        "value": "32 اهم"
+      },
+      {
+        "id": "EqOd6D",
+        "title": "میزان شارژدهی باتری در حالت مکالمه",
+        "value": "حداکثر 3.5 ساعت در حالت روشن بودن حذف نویز، تا 13 ساعت با محفظه شارژ"
+      },
+      {
+        "id": "DYjezg",
+        "title": "قطر درایور",
+        "value": "6.5 میلی متر"
+      },
+      {
+        "id": "DzL7p0",
+        "title": "ویژگی‌های خاص",
+        "value": "Noise Cancelling Headphone"
+      },
+      {
+        "id": "gG1MQq",
+        "title": "نسخه بلوتوث",
+        "value": "5.2"
+      },
+      {
+        "id": "gRjMVg",
+        "title": "محدوده عملکرد",
+        "value": "تا 10 متر"
+      },
+      {
+        "id": "q6WdzD",
+        "title": "منبع انرژی",
+        "value": "محفظه شارژر"
+      },
+      {
+        "id": "DLmpdg",
+        "title": "قابلیت نویز کنسلینگ",
+        "value": "نویز کنسلینگ میکروفون"
+      },
+      {
+        "id": "gNWYe0",
+        "title": "قابلیت‌های مقاومتی",
+        "value": "مقاومت در برابر رطوبت و عرق"
+      },
+      {
+        "id": "DjY1Wq",
+        "title": "مقاوم در برابر آب",
+        "value": "بله"
+      }
+    ],
+    "categories": [
+      {
+        "id": null,
+        "title": "اسنپ شاپ",
+        "href": "/",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "id": "x0QZq8",
+        "title": "دیجیتال",
+        "href": "/category/digital",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "id": "50aLgW",
+        "title": "گجت های پوشیدنی",
+        "href": "/category/wearable-gadgets",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "id": "JqlK0Z",
+        "title": "هدفون، هدست و هندزفری",
+        "href": "/category/headphones-headsets",
+        "target": "",
+        "rel": ""
+      }
+    ],
+    "content": {
+      "title_fa": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE",
+      "title_en": "Samsung Galaxy Buds FE Bluetooth Earbuds",
+      "description": "در دنیای امروز که افراد بیشتر از هر زمان دیگری به هدفون‌های بلوتوثی برای مکالمات، ورزش و گیمینگ نیاز دارند، داشتن یک هدفون با کیفیت بالا و ویژگی‌های مناسب می‌تواند تجربه کاربری را به‌طور چشمگیری بهبود بخشد. هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE به‌طور خاص برای افرادی طراحی شده است که به دنبال صدای با کیفیت، راحتی در استفاده و قابلیت‌های متنوع هستند.\r\n\r\nطراحی و راحتی استفاده\r\n\r\nاین هدفون با طراحی سبک خود از خستگی گوش جلوگیری می‌کند. وزن کل این محصول تنها 40 گرم بوده و برای استفاده طولانی‌مدت یا در هنگام ورزش بسیار مناسب است. ابعاد ایرپادها به‌گونه‌ای است که به‌راحتی در گوش قرار می‌گیرند و احساس فشار یا ناراحتی ایجاد نمی‌کنند. همچنین این هدفون از قابلیت‌های طراحی مانند دو سری اضافه با ابعاد مختلف و دو عدد WingTip برخوردار است که امکان تنظیم بهتر و راحت‌تر ایرپادها را فراهم می‌کند.\r\n\r\n• وزن کم\r\n• راحتی در استفاده طولانی‌مدت\r\n• گیره‌های اضافی WingTip \r\n\r\nکیفیت صدا\r\n\r\nیکی از ویژگی‌های خاص این مدل از هدفون‌های سامسونگ کیفیت صدا بی‌نظیر آن است. این هدفون به‌خوبی قادر است صدای واضح و شفاف را با جزئیات بالا پخش کند و به شما اجازه دهد که به‌راحتی از محتوا صوتی خود لذت ببرید. هدفون Galaxy Buds FE از فناوری حذف نویز فعال (ANC) بهره‌ برده است که به شما این امکان را می‌دهد که صدای محیط اطراف خود کم شود و تجربه‌ای بی‌دغدغه و بدون مزاحمت به هنگام گوش‌دادن موسیقی و یا دیدن فیلم و انجام مکالمات داشته باشید.\r\n\r\n• حذف نویز فعال\r\n• کیفیت صدا شفاف و واضح\r\n\r\nاتصال بی سیم و راحتی استفاده\r\n\r\nاین هدفون از اتصال بی‌سیم بلوتوث پشتیبانی می‌کند و آزادی عمل بیشتری را برای شما فراهم می‌سازد. این هدفون به‌آسانی از طریق بلوتوث به دستگاه‌های مختلف متصل می‌گردد و امکان استفاده بدون کابل‌های مزاحم را به شما می‌دهد. همچنین وجود درگاه USB Type-C برای شارژ هدفون و محفظه آن نیز یک ویژگی خوب محسوب می‌شود. با استفاده از کنترل لمسی و ضربه زدن به ایربادها، می‌توانید تماس‌ها را قطع نمایید، آهنگ‌ها را تغییر دهید یا میزان صدا را تنظیم کنید، همه‌چیز به‌سادگی در دسترس شماست.\r\n\r\n• اتصال سریع و بی‌وقفه از طریق بلوتوث\r\n• کنترل لمسی برای مدیریت آسان\r\n• شارژ سریع و ساده با درگاه USB Type-C\r\n\r\nشارژدهی باتری\r\n\r\nهدفون سامسونگ Galaxy Buds FE دارای یک باتری قدرتمند است که عمر شارژدهی بسیار خوبی دارد. در حالت پخش موسیقی با روشن بودن حذف نویز، هدفون می‌تواند حداکثر 5 ساعت شارژدهی داشته باشد و با خاموش بودن حذف نویز این زمان به 8.5 ساعت افزایش می‌یابد. محفظه شارژ هدفون نیز به مدت 12 ساعت می‌تواند شارژ باتری هدفون را افزایش دهد. بنابراین شما می‌توانید به راحتی در طول روز از هدفون خود استفاده کنید بدون اینکه نیاز به شارژ مداوم داشته باشید.\r\n\r\n• عمر باتری بالا تا 8.5 ساعت با خاموش بودن حذف نویز\r\n• شارژدهی محفظه شارژ تا 12 ساعت\r\n• شارژ سریع در 1 ساعت\r\n\r\nمقاومت در برابر رطوبت و عرق\r\n\r\nیکی دیگر از ویژگی‌های مهم هدفون مذکور، مقاومت در برابر رطوبت و عرق است. این ویژگی در هنگام ورزش یا فعالیت‌های بدنی بسیار کاربردی است. شما می‌توانید بدون نگرانی از آسیب دیدن هدفون به دلیل عرق یا رطوبت، از آن استفاده کنید.\r\n\r\n• مقاومت در برابر رطوبت و عرق\r\n• مناسب برای ورزش و فعالیت‌های فیزیکی\r\n• دوام عالی در شرایط مختلف\r\n\r\nرنگ بندی\r\n\r\nاین هدفون بلوتوثی در رنگ‌های مشکی و سفید، تولید و عرضه می‌شود.",
+      "meta_title": "",
+      "meta_description": "",
+      "is_fake": false
+    },
+    "brand": {
+      "title_fa": "سامسونگ",
+      "title_en": "Samsung",
+      "description": null,
+      "logo": {
+        "src": "https://cdn.snappshop.ir/brands/f4/28/9cfa0cff-0d98-4fa8-85a7-b0528e11f428.jpg",
+        "alt": "سامسونگ"
+      },
+      "website": null,
+      "cover": null,
+      "breadcrumbs": [
+        {
+          "title": "سامسونگ",
+          "href": "/brand/samsung",
+          "target": "",
+          "rel": ""
+        },
+        {
+          "title": "هدفون، هدست و هندزفری سامسونگ",
+          "href": "/category/headphones-headsets/samsung",
+          "target": "",
+          "rel": ""
+        }
+      ]
+    },
+    "warranties": [
+      {
+        "id": "lgw7Mg",
+        "name": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      {
+        "id": "nqPLwq",
+        "name": "گارانتی 6 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "6 ماه",
+        "description": ""
+      },
+      {
+        "id": "70KeQD",
+        "name": "گارانتی 18 ماهه صدرتل",
+        "company_title": "صدرتل",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      {
+        "id": "x0QZq8",
+        "name": "گارانتی سلامت فیزیکی کالا",
+        "company_title": "اسنپ شاپ",
+        "duration": "1 ماه",
+        "description": ""
+      }
+    ],
+    "images": [
+      {
+        "id": "9j74BE",
+        "src": "https://cdn.snappshop.ir/products/bc/11/9d6efb57-6938-49a0-b84c-0d68c02abc11.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "J4pzaw",
+        "src": "https://cdn.snappshop.ir/products/6d/53/a046686d-b2f8-44c3-aec6-ec6090ae6d53.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "dLvbRy",
+        "src": "https://cdn.snappshop.ir/products/d3/8a/9aa60f59-743a-4ca5-a56e-7830d55bd38a.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "2j5vyJ",
+        "src": "https://cdn.snappshop.ir/products/f4/19/9aa60f59-4ff9-4245-b7cd-2f65426cf419.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "9rB4yW",
+        "src": "https://cdn.snappshop.ir/products/c1/67/9aa60f59-60d3-444f-8ba7-5052fa07c167.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "K4BboQ",
+        "src": "https://cdn.snappshop.ir/products/65/ac/9aa60f59-7d46-43c8-9d45-de836c5365ac.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "mJAwVP",
+        "src": "https://cdn.snappshop.ir/products/75/a9/9aa60f59-8983-4ad0-a3a9-5c3523ad75a9.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "6WBKVA",
+        "src": "https://cdn.snappshop.ir/products/74/6c/9aa60f59-99cf-450b-a233-d591bba6746c.webp",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "j4JPez",
+        "src": "https://cdn.snappshop.ir/products/9e/c4/9b390240-cbee-40a7-ad17-2d7989e19ec4.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "5jE3wP",
+        "src": "https://cdn.snappshop.ir/products/98/11/9b390241-46a4-4ace-b33e-6d45401f9811.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "7jR2x6",
+        "src": "https://cdn.snappshop.ir/products/86/3d/9b390241-5c37-4622-9f02-d517b2f3863d.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "81o9ax",
+        "src": "https://cdn.snappshop.ir/products/d6/b8/9b390241-69c1-4e90-852e-3c268a7ad6b8.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "B75ZGZ",
+        "src": "https://cdn.snappshop.ir/products/03/e8/9b390241-7964-4489-897f-6a24b3d703e8.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "kWjOxl",
+        "src": "https://cdn.snappshop.ir/products/9e/26/9b390241-8430-47ba-824a-e442e99c9e26.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "LZWYkp",
+        "src": "https://cdn.snappshop.ir/products/74/da/9b390241-9448-4807-93cd-4bb2906374da.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "j1wjxo",
+        "src": "https://cdn.snappshop.ir/products/65/ae/a046686d-da09-4779-a90c-1ffb411d65ae.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "5eVvxr",
+        "src": "https://cdn.snappshop.ir/products/3e/a2/a046686d-e883-4d09-b492-829e9de13ea2.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "7wr9En",
+        "src": "https://cdn.snappshop.ir/products/a5/a8/a046686d-f4fa-4de7-a121-a993e706a5a8.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "8WPdm4",
+        "src": "https://cdn.snappshop.ir/products/47/fd/a046686e-0183-4ef5-a35c-813fa88847fd.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "Bn3yx9",
+        "src": "https://cdn.snappshop.ir/products/26/d7/a046686e-0eac-4f3f-a510-c32e17d326d7.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      },
+      {
+        "id": "kVJnQz",
+        "src": "https://cdn.snappshop.ir/products/1c/09/a046686e-17dc-4dce-aec6-43db24f81c09.jpg",
+        "alt": "هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+      }
+    ],
+    "wishlist": {
+      "is_liked_by_user": false
+    },
+    "state": {
+      "star_rate": 4.6,
+      "comments_count": 281,
+      "suggestion_percent_rate": 100.71,
+      "total_views": 6974,
+      "total_purchasers": 4344
+    },
+    "featured_attributes": [
+      {
+        "id": "BgePBD",
+        "title": "نحوه اتصال",
+        "value": "بی سیم"
+      },
+      {
+        "id": "x0Qmo0",
+        "title": "نوع گوشی",
+        "value": "دو گوشی"
+      },
+      {
+        "id": "gepp4D",
+        "title": "مناسب",
+        "value": "کاربری عمومی"
+      },
+      {
+        "id": "kqEx30",
+        "title": "وزن",
+        "value": "۴۰ گرم (محفظه شارژ)"
+      }
+    ],
+    "warning_description": null,
+    "page": {
+      "is_deactive": false,
+      "canonical_url": null,
+      "redirect_url": "",
+      "status_code": 200,
+      "no_index": false,
+      "device": "MOBILE",
+      "platform": null,
+      "source": "shop",
+      "title": "خرید و قیمت هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE",
+      "description": "خرید اینترنتی هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ",
+      "keywords": null,
+      "extra_meta": [
+        {
+          "property": "og:type",
+          "content": "product"
+        },
+        {
+          "property": "og:url",
+          "content": "https://snappshop.ir/product/snp-426782204"
+        },
+        {
+          "property": "og:title",
+          "content": "خرید و قیمت هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+        },
+        {
+          "property": "og:description",
+          "content": "خرید اینترنتی هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ"
+        },
+        {
+          "property": "og:image",
+          "content": "https://cdn.snappshop.ir/products/bc/11/9d6efb57-6938-49a0-b84c-0d68c02abc11.jpg"
+        },
+        {
+          "property": "og:image:width",
+          "content": "600"
+        },
+        {
+          "property": "og:image:height",
+          "content": "600"
+        },
+        {
+          "property": "product:price:amount",
+          "content": "5895000"
+        },
+        {
+          "property": "product:price:currency",
+          "content": "IRR"
+        },
+        {
+          "property": "product:availability",
+          "content": "in stock"
+        },
+        {
+          "property": "product:brand",
+          "content": "سامسونگ"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "خرید و قیمت هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE"
+        },
+        {
+          "name": "twitter:description",
+          "content": "خرید اینترنتی هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ"
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://cdn.snappshop.ir/products/bc/11/9d6efb57-6938-49a0-b84c-0d68c02abc11.jpg"
+        }
+      ],
+      "json_ld": [
+        {
+          "@type": "Product",
+          "@context": "https://www.schema.org",
+          "name": "خرید و قیمت هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE",
+          "alternateName": "Samsung Galaxy Buds FE Bluetooth Earbuds",
+          "description": "خرید اینترنتی هدفون بلوتوثی سامسونگ مدل Galaxy Buds FE با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ",
+          "image": [
+            "https://cdn.snappshop.ir/products/bc/11/9d6efb57-6938-49a0-b84c-0d68c02abc11.jpg",
+            "https://cdn.snappshop.ir/products/6d/53/a046686d-b2f8-44c3-aec6-ec6090ae6d53.jpg",
+            "https://cdn.snappshop.ir/products/d3/8a/9aa60f59-743a-4ca5-a56e-7830d55bd38a.webp",
+            "https://cdn.snappshop.ir/products/f4/19/9aa60f59-4ff9-4245-b7cd-2f65426cf419.webp",
+            "https://cdn.snappshop.ir/products/c1/67/9aa60f59-60d3-444f-8ba7-5052fa07c167.webp",
+            "https://cdn.snappshop.ir/products/65/ac/9aa60f59-7d46-43c8-9d45-de836c5365ac.webp",
+            "https://cdn.snappshop.ir/products/75/a9/9aa60f59-8983-4ad0-a3a9-5c3523ad75a9.webp",
+            "https://cdn.snappshop.ir/products/74/6c/9aa60f59-99cf-450b-a233-d591bba6746c.webp",
+            "https://cdn.snappshop.ir/products/9e/c4/9b390240-cbee-40a7-ad17-2d7989e19ec4.jpg",
+            "https://cdn.snappshop.ir/products/98/11/9b390241-46a4-4ace-b33e-6d45401f9811.jpg",
+            "https://cdn.snappshop.ir/products/86/3d/9b390241-5c37-4622-9f02-d517b2f3863d.jpg",
+            "https://cdn.snappshop.ir/products/d6/b8/9b390241-69c1-4e90-852e-3c268a7ad6b8.jpg",
+            "https://cdn.snappshop.ir/products/03/e8/9b390241-7964-4489-897f-6a24b3d703e8.jpg",
+            "https://cdn.snappshop.ir/products/9e/26/9b390241-8430-47ba-824a-e442e99c9e26.jpg",
+            "https://cdn.snappshop.ir/products/74/da/9b390241-9448-4807-93cd-4bb2906374da.jpg",
+            "https://cdn.snappshop.ir/products/65/ae/a046686d-da09-4779-a90c-1ffb411d65ae.jpg",
+            "https://cdn.snappshop.ir/products/3e/a2/a046686d-e883-4d09-b492-829e9de13ea2.jpg",
+            "https://cdn.snappshop.ir/products/a5/a8/a046686d-f4fa-4de7-a121-a993e706a5a8.jpg",
+            "https://cdn.snappshop.ir/products/47/fd/a046686e-0183-4ef5-a35c-813fa88847fd.jpg",
+            "https://cdn.snappshop.ir/products/26/d7/a046686e-0eac-4f3f-a510-c32e17d326d7.jpg",
+            "https://cdn.snappshop.ir/products/1c/09/a046686e-17dc-4dce-aec6-43db24f81c09.jpg"
+          ],
+          "mpn": 426782204,
+          "sku": 426782204,
+          "category": "https://snappshop.ir/category/headphones-headsets",
+          "brand": {
+            "@type": "Brand",
+            "name": "سامسونگ",
+            "url": "https://snappshop.ir/brand/samsung",
+            "@id": "https://snappshop.ir/brand/samsung"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.6,
+            "reviewCount": 281
+          },
+          "offers": {
+            "@type": "Offer",
+            "priceCurrency": "IRR",
+            "price": 58950000,
+            "priceValidUntil": "2026-01-25",
+            "itemCondition": "https://schema.org/NewCondition",
+            "availability": "https://schema.org/InStock"
+          }
+        },
+        [
+          {
+            "@type": "BreadcrumbList",
+            "@context": "https://www.schema.org",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "اسنپ شاپ",
+                "item": {
+                  "@type": "Corporation",
+                  "@id": "https://snappshop.ir/"
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "دیجیتال",
+                "item": "https://snappshop.ir/category/digital"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "گجت های پوشیدنی",
+                "item": "https://snappshop.ir/category/wearable-gadgets"
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "name": "هدفون، هدست و هندزفری",
+                "item": "https://snappshop.ir/category/headphones-headsets"
+              }
+            ]
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@context": "https://www.schema.org",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "سامسونگ",
+                "item": {
+                  "@type": "Brand",
+                  "@id": "https://snappshop.ir/brand/samsung"
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "هدفون، هدست و هندزفری سامسونگ",
+                "item": "https://snappshop.ir/category/headphones-headsets/samsung"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "similar_category_id": "x0QZq8",
+    "snapp_pay_installment": [],
+    "gallery_banner": {
+      "title": "",
+      "href": "",
+      "rel": "",
+      "target": "",
+      "image": {
+        "alt": "",
+        "src": ""
+      }
+    }
+  }
+}

@@ -50,6 +50,18 @@ public sealed class ClaudeClient : IClaudeClient
 
     public bool IsAvailable => _isAvailable;
 
+    public async Task<string> SendPromptAsync(
+        string prompt,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_isAvailable || _client is null)
+        {
+            throw new InvalidOperationException("Claude client is not available");
+        }
+
+        return await SendMessageAsync(prompt, cancellationToken);
+    }
+
     public async Task<ProductFeatures> ExtractFeaturesAsync(
         string title,
         IDictionary<string, string>? metadata = null,

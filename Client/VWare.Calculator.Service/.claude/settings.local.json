@@ -16,7 +16,11 @@
       "Bash(findstr:*)",
       "Bash(timeout /t 120 dotnet run)",
       "Bash(dotnet build:*)",
-      "Bash(dotnet test:*)"
+      "Bash(dotnet test:*)",
+      "Bash(dotnet ef migrations list:*)",
+      "Bash(sqlcmd:*)",
+      "Bash(tee:*)",
+      "Bash($env:DOTNET_ENVIRONMENT='Production')"
     ]
   }
 }

@@ -1,0 +1,81 @@
+request:
+
+Method: GET
+URL
+https://snappshop.ir/product/snp-990875369
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+device_source=shop; user-probability=82; uuid=4df163a3-ae0f-4f76-a5f1-eddc703bd577; guest-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1N2ZjZjllMzM4NWJhNWI5NDQwOWJjZDdlMTk1NGRhIiwiZXhwIjoxNzcxNDEzOTQyLCJuYmYiOjE3Njg4MjE5NDIsImlhdCI6MTc2ODgyMTk0MiwianRpIjoiNjU3ZmNmOWUzMzg1YmE1Yjk0NDA5YmNkN2UxOTU0ZGEifQ.yyr11Fu8WU6AHkenNMEkSEcqkCVaJZ2nh_YSg4MWfUc; guest-user-address=%7B%22label%22%3A%22default-deliver-to%22%2C%22address%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%D8%8C%20%D8%AC%D8%B1%D8%AF%D9%86%20-%20%D9%BE%D8%A7%D8%B1%DA%A9%20%D9%85%D9%84%D8%AA%D8%8C%20%D8%A8%D9%84%D9%88%D8%A7%D8%B1%20%D9%86%D9%84%D8%B3%D9%88%D9%86%20%D9%85%D8%A7%D9%86%D8%AF%D9%84%D8%A7%D8%8C%20%D8%B3%DB%8C%D8%AF%20%D8%B1%D8%B6%D8%A7%20%D8%B3%D8%B9%DB%8C%D8%AF%DB%8C%20%D8%A8%D8%B9%D8%AF%20%D8%A7%D8%B2%20%D9%85%D9%87%D8%B1%D8%AF%D8%A7%D8%AF%22%2C%22city%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22latitude%22%3A35.77331%2C%22longitude%22%3A51.418591%2C%22province%22%3A%22%D8%AA%D9%87%D8%B1%D8%A7%D9%86%22%2C%22userSelectedCity%22%3Atrue%7D; analytics_token=d6a30486-d6ce-f225-45c6-635d3d0ce2c2; analytics_session_token=8e5c44de-67f3-76aa-2fbf-0b07acf9ee95; yektanet_session_last_activity=1/19/2026; _yngt_iframe=1; _yngt=01KF8JHRM2GZZZDWJ8R6YPDDXY
+Host:
+snappshop.ir
+If-Modified-Since:
+Tue, 30 Dec 2025 11:24:21 GMT
+If-None-Match:
+W/"6953b665-b9e5"
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 304 Not Modified
+Headers
+'X-DNS-Prefetch-Control:
+on
+Accept-Ranges:
+bytes
+Connection:
+keep-alive
+Date:
+Mon, 19 Jan 2026 11:25:53 GMT
+Etag:
+W/"6953b665-b9e5"
+Last-Modified:
+Tue, 30 Dec 2025 11:24:21 GMT
+Permissions-Policy:
+fullscreen=(self "https://snappshop.ir"), geolocation=(self "https://snappshop.ir"), web-share=(self "https://snappshop.ir")
+Referrer-Policy:
+strict-origin-when-cross-origin
+Server:
+Sotoon CDN
+Strict-Transport-Security:
+max-age=63072000; includeSubDomains; preload
+Via:
+Snapp!-Shop
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-Xss-Protection:
+1; mode=block
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1030
+X-ZRK-US:
+200

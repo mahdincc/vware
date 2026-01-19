@@ -12,7 +12,22 @@
       "Bash(dotnet run:*)",
       "Bash(timeout /t 2)",
       "Bash(powershell -Command \"$input | Select-Object -Last 50\")",
-      "Bash(timeout /t 45:*)"
+      "Bash(timeout /t 45:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push)",
+      "Bash(powershell -Command:*)",
+      "Bash(findstr:*)",
+      "Bash(dotnet test:*)",
+      "Bash(sqlcmd:*)",
+      "Bash(taskkill:*)",
+      "Bash(timeout /t 120)",
+      "Bash(git push:*)",
+      "Bash(find:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(dotnet list:*)",
+      "WebFetch(domain:www.nuget.org)",
+      "Bash(pwsh:*)"
     ]
   }
 }

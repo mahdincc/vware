@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(if not exist \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\docs\\\\reviews\" mkdir \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\docs\\\\reviews\")",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/Locking/ )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/Qa/ )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/FileTapsiTokenStore.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiApiGuard.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiApiResponse.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiPriceNormalizer.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiReconciliationReport.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiReportWriter.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiRunReport.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiTokenStore.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/TapsiUpdateResponseParser.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Options/RunLockOptions.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Options/TapsiQaSheetOptions.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Options/TapsiTokenStoreOptions.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Options/TapsiWebhookOptions.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Services/TapsiWebhookListener.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Worker.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Program.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/appsettings.json )",
+      "Bash(Client/Viravin.TapsiShop.Service/Core/*.cs)",
+      "Bash(Client/Viravin.TapsiShop.Service/Domain/CommandLineArgs.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Options/TapsiApiOptions.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Services/Interfaces/ITapsiShopApiClient.cs )",
+      "Bash(Client/Viravin.TapsiShop.Service/Services/TapsiShopApiClient.cs )",
+      "Bash(Domains/Domains/ViewModels/TapsiShop/*.cs)",
+      "Bash(Client/Viravin.TapsiShop.Service.Tests/*.cs)",
+      "Bash(Client/Viravin.TapsiShop.Service.Tests/*.csproj)",
+      "Bash(docs/reviews/ )",
+      "Bash(docs/runbooks/)"
+    ]
+  }
+}

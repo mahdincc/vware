@@ -1,0 +1,69 @@
+request:
+
+Method: GET
+URL
+https://farnaa.com/api/datalayer/product-details/43382
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+ATrackingIds=%7B%22AnonymousId%22%3Anull%2C%22SessionId%22%3A%22ff-81862%22%7D; ATrackingInfo=%7B%22AnonymousId%22%3Anull%2C%22SessionId%22%3A%22ff-81862%22%2C%22Channel%22%3A%22website%22%2C%22Device%22%3A%22desktop%22%2C%22UtmSource%22%3Anull%2C%22UtmMedium%22%3Anull%2C%22UtmCampaign%22%3Anull%2C%22Ip%22%3A%2237.221.60.32%22%7D; .AspNetCore.Antiforgery.1DRrY8U65uw=CfDJ8D1EN7-_TA5MvUcyT3dSjwGEopJnsc9tHyfWGkDDugvwbH3fKV3uiVAUkXXfi00WL-KNDIj-5uL-RgJig47bSug7sjUAKI7MkOHdcdZyOeW6_f0EKVfvF9cwoxrQfogYyddx-eHSdiCN0YSGUT18i2o; analytics_token=903a883f-d312-5ff2-396e-030fc46cb1ff; analytics_session_token=8b5eae5e-7ff6-6af1-d364-33e6c6556435; yektanet_session_last_activity=1/18/2026; _yngt_iframe=1; referrerUrl=https%3A%2F%2Ffarnaa.com%2Fproduct%2F43382%2Fmobile%2Fxiaomi-redmi-note-14-pro-4g-dual-sim-256gb-and-8gb-global-pack-mobile-phone; _yngt=01KF8JHR72QWPKN6W4XF4GNJ5M; .AspNetCore.Mvc.CookieTempDataProvider=CfDJ8D1EN7-_TA5MvUcyT3dSjwFhZY4WkGTcW2OKeSmzd5rAtO9Dp_BJJWUBJPCHT3bcIb4W8WynPlLdM955gpIiz9EmQXktjDn1RBla9XnfM9o5pDlB56iBojfhGUL-a80zLvJP_MFA3x8J7ahYIiw8-Ag
+Host:
+farnaa.com
+Referer:
+https://farnaa.com/product/43382/mobile/xiaomi-redmi-note-14-pro-4g-dual-sim-256gb-and-8gb-global-pack-mobile-phone
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Requested-With:
+XMLHttpRequest
+
+response:
+
+Status: 200 OK
+Headers
+Content-Length:
+241
+Content-Type:
+application/json; charset=utf-8
+Date:
+Sun, 18 Jan 2026 12:51:31 GMT
+Server:
+Microsoft-IIS/10.0
+Set-Cookie:
+referrerUrl=https%3A%2F%2Ffarnaa.com%2Fproduct%2F43382%2Fmobile%2Fxiaomi-redmi-note-14-pro-4g-dual-sim-256gb-and-8gb-global-pack-mobile-phone; expires=Tue, 17 Feb 2026 12:51:31 GMT; path=/
+Strict-Transport-Security:
+max-age=2592000
+X-Powered-By:
+ASP.NET
+X-Powered-By-Plesk:
+PleskWin
+
+response body:
+
+{
+  "item_id": "43382",
+  "item_name": "Xiaomi redmi note 14 pro 4G dual Sim 256GB and 8GB global pack Mobile Phone",
+  "item_brand": "Xiaomi",
+  "item_category": "Mobile",
+  "price": 35377000,
+  "item_variant": "مشکی - 18 ماهه شرکتی",
+  "currency": "TRY"
+}

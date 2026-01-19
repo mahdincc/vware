@@ -1,0 +1,1945 @@
+request:
+
+Method: GET
+URL
+https://apix.snappshop.ir/products/v2/990875369?lat=35.77331&lng=51.418591
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY1N2ZjZjllMzM4NWJhNWI5NDQwOWJjZDdlMTk1NGRhIiwiZXhwIjoxNzcxNDEzOTQyLCJuYmYiOjE3Njg4MjE5NDIsImlhdCI6MTc2ODgyMTk0MiwianRpIjoiNjU3ZmNmOWUzMzg1YmE1Yjk0NDA5YmNkN2UxOTU0ZGEifQ.yyr11Fu8WU6AHkenNMEkSEcqkCVaJZ2nh_YSg4MWfUc
+Connection:
+keep-alive
+Host:
+apix.snappshop.ir
+Origin:
+https://snappshop.ir
+Referer:
+https://snappshop.ir/
+s-device:
+MOBILE
+s-device-source:
+shop
+S-Session-Id:
+d2325c88-b7f3-47e7-9e10-24f5c44226a6
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+uuid:
+4df163a3-ae0f-4f76-a5f1-eddc703bd577
+X-Origin:
+https://snappshop.ir
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+*
+Access-Control-Allow-Methods:
+GET
+Access-Control-Allow-Methods:
+PUT
+Access-Control-Allow-Methods:
+PATCH
+Access-Control-Allow-Methods:
+POST
+Access-Control-Allow-Methods:
+DELETE
+Access-Control-Allow-Origin:
+https://snappshop.ir
+Access-Control-Expose-Headers:
+*
+Access-Control-Max-Age:
+3600
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Type:
+application/json
+Date:
+Mon, 19 Jan 2026 11:25:53 GMT
+Server:
+Sotoon CDN
+source:
+GIZMO
+Strict-Transport-Security:
+max-age=31536000
+trace_id:
+3f1fe5fe-9f65-4e72-8dd7-94b80f9b872c
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Origin
+Vary:
+Access-Control-Request-Method
+Vary:
+Access-Control-Request-Headers
+via:
+Snapp!-Shop
+X-Robots-Tag:
+noindex
+X-ZRK-CS:
+BYPASS
+X-ZRK-SN:
+1028
+X-ZRK-US:
+200
+
+response body:
+
+{
+  "status": true,
+  "data": {
+    "id": "n351wy",
+    "configurable_attribute": [
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "70K5DJ",
+          "title": "مشکی",
+          "hex_code": "#000000"
+        }
+      },
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "kqE3g8",
+          "title": "صورتی",
+          "hex_code": "#ec6597"
+        }
+      },
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "qP33Q0",
+          "title": "سبز زیتونی",
+          "hex_code": "#747C19"
+        }
+      },
+      {
+        "id": "x0QZq8",
+        "type": "color",
+        "title": "رنگ",
+        "value": {
+          "id": "g8PpBg",
+          "title": "خاکستری روشن",
+          "hex_code": "#bcbec7"
+        }
+      }
+    ],
+    "variants": [
+      {
+        "variation_id": "MOZpJn",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "70K5DJ"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "xRrXe1",
+            "vendor_id": "02OdxL",
+            "price": 54000000,
+            "special_price": 48195000,
+            "special_price_percent_discount": 11,
+            "price_changed_at": "2025-12-29T10:53:10+03:30",
+            "special-price_changed_at": "2026-01-19T14:55:32+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "5Dow7D",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "lBdnWP",
+            "vendor_id": "0WVbjY",
+            "price": 50000000,
+            "special_price": 48200000,
+            "special_price_percent_discount": 4,
+            "price_changed_at": "2026-01-19T10:35:01+03:30",
+            "special-price_changed_at": "2026-01-19T10:35:01+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "JpW36w",
+            "vendor_id": "gpA9kb",
+            "price": 50800000,
+            "special_price": 48300000,
+            "special_price_percent_discount": 5,
+            "price_changed_at": "2025-12-29T15:44:15+03:30",
+            "special-price_changed_at": "2026-01-19T10:40:34+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "7rLdno",
+            "vendor_id": "qENdj2",
+            "price": 55000000,
+            "special_price": 48335000,
+            "special_price_percent_discount": 13,
+            "price_changed_at": "2026-01-18T13:01:30+03:30",
+            "special-price_changed_at": "2026-01-18T14:38:09+03:30",
+            "stock": 2,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "QdLlAy",
+            "vendor_id": "gwl2kP",
+            "price": 49800000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-18T12:30:24+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "Kl147n",
+            "vendor_id": "gRW4dG",
+            "price": 53000000,
+            "special_price": 51465000,
+            "special_price_percent_discount": 3,
+            "price_changed_at": "2026-01-19T13:45:35+03:30",
+            "special-price_changed_at": "2026-01-19T13:45:35+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "NzZE3V",
+            "vendor_id": "097pjZ",
+            "price": 51470000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-17T12:19:02+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "very-good",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": false,
+                "fbm_percent": 0
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "QdLVV7",
+            "vendor_id": "qZBjdd",
+            "price": 57800000,
+            "special_price": 52000000,
+            "special_price_percent_discount": 11,
+            "price_changed_at": "2025-12-30T10:47:32+03:30",
+            "special-price_changed_at": "2026-01-15T17:59:49+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "WxWE69",
+            "vendor_id": "qP2Ne6",
+            "price": 53399000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-19T13:32:35+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": false,
+                "fbm_percent": 0
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "mkL5bL",
+            "vendor_id": "0Wrvwg",
+            "price": 66000000,
+            "special_price": 54120000,
+            "special_price_percent_discount": 18,
+            "price_changed_at": "2026-01-11T12:07:32+03:30",
+            "special-price_changed_at": "2026-01-11T12:07:32+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          }
+        ],
+        "active_vendors": 10,
+        "min_price_vendor": null
+      },
+      {
+        "variation_id": "b1nzRG",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "g8PpBg"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "za7Rd3",
+            "vendor_id": "02OdxL",
+            "price": 50000000,
+            "special_price": 49345000,
+            "special_price_percent_discount": 2,
+            "price_changed_at": "2026-01-06T15:35:15+03:30",
+            "special-price_changed_at": "2026-01-18T10:32:52+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "zaXGdx",
+            "vendor_id": "gpA9kb",
+            "price": 51000000,
+            "special_price": 49350000,
+            "special_price_percent_discount": 4,
+            "price_changed_at": "2026-01-05T17:36:49+03:30",
+            "special-price_changed_at": "2026-01-13T11:21:34+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "maWn5d",
+            "vendor_id": "gRW4dG",
+            "price": 55000000,
+            "special_price": 52000000,
+            "special_price_percent_discount": 6,
+            "price_changed_at": "2026-01-19T13:45:01+03:30",
+            "special-price_changed_at": "2026-01-19T13:45:01+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "WxjRMO",
+            "vendor_id": "qZBjdd",
+            "price": 58000000,
+            "special_price": 52500000,
+            "special_price_percent_discount": 10,
+            "price_changed_at": "2025-12-28T13:36:26+03:30",
+            "special-price_changed_at": "2026-01-13T12:29:05+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          }
+        ],
+        "active_vendors": 4,
+        "min_price_vendor": null
+      },
+      {
+        "variation_id": "R3dpJ3",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "qP33Q0"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "oR7oEz",
+            "vendor_id": "gRW4dG",
+            "price": 52000000,
+            "special_price": 51405000,
+            "special_price_percent_discount": 2,
+            "price_changed_at": "2026-01-19T13:43:30+03:30",
+            "special-price_changed_at": "2026-01-19T13:43:30+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "kVW6nd",
+            "vendor_id": "02OdxL",
+            "price": 53000000,
+            "special_price": 51410000,
+            "special_price_percent_discount": 3,
+            "price_changed_at": "2026-01-18T10:51:17+03:30",
+            "special-price_changed_at": "2026-01-18T10:51:17+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "5Dow7D",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "MaPkmn",
+            "vendor_id": "097pjZ",
+            "price": 51470000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-17T12:19:29+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "very-good",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": false
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": false,
+                "fbm_percent": 0
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "GKLpJl",
+            "vendor_id": "qZBjdd",
+            "price": 56000000,
+            "special_price": 52000000,
+            "special_price_percent_discount": 8,
+            "price_changed_at": "2026-01-11T11:56:30+03:30",
+            "special-price_changed_at": "2026-01-11T14:27:11+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "23A6pG",
+            "vendor_id": "q7eWZN",
+            "price": 53625000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-19T14:55:10+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          }
+        ],
+        "active_vendors": 5,
+        "min_price_vendor": null
+      },
+      {
+        "variation_id": "X9jQpK",
+        "attribute_ids": [
+          {
+            "attribute_id": "x0QZq8",
+            "attribute_value_id": "kqE3g8"
+          }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "R35djx",
+            "vendor_id": "gRW4dG",
+            "price": 55000000,
+            "special_price": 53900000,
+            "special_price_percent_discount": 2,
+            "price_changed_at": "2026-01-19T13:43:40+03:30",
+            "special-price_changed_at": "2026-01-19T13:43:40+03:30",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": "vendor"
+          },
+          {
+            "vendor_product_info_id": "O3p1lX",
+            "vendor_id": "q7eWZN",
+            "price": 54495000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-19T13:00:36+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": true,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          },
+          {
+            "vendor_product_info_id": "r35keK",
+            "vendor_id": "qZBjdd",
+            "price": 54500000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "price_changed_at": "2026-01-14T13:47:04+03:30",
+            "special-price_changed_at": "0001-01-01T00:00:00Z",
+            "stock": 1,
+            "vendor_rate": "excellent",
+            "is_available_in_shop": false,
+            "is_available_in_vendor_inventory": true,
+            "show_remaining_stock": false,
+            "warranty_id": "lgw7Mg",
+            "shipment": {
+              "normal": {
+                "enabled": true
+              },
+              "asap": {
+                "enabled": false,
+                "has_next_day": false,
+                "next_day_percent": 0
+              },
+              "ship_by_seller": {
+                "enabled": false,
+                "start_time_estimation": 0,
+                "end_time_estimation": 0
+              },
+              "heavy": {
+                "enabled": false
+              },
+              "heavy_ship_by_seller": {
+                "enabled": false
+              },
+              "fbm": {
+                "enabled": true,
+                "fbm_percent": 50
+              }
+            },
+            "snapp_pay_installment": [],
+            "special_price_discount_type": ""
+          }
+        ],
+        "active_vendors": 3,
+        "min_price_vendor": null
+      }
+    ],
+    "default_variant": {
+      "variation_id": "MOZpJn",
+      "vendor_product_info_id": "xRrXe1",
+      "vendor_id": "02OdxL",
+      "attribute": [
+        {
+          "attribute_id": "x0QZq8",
+          "attribute_value_id": "70K5DJ"
+        }
+      ],
+      "min_price_vendor": null
+    },
+    "vendors": [
+      {
+        "id": "02OdxL",
+        "title": "راکیانو موبایل",
+        "title_en": "",
+        "href": "/seller/02OdxL",
+        "logo": ""
+      },
+      {
+        "id": "0WVbjY",
+        "title": "پارس نوین مدیا",
+        "title_en": "",
+        "href": "/seller/0WVbjY",
+        "logo": ""
+      },
+      {
+        "id": "gpA9kb",
+        "title": "آکام دیجی",
+        "title_en": "acomdigi",
+        "href": "/seller/gpA9kb",
+        "logo": ""
+      },
+      {
+        "id": "qENdj2",
+        "title": "رزتل",
+        "title_en": "",
+        "href": "/seller/qENdj2",
+        "logo": ""
+      },
+      {
+        "id": "gwl2kP",
+        "title": "آوانید",
+        "title_en": "",
+        "href": "/seller/gwl2kP",
+        "logo": ""
+      },
+      {
+        "id": "gRW4dG",
+        "title": "ویراوین",
+        "title_en": "ویراوین",
+        "href": "/seller/gRW4dG",
+        "logo": ""
+      },
+      {
+        "id": "097pjZ",
+        "title": "سامسونگ چارسو",
+        "title_en": "",
+        "href": "/seller/097pjZ",
+        "logo": ""
+      },
+      {
+        "id": "qZBjdd",
+        "title": "سامیا تل",
+        "title_en": "",
+        "href": "/seller/qZBjdd",
+        "logo": ""
+      },
+      {
+        "id": "qP2Ne6",
+        "title": "نست کالا",
+        "title_en": "",
+        "href": "/seller/qP2Ne6",
+        "logo": ""
+      },
+      {
+        "id": "0Wrvwg",
+        "title": "ونوس",
+        "title_en": "venus",
+        "href": "/seller/0Wrvwg",
+        "logo": ""
+      },
+      {
+        "id": "q7eWZN",
+        "title": "کوییک سل",
+        "title_en": "",
+        "href": "/seller/q7eWZN",
+        "logo": ""
+      }
+    ],
+    "promotion": null,
+    "attributes": [
+      {
+        "id": "w021Xg",
+        "title": "فناوری صفحه نمایش",
+        "value": "Super AMOLED"
+      },
+      {
+        "id": "609zyq",
+        "title": "رزولوشن صفحه نمایش",
+        "value": "1080x2340 پیکسل"
+      },
+      {
+        "id": "50d8Q0",
+        "title": "تراکم پیکسلی",
+        "value": "385 پیکسل بر اینچ"
+      },
+      {
+        "id": "ngypwD",
+        "title": "تعداد سیم کارت",
+        "value": "دو عدد"
+      },
+      {
+        "id": "ygGAWq",
+        "title": "تراشه",
+        "value": "Exynos 1580 (4 nm)"
+      },
+      {
+        "id": "ODYArD",
+        "title": "پردازنده",
+        "value": "هشت هسته‌ای (یک هسته 2.91 گیگاهرتزی،  سه هسته 2.6 گیگاهرتزی،  چهار هسته 1.95 گیگاهرتزی)"
+      },
+      {
+        "id": "5Djebq",
+        "title": "خروجی صدا",
+        "value": "USB Type - C"
+      },
+      {
+        "id": "4DBGdg",
+        "title": "حسگرها",
+        "value": "قطب نما (Compass),شتاب سنج (Accelerometer),ژیروسکوپ (Gyro),اثرانگشت زیر صفحه نمایش (FingerPrint|Under - Display)"
+      },
+      {
+        "id": "EqOPKD",
+        "title": "سیستم عامل",
+        "value": "Android"
+      },
+      {
+        "id": "GDLknq",
+        "title": "نسخه سیستم عامل",
+        "value": "Android 15"
+      },
+      {
+        "id": "gG1MQq",
+        "title": "نسخه بلوتوث",
+        "value": "5.4"
+      },
+      {
+        "id": "gRdaGq",
+        "title": "نسبت تصویر",
+        "value": "19.5:9"
+      },
+      {
+        "id": "qZEe30",
+        "title": "فلش",
+        "value": "LED"
+      },
+      {
+        "id": "0KP1nq",
+        "title": "فناوری فوکوس",
+        "value": "PDAF"
+      },
+      {
+        "id": "02RzJ0",
+        "title": "فرکانس پردازنده‌ مرکزی",
+        "value": "2.91 - 1.95 گیگاهرتز"
+      },
+      {
+        "id": "D1A7oD",
+        "title": "روشنایی صفحه نمایش",
+        "value": "1000 نیت"
+      },
+      {
+        "id": "gyX79D",
+        "title": "شبکه‌های مخابراتی",
+        "value": "2G,3G,4G,5G"
+      },
+      {
+        "id": "0MOAjD",
+        "title": "نسخه بلوتوث",
+        "value": "پشتیبانی از تکنولوژی A2DP و اتصال بهتر با سایز وسایل الکترونیکی / مجهز به تکنولوژی LE و مصرف بهینه باتری"
+      },
+      {
+        "id": "gGvEED",
+        "title": "مشخصات Wi-Fi",
+        "value": "Wi-Fi 802.11 a/b/g/n/ac/6, dual-band, Wi-Fi Direct"
+      },
+      {
+        "id": "0VGJXq",
+        "title": "تعداد دوربین‌های پشت گوشی",
+        "value": "3 ماژول دوربین"
+      },
+      {
+        "id": "qnlX9g",
+        "title": "نوع لنز دوربین اصلی",
+        "value": "عریض"
+      },
+      {
+        "id": "DxnkQ0",
+        "title": "نوع لنز دوربین دوم",
+        "value": "فوق عریض"
+      },
+      {
+        "id": "D5y7bD",
+        "title": "نوع لنز دوربین سوم",
+        "value": "ماکرو"
+      },
+      {
+        "id": "q7G7oq",
+        "title": "رزولوشن دوربین سوم",
+        "value": "5 مگاپیکسل"
+      },
+      {
+        "id": "g8Y7A0",
+        "title": "مشخصات دوربین سوم",
+        "value": "دریچه دیافراگم f/2.4"
+      },
+      {
+        "id": "DBzJ8D",
+        "title": "توان شارژ",
+        "value": "45 وات"
+      },
+      {
+        "id": "0M6J7q",
+        "title": "قابلیت‌های شارژ",
+        "value": "شارژ با سیم"
+      },
+      {
+        "id": "DBzEZD",
+        "title": "تکنولوژی‌های مکان‌یابی (GPS)",
+        "value": "GPS,GLONASS,GALILEO,BDS"
+      },
+      {
+        "id": "5gvR6g",
+        "title": "ابعاد صفحه نمایش",
+        "value": "6٫7 اینچ"
+      },
+      {
+        "id": "VgmRQ0",
+        "title": "دوربین اصلی",
+        "value": "۵۰ مگاپیکسل"
+      },
+      {
+        "id": "dq6peg",
+        "title": "دوربین سلفی",
+        "value": "12 مگاپیکسل"
+      },
+      {
+        "id": "E04l70",
+        "title": "سایر دوربین‌ها",
+        "value": "دریچه دیافراگم f/2.2، سایز لنز 1/3.06 اینچ،  قابلیت ثبت تصاویر با پیکسل‌هایی به اندازه 1.12 میکرومتر،  زاویه دید 123 درجه"
+      },
+      {
+        "id": "Jql8Kq",
+        "title": "قابلیت‌های دوربین",
+        "value": "مجهز به لرزشگیر اپتیکال، دریچه دیافراگم f/1.8، سایز لنز 1/1.56 اینچ،  قابلیت ثبت تصاویر با پیکسل‌هایی به اندازه 1.0 میکرومتر، امکان ثبت تصویر به صورت پانوراما، مجهز به فناوری HDR"
+      },
+      {
+        "id": "6gAYWg",
+        "title": "فیلم‌برداری",
+        "value": "رزولوشن ۴K با سرعت ۳۰ فریم بر ثانیه، رزولوشن ۱۰۸۰p با سرعت 30 و 60 فریم بر ثانیه، مجهز به لرزشگیر تصویر ژیروسکوپی"
+      },
+      {
+        "id": "PD1vkg",
+        "title": "جنس بدنه",
+        "value": "قاب جلو از جنس شیشه (Gorilla Glass Victus Plus)، قاب پشت از جنس شیشه (Gorilla Glass)، فریم کناری از جنس آلومینیوم"
+      },
+      {
+        "id": "W0VWMq",
+        "title": "گرافیک",
+        "value": "Xclipse 540"
+      },
+      {
+        "id": "Xqnbmq",
+        "title": "رم",
+        "value": "8 گیگابایت"
+      },
+      {
+        "id": "KgN24g",
+        "title": "درگاه ارتباطی",
+        "value": "USB Type - C"
+      },
+      {
+        "id": "LDxZy0",
+        "title": "درگاه کارت حافظه",
+        "value": "ندارد"
+      },
+      {
+        "id": "KqJkXD",
+        "title": "بلندگو",
+        "value": "دارد"
+      },
+      {
+        "id": "aD5wo0",
+        "title": "فناوری‌های ارتباطی",
+        "value": "پورت USB,Wi - Fi,بلوتوث"
+      },
+      {
+        "id": "Kq7xdD",
+        "title": "باتری قابل تعویض",
+        "value": "ندارد"
+      },
+      {
+        "id": "g3xrO0",
+        "title": "سایر ویژگی ها",
+        "value": "دارای گواهی IP67 مقاوم در برابر گرد و غبار و آب (تا عمق 1 متری به مدت 30 دقیقه)"
+      },
+      {
+        "id": "aD59bD",
+        "title": "حافظه داخلی",
+        "value": "256 گیگابایت"
+      },
+      {
+        "id": "ngywqR",
+        "title": "اندازه",
+        "value": "6.7 اینچ"
+      },
+      {
+        "id": "70KO50",
+        "title": "نسبت صفحه نمایش به بدنه",
+        "value": "87.7%"
+      },
+      {
+        "id": "ngpjKq",
+        "title": "ابعاد",
+        "value": "162.2x77.5x7.4 میلی‌متر"
+      },
+      {
+        "id": "kqEx30",
+        "title": "وزن",
+        "value": "198 گرم"
+      },
+      {
+        "id": "x0QXog",
+        "title": "پردازنده مرکزی",
+        "value": "2.9 - 1.9 گیگاهرتز"
+      },
+      {
+        "id": "lgwW4g",
+        "title": "پردازنده گرافیکی",
+        "value": "Xclipse 540"
+      },
+      {
+        "id": "rg3V2D",
+        "title": "بلوتوث",
+        "value": "5.3, A2DP, LE"
+      },
+      {
+        "id": "ODYZng",
+        "title": "رادیو",
+        "value": "فاقد پشتیبانی"
+      },
+      {
+        "id": "gR9dxD",
+        "title": "پشتیبانی از کارت حافظه",
+        "value": "فاقد پشتیبانی از کارت حافظه"
+      },
+      {
+        "id": "DzL7p0",
+        "title": "ویژگی‌های خاص",
+        "value": "مناسب عکاسی,مقاوم در برابر آب,مناسب بازی,مناسب عکاسی سلفی"
+      },
+      {
+        "id": "0V4ZvD",
+        "title": "ساختار بدنه",
+        "value": "قاب جلو و پشت از جنس شیشه (Gorilla Glass Victus Plus) / فریم کناری از جنس آلومینیوم"
+      },
+      {
+        "id": "g8dKwg",
+        "title": "زمان معرفی",
+        "value": "2 مارس 2025"
+      },
+      {
+        "id": "Dbnp6D",
+        "title": "محافظت",
+        "value": "+Corning Gorilla Glass Victus"
+      },
+      {
+        "id": "DByBJq",
+        "title": "مقدار RAM",
+        "value": "8"
+      },
+      {
+        "id": "0kn4dg",
+        "title": "مقدار RAM",
+        "value": "هشت گیگابایت"
+      },
+      {
+        "id": "gen2y0",
+        "title": "استاندارد کارت حافظه",
+        "value": "UFS 3.1"
+      },
+      {
+        "id": "0rnoY0",
+        "title": "دوربین‌های پشت گوشی",
+        "value": "3 ماژول دوربین"
+      },
+      {
+        "id": "q62Mjq",
+        "title": "دسته ‌بندی",
+        "value": "میان رده"
+      },
+      {
+        "id": "0Vrmn0",
+        "title": "مشخصات باتری",
+        "value": "۵۰۰۰ میلی آمپر ساعت"
+      },
+      {
+        "id": "0XVJPD",
+        "title": "رزولوشن دوربین اصلی",
+        "value": "50 مگاپیکسل"
+      },
+      {
+        "id": "qJd7jg",
+        "title": "رزولوشن دوربین دوم",
+        "value": "12 مگاپیکسل"
+      },
+      {
+        "id": "6gA7Rq",
+        "title": "ظرفیت",
+        "value": "256 گیگابایت"
+      }
+    ],
+    "categories": [
+      {
+        "id": null,
+        "title": "اسنپ شاپ",
+        "href": "/",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "id": "x0QZq8",
+        "title": "دیجیتال",
+        "href": "/category/digital",
+        "target": "",
+        "rel": ""
+      },
+      {
+        "id": "AqZkDJ",
+        "title": "موبایل",
+        "href": "/category/mobile",
+        "target": "",
+        "rel": ""
+      }
+    ],
+    "content": {
+      "title_fa": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام",
+      "title_en": "Samsung Galaxy A56 Dual SIM Storage 256GB And 8GB RAM Mobile Phone - Vietnam",
+      "description": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت، تجربه‌ای بی‌نظیر از سرعت و کارایی را برای شما به ارمغان می‌آورد. نمایشگر Super AMOLED با کیفیت فوق‌العاده و دوربین‌های حرفه‌ای، Galaxy A56 را به انتخابی ایدئال برای عکاسی، بازی و تماشای فیلم تبدیل می‌کند.\r\n\r\nصفحه‌نمایش و طراحی\r\n\r\nاین گوشی سامسونگ با صفحه‌نمایش 6.7 اینچی Super AMOLED و رزولوشن 1080×2340 پیکسل، تصاویری واضح، شفاف و با جزئیات بالا را ارائه می‌دهد. تراکم پیکسلی 385 ppi، جزئیات را به بهترین شکل ممکن نمایش می‌دهد و نرخ نوسازی بالا، تصاویر روان و بدون لگ را به ارمغان می‌آورد. طراحی باریک و شیک Galaxy A56 با قاب جلوی شیشه Gorilla Glass Victus Plus و قاب پشتی از جنس شیشه Gorilla Glass، حس لوکس و با دوامی را به شما منتقل می‌کند. فریم کناری آلومینیومی، استحکام و زیبایی گوشی را دو چندان کرده است.\r\n\r\n• نمایشگر Super AMOLED با رنگ‌های زنده و کنتراست بالا\r\n• طراحی زیبا و ارگونومیک با جنس بدنه‌ی با کیفیت\r\n• حفاظت از صفحه نمایش با Gorilla Glass Victus Plus\r\n• نسبت تصویر 19.5:9 مناسب  تماشای فیلم و بازی\r\n\r\nپردازنده و عملکرد\r\n\r\nتراشه قدرتمند Exynos 1580 (4 nm) با پردازنده‌ی هشت هسته‌ای (یک هسته 2.91 گیگاهرتزی، سه هسته 2.6 گیگاهرتزی و چهار هسته 1.95 گیگاهرتزی) و پردازنده گرافیکی Xclipse 540، اجرای روان برنامه‌ها و بازی‌های سنگین را تضمین می‌کند. این گوشی با سیستم عامل اندروید 15، تجربه‌ای به روز و سریع را ارائه می‌دهد.\r\n\r\n• پردازنده قدرتمند برای اجرای روان برنامه‌ها و بازی‌ها\r\n• معماری 4 نانومتری برای مصرف انرژی بهینه\r\n• پردازنده گرافیکی پیشرفته برای تجربه بازی‌های با کیفیت\r\n• سیستم عامل اندروید 15 با به‌روزرسانی‌های منظم\r\n\r\nحافظه و رم\r\n\r\nGalaxy A56 با حافظه داخلی 256 گیگابایتی و رم 8 گیگابایتی، فضای کافی برای ذخیره‌سازی عکس‌ها، فیلم‌ها، برنامه‌ها و بازی‌های مورد علاقه شما را فراهم می‌کند. البته این گوشی از کارت حافظه جانبی پشتیبانی نمی‌کند.\r\n\r\n• حافظه داخلی 256 گیگابایت برای ذخیره‌سازی اطلاعات فراوان\r\n• رم 8 گیگابایتی برای اجرای همزمان چند برنامه\r\n• سرعت بالای خواندن و نوشتن اطلاعات\r\n• بدون پشتیبانی از کارت حافظه جانبی\r\n\r\nصدا و دوربین\r\n\r\nدوربین اصلی 50 مگاپیکسلی با لرزشگیر اپتیکال، عکاسی با کیفیت بالا را در هر شرایطی تضمین می‌کند. دوربین‌های فوق عریض و ماکرو (5 مگاپیکسلی) گزینه‌های عکاسی متنوعی را در اختیار شما قرار می‌دهند. دوربین سلفی 12 مگاپیکسلی نیز برای سلفی‌ها و تماس‌های تصویری با کیفیت بالا مناسب است. گوشی از بلندگوی با کیفیت و خروجی صدا از طریق USB Type-C پشتیبانی می‌کند.\r\n\r\n• دوربین اصلی 50 مگاپیکسلی با لرزشگیر اپتیکال\r\n• دوربین سلفی با کیفیت 12 مگاپیکسلی برای سلفی‌های فوق‌العاده\r\n• فیلمبرداری 4K با سرعت 30 فریم بر ثانیه\r\n• کیفیت صدای عالی با بلندگوی استریو\r\n\r\nباتری و شارژدهی\r\n\r\nباتری قدرتمند Galaxy A56 با قابلیت شارژ سریع 45 وات، زمان شارژدهی طولانی را ارائه می‌دهد. این گوشی از شارژ بی‌سیم پشتیبانی نمی‌کند.\r\n\r\n• باتری با ظرفیت مناسب  استفاده طولانی مدت\r\n• شارژ سریع 45 وات برای شارژ سریع گوشی\r\n• عدم پشتیبانی از شارژ بی‌سیم\r\n• مدیریت هوشمند باتری برای افزایش طول عمر\r\n\r\nطراحی و رنگ‌بندی\r\n\r\nGalaxy A56 در رنگ‌های متنوع ارائه می‌شود. جنس بدنه‌ی شیشه و آلومینیوم، مقاومت و ظرافت گوشی را نشان می‌دهد. ابعاد و وزن گوشی در مشخصات فنی ذکر شده است.\r\n\r\n• طراحی شیک و مدرن با جنس با کیفیت\r\n• ابعاد و وزن مناسب  استفاده راحت\r\n• رنگ بندی متنوع برای سلیقه‌های مختلف\r\n• مقاومت در برابر خط و خش",
+      "meta_title": "",
+      "meta_description": "",
+      "is_fake": false
+    },
+    "brand": {
+      "title_fa": "سامسونگ",
+      "title_en": "Samsung",
+      "description": null,
+      "logo": {
+        "src": "https://cdn.snappshop.ir/brands/f4/28/9cfa0cff-0d98-4fa8-85a7-b0528e11f428.jpg",
+        "alt": "سامسونگ"
+      },
+      "website": null,
+      "cover": null,
+      "breadcrumbs": [
+        {
+          "title": "سامسونگ",
+          "href": "/brand/samsung",
+          "target": "",
+          "rel": ""
+        },
+        {
+          "title": "موبایل سامسونگ",
+          "href": "/category/mobile/samsung",
+          "target": "",
+          "rel": ""
+        }
+      ]
+    },
+    "warranties": [
+      {
+        "id": "lgw7Mg",
+        "name": "گارانتی 18 ماهه شرکتی",
+        "company_title": "شرکتی",
+        "duration": "18 ماه",
+        "description": ""
+      },
+      {
+        "id": "5Dow7D",
+        "name": "گارانتی 18 ماهه رایان اندیش آوات",
+        "company_title": "رایان اندیش آوات",
+        "duration": "18 ماه",
+        "description": ""
+      }
+    ],
+    "images": [
+      {
+        "id": "kVRK1b",
+        "src": "https://cdn.snappshop.ir/products/f9/b1/a06ab771-e6fc-4fc3-9608-bbc074c4f9b1.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "X9VoO7",
+        "src": "https://cdn.snappshop.ir/products/e9/51/9e85d39a-6843-4a6e-90eb-bd864e4ee951.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "NE4KOM",
+        "src": "https://cdn.snappshop.ir/products/a0/f5/9e85d39a-74e7-4973-8c41-a13be564a0f5.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "xdnE8J",
+        "src": "https://cdn.snappshop.ir/products/d1/7f/9e85d39a-82fe-49ca-844c-70b8789ad17f.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "Jpdvrn",
+        "src": "https://cdn.snappshop.ir/products/8e/22/9e85d39a-8dcd-4e75-a128-ea314de58e22.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "jwKOzJ",
+        "src": "https://cdn.snappshop.ir/products/b0/0c/9e85d39a-9cc4-463e-80ce-3855a891b00c.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "5VyoWA",
+        "src": "https://cdn.snappshop.ir/products/4d/ef/9e85d39a-acc3-4b32-8a42-f3ab3c7d4def.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "42AmPe",
+        "src": "https://cdn.snappshop.ir/products/b1/e6/9ea21e74-ebfa-4ca5-9a86-bc908d78b1e6.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "lB2dEy",
+        "src": "https://cdn.snappshop.ir/products/f1/37/9ea21e75-0c02-4cf4-8776-65791c81f137.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "A7ReA4",
+        "src": "https://cdn.snappshop.ir/products/ae/73/9ea21e75-1d61-4f2c-af5d-fc8bed38ae73.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "p2m4GG",
+        "src": "https://cdn.snappshop.ir/products/0c/b1/9ea21e75-2647-4289-adf6-76b9cd2f0cb1.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "EYaryB",
+        "src": "https://cdn.snappshop.ir/products/2e/c9/9ea21e75-3246-43ca-80f6-e17f15712ec9.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "1m69r2",
+        "src": "https://cdn.snappshop.ir/products/9c/2e/9ea21e75-3e1e-47cb-ae1e-54bb661d9c2e.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "y2oRzJ",
+        "src": "https://cdn.snappshop.ir/products/82/ab/9ea21e75-4e39-4601-838a-792065ef82ab.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "X9y1Kl",
+        "src": "https://cdn.snappshop.ir/products/3a/df/9ea21e75-5a8d-4722-89aa-2a52c6f63adf.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "NEd9aL",
+        "src": "https://cdn.snappshop.ir/products/14/f5/9ea21e75-6608-464a-a186-685ffd5614f5.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "xdyGax",
+        "src": "https://cdn.snappshop.ir/products/9b/8f/9ea21e75-7033-47c3-b906-0aaae9629b8f.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      },
+      {
+        "id": "Jp3ZQA",
+        "src": "https://cdn.snappshop.ir/products/35/c7/9ea21e75-7a84-4894-b3c0-809bbcc135c7.jpg",
+        "alt": "گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+      }
+    ],
+    "wishlist": {
+      "is_liked_by_user": false
+    },
+    "state": {
+      "star_rate": 4.3,
+      "comments_count": 102,
+      "suggestion_percent_rate": 21.57,
+      "total_views": 40233,
+      "total_purchasers": 1129
+    },
+    "featured_attributes": [
+      {
+        "id": "50d8Q0",
+        "title": "تراکم پیکسلی",
+        "value": "385 پیکسل بر اینچ"
+      },
+      {
+        "id": "EqOPKD",
+        "title": "سیستم عامل",
+        "value": "Android"
+      },
+      {
+        "id": "5gvR6g",
+        "title": "ابعاد صفحه نمایش",
+        "value": "6٫7 اینچ"
+      },
+      {
+        "id": "kqEx30",
+        "title": "وزن",
+        "value": "198 گرم"
+      }
+    ],
+    "warning_description": "درخواست مرجوع کردن کالا به دلیل \"انصراف از خرید\" فقط در صورتی پذیرفته می‌شود که کالا در وضعیت اولیه خود بوده و پلمپ آن باز نشده باشد.\r\nمرجوع شدن تلفن همراه به دلیل \"انصراف از خرید\" تنها پیش از رجیستری (ثبت در سامانه همتا) امکان‌پذیر است.\r\nکالاهای دارای گارانتی باید در صورت وجود نقص فنی، توسط شرکت گارانتی‌کننده مورد بررسی قرار گیرند.\r\nاگر مشکلی در رجیستری تلفن همراه وجود داشته باشد، تنها تا 30 روز پس از خرید امکان مرجوع کردن کالا وجود دارد.\r\nدر صورت عدم دریافت کد رجیستری، با پشتیبانی اسنپ‌شاپ تماس حاصل فرمایید. اگر کد رجیستری در بازه‌ی زمانی 20 روزه دریافت نشد، می‌توانید تلفن همراه خود را مرجوع نمایید.\r\nدر صورت وارد نمودن اطلاعات شخصی در تلفن همراه مانند گذرواژه (User Name) و رمز عبور (Password)، پیش از مرجوع نمودن، به منظور امکان بررسی کارشناسان و همچنین حفاظت از اطلاعات شخصی شما، اقدام به حذف کامل این اطلاعات از روی دستگاه خود نمایید.",
+    "page": {
+      "is_deactive": false,
+      "canonical_url": null,
+      "redirect_url": "",
+      "status_code": 200,
+      "no_index": false,
+      "device": "MOBILE",
+      "platform": null,
+      "source": "shop",
+      "title": "خرید و قیمت گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام",
+      "description": "خرید اینترنتی گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ",
+      "keywords": null,
+      "extra_meta": [
+        {
+          "property": "og:type",
+          "content": "product"
+        },
+        {
+          "property": "og:url",
+          "content": "https://snappshop.ir/product/snp-990875369"
+        },
+        {
+          "property": "og:title",
+          "content": "خرید و قیمت گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+        },
+        {
+          "property": "og:description",
+          "content": "خرید اینترنتی گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ"
+        },
+        {
+          "property": "og:image",
+          "content": "https://cdn.snappshop.ir/products/f9/b1/a06ab771-e6fc-4fc3-9608-bbc074c4f9b1.jpg"
+        },
+        {
+          "property": "og:image:width",
+          "content": "600"
+        },
+        {
+          "property": "og:image:height",
+          "content": "600"
+        },
+        {
+          "property": "product:price:amount",
+          "content": "48195000"
+        },
+        {
+          "property": "product:price:currency",
+          "content": "IRR"
+        },
+        {
+          "property": "product:availability",
+          "content": "in stock"
+        },
+        {
+          "property": "product:brand",
+          "content": "سامسونگ"
+        },
+        {
+          "name": "twitter:card",
+          "content": "summary_large_image"
+        },
+        {
+          "name": "twitter:title",
+          "content": "خرید و قیمت گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام"
+        },
+        {
+          "name": "twitter:description",
+          "content": "خرید اینترنتی گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ"
+        },
+        {
+          "name": "twitter:image",
+          "content": "https://cdn.snappshop.ir/products/f9/b1/a06ab771-e6fc-4fc3-9608-bbc074c4f9b1.jpg"
+        }
+      ],
+      "json_ld": [
+        {
+          "@type": "Product",
+          "@context": "https://www.schema.org",
+          "name": "خرید و قیمت گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام",
+          "alternateName": "Samsung Galaxy A56 Dual SIM Storage 256GB And 8GB RAM Mobile Phone - Vietnam",
+          "description": "خرید اینترنتی گوشی موبایل سامسونگ مدل Galaxy A56 دو سیم کارت ظرفیت 256 گیگابایت و رم 8 گیگابایت پک ویتنام با بهترین قیمت با امکان مقایسه، بررسی و خرید قسطی و ارسال فوری در اسنپ شاپ",
+          "image": [
+            "https://cdn.snappshop.ir/products/f9/b1/a06ab771-e6fc-4fc3-9608-bbc074c4f9b1.jpg",
+            "https://cdn.snappshop.ir/products/e9/51/9e85d39a-6843-4a6e-90eb-bd864e4ee951.jpg",
+            "https://cdn.snappshop.ir/products/a0/f5/9e85d39a-74e7-4973-8c41-a13be564a0f5.jpg",
+            "https://cdn.snappshop.ir/products/d1/7f/9e85d39a-82fe-49ca-844c-70b8789ad17f.jpg",
+            "https://cdn.snappshop.ir/products/8e/22/9e85d39a-8dcd-4e75-a128-ea314de58e22.jpg",
+            "https://cdn.snappshop.ir/products/b0/0c/9e85d39a-9cc4-463e-80ce-3855a891b00c.jpg",
+            "https://cdn.snappshop.ir/products/4d/ef/9e85d39a-acc3-4b32-8a42-f3ab3c7d4def.jpg",
+            "https://cdn.snappshop.ir/products/b1/e6/9ea21e74-ebfa-4ca5-9a86-bc908d78b1e6.jpg",
+            "https://cdn.snappshop.ir/products/f1/37/9ea21e75-0c02-4cf4-8776-65791c81f137.jpg",
+            "https://cdn.snappshop.ir/products/ae/73/9ea21e75-1d61-4f2c-af5d-fc8bed38ae73.jpg",
+            "https://cdn.snappshop.ir/products/0c/b1/9ea21e75-2647-4289-adf6-76b9cd2f0cb1.jpg",
+            "https://cdn.snappshop.ir/products/2e/c9/9ea21e75-3246-43ca-80f6-e17f15712ec9.jpg",
+            "https://cdn.snappshop.ir/products/9c/2e/9ea21e75-3e1e-47cb-ae1e-54bb661d9c2e.jpg",
+            "https://cdn.snappshop.ir/products/82/ab/9ea21e75-4e39-4601-838a-792065ef82ab.jpg",
+            "https://cdn.snappshop.ir/products/3a/df/9ea21e75-5a8d-4722-89aa-2a52c6f63adf.jpg",
+            "https://cdn.snappshop.ir/products/14/f5/9ea21e75-6608-464a-a186-685ffd5614f5.jpg",
+            "https://cdn.snappshop.ir/products/9b/8f/9ea21e75-7033-47c3-b906-0aaae9629b8f.jpg",
+            "https://cdn.snappshop.ir/products/35/c7/9ea21e75-7a84-4894-b3c0-809bbcc135c7.jpg"
+          ],
+          "mpn": 990875369,
+          "sku": 990875369,
+          "category": "https://snappshop.ir/category/mobile",
+          "brand": {
+            "@type": "Brand",
+            "name": "سامسونگ",
+            "url": "https://snappshop.ir/brand/samsung",
+            "@id": "https://snappshop.ir/brand/samsung"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.3,
+            "reviewCount": 102
+          },
+          "offers": {
+            "@type": "Offer",
+            "priceCurrency": "IRR",
+            "price": 481950000,
+            "priceValidUntil": "2026-01-25",
+            "itemCondition": "https://schema.org/NewCondition",
+            "availability": "https://schema.org/InStock"
+          }
+        },
+        [
+          {
+            "@type": "BreadcrumbList",
+            "@context": "https://www.schema.org",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "اسنپ شاپ",
+                "item": {
+                  "@type": "Corporation",
+                  "@id": "https://snappshop.ir/"
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "دیجیتال",
+                "item": "https://snappshop.ir/category/digital"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "موبایل",
+                "item": "https://snappshop.ir/category/mobile"
+              }
+            ]
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@context": "https://www.schema.org",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "سامسونگ",
+                "item": {
+                  "@type": "Brand",
+                  "@id": "https://snappshop.ir/brand/samsung"
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "موبایل سامسونگ",
+                "item": "https://snappshop.ir/category/mobile/samsung"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "similar_category_id": "x0QZq8",
+    "snapp_pay_installment": [],
+    "gallery_banner": {
+      "title": "",
+      "href": "",
+      "rel": "",
+      "target": "",
+      "image": {
+        "alt": "",
+        "src": ""
+      }
+    }
+  }
+}

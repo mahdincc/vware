@@ -57,4 +57,14 @@ public interface IClaudeClient
     /// Checks if the Claude client is available and configured.
     /// </summary>
     bool IsAvailable { get; }
+
+    /// <summary>
+    /// Sends a raw prompt to Claude and returns the response.
+    /// </summary>
+    /// <param name="prompt">The prompt to send.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Claude's response text.</returns>
+    Task<string> SendPromptAsync(
+        string prompt,
+        CancellationToken cancellationToken = default);
 }

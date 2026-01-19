@@ -1,0 +1,75 @@
+Category Name,Features,MVP V1 Features,Approach
+Market and Competitor Insights,"- Market Monitoring 
+- Local Market Gaps 
+- Competitor Benchmarking ","- Market Monitoring 
+- Competitor Benchmarking ",Crawl Websites and Sellers in Marketplaces
+Pricing and Inventory Management,"- Cal Core 
+- Dynamic Core 
+- Snappshop Auto Pricing 
+- Tapsishop Auto Pricing 
+- Digikala Auto Pricing 
+- Best Purchase Price 
+-Best Matched Suppliers
+- Deadstock Agent 
+- Completing Items Variety 
+- Creating Items 
+- Digital Twin for Inventory","- Cal Core 
+- Dynamic Core 
+- Snappshop Auto Pricing 
+- Tapsishop Auto Pricing 
+- Best Purchase Price 
+- Creating Items 
+-Best Matched Suppliers","-Input forms for adjusting sales/purchase strategies by sellers
+-access APIs and marketplaces for automation operations"
+Financial Tools,"- Accounting 
+- Conciliation 
+- V Ware Coin",,
+Sales Optimization and Analytics,"- Item Recommendations to Sale 
+- Predictive Analytics 
+- BI/Dashboards
+- Market Reports - Big Data
+- Workflow Automation 
+- Advanced Taxation Tools","- Item Recommendations to Sale 
+- BI/Dashboards
+- Market Reports - Big Data",-Power BI for enhanced data visualization
+Marketing and Engagement,"-Ordinary Marketing
+-Blog by AI
+-Google ADS
+- Omnichannel Marketing Automation 
+- Campaign Tracker for Manual Campaigns 
+- In-App Advertising 
+- Affiliate and Influencer Program Integration 
+- Content Pool 
+- Personalized Buyer Experience 
+- Telegram Bot 
+- Telegram API 
+- Telegram Mini App","- Content Pool 
+- Telegram Bot 
+- Telegram Mini App","-Crawl content sources and match to products
+-utilize Telegram API for engagement"
+Seller Tools and Operations,"- Executive Planning 
+- Training and Certification 
+- Startup Agent 
+- Cross-Border Commerce Tools 
+- Vendor Collaboration Hub 
+- Subscription Management
+(downloadable/subscrible products)",,
+Customer Experience,"- Customer Relationship Management (CRM) 
+- Customer Feedback Collection 
+- Returns Management 
+- Multi-Language and Multi-Currency Support 
+- Augmented Reality (AR) Product Previews",,
+Risk and Fraud Management,"- Emergency Alerts and Risk Management 
+- Advanced Fraud Detection",,
+Sustainability and Green Practices,- Green Logistics,,
+Innovation and Future-Oriented Tools,"- Blockchain-Based Supply Chain Tracking 
+- Community Marketplace 
+- Crowdsourced Insights 
+- Micro-Lending Platform 
+- Gamification Features",,
+Side Projects,"-Spider
+-Buyer/End User Browser Extention
+-Seller Extention",,
+Nice to Have,"-کراول امتیاز کالاهای دیحی کالا / برای پیدا کردن کالاهای مناسب فروش
+-کراول GSMArena / برای پیدا کردن کالاهای عرضه شده و استخر محتوا
+-قراردادن باندل های موبایل + شارژر",,
