@@ -1,8 +1,9 @@
 # Codex Work Instructions
 
 ## Stack
-- .NET 8 / C#
+- .NET 9 / C# 13
 - Solution: Viravin.sln (crawler, scraper, and auto-pricing logic)
+- AI: Anthropic.SDK 5.8.0 (Claude API for link matching)
 
 ## Build & Test
 - Run: dotnet restore
@@ -19,6 +20,16 @@
 - Single per-shop config source: Settings.Calculator.<Shop> only. CrawlerService.Shops is forbidden at runtime.
 - Keep provider behavior identical unless fixing a confirmed bug.
 - Structured crawl logs are required: CrawlStart/AttemptStart/AttemptEnd/CrawlEnd with correlation id.
+
+## Link Filler Mode (AI-Powered)
+The crawler service includes an AI-powered link filler that automatically finds and fills missing supplier links:
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --linkfiller --shop Mobile140
+```
+- Uses Claude AI (Anthropic.SDK) for product matching
+- Extracts features: brand, model, storage, RAM, network, color, variants
+- Marks bot-filled links with "byBot" in color column for manual review
+- Configure in `appsettings.json` under `Claude` section (requires API key)
 
 ## Adding a Shop (Checklist)
 1) Add the shop creator in Services/Crawler and wire it into Shops/ShopRuntimeProfileResolver.cs.

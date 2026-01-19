@@ -77,6 +77,18 @@ cd Client/VWare.Crawler.Service
 dotnet run
 ```
 
+### Run Link Filler (AI-Powered)
+Automatically fills missing supplier links using Claude AI:
+```bash
+# Fill Mobile140 links
+dotnet run --project Client/VWare.Crawler.Service -- --linkfiller --shop Mobile140
+
+# Fill with limits and high confidence
+dotnet run --project Client/VWare.Crawler.Service -- --linkfiller --shop Farnaa --max 10 --minconfidence 8.0
+```
+
+Bot-filled links are marked with "byBot" in the color column for manual review.
+
 ### Run Crawler Tests
 ```bash
 dotnet test Client/VWare.Crawler.Service.Tests
@@ -116,3 +128,37 @@ Results are exported to GoogleSheets for validation:
 - Check `logs/crawler-service-.log` for errors
 - Use `CrawlerService.OutputPath` for JSONL output
 - Enable individual shop with `IsActive: true`
+
+## AI-Powered Link Matching (Core/AI)
+
+### Key Files
+- `Core/AI/IClaudeClient.cs` - Interface for Claude AI operations
+- `Core/AI/ClaudeClient.cs` - Claude API implementation (Anthropic.SDK)
+- `Core/AI/ILinkMatcher.cs` - Interface for link matching
+- `Core/AI/ClaudeLinkMatcher.cs` - AI-powered link matcher
+- `Core/AI/ProductFeatures.cs` - Product feature model
+- `Core/AI/ProductFeatureExtractor.cs` - Rule-based feature extraction
+- `Execution/LinkFillerRunner.cs` - Link filler orchestrator
+
+### Configuration (appsettings.json)
+```json
+{
+  "Claude": {
+    "Enabled": true,
+    "ApiKey": "your-anthropic-api-key",
+    "Model": "claude-sonnet-4-5-20250929",
+    "MinMatchConfidence": 7.0,
+    "MaxCandidatesPerProduct": 5
+  }
+}
+```
+
+### Feature Extraction
+Extracts from product titles:
+- Brand (Samsung, Xiaomi, Apple, Huawei, etc.)
+- Model (Galaxy A54, Redmi Note 13, iPhone 15, etc.)
+- Storage (64GB, 128GB, 256GB, 512GB)
+- RAM (4GB, 6GB, 8GB, 12GB)
+- Network (4G, 5G)
+- Color (Black, White, Blue, etc.) - Persian and English
+- Variants (Pro, Plus, Ultra, Max, Lite, Mini, SE, FE)

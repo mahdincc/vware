@@ -31,6 +31,16 @@ namespace VWare.Crawler.Service.Configuration
 
         public bool ResetCircuit { get; set; }
 
+        /// <summary>
+        /// Run in link filler mode to automatically find and fill supplier links.
+        /// </summary>
+        public bool LinkFiller { get; set; }
+
+        /// <summary>
+        /// Minimum confidence score for link filler (0-10). Default is 7.0.
+        /// </summary>
+        public double MinConfidence { get; set; } = 7.0;
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -119,6 +129,21 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--resetCircuit", StringComparison.OrdinalIgnoreCase))
                 {
                     options.ResetCircuit = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--linkfiller", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.LinkFiller = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--minconfidence", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    if (double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out var confidence))
+                    {
+                        options.MinConfidence = confidence;
+                    }
                     continue;
                 }
             }

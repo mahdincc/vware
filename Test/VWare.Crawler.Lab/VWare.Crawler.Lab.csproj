@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Anthropic.SDK" Version="5.8.0" />
     <PackageReference Include="Google.Apis.Auth" Version="1.69.0" />
     <PackageReference Include="Google.Apis.Sheets.v4" Version="1.68.0.3498" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.10" />
@@ -23,10 +24,17 @@
     <ProjectReference Include="..\..\Services\Crawler\Crawler.csproj" />
     <ProjectReference Include="..\..\Domains\Domains\Domains.csproj" />
     <ProjectReference Include="..\..\Client\VWare.Crawler.Service\VWare.Crawler.Service.csproj" />
+    <ProjectReference Include="..\..\Client\VWare.Calculator.Service\VWare.Calculator.Service.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="appsettings*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Fixtures\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

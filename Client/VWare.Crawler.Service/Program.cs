@@ -20,6 +20,7 @@ using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Execution;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Sinks;
+using VWare.Crawler.Service.Core.AI;
 using VWare.Crawler.Service.Shops;
 using VWare.Crawler.Service.Sources;
 
@@ -28,6 +29,12 @@ if (cli.ShowHelp)
 {
     PrintUsage();
     return 0;
+}
+
+// Handle link filler mode separately
+if (cli.LinkFiller)
+{
+    return await RunLinkFillerAsync(args, cli);
 }
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -162,6 +169,11 @@ try
             services.AddScoped<CrawlResultSink>();
             services.AddScoped<CrawlPipeline>();
             services.Configure<CrawlersQaOptions>(configuration.GetSection("CrawlersQA"));
+
+            // Claude AI services for product matching
+            services.Configure<ClaudeOptions>(configuration.GetSection(ClaudeOptions.SectionName));
+            services.AddSingleton<IClaudeClient, ClaudeClient>();
+            services.AddSingleton<ILinkMatcher, ClaudeLinkMatcher>();
             services.AddSingleton<ICrawlerQaExporter>(sp =>
             {
                 var options = sp.GetRequiredService<IOptions<CrawlersQaOptions>>().Value;
@@ -371,6 +383,8 @@ static async Task ValidateStartupAsync(IServiceProvider services)
 static void PrintUsage()
 {
     Console.WriteLine("VWare.Crawler.Service usage:");
+    Console.WriteLine();
+    Console.WriteLine("CRAWLER MODE:");
     Console.WriteLine("  --shop <name>             Shop enum name (required for Fixtures).");
     Console.WriteLine("  --source Fixtures|Live|Seeds  Crawl source (Live uses Robot sheet).");
     Console.WriteLine("  --fixturesPath <path>     Fixtures root or file path.");
@@ -383,6 +397,127 @@ static void PrintUsage()
     Console.WriteLine("  --smoke                   Run a smoke crawl with no DB writes.");
     Console.WriteLine("  --connectionString <cs>   Override DB connection string.");
     Console.WriteLine("  --resetCircuit            Reset circuit breaker before crawling (clears CAPTCHA cooldown).");
+    Console.WriteLine();
+    Console.WriteLine("LINK FILLER MODE:");
+    Console.WriteLine("  --linkfiller              Run in link filler mode (auto-fill supplier links).");
+    Console.WriteLine("  --shop <name>             Target shop to find links for (required).");
+    Console.WriteLine("  --max <N>                 Max products to process (0 = unlimited).");
+    Console.WriteLine("  --minconfidence <score>   Minimum confidence score 0-10 (default: 7.0).");
+    Console.WriteLine();
+    Console.WriteLine("EXAMPLES:");
+    Console.WriteLine("  dotnet run --linkfiller --shop Mobile140");
+    Console.WriteLine("  dotnet run --linkfiller --shop Farnaa --max 10 --minconfidence 8.0");
+}
+
+static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.Shop))
+    {
+        Console.WriteLine("Error: --shop is required for link filler mode.");
+        Console.WriteLine("Example: dotnet run --linkfiller --shop Mobile140");
+        return 1;
+    }
+
+    if (!Enum.TryParse(cli.Shop, true, out Shop targetShop))
+    {
+        Console.WriteLine($"Error: Unknown shop '{cli.Shop}'.");
+        Console.WriteLine("Available shops: Mobile140, GooshiOnline, Farnaa, Lipak, TechnoLife");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Starting Link Filler for {Shop}", targetShop);
+
+    try
+    {
+        var services = new ServiceCollection();
+
+        // Register configuration
+        services.AddSingleton<IConfiguration>(configuration);
+        services.Configure<SettingsModel>(configuration.GetSection("Settings"));
+        services.Configure<ClaudeOptions>(configuration.GetSection(ClaudeOptions.SectionName));
+
+        // Register logging
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+
+        // Register Google Sheets services
+        services.AddSingleton<GoogleSheetsHelper>();
+        services.AddSingleton<GoogleSheetClient>();
+        services.AddSingleton<GoogleSheetRobotDataModelReader>();
+
+        // Register Claude AI services
+        services.AddSingleton<IClaudeClient, ClaudeClient>();
+        services.AddSingleton<ILinkMatcher, ClaudeLinkMatcher>();
+
+        // Register HttpClient factory
+        services.AddHttpClient("CrawlerClient", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
+        });
+
+        // Register link filler
+        services.AddSingleton<LinkFillerRunner>();
+
+        var serviceProvider = services.BuildServiceProvider();
+
+        // Run the link filler
+        var linkFiller = serviceProvider.GetRequiredService<LinkFillerRunner>();
+        var max = cli.Max ?? 0;
+
+        var result = await linkFiller.RunAsync(
+            targetShop,
+            maxProducts: max,
+            minConfidence: cli.MinConfidence,
+            cancellationToken: default);
+
+        // Print summary
+        Console.WriteLine();
+        Console.WriteLine("=== Link Filler Summary ===");
+        Console.WriteLine($"Target Shop: {result.TargetShop}");
+        Console.WriteLine($"Total Rows:  {result.TotalRows}");
+        Console.WriteLine($"Filled:      {result.Filled}");
+        Console.WriteLine($"Skipped:     {result.Skipped}");
+        Console.WriteLine($"Errors:      {result.Errors}");
+
+        if (!string.IsNullOrEmpty(result.Error))
+        {
+            Console.WriteLine($"Error:       {result.Error}");
+            return 1;
+        }
+
+        if (result.FilledLinks.Count > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Filled Links:");
+            foreach (var link in result.FilledLinks)
+            {
+                Console.WriteLine($"  Row {link.RowNumber}: {link.SourceTitle}");
+                Console.WriteLine($"    -> {link.MatchedUrl} (score: {link.ConfidenceScore:F1})");
+            }
+        }
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Link filler terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
 }
 
 static string? ExtractDatabaseName(string? connectionString)
