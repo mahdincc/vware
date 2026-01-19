@@ -162,3 +162,70 @@ Extracts from product titles:
 - Network (4G, 5G)
 - Color (Black, White, Blue, etc.) - Persian and English
 - Variants (Pro, Plus, Ultra, Max, Lite, Mini, SE, FE)
+
+## Crawler Generator (AI-Powered)
+
+### Overview
+The Crawler Generator automates the process of creating new shop crawlers by:
+1. Recording HAR traffic from target websites
+2. Analyzing page structure with Claude AI
+3. Generating production-ready parser code
+
+### Key Files
+- `CrawlerGenerator/CrawlerGeneratorRunner.cs` - Main orchestrator
+- `CrawlerGenerator/IHarRecorder.cs` - HAR recording interface
+- `CrawlerGenerator/PlaywrightHarRecorder.cs` - Playwright implementation
+- `CrawlerGenerator/HarParser.cs` - HAR file parser
+- `CrawlerGenerator/IHarAnalyzer.cs` - AI analysis interface
+- `CrawlerGenerator/ClaudeHarAnalyzer.cs` - Claude AI analyzer
+- `CrawlerGenerator/CrawlerCodeGenerator.cs` - Code generation
+
+### CLI Options
+```bash
+# Record and analyze a URL
+dotnet run -- --generate-crawler --record-url https://shop.example.com/product/123
+
+# Analyze existing HAR file
+dotnet run -- --generate-crawler --har-file recording.har
+
+# Analyze fixture file (AI fallback to heuristics)
+dotnet run -- --generate-crawler --fixture-file "Fixtures/Shop/product.html"
+
+# Optimize existing crawler
+dotnet run -- --generate-crawler --optimize --shop GooshiOnline
+
+# Generate code
+dotnet run -- --generate-crawler --har-file recording.har --generate-code --output-dir ./output
+```
+
+### Crawl Methods
+| Method | Detection | Use Case |
+|--------|-----------|----------|
+| `Api` | JSON API endpoints in HAR | Best for sites with REST APIs |
+| `JsonInHtml` | `__NEXT_DATA__`, `__INITIAL_STATE__` | NextJS/SPA applications |
+| `HtmlAgilityPack` | Traditional HTML structure | Server-rendered pages |
+| `Selenium` | Heavy JS, dynamic content | Sites requiring browser rendering |
+
+### Heuristic Fallback
+When Claude AI is unavailable:
+- Detects NextJS `__NEXT_DATA__` script tags
+- Identifies SPA `__INITIAL_STATE__` patterns
+- Finds common price selectors (`.price`, `[data-price]`, etc.)
+- Detects stock indicators (موجود, ناموجود, out of stock)
+- Recognizes Persian/Arabic digit formats
+
+### Code Generation Templates
+Generated parsers follow VWare patterns:
+- Implements `IShopPageParser` interface
+- Uses sealed class pattern
+- Includes proper error handling
+- Handles Persian digit conversion
+- Follows naming convention: `{Shop}FixtureParser.cs`
+
+### Optimization Mode
+Analyzes existing fixtures to suggest improvements:
+- Scans `Test/VWare.Crawler.Lab/Fixtures/{Shop}/`
+- Identifies alternative selectors
+- Suggests stock detection improvements
+- Recommends price parsing fixes
+- Prioritizes suggestions: High, Medium, Low

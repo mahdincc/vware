@@ -89,3 +89,87 @@ Located in `appsettings.json` under `Claude`:
 | `--shop <name>` | Target shop (required): Mobile140, GooshiOnline, Farnaa, Lipak, TechnoLife |
 | `--max <N>` | Max products to process (0 = unlimited) |
 | `--minconfidence <score>` | Minimum confidence 0-10 (default: 7.0) |
+
+## Crawler Generator Mode (AI-Powered)
+
+Automatically analyzes websites and generates crawler code using HAR recording and Claude AI analysis.
+
+### Quick Start
+
+**Record a URL and analyze:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --generate-crawler --record-url https://shop.example.com/product/123
+```
+
+**Analyze an existing HAR file:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --generate-crawler --har-file path/to/recording.har
+```
+
+**Analyze a fixture file (when AI unavailable):**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --generate-crawler --fixture-file "Test\VWare.Crawler.Lab\Fixtures\ShopName\product.html"
+```
+
+**Optimize existing crawler from fixtures:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --generate-crawler --optimize --shop GooshiOnline
+```
+
+**Generate code from analysis:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- --generate-crawler --har-file recording.har --generate-code --output-dir ./output
+```
+
+### Three-Phase Workflow
+
+1. **HAR Recording (Phase 1):** Records browser traffic using Playwright to capture all network requests
+2. **AI Analysis (Phase 2):** Claude AI analyzes the HAR/HTML to recommend crawl method and selectors
+3. **Code Generation (Phase 3):** Generates production-ready parser code following VWare patterns
+
+### Recommended Crawl Methods
+
+| Method | Use Case |
+|--------|----------|
+| `Api` | Site has JSON API endpoints (fastest, most reliable) |
+| `JsonInHtml` | NextJS/SPA sites with `__NEXT_DATA__` or `__INITIAL_STATE__` embedded JSON |
+| `HtmlAgilityPack` | Traditional server-rendered HTML pages |
+| `Selenium` | JavaScript-heavy sites requiring browser rendering |
+
+### Heuristic Fallback
+
+When Claude AI is unavailable, the system uses heuristic analysis:
+- Detects NextJS `__NEXT_DATA__` and SPA `__INITIAL_STATE__` patterns
+- Identifies common price/stock CSS selectors
+- Recognizes Persian/Arabic digit formats for Iranian e-commerce sites
+- Falls back to `HtmlAgilityPack` if no specific pattern detected
+
+### CLI Options
+
+| Option | Description |
+|--------|-------------|
+| `--generate-crawler` | Enable crawler generator mode |
+| `--record-url <url>` | URL to record with Playwright |
+| `--har-file <path>` | Path to existing HAR file to analyze |
+| `--fixture-file <path>` | Path to existing fixture file (HTML/TXT) |
+| `--optimize` | Analyze all fixtures for a shop to suggest improvements |
+| `--shop <name>` | Shop name (required for `--optimize`) |
+| `--output-dir <path>` | Output directory for generated code |
+| `--generate-code` | Generate parser code after analysis |
+| `--headless` | Run browser in headless mode (default: true) |
+| `--no-headless` | Show browser window during recording |
+
+### Generated Files
+
+When `--generate-code` is specified, generates:
+- `{ShopName}FixtureParser.cs` - Parser implementing `IShopPageParser`
+- `{ShopName}CrawlProvider.cs` - Provider implementing `ICrawlProvider`
+- `analysis-result.json` - AI analysis results
+
+### Optimization Mode
+
+The `--optimize` flag analyzes multiple fixtures to identify patterns and suggest improvements:
+- Scans `Test/VWare.Crawler.Lab/Fixtures/{Shop}/` folder
+- Analyzes up to 10 fixture files
+- Generates prioritized suggestions: High, Medium, Low
+- Suggests alternative selectors, stock detection improvements, price parsing fixes
