@@ -81,6 +81,41 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public bool Optimize { get; set; }
 
+        /// <summary>
+        /// Run link matcher training mode.
+        /// </summary>
+        public bool TrainLinkMatcher { get; set; }
+
+        /// <summary>
+        /// Path to CSV training data file.
+        /// </summary>
+        public string? TrainingDataPath { get; set; }
+
+        /// <summary>
+        /// Number of validation samples to use (default: all).
+        /// </summary>
+        public int? ValidationSamples { get; set; }
+
+        /// <summary>
+        /// Compare trained matcher with AI matcher in validation.
+        /// </summary>
+        public bool CompareWithAi { get; set; }
+
+        /// <summary>
+        /// Explanation level for compliance validation: none, mismatch, all.
+        /// </summary>
+        public string ExplainLevel { get; set; } = "none";
+
+        /// <summary>
+        /// Output directory for explanation reports.
+        /// </summary>
+        public string? ReportDir { get; set; }
+
+        /// <summary>
+        /// Custom run ID for reports (default: auto-generated from timestamp + hash).
+        /// </summary>
+        public string? RunId { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -240,6 +275,56 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--optimize", StringComparison.OrdinalIgnoreCase))
                 {
                     options.Optimize = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--train-linkmatcher", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--trainlinkmatcher", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.TrainLinkMatcher = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--training-data", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.TrainingDataPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--validation-samples", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var samples))
+                    {
+                        options.ValidationSamples = samples;
+                    }
+                    continue;
+                }
+
+                if (string.Equals(arg, "--compare-ai", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.CompareWithAi = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--explain", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    var level = args[++i].ToLowerInvariant();
+                    if (level == "none" || level == "mismatch" || level == "all")
+                    {
+                        options.ExplainLevel = level;
+                    }
+                    continue;
+                }
+
+                if (string.Equals(arg, "--report-dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.ReportDir = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--run-id", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.RunId = args[++i];
                     continue;
                 }
             }

@@ -24,6 +24,7 @@ using VWare.Crawler.Service.Core.AI;
 using VWare.Crawler.Service.Shops;
 using VWare.Crawler.Service.Sources;
 using VWare.Crawler.Service.CrawlerGenerator;
+using VWare.Crawler.Service.Core.AI.Training;
 
 var cli = CrawlCliOptions.Parse(args);
 if (cli.ShowHelp)
@@ -42,6 +43,12 @@ if (cli.LinkFiller)
 if (cli.GenerateCrawler)
 {
     return await RunCrawlerGeneratorAsync(args, cli);
+}
+
+// Handle link matcher training mode separately
+if (cli.TrainLinkMatcher)
+{
+    return await RunLinkMatcherTrainingAsync(args, cli);
 }
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -433,6 +440,17 @@ static void PrintUsage()
     Console.WriteLine();
     Console.WriteLine("  # Crawler generator mode (analyze existing HAR)");
     Console.WriteLine("  dotnet run --generate-crawler --shop NewShop --har-file \"./hars/newshop.har\"");
+    Console.WriteLine();
+    Console.WriteLine("LINK MATCHER TRAINING MODE:");
+    Console.WriteLine("  --train-linkmatcher       Run link matcher training from CSV data.");
+    Console.WriteLine("  --shop <name>             Target shop to train matcher for (required).");
+    Console.WriteLine("  --training-data <path>    Path to CSV training data (default: Data/V ware - Robot - Data Model.csv).");
+    Console.WriteLine("  --validation-samples <N>  Number of samples for validation (default: all).");
+    Console.WriteLine("  --compare-ai              Compare trained matcher with AI matcher.");
+    Console.WriteLine();
+    Console.WriteLine("  # Train link matcher for Mobile140");
+    Console.WriteLine("  dotnet run --train-linkmatcher --shop Mobile140");
+    Console.WriteLine("  dotnet run --train-linkmatcher --shop Mobile140 --validation-samples 100 --compare-ai");
 }
 
 static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
@@ -868,4 +886,147 @@ static string? ExtractDatabaseName(string? connectionString)
     }
 
     return null;
+}
+
+static async Task<int> RunLinkMatcherTrainingAsync(string[] args, CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.Shop))
+    {
+        Console.WriteLine("Error: --shop is required for link matcher training mode.");
+        Console.WriteLine("Example: dotnet run --train-linkmatcher --shop Mobile140");
+        return 1;
+    }
+
+    if (!Enum.TryParse(cli.Shop, true, out Shop targetShop))
+    {
+        Console.WriteLine($"Error: Unknown shop '{cli.Shop}'.");
+        Console.WriteLine("Available shops: Mobile140, GooshiOnline, Farnaa, TechnoLife, Kalamik, Digikala");
+        return 1;
+    }
+
+    var trainingDataPath = cli.TrainingDataPath
+        ?? Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Data", "V ware - Robot - Data Model.csv");
+
+    if (!File.Exists(trainingDataPath))
+    {
+        // Try alternative path relative to working directory
+        trainingDataPath = Path.Combine("Data", "V ware - Robot - Data Model.csv");
+    }
+
+    if (!File.Exists(trainingDataPath))
+    {
+        Console.WriteLine($"Error: Training data file not found: {trainingDataPath}");
+        Console.WriteLine("Specify path with --training-data <path>");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Starting Link Matcher Training for {Shop}", targetShop);
+    Log.Information("Training data: {Path}", trainingDataPath);
+
+    try
+    {
+        var services = new ServiceCollection();
+
+        // Register configuration
+        services.AddSingleton<IConfiguration>(configuration);
+        services.Configure<ClaudeOptions>(configuration.GetSection(ClaudeOptions.SectionName));
+
+        // Register logging
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+
+        // Register Claude AI services (for comparison)
+        services.AddSingleton<IClaudeClient, ClaudeClient>();
+        services.AddSingleton<ClaudeLinkMatcher>();
+
+        // Register training services
+        services.AddSingleton<TrainingDataLoader>();
+        services.AddSingleton<LinkMatcherTrainer>();
+        services.AddSingleton<ComplianceValidator>();
+        services.AddSingleton<LinkMatcherTrainingRunner>();
+
+        var serviceProvider = services.BuildServiceProvider();
+
+        // Get the AI matcher for comparison (if requested)
+        ILinkMatcher? aiMatcher = null;
+        if (cli.CompareWithAi)
+        {
+            aiMatcher = serviceProvider.GetRequiredService<ClaudeLinkMatcher>();
+        }
+
+        // Run the training workflow
+        var trainingRunner = new LinkMatcherTrainingRunner(
+            serviceProvider.GetRequiredService<TrainingDataLoader>(),
+            serviceProvider.GetRequiredService<LinkMatcherTrainer>(),
+            serviceProvider.GetRequiredService<ComplianceValidator>(),
+            aiMatcher,
+            serviceProvider.GetRequiredService<ILogger<LinkMatcherTrainingRunner>>());
+
+        // Parse explain level
+        var explainLevel = cli.ExplainLevel.ToLowerInvariant() switch
+        {
+            "mismatch" => VWare.Crawler.Service.Core.AI.Training.Reports.ExplainLevel.Mismatch,
+            "all" => VWare.Crawler.Service.Core.AI.Training.Reports.ExplainLevel.All,
+            _ => VWare.Crawler.Service.Core.AI.Training.Reports.ExplainLevel.None
+        };
+
+        var result = await trainingRunner.RunTrainingWorkflowAsync(
+            trainingDataPath,
+            targetShop,
+            cli.ValidationSamples,
+            cli.CompareWithAi,
+            explainLevel,
+            cli.ReportDir,
+            cli.RunId,
+            cancellationToken: default);
+
+        // Print detailed results
+        Console.WriteLine();
+        Console.WriteLine("=== Training Complete ===");
+        Console.WriteLine($"Model Stats: {result.Model.GetStats()}");
+        Console.WriteLine();
+        Console.WriteLine($"Trained Matcher Accuracy: {result.TrainedMatcherReport.Accuracy:P1}");
+        Console.WriteLine($"  Precision: {result.TrainedMatcherReport.Precision:P1}");
+        Console.WriteLine($"  Recall: {result.TrainedMatcherReport.Recall:P1}");
+
+        if (result.AiMatcherReport != null)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"AI Matcher Accuracy: {result.AiMatcherReport.Accuracy:P1}");
+            Console.WriteLine($"  Precision: {result.AiMatcherReport.Precision:P1}");
+            Console.WriteLine($"  Recall: {result.AiMatcherReport.Recall:P1}");
+        }
+
+        // Show report location
+        if (explainLevel != VWare.Crawler.Service.Core.AI.Training.Reports.ExplainLevel.None && result.RunId != null)
+        {
+            var reportDir = cli.ReportDir ?? "./reports/linkmatcher";
+            Console.WriteLine();
+            Console.WriteLine($"Explanation reports written to: {Path.Combine(reportDir, targetShop.ToString(), result.RunId)}");
+        }
+
+        // Show sample errors
+        trainingRunner.PrintIncorrectPredictions(result.TrainedMatcherReport, 5);
+        trainingRunner.PrintNoMatchCases(result.TrainedMatcherReport, 5);
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Link matcher training terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
 }
