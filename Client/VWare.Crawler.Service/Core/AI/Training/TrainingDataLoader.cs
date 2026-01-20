@@ -19,11 +19,11 @@ public sealed class TrainingDataLoader
     private const int CategoryColumn = 2;       // "3-Category"
     private const int ColorColumn = 10;         // "11-SnappShop Color"
     private const int Mobile140LinkColumn = 16; // "21-Mobile140 Links"
-    private const int GooshiOnlineLinkColumn = 20; // "25-Gooshi Shop Links"
-    private const int FarnaaLinkColumn = 23;    // "34-Farnaa Link"
-    private const int TechnolifeLinkColumn = 26; // "37-Technolife Link"
-    private const int KalamikLinkColumn = 47;   // "74-Kalamik Links"
-    private const int DigikalaLinkColumn = 50;  // "77-Digikala Links"
+    private const int GooshiOnlineLinkColumn = 34; // "54-Gooshi Online Links"
+    private const int FarnaaLinkColumn = 22;    // "34-Farnaa Link"
+    private const int TechnolifeLinkColumn = 24; // "37-Technolife Link"
+    private const int KalamikLinkColumn = 46;   // "74-Kalamik Links"
+    private const int DigikalaLinkColumn = 48;  // "77-Digikala Links"
 
     public TrainingDataLoader(ILogger<TrainingDataLoader> logger)
     {
