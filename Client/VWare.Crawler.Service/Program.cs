@@ -25,6 +25,7 @@ using VWare.Crawler.Service.Shops;
 using VWare.Crawler.Service.Sources;
 using VWare.Crawler.Service.CrawlerGenerator;
 using VWare.Crawler.Service.Core.AI.Training;
+using VWare.Crawler.Service.Core.AI.Indexing;
 
 var cli = CrawlCliOptions.Parse(args);
 if (cli.ShowHelp)
@@ -49,6 +50,30 @@ if (cli.GenerateCrawler)
 if (cli.TrainLinkMatcher)
 {
     return await RunLinkMatcherTrainingAsync(args, cli);
+}
+
+// Handle CSV link filler mode
+if (cli.FillLinks)
+{
+    return await RunCsvLinkFillerAsync(cli);
+}
+
+// Handle sitemap index building mode
+if (cli.BuildIndex)
+{
+    return await RunBuildIndexAsync(cli);
+}
+
+// Handle index-based link filling mode
+if (cli.UseIndex)
+{
+    return await RunIndexedLinkFillerAsync(cli);
+}
+
+// Handle Digikala reference index building mode
+if (cli.BuildDigikalaReference)
+{
+    return await RunDigikalaReferenceIndexerAsync(cli);
 }
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -451,6 +476,40 @@ static void PrintUsage()
     Console.WriteLine("  # Train link matcher for Mobile140");
     Console.WriteLine("  dotnet run --train-linkmatcher --shop Mobile140");
     Console.WriteLine("  dotnet run --train-linkmatcher --shop Mobile140 --validation-samples 100 --compare-ai");
+    Console.WriteLine();
+    Console.WriteLine("SITEMAP INDEX MODE:");
+    Console.WriteLine("  --build-index             Build supplier product index from sitemap or URL file.");
+    Console.WriteLine("  --shop <name>             Target shop name (required).");
+    Console.WriteLine("  --urls-file <path>        File with product URLs (one per line), alternative to sitemap.");
+    Console.WriteLine("  --index-file <path>       Output path for index JSON file.");
+    Console.WriteLine("  --max <N>                 Max products to index (default: all).");
+    Console.WriteLine();
+    Console.WriteLine("  # Build index from URL file");
+    Console.WriteLine("  dotnet run --build-index --shop Farnaa --urls-file farnaa_urls.txt --index-file farnaa_index.json");
+    Console.WriteLine("  dotnet run --build-index --shop Farnaa --urls-file farnaa_urls.txt --max 100");
+    Console.WriteLine();
+    Console.WriteLine("INDEXED LINK FILLER MODE:");
+    Console.WriteLine("  --use-index               Fill links using pre-built index.");
+    Console.WriteLine("  --index-file <path>       Path to index JSON file (required).");
+    Console.WriteLine("  --result-csv <path>       Path to result CSV to fill links into (required).");
+    Console.WriteLine("  --supplier-column <name>  Target supplier column name (e.g., Farnaa).");
+    Console.WriteLine("  --minconfidence <score>   Minimum confidence score 0-10 (default: 7.0).");
+    Console.WriteLine();
+    Console.WriteLine("  # Fill links using index");
+    Console.WriteLine("  dotnet run --use-index --index-file farnaa_index.json --result-csv \"result.csv\" --supplier-column Farnaa");
+    Console.WriteLine();
+    Console.WriteLine("DIGIKALA REFERENCE INDEX MODE:");
+    Console.WriteLine("  --build-digikala-ref      Build Digikala reference index for product model matching.");
+    Console.WriteLine("  --category <name>         Category to index (Mobile, Laptop, Smartwatch, etc.).");
+    Console.WriteLine("  --all-categories          Build index for all supported categories.");
+    Console.WriteLine("  --max-pages <N>           Max pages to crawl per category (default: all).");
+    Console.WriteLine("  --output <path>           Output path for index JSON file.");
+    Console.WriteLine("  --output-dir <path>       Output directory for all category indexes.");
+    Console.WriteLine();
+    Console.WriteLine("  # Build Mobile reference index");
+    Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --output ./Data/digikala_mobile_reference.json");
+    Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --max-pages 5  # Quick test");
+    Console.WriteLine("  dotnet run --build-digikala-ref --all-categories --output-dir ./Data/");
 }
 
 static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
@@ -1023,6 +1082,460 @@ static async Task<int> RunLinkMatcherTrainingAsync(string[] args, CrawlCliOption
     catch (Exception ex)
     {
         Log.Fatal(ex, "Link matcher training terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunBuildIndexAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.Shop))
+    {
+        Console.WriteLine("Error: --shop is required for index building.");
+        Console.WriteLine("Example: dotnet run --build-index --shop Farnaa --urls-file urls.txt --index-file farnaa_index.json");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Building supplier product index for {Shop}", cli.Shop);
+
+    try
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+
+        // Register HttpClient factory
+        services.AddHttpClient("IndexCrawler", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
+            client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 10
+        });
+
+        services.AddSingleton<SitemapCrawler>();
+        services.AddSingleton<FeatureIndexBuilder>();
+
+        var serviceProvider = services.BuildServiceProvider();
+
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        var httpClient = httpClientFactory.CreateClient("IndexCrawler");
+        var logger = serviceProvider.GetRequiredService<ILoggerFactory>();
+
+        var sitemapCrawler = new SitemapCrawler(httpClient, logger.CreateLogger<SitemapCrawler>());
+        var indexBuilder = new FeatureIndexBuilder(httpClient, logger.CreateLogger<FeatureIndexBuilder>());
+
+        // Get product URLs
+        SitemapResult sitemapResult;
+        if (!string.IsNullOrWhiteSpace(cli.UrlsFile))
+        {
+            // Load from file
+            sitemapResult = sitemapCrawler.LoadFromFile(cli.UrlsFile, cli.Shop);
+        }
+        else
+        {
+            // Crawl sitemap
+            sitemapResult = await sitemapCrawler.CrawlSitemapAsync(cli.Shop);
+        }
+
+        if (!sitemapResult.Success)
+        {
+            Console.WriteLine($"Error: {sitemapResult.Error}");
+            return 1;
+        }
+
+        Console.WriteLine($"Found {sitemapResult.ProductUrls.Count} product URLs");
+
+        // Load Digikala reference indexes for enhanced feature extraction
+        var dataDir = Path.GetDirectoryName(cli.IndexFile) ?? "./Data";
+        if (!Directory.Exists(dataDir))
+        {
+            dataDir = "./Data";
+        }
+        CategoryFeatureExtractor.LoadAllReferences(dataDir);
+
+        // Build index
+        var indexPath = cli.IndexFile ?? $"./indexes/{cli.Shop}_index.json";
+        var indexCollection = await indexBuilder.BuildIndexAsync(
+            cli.Shop,
+            sitemapResult.ProductUrls,
+            indexPath,
+            cli.Max,
+            cancellationToken: default);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Index Build Complete ===");
+        Console.WriteLine($"Shop: {indexCollection.Shop}");
+        Console.WriteLine($"Total URLs: {indexCollection.TotalUrls}");
+        Console.WriteLine($"Indexed: {indexCollection.IndexedCount}");
+        Console.WriteLine($"Failed: {indexCollection.FailedCount}");
+        Console.WriteLine($"Index saved to: {indexPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Index building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunIndexedLinkFillerAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.IndexFile))
+    {
+        Console.WriteLine("Error: --index-file is required for indexed link filling.");
+        Console.WriteLine("Example: dotnet run --use-index --index-file farnaa_index.json --result-csv result.csv --supplier-column Farnaa");
+        return 1;
+    }
+
+    if (string.IsNullOrWhiteSpace(cli.ResultCsvPath))
+    {
+        Console.WriteLine("Error: --result-csv is required for indexed link filling.");
+        return 1;
+    }
+
+    if (string.IsNullOrWhiteSpace(cli.SupplierColumn))
+    {
+        Console.WriteLine("Error: --supplier-column is required for indexed link filling.");
+        Console.WriteLine("Example: --supplier-column Farnaa");
+        return 1;
+    }
+
+    if (!File.Exists(cli.IndexFile))
+    {
+        Console.WriteLine($"Error: Index file not found: {cli.IndexFile}");
+        return 1;
+    }
+
+    if (!File.Exists(cli.ResultCsvPath))
+    {
+        Console.WriteLine($"Error: Result CSV file not found: {cli.ResultCsvPath}");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    try
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+        services.AddSingleton<FeatureIndexBuilder>();
+        services.AddSingleton<IndexedLinkFiller>();
+
+        // Register HttpClient factory (required by FeatureIndexBuilder)
+        services.AddHttpClient("IndexCrawler");
+
+        var serviceProvider = services.BuildServiceProvider();
+        var logger = serviceProvider.GetRequiredService<ILoggerFactory>();
+
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        var indexBuilder = new FeatureIndexBuilder(
+            httpClientFactory.CreateClient("IndexCrawler"),
+            logger.CreateLogger<FeatureIndexBuilder>());
+
+        // Load index
+        var index = await indexBuilder.LoadIndexAsync(cli.IndexFile);
+        if (index == null)
+        {
+            Console.WriteLine($"Error: Failed to load index from: {cli.IndexFile}");
+            return 1;
+        }
+
+        Console.WriteLine($"Loaded index with {index.Products.Count} products");
+
+        // Load Digikala reference indexes for enhanced feature extraction
+        var dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
+        if (!Directory.Exists(dataDir))
+        {
+            dataDir = Path.GetDirectoryName(cli.IndexFile) ?? "./Data";
+        }
+        CategoryFeatureExtractor.LoadAllReferences(dataDir);
+
+        // Fill links
+        var filler = new IndexedLinkFiller(logger.CreateLogger<IndexedLinkFiller>());
+        var result = await filler.FillLinksAsync(
+            cli.ResultCsvPath,
+            index,
+            cli.SupplierColumn,
+            cli.MinConfidence);
+
+        if (!string.IsNullOrEmpty(result.Error))
+        {
+            Console.WriteLine($"Error: {result.Error}");
+            return 1;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("=== Indexed Link Filler Complete ===");
+        Console.WriteLine($"Shop: {result.Shop}");
+        Console.WriteLine($"Rows Processed: {result.RowsProcessed}");
+        Console.WriteLine($"Links Filled: {result.LinksFilled}");
+        Console.WriteLine($"Skipped (existing): {result.SkippedExisting}");
+        Console.WriteLine($"No Match Found: {result.NoMatchFound}");
+        Console.WriteLine($"Output: {result.OutputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Indexed link filler terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunDigikalaReferenceIndexerAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (!cli.AllCategories && string.IsNullOrWhiteSpace(cli.Category))
+    {
+        Console.WriteLine("Error: --category or --all-categories is required for Digikala reference indexing.");
+        Console.WriteLine();
+        Console.WriteLine("Supported categories: " + string.Join(", ", DigikalaReferenceIndexer.GetSupportedCategories()));
+        Console.WriteLine();
+        Console.WriteLine("Examples:");
+        Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --output ./Data/digikala_mobile_reference.json");
+        Console.WriteLine("  dotnet run --build-digikala-ref --all-categories --output-dir ./Data/");
+        Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --max-pages 5  # For testing");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Building Digikala reference index");
+
+    try
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+
+        // Register HttpClient factory
+        services.AddHttpClient("DigikalaReference", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+            client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
+            client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Add("X-Web-Client", "desktop");
+            client.DefaultRequestHeaders.Add("X-Web-Client-Id", "web");
+            client.DefaultRequestHeaders.Add("Referer", "https://www.digikala.com/");
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 5
+        });
+
+        var serviceProvider = services.BuildServiceProvider();
+
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        var httpClient = httpClientFactory.CreateClient("DigikalaReference");
+        var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+
+        var indexer = new DigikalaReferenceIndexer(httpClient, loggerFactory.CreateLogger<DigikalaReferenceIndexer>());
+
+        if (cli.AllCategories)
+        {
+            // Build indexes for all categories
+            var outputDir = cli.OutputDir ?? cli.Output ?? "./Data";
+            Console.WriteLine($"Building reference indexes for all categories to: {outputDir}");
+            Console.WriteLine();
+
+            var indexes = await indexer.BuildAllCategoriesAsync(
+                cli.MaxPages,
+                outputDir,
+                cancellationToken: default);
+
+            Console.WriteLine();
+            Console.WriteLine("=== Digikala Reference Index Build Complete ===");
+            Console.WriteLine($"Categories indexed: {indexes.Count}");
+            foreach (var kvp in indexes)
+            {
+                Console.WriteLine($"  {kvp.Key}: {kvp.Value.Products.Count} products");
+            }
+        }
+        else
+        {
+            // Build index for single category
+            var outputPath = cli.Output ?? cli.IndexFile ?? $"./Data/digikala_{cli.Category!.ToLowerInvariant()}_reference.json";
+
+            var index = await indexer.BuildIndexAsync(
+                cli.Category!,
+                cli.MaxPages,
+                outputPath,
+                cancellationToken: default);
+
+            Console.WriteLine();
+            Console.WriteLine("=== Digikala Reference Index Build Complete ===");
+            Console.WriteLine($"Category: {index.Category}");
+            Console.WriteLine($"Total Products: {index.Products.Count}");
+            Console.WriteLine($"Unique Brands: {index.GetBrandDictionary().Count}");
+            Console.WriteLine($"Index saved to: {outputPath}");
+
+            // Show sample products
+            if (index.Products.Count > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine("Sample products:");
+                foreach (var product in index.Products.Take(5))
+                {
+                    Console.WriteLine($"  [{product.BrandEn}] {product.Model} - {product.StorageGb}GB/{product.RamGb}GB RAM");
+                }
+            }
+        }
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Digikala reference indexer terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunCsvLinkFillerAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.Shop))
+    {
+        Console.WriteLine("Error: --shop is required for link filler mode.");
+        Console.WriteLine("Example: dotnet run --fill-links --shop Farnaa --training-data trainer.csv --result-csv result.csv");
+        return 1;
+    }
+
+    if (!Enum.TryParse(cli.Shop, true, out Shop targetShop))
+    {
+        Console.WriteLine($"Error: Unknown shop '{cli.Shop}'.");
+        Console.WriteLine("Available shops: Mobile140, GooshiOnline, Farnaa, TechnoLife, Kalamik, Digikala");
+        return 1;
+    }
+
+    if (targetShop != Shop.Farnaa)
+    {
+        Console.WriteLine("Error: CSV link filler currently only supports Farnaa.");
+        return 1;
+    }
+
+    var trainingDataPath = cli.TrainingDataPath;
+    if (string.IsNullOrWhiteSpace(trainingDataPath))
+    {
+        Console.WriteLine("Error: --training-data is required for link filler mode.");
+        return 1;
+    }
+
+    if (!File.Exists(trainingDataPath))
+    {
+        Console.WriteLine($"Error: Training data file not found: {trainingDataPath}");
+        return 1;
+    }
+
+    var resultCsvPath = cli.ResultCsvPath;
+    if (string.IsNullOrWhiteSpace(resultCsvPath))
+    {
+        Console.WriteLine("Error: --result-csv is required for link filler mode.");
+        return 1;
+    }
+
+    if (!File.Exists(resultCsvPath))
+    {
+        Console.WriteLine($"Error: Result CSV file not found: {resultCsvPath}");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    try
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+        services.AddSingleton<TrainingDataLoader>();
+        services.AddSingleton<CsvLinkFillerRunner>();
+
+        var serviceProvider = services.BuildServiceProvider();
+        var filler = serviceProvider.GetRequiredService<CsvLinkFillerRunner>();
+
+        var result = await filler.FillFarnaaLinksAsync(
+            trainingDataPath,
+            resultCsvPath,
+            cli.MinConfidence,
+            cancellationToken: default);
+
+        if (!string.IsNullOrEmpty(result.Error))
+        {
+            Console.WriteLine($"Error: {result.Error}");
+            return 1;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("=== Link Filler Complete ===");
+        Console.WriteLine($"Rows Processed: {result.TotalRows}");
+        Console.WriteLine($"Links Filled: {result.Filled}");
+        Console.WriteLine($"Skipped (existing): {result.Skipped}");
+        Console.WriteLine($"No Match Found: {result.NoMatch}");
+        Console.WriteLine($"Low Confidence: {result.LowConfidence}");
+        Console.WriteLine();
+        Console.WriteLine($"Result saved to: {resultCsvPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "CSV link filler terminated unexpectedly.");
         return 1;
     }
     finally

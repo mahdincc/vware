@@ -116,6 +116,61 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public string? RunId { get; set; }
 
+        /// <summary>
+        /// Run CSV link filler mode to fill missing supplier links from a trained model.
+        /// </summary>
+        public bool FillLinks { get; set; }
+
+        /// <summary>
+        /// Path to the result CSV file to fill links into.
+        /// </summary>
+        public string? ResultCsvPath { get; set; }
+
+        /// <summary>
+        /// Build supplier product index from sitemap.
+        /// </summary>
+        public bool BuildIndex { get; set; }
+
+        /// <summary>
+        /// Path to index file (for saving or loading).
+        /// </summary>
+        public string? IndexFile { get; set; }
+
+        /// <summary>
+        /// Path to file containing product URLs (one per line), alternative to sitemap crawling.
+        /// </summary>
+        public string? UrlsFile { get; set; }
+
+        /// <summary>
+        /// Use pre-built index for link filling (requires --index-file).
+        /// </summary>
+        public bool UseIndex { get; set; }
+
+        /// <summary>
+        /// Target supplier column for indexed link filling.
+        /// </summary>
+        public string? SupplierColumn { get; set; }
+
+        /// <summary>
+        /// Build Digikala reference index for a category.
+        /// </summary>
+        public bool BuildDigikalaReference { get; set; }
+
+        /// <summary>
+        /// Category for Digikala reference index (e.g., Mobile, Laptop, Smartwatch).
+        /// </summary>
+        public string? Category { get; set; }
+
+        /// <summary>
+        /// Maximum number of pages to crawl (for testing).
+        /// </summary>
+        public int? MaxPages { get; set; }
+
+        /// <summary>
+        /// Build reference index for all supported categories.
+        /// </summary>
+        public bool AllCategories { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -325,6 +380,79 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--run-id", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     options.RunId = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--filllinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--result-csv", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.ResultCsvPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-index", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildindex", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildIndex = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--index-file", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.IndexFile = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--urls-file", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.UrlsFile = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--use-index", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--useindex", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.UseIndex = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--supplier-column", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.SupplierColumn = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-digikala-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--digikala-reference", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildDigikalaReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--category", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.Category = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--max-pages", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxPages))
+                    {
+                        options.MaxPages = maxPages;
+                    }
+                    continue;
+                }
+
+                if (string.Equals(arg, "--all-categories", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.AllCategories = true;
                     continue;
                 }
             }
