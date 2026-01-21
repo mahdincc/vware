@@ -211,6 +211,16 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public string? SupplierIndexPath { get; set; }
 
+        /// <summary>
+        /// Fill Digikala links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillDigikalaLinks { get; set; }
+
+        /// <summary>
+        /// Path to the input CSV file for Digikala link filling.
+        /// </summary>
+        public string? InputCsvPath { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -545,6 +555,19 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--supplier-index", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     options.SupplierIndexPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-digikala-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--filldigikalalinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillDigikalaLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--input-csv", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.InputCsvPath = args[++i];
                     continue;
                 }
             }

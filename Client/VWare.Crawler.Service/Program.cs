@@ -100,6 +100,12 @@ if (cli.MatchDigikalaSupplier)
     return await RunMatchDigikalaToSupplierAsync(cli);
 }
 
+// Handle fill Digikala links in CSV
+if (cli.FillDigikalaLinks)
+{
+    return await RunFillDigikalaLinksAsync(cli);
+}
+
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var configuration = BuildConfiguration(environment, cli);
 Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
@@ -2311,4 +2317,390 @@ static async Task<int> RunMatchDigikalaToSupplierAsync(CrawlCliOptions cli)
     {
         Log.CloseAndFlush();
     }
+}
+
+static async Task<int> RunFillDigikalaLinksAsync(CrawlCliOptions cli)
+{
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for filling Digikala links.");
+        Console.WriteLine("Example: dotnet run --fill-digikala-links --input-csv \"D:\\Data\\link_matcher_input.csv\"");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    var digikalaPath = cli.DigikalaIndexPath ?? "./Data/digikala-references";
+    if (!Directory.Exists(digikalaPath))
+    {
+        // Try bin directory
+        var binPath = Path.Combine(AppContext.BaseDirectory, "Data", "digikala-references");
+        if (Directory.Exists(binPath))
+        {
+            digikalaPath = binPath;
+        }
+        else
+        {
+            Console.WriteLine($"Error: Digikala index directory not found: {digikalaPath}");
+            Console.WriteLine("Use --digikala-index to specify the path, or run --build-digikala-ref first.");
+            return 1;
+        }
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Filling Digikala links from CSV: {Path}", inputCsvPath);
+
+    try
+    {
+        // Load Digikala reference indexes
+        var digikalaFiles = Directory.GetFiles(digikalaPath, "digikala_*_reference.json");
+        if (digikalaFiles.Length == 0)
+        {
+            Console.WriteLine("Error: No Digikala reference files found.");
+            return 1;
+        }
+
+        var digikalaIndexes = new List<DigikalaReferenceIndex>();
+        foreach (var file in digikalaFiles)
+        {
+            var json = await File.ReadAllTextAsync(file);
+            var index = System.Text.Json.JsonSerializer.Deserialize<DigikalaReferenceIndex>(json);
+            if (index != null)
+            {
+                index.BuildIndexes();
+                digikalaIndexes.Add(index);
+                Log.Information("Loaded {Category}: {Count} products", index.Category, index.TotalProducts);
+            }
+        }
+
+        // Build a product matcher from Digikala indexes
+        var matcher = FeaturePackMatcherBuilder.FromIndexes(digikalaIndexes);
+
+        // Read and process CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath);
+        if (lines.Length < 2)
+        {
+            Console.WriteLine("Error: CSV file is empty or has no data rows.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = header.Split(',');
+
+        // Find column indices
+        var digikalaLinksColIndex = -1;
+        var digikalaColorColIndex = -1;
+        var snappShopNameColIndex = -1;
+        var categoryColIndex = -1;
+        var brandColIndex = -1;
+        var snappShopColorColIndex = -1;
+
+        for (var i = 0; i < columns.Length; i++)
+        {
+            var col = columns[i].Trim();
+            if (col.Contains("77-Digikala Links", StringComparison.OrdinalIgnoreCase) ||
+                col.Equals("Digikala Links", StringComparison.OrdinalIgnoreCase))
+            {
+                digikalaLinksColIndex = i;
+            }
+            else if (col.Contains("78-Digikala Color", StringComparison.OrdinalIgnoreCase) ||
+                     col.Equals("Digikala Color", StringComparison.OrdinalIgnoreCase))
+            {
+                digikalaColorColIndex = i;
+            }
+            else if (col.Contains("8-Snappshop Name", StringComparison.OrdinalIgnoreCase) ||
+                     col.Equals("Snappshop Name", StringComparison.OrdinalIgnoreCase))
+            {
+                snappShopNameColIndex = i;
+            }
+            else if (col.Contains("3-Category", StringComparison.OrdinalIgnoreCase) ||
+                     col.Equals("Category", StringComparison.OrdinalIgnoreCase))
+            {
+                categoryColIndex = i;
+            }
+            else if (col.Contains("4-Brand", StringComparison.OrdinalIgnoreCase) ||
+                     col.Equals("Brand", StringComparison.OrdinalIgnoreCase))
+            {
+                brandColIndex = i;
+            }
+            else if (col.Contains("11-SnappShop Color", StringComparison.OrdinalIgnoreCase) ||
+                     col.Equals("SnappShop Color", StringComparison.OrdinalIgnoreCase))
+            {
+                snappShopColorColIndex = i;
+            }
+        }
+
+        if (digikalaLinksColIndex == -1 || digikalaColorColIndex == -1)
+        {
+            Console.WriteLine("Error: Could not find Digikala Links or Color columns in CSV.");
+            Console.WriteLine($"Found columns: {string.Join(", ", columns.Take(50))}...");
+            return 1;
+        }
+
+        if (snappShopNameColIndex == -1)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        Log.Information("Column indices - SnappShop Name: {Name}, Category: {Cat}, Brand: {Brand}, Digikala Links: {Links}, Digikala Color: {Color}",
+            snappShopNameColIndex, categoryColIndex, brandColIndex, digikalaLinksColIndex, digikalaColorColIndex);
+
+        // Process each row
+        var processed = 0;
+        var filled = 0;
+        var skipped = 0;
+        var noMatch = 0;
+        var outputLines = new List<string> { header };
+
+        for (var rowIndex = 1; rowIndex < lines.Length; rowIndex++)
+        {
+            var line = lines[rowIndex];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Parse CSV line (handle quoted fields)
+            var fields = ParseCsvLine(line);
+
+            // Ensure we have enough columns
+            while (fields.Count <= Math.Max(digikalaLinksColIndex, digikalaColorColIndex))
+            {
+                fields.Add(string.Empty);
+            }
+
+            processed++;
+
+            // Check if Digikala link is already filled
+            if (!string.IsNullOrWhiteSpace(fields[digikalaLinksColIndex]))
+            {
+                skipped++;
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Get product info
+            var snappShopName = snappShopNameColIndex < fields.Count ? fields[snappShopNameColIndex] : string.Empty;
+            var category = categoryColIndex >= 0 && categoryColIndex < fields.Count ? fields[categoryColIndex] : string.Empty;
+            var brand = brandColIndex >= 0 && brandColIndex < fields.Count ? fields[brandColIndex] : string.Empty;
+            var color = snappShopColorColIndex >= 0 && snappShopColorColIndex < fields.Count ? fields[snappShopColorColIndex] : string.Empty;
+
+            if (string.IsNullOrWhiteSpace(snappShopName))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Create a mock SnappShop product for matching
+            var mockProduct = new SnappShopReferenceProduct
+            {
+                ProductId = rowIndex.ToString(),
+                TitleFa = snappShopName,
+                Url = $"row-{rowIndex}",
+                Brand = brand,
+                Color = color
+            };
+
+            // Determine category code
+            mockProduct.CategoryCode = MapCategoryToCategoryCode(category);
+            if (string.IsNullOrEmpty(mockProduct.CategoryCode))
+            {
+                mockProduct.CategoryCode = DetectCategoryFromTitle(snappShopName);
+            }
+
+            // Extract brand code
+            mockProduct.BrandCode = brand?.ToLowerInvariant().Replace(" ", "") ?? ExtractBrandFromTitle(snappShopName)?.ToLowerInvariant().Replace(" ", "") ?? string.Empty;
+            mockProduct.Model = ExtractModelFromTitle(snappShopName);
+
+            // Try to extract storage/RAM for mobile products
+            if (mockProduct.CategoryCode == "Mobile" || mockProduct.CategoryCode == "Tablet")
+            {
+                var storageMatch = System.Text.RegularExpressions.Regex.Match(snappShopName, @"(\d+)\s*(?:GB|گیگ)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (storageMatch.Success && int.TryParse(storageMatch.Groups[1].Value, out var storage))
+                {
+                    if (storage >= 32)
+                        mockProduct.StorageGb = storage;
+                }
+            }
+
+            // Match against Digikala
+            var matchResult = matcher.Match(mockProduct);
+
+            if (matchResult.IsConfidentMatch || matchResult.IsProbableMatch)
+            {
+                // Found a match - fill in the link
+                fields[digikalaLinksColIndex] = matchResult.DigikalaUrl ?? string.Empty;
+                fields[digikalaColorColIndex] = "byBot";
+                filled++;
+
+                Log.Debug("Matched row {Row}: {Name} -> {Url} (Score: {Score})",
+                    rowIndex, snappShopName, matchResult.DigikalaUrl, matchResult.Score);
+            }
+            else
+            {
+                noMatch++;
+                if (processed <= 50 || noMatch % 100 == 0)
+                {
+                    Log.Debug("No match for row {Row}: {Name} ({Category}/{Brand}) - Reason: {Reason}",
+                        rowIndex, snappShopName, category, brand, matchResult.NoMatchReason);
+                }
+            }
+
+            // Rebuild the line
+            outputLines.Add(BuildCsvLine(fields));
+
+            if (processed % 500 == 0)
+            {
+                Log.Information("Progress: {Processed} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    processed, filled, noMatch, skipped);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + "_digikala_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Digikala Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {processed}");
+        Console.WriteLine($"Links filled: {filled}");
+        Console.WriteLine($"No match found: {noMatch}");
+        Console.WriteLine($"Skipped (already filled): {skipped}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Digikala link filling terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static string MapCategoryToCategoryCode(string category)
+{
+    if (string.IsNullOrWhiteSpace(category)) return string.Empty;
+
+    return category.ToLowerInvariant() switch
+    {
+        "mobile" or "موبایل" or "گوشی" => "Mobile",
+        "laptop" or "لپ تاپ" or "لپتاپ" => "Laptop",
+        "tablet" or "تبلت" => "Tablet",
+        "smartwatch" or "ساعت هوشمند" or "ساعت" => "Smartwatch",
+        "headphone" or "handsfree" or "هدفون" or "هندزفری" or "ایرپاد" => "Headphone",
+        "powerbank" or "پاوربانک" or "شارژر همراه" => "PowerBank",
+        "console" or "کنسول" or "پلی استیشن" => "Console",
+        "speaker" or "اسپیکر" => "Speaker",
+        "camera" or "دوربین" => "Camera",
+        "charger" or "شارژر" => "Charger",
+        "cable" or "کابل" => "Cable",
+        "keyboard" or "کیبورد" => "Keyboard",
+        "mouse" or "ماوس" => "Mouse",
+        "goldcoin" or "سکه" or "طلا" => "GoldCoin",
+        "externalhdd" or "هارد" => "ExternalHDD",
+        _ => string.Empty
+    };
+}
+
+static string DetectCategoryFromTitle(string title)
+{
+    if (string.IsNullOrWhiteSpace(title)) return "Unknown";
+
+    var titleLower = title.ToLowerInvariant();
+
+    if (titleLower.Contains("گوشی") || titleLower.Contains("موبایل") || titleLower.Contains("mobile") || titleLower.Contains("phone"))
+        return "Mobile";
+    if (titleLower.Contains("لپ تاپ") || titleLower.Contains("لپتاپ") || titleLower.Contains("laptop") || titleLower.Contains("notebook"))
+        return "Laptop";
+    if (titleLower.Contains("تبلت") || titleLower.Contains("tablet") || titleLower.Contains("ipad"))
+        return "Tablet";
+    if (titleLower.Contains("ساعت هوشمند") || titleLower.Contains("smartwatch") || titleLower.Contains("watch"))
+        return "Smartwatch";
+    if (titleLower.Contains("هدفون") || titleLower.Contains("هندزفری") || titleLower.Contains("ایرپاد") || titleLower.Contains("airpod") ||
+        titleLower.Contains("headphone") || titleLower.Contains("earphone") || titleLower.Contains("buds") || titleLower.Contains("handsfree"))
+        return "Headphone";
+    if (titleLower.Contains("پاوربانک") || titleLower.Contains("powerbank") || titleLower.Contains("شارژر همراه"))
+        return "PowerBank";
+    if (titleLower.Contains("کنسول") || titleLower.Contains("playstation") || titleLower.Contains("xbox") || titleLower.Contains("ps5") || titleLower.Contains("ps4"))
+        return "Console";
+    if (titleLower.Contains("اسپیکر") || titleLower.Contains("speaker") || titleLower.Contains("بلندگو"))
+        return "Speaker";
+
+    return "Unknown";
+}
+
+static List<string> ParseCsvLine(string line)
+{
+    var fields = new List<string>();
+    var inQuotes = false;
+    var currentField = new System.Text.StringBuilder();
+
+    for (var i = 0; i < line.Length; i++)
+    {
+        var c = line[i];
+
+        if (c == '"')
+        {
+            if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+            {
+                currentField.Append('"');
+                i++;
+            }
+            else
+            {
+                inQuotes = !inQuotes;
+            }
+        }
+        else if (c == ',' && !inQuotes)
+        {
+            fields.Add(currentField.ToString());
+            currentField.Clear();
+        }
+        else
+        {
+            currentField.Append(c);
+        }
+    }
+
+    fields.Add(currentField.ToString());
+    return fields;
+}
+
+static string BuildCsvLine(List<string> fields)
+{
+    var parts = new List<string>();
+    foreach (var field in fields)
+    {
+        if (field.Contains(',') || field.Contains('"') || field.Contains('\n'))
+        {
+            parts.Add($"\"{field.Replace("\"", "\"\"")}\"");
+        }
+        else
+        {
+            parts.Add(field);
+        }
+    }
+    return string.Join(",", parts);
 }
