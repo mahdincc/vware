@@ -171,6 +171,46 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public bool AllCategories { get; set; }
 
+        /// <summary>
+        /// Run SnappShop to Digikala matching test.
+        /// </summary>
+        public bool TestMatching { get; set; }
+
+        /// <summary>
+        /// Path to SnappShop reference index directory.
+        /// </summary>
+        public string? SnappShopIndexPath { get; set; }
+
+        /// <summary>
+        /// Path to Digikala reference index directory.
+        /// </summary>
+        public string? DigikalaIndexPath { get; set; }
+
+        /// <summary>
+        /// Build supplier product index.
+        /// </summary>
+        public bool BuildSupplierIndex { get; set; }
+
+        /// <summary>
+        /// Target supplier name (e.g., Mobile140, Farnaa) or "all" for all suppliers.
+        /// </summary>
+        public string? Supplier { get; set; }
+
+        /// <summary>
+        /// Match SnappShop products against supplier indexes.
+        /// </summary>
+        public bool MatchSnappShopSupplier { get; set; }
+
+        /// <summary>
+        /// Match Digikala products against supplier indexes.
+        /// </summary>
+        public bool MatchDigikalaSupplier { get; set; }
+
+        /// <summary>
+        /// Path to supplier index directory.
+        /// </summary>
+        public string? SupplierIndexPath { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -453,6 +493,58 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--all-categories", StringComparison.OrdinalIgnoreCase))
                 {
                     options.AllCategories = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--test-matching", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--testmatching", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.TestMatching = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--snappshop-index", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.SnappShopIndexPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--digikala-index", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.DigikalaIndexPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-supplier-index", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildsupplierindex", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildSupplierIndex = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--supplier", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.Supplier = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--match-snappshop-supplier", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--matchsnappshopsupplier", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.MatchSnappShopSupplier = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--match-digikala-supplier", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--matchdigikalasupplier", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.MatchDigikalaSupplier = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--supplier-index", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.SupplierIndexPath = args[++i];
                     continue;
                 }
             }

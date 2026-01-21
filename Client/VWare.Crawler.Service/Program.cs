@@ -76,6 +76,30 @@ if (cli.BuildDigikalaReference)
     return await RunDigikalaReferenceIndexerAsync(cli);
 }
 
+// Handle SnappShop to Digikala matching test
+if (cli.TestMatching)
+{
+    return await RunMatchingTestAsync(cli);
+}
+
+// Handle supplier index building
+if (cli.BuildSupplierIndex)
+{
+    return await RunBuildSupplierIndexAsync(cli);
+}
+
+// Handle SnappShop to Supplier matching
+if (cli.MatchSnappShopSupplier)
+{
+    return await RunMatchSnappShopToSupplierAsync(cli);
+}
+
+// Handle Digikala to Supplier matching
+if (cli.MatchDigikalaSupplier)
+{
+    return await RunMatchDigikalaToSupplierAsync(cli);
+}
+
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var configuration = BuildConfiguration(environment, cli);
 Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
@@ -510,6 +534,39 @@ static void PrintUsage()
     Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --output ./Data/digikala_mobile_reference.json");
     Console.WriteLine("  dotnet run --build-digikala-ref --category Mobile --max-pages 5  # Quick test");
     Console.WriteLine("  dotnet run --build-digikala-ref --all-categories --output-dir ./Data/");
+    Console.WriteLine();
+    Console.WriteLine("SUPPLIER INDEX MODE:");
+    Console.WriteLine("  --build-supplier-index    Build supplier reference index.");
+    Console.WriteLine("  --supplier <name>         Target supplier (Mobile140, Farnaa, GooshiOnline, all).");
+    Console.WriteLine("  --urls-file <path>        File with product URLs (one per line).");
+    Console.WriteLine("  --fixturesPath <path>     Path to fixture files directory.");
+    Console.WriteLine("  --supplier-index <path>   Output directory for supplier indexes (default: ./indexes/suppliers).");
+    Console.WriteLine("  --max <N>                 Max products to index per supplier.");
+    Console.WriteLine();
+    Console.WriteLine("  # Build supplier index from URL file");
+    Console.WriteLine("  dotnet run --build-supplier-index --supplier Mobile140 --urls-file mobile140_urls.txt --supplier-index ./indexes/suppliers");
+    Console.WriteLine();
+    Console.WriteLine("  # Build supplier index from fixtures");
+    Console.WriteLine("  dotnet run --build-supplier-index --supplier Mobile140 --fixturesPath ./Fixtures --max 500");
+    Console.WriteLine();
+    Console.WriteLine("  # Build all supplier indexes");
+    Console.WriteLine("  dotnet run --build-supplier-index --supplier all --fixturesPath ./Fixtures");
+    Console.WriteLine();
+    Console.WriteLine("SUPPLIER MATCHING MODE:");
+    Console.WriteLine("  --match-snappshop-supplier  Match SnappShop products against supplier indexes.");
+    Console.WriteLine("  --match-digikala-supplier   Match Digikala products against supplier indexes.");
+    Console.WriteLine("  --snappshop-index <path>    Path to SnappShop reference index directory.");
+    Console.WriteLine("  --digikala-index <path>     Path to Digikala reference index directory.");
+    Console.WriteLine("  --supplier-index <path>     Path to supplier index directory.");
+    Console.WriteLine("  --supplier <name>           Target supplier to match against (or 'all').");
+    Console.WriteLine("  --category <name>           Filter by category.");
+    Console.WriteLine("  --max <N>                   Max products to match per category.");
+    Console.WriteLine();
+    Console.WriteLine("  # Match SnappShop products against Mobile140");
+    Console.WriteLine("  dotnet run --match-snappshop-supplier --snappshop-index ./Data/snappshop --supplier-index ./indexes/suppliers --supplier Mobile140");
+    Console.WriteLine();
+    Console.WriteLine("  # Match Digikala products against all suppliers");
+    Console.WriteLine("  dotnet run --match-digikala-supplier --digikala-index ./Data/digikala-references --supplier-index ./indexes/suppliers --max 100");
 }
 
 static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
@@ -1536,6 +1593,718 @@ static async Task<int> RunCsvLinkFillerAsync(CrawlCliOptions cli)
     catch (Exception ex)
     {
         Log.Fatal(ex, "CSV link filler terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunMatchingTestAsync(CrawlCliOptions cli)
+{
+    var digikalaPath = cli.DigikalaIndexPath ?? "./Data/digikala-references";
+    var snappShopPath = cli.SnappShopIndexPath;
+
+    Console.WriteLine("=== SnappShop to Digikala Matching Test ===");
+    Console.WriteLine();
+
+    // Check if Digikala references exist
+    if (!Directory.Exists(digikalaPath))
+    {
+        Console.WriteLine($"Error: Digikala reference directory not found: {digikalaPath}");
+        Console.WriteLine();
+        Console.WriteLine("Please run the Digikala reference indexer first:");
+        Console.WriteLine("  dotnet run --build-digikala-ref --all-categories");
+        return 1;
+    }
+
+    var digikalaFiles = Directory.GetFiles(digikalaPath, "digikala_*_reference.json");
+    if (digikalaFiles.Length == 0)
+    {
+        Console.WriteLine($"Error: No Digikala reference files found in: {digikalaPath}");
+        return 1;
+    }
+
+    Console.WriteLine($"Loading Digikala references from: {digikalaPath}");
+    Console.WriteLine($"  Found {digikalaFiles.Length} category files");
+
+    try
+    {
+        // Load Digikala indexes
+        var digikalaIndexes = new List<DigikalaReferenceIndex>();
+        foreach (var file in digikalaFiles)
+        {
+            var json = await File.ReadAllTextAsync(file);
+            var index = System.Text.Json.JsonSerializer.Deserialize<DigikalaReferenceIndex>(json);
+            if (index != null)
+            {
+                index.BuildIndexes();
+                digikalaIndexes.Add(index);
+                Console.WriteLine($"  Loaded {Path.GetFileName(file)}: {index.TotalProducts} products");
+            }
+        }
+
+        var totalDigikalaProducts = digikalaIndexes.Sum(i => i.TotalProducts);
+        Console.WriteLine($"  Total Digikala products: {totalDigikalaProducts}");
+        Console.WriteLine();
+
+        // If SnappShop index exists, load and match
+        if (!string.IsNullOrEmpty(snappShopPath) && Directory.Exists(snappShopPath))
+        {
+            Console.WriteLine($"Loading SnappShop index from: {snappShopPath}");
+            var snappShopIndexer = new SnappShopIndexer();
+            var snappShopIndexes = await snappShopIndexer.LoadAllIndexesAsync(snappShopPath);
+
+            if (snappShopIndexes.Count == 0)
+            {
+                Console.WriteLine("  No SnappShop index files found.");
+            }
+            else
+            {
+                var totalSnappShopProducts = snappShopIndexes.Sum(i => i.TotalProducts);
+                Console.WriteLine($"  Total SnappShop products: {totalSnappShopProducts}");
+                Console.WriteLine();
+
+                // Run matching
+                var matcher = FeaturePackMatcherBuilder.FromIndexes(digikalaIndexes);
+                var results = matcher.MatchAllIndexes(snappShopIndexes, cli.Max);
+
+                // Print results
+                Console.WriteLine("=== Matching Results ===");
+                foreach (var batch in results)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine($"Category: {batch.SnappShopCategory}");
+                    Console.WriteLine($"  Total Products: {batch.TotalProducts}");
+                    Console.WriteLine($"  Confident Matches: {batch.ConfidentMatches} ({batch.ConfidentMatchRate:F1}%)");
+                    Console.WriteLine($"  Probable Matches: {batch.ProbableMatches} ({batch.ProbableMatchRate:F1}%)");
+                    Console.WriteLine($"  No Match: {batch.NoMatches} ({batch.NoMatchRate:F1}%)");
+                    Console.WriteLine($"  Errors: {batch.Errors}");
+
+                    // Show sample matches
+                    var sampleMatches = batch.Results
+                        .Where(r => r.IsConfidentMatch)
+                        .Take(3)
+                        .ToList();
+
+                    if (sampleMatches.Any())
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine("  Sample confident matches:");
+                        foreach (var match in sampleMatches)
+                        {
+                            Console.WriteLine($"    SnappShop: {match.SnappShopProduct.TitleFa}");
+                            Console.WriteLine($"    Digikala:  {match.DigikalaProduct?.TitleFa}");
+                            Console.WriteLine($"    Score: {match.Score} ({match.Confidence})");
+                            Console.WriteLine();
+                        }
+                    }
+                }
+
+                // Export results
+                var outputPath = cli.OutputDir ?? cli.Output ?? "./Data/matching-results";
+                Directory.CreateDirectory(outputPath);
+
+                var service = new SnappShopDigikalaMatchingService(digikalaPath, snappShopPath);
+                await service.ExportResultsAsync(results, outputPath);
+
+                return 0;
+            }
+        }
+
+        // Check for CSV file (Robot data)
+        var csvPath = cli.TrainingDataPath ?? @"D:\Games\V Ware\codex\VWare\Data\V ware - Robot - Data Model.csv";
+        if (File.Exists(csvPath))
+        {
+            Console.WriteLine($"Found Robot CSV file: {csvPath}");
+            Console.WriteLine("Running matching test from CSV data...");
+            Console.WriteLine();
+
+            var outputDir = cli.OutputDir ?? cli.Output ?? "./Data/matching-results";
+            return await MatchingTestRunner.RunFromCsvAsync(csvPath, digikalaPath, cli.Max ?? 100, outputDir, cli.Category);
+        }
+
+        // Demo mode: test with sample data
+        Console.WriteLine("Running in DEMO mode (no SnappShop index or CSV provided)");
+        Console.WriteLine("To run full matching, provide Robot CSV file.");
+        Console.WriteLine();
+        Console.WriteLine("Demo: Testing extraction and matching with sample products...");
+        Console.WriteLine();
+
+        var snappShopIndexerDemo = new SnappShopIndexer();
+        var demoMatcher = FeaturePackMatcherBuilder.FromIndexes(digikalaIndexes);
+
+        // Sample SnappShop products for testing
+        var sampleProducts = new[]
+        {
+            ("گوشی موبایل سامسونگ Galaxy S24 Ultra 256GB مشکی", "Mobile"),
+            ("گوشی موبایل اپل iPhone 15 Pro Max 256GB تیتانیوم طبیعی", "Mobile"),
+            ("گوشی موبایل شیائومی Redmi Note 13 Pro 256GB آبی", "Mobile"),
+            ("لپ تاپ ایسوس Vivobook 15 i5 8GB 512GB SSD", "Laptop"),
+            ("ساعت هوشمند اپل Watch Series 9 45mm مشکی", "Smartwatch"),
+            ("هدفون بی سیم اپل AirPods Pro 2", "Headphone"),
+            ("پاوربانک انکر 10000mAh 22.5W مشکی", "PowerBank"),
+            ("کنسول بازی سونی PlayStation 5 Slim دیجیتال اروپا", "Console"),
+        };
+
+        Console.WriteLine("Sample Product Matching Results:");
+        Console.WriteLine(new string('-', 80));
+
+        foreach (var (title, category) in sampleProducts)
+        {
+            // Create a mock product
+            var mockProduct = new SnappShopReferenceProduct
+            {
+                ProductId = Guid.NewGuid().ToString("N")[..8],
+                TitleFa = title,
+                Url = $"https://snappshop.ir/product/{Guid.NewGuid():N}"
+            };
+
+            // Extract features
+            var indexerType = typeof(SnappShopIndexer);
+            var extractMethod = indexerType.GetMethod("ExtractFeatures", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            // Since ExtractFeatures is private, we'll manually trigger extraction
+            // by accessing public method that internally calls it
+
+            // Manually set category and extract brand
+            mockProduct.CategoryCode = category;
+            mockProduct.Brand = ExtractBrandFromTitle(title);
+            mockProduct.BrandCode = mockProduct.Brand?.ToLowerInvariant().Replace(" ", "") ?? "";
+            mockProduct.Model = ExtractModelFromTitle(title);
+            mockProduct.Color = ExtractColorFromTitle(title);
+
+            // Extract storage/RAM for mobile
+            if (category == "Mobile")
+            {
+                var storageMatch = System.Text.RegularExpressions.Regex.Match(title, @"(\d+)\s*GB", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (storageMatch.Success && int.TryParse(storageMatch.Groups[1].Value, out var storage))
+                {
+                    if (storage >= 64)
+                        mockProduct.StorageGb = storage;
+                }
+            }
+
+            // Convert to FeaturePack and match
+            var featurePack = SnappShopFeaturePackConverter.ToFeaturePack(mockProduct);
+            if (featurePack != null)
+            {
+                var matchResult = demoMatcher.Match(mockProduct);
+
+                Console.WriteLine();
+                Console.WriteLine($"SnappShop: {title}");
+                Console.WriteLine($"  Extracted: Brand={mockProduct.BrandCode}, Model={mockProduct.Model}, Storage={mockProduct.StorageGb}GB, Color={mockProduct.Color}");
+
+                if (matchResult.IsConfidentMatch)
+                {
+                    Console.WriteLine($"  CONFIDENT MATCH (Score: {matchResult.Score})");
+                    Console.WriteLine($"  Digikala: {matchResult.DigikalaProduct?.TitleFa}");
+                    Console.WriteLine($"  URL: {matchResult.DigikalaUrl}");
+                }
+                else if (matchResult.IsProbableMatch)
+                {
+                    Console.WriteLine($"  PROBABLE MATCH (Score: {matchResult.Score})");
+                    Console.WriteLine($"  Digikala: {matchResult.DigikalaProduct?.TitleFa}");
+                }
+                else
+                {
+                    Console.WriteLine($"  NO MATCH - {matchResult.NoMatchReason}");
+                    if (matchResult.TopMatches.Any())
+                    {
+                        Console.WriteLine($"  Closest: {matchResult.TopMatches.First().Product.TitleFa} (Score: {matchResult.TopMatches.First().Match.Score})");
+                    }
+                }
+            }
+            else
+            {
+                Console.WriteLine($"SnappShop: {title}");
+                Console.WriteLine($"  Category not supported for matching");
+            }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine(new string('-', 80));
+        Console.WriteLine();
+        Console.WriteLine("To run full matching with real SnappShop data:");
+        Console.WriteLine("  1. Index SnappShop products from Robot sheet");
+        Console.WriteLine("  2. Run: dotnet run --test-matching --snappshop-index ./Data/snappshop-references");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+        Console.WriteLine(ex.StackTrace);
+        return 1;
+    }
+}
+
+static string? ExtractBrandFromTitle(string title)
+{
+    var brands = new[] { "samsung", "سامسونگ", "apple", "اپل", "xiaomi", "شیائومی", "huawei", "هواوی",
+        "sony", "سونی", "asus", "ایسوس", "lenovo", "لنوو", "anker", "انکر", "jbl" };
+    foreach (var brand in brands)
+    {
+        if (title.Contains(brand, StringComparison.OrdinalIgnoreCase))
+        {
+            return brand switch
+            {
+                "سامسونگ" => "Samsung",
+                "اپل" => "Apple",
+                "شیائومی" => "Xiaomi",
+                "هواوی" => "Huawei",
+                "سونی" => "Sony",
+                "ایسوس" => "Asus",
+                "لنوو" => "Lenovo",
+                "انکر" => "Anker",
+                _ => char.ToUpper(brand[0]) + brand[1..]
+            };
+        }
+    }
+    return null;
+}
+
+static string? ExtractModelFromTitle(string title)
+{
+    var patterns = new[]
+    {
+        @"(Galaxy\s*[A-Z]\d+(?:\s*(?:Ultra|Plus|\+|FE|5G))*)",
+        @"(iPhone\s*\d+(?:\s*(?:Pro\s*Max|Pro|Plus))?)",
+        @"(Redmi\s*Note?\s*\d+(?:\s*(?:Pro|5G))?)",
+        @"(Watch\s*(?:Series\s*\d+|Ultra|SE))",
+        @"(AirPods\s*(?:Pro\s*\d*|Max)?)",
+        @"(PlayStation\s*\d+(?:\s*(?:Slim|Pro))?)",
+        @"(Vivobook\s*\d+)"
+    };
+    foreach (var pattern in patterns)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(title, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (match.Success)
+            return match.Value;
+    }
+    return null;
+}
+
+static string? ExtractColorFromTitle(string title)
+{
+    var colors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["مشکی"] = "Black", ["سیاه"] = "Black", ["سفید"] = "White", ["آبی"] = "Blue",
+        ["تیتانیوم"] = "Titanium", ["طلایی"] = "Gold", ["نقره‌ای"] = "Silver",
+        ["black"] = "Black", ["white"] = "White", ["blue"] = "Blue"
+    };
+    foreach (var (pattern, color) in colors)
+    {
+        if (title.Contains(pattern, StringComparison.OrdinalIgnoreCase))
+            return color;
+    }
+    return null;
+}
+
+static async Task<int> RunBuildSupplierIndexAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    if (string.IsNullOrWhiteSpace(cli.Supplier))
+    {
+        Console.WriteLine("Error: --supplier is required for building supplier index.");
+        Console.WriteLine("Example: dotnet run --build-supplier-index --supplier Mobile140 --output-dir ./indexes/suppliers");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Building supplier product index for {Supplier}", cli.Supplier);
+
+    try
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+
+        // Register parsers
+        services.AddSingleton<ShopParserRegistry>();
+        services.AddSingleton<INormalizer, DefaultNormalizer>();
+        services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
+        services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
+        services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
+        services.AddSingleton<IShopPageParser, KalamikFixtureParser>();
+
+        // Register HttpClient factory
+        services.AddHttpClient("SupplierCrawler", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
+            client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 10
+        });
+
+        var serviceProvider = services.BuildServiceProvider();
+
+        var httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
+        var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+        var parserRegistry = serviceProvider.GetRequiredService<ShopParserRegistry>();
+
+        var indexBuilder = new SupplierIndexBuilder(
+            httpClientFactory,
+            loggerFactory.CreateLogger<SupplierIndexBuilder>(),
+            parserRegistry);
+
+        // Determine suppliers to build
+        var suppliersToProcess = new List<Shop>();
+        if (cli.Supplier.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            suppliersToProcess.AddRange(new[] { Shop.Mobile140, Shop.Farnaa, Shop.GooshiOnline, Shop.TechnoLife, Shop.Lipak });
+        }
+        else if (Enum.TryParse<Shop>(cli.Supplier, true, out var shop))
+        {
+            suppliersToProcess.Add(shop);
+        }
+        else
+        {
+            Console.WriteLine($"Error: Unknown supplier '{cli.Supplier}'.");
+            Console.WriteLine("Available suppliers: Mobile140, Farnaa, GooshiOnline, TechnoLife, Lipak, or 'all'");
+            return 1;
+        }
+
+        var outputDir = cli.SupplierIndexPath ?? cli.OutputDir ?? "./indexes/suppliers";
+        Directory.CreateDirectory(outputDir);
+
+        foreach (var supplier in suppliersToProcess)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"=== Building index for {supplier} ===");
+
+            SupplierIndexCollection collection;
+
+            if (!string.IsNullOrWhiteSpace(cli.UrlsFile))
+            {
+                // Build from URL file
+                collection = await indexBuilder.BuildFromUrlFileAsync(
+                    supplier,
+                    cli.UrlsFile,
+                    cli.Max,
+                    cancellationToken: default);
+            }
+            else if (!string.IsNullOrWhiteSpace(cli.FixturesPath))
+            {
+                // Build from fixtures
+                collection = await indexBuilder.BuildFromFixturesAsync(
+                    supplier,
+                    cli.FixturesPath,
+                    cli.Max,
+                    cancellationToken: default);
+            }
+            else
+            {
+                Console.WriteLine($"  Warning: No --urls-file or --fixturesPath provided for {supplier}.");
+                Console.WriteLine($"  Skipping {supplier}.");
+                continue;
+            }
+
+            // Save the collection
+            await indexBuilder.SaveCollectionAsync(collection, outputDir);
+
+            Console.WriteLine($"  Indexed {collection.TotalProducts} products in {collection.Indexes.Count} categories");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("=== Supplier Index Build Complete ===");
+        Console.WriteLine($"Output directory: {outputDir}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Supplier index building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunMatchSnappShopToSupplierAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    var snappShopPath = cli.SnappShopIndexPath ?? "./Data/snappshop-references";
+    var supplierPath = cli.SupplierIndexPath ?? "./indexes/suppliers";
+
+    if (!Directory.Exists(snappShopPath))
+    {
+        Console.WriteLine($"Error: SnappShop index directory not found: {snappShopPath}");
+        Console.WriteLine("Use --snappshop-index to specify the path.");
+        return 1;
+    }
+
+    if (!Directory.Exists(supplierPath))
+    {
+        Console.WriteLine($"Error: Supplier index directory not found: {supplierPath}");
+        Console.WriteLine("Use --supplier-index to specify the path, or run --build-supplier-index first.");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    try
+    {
+        Console.WriteLine("=== SnappShop to Supplier Matching ===");
+        Console.WriteLine();
+        Console.WriteLine($"SnappShop index: {snappShopPath}");
+        Console.WriteLine($"Supplier index: {supplierPath}");
+
+        // Load SnappShop indexes
+        var snappShopIndexer = new SnappShopIndexer();
+        var snappShopIndexes = await snappShopIndexer.LoadAllIndexesAsync(snappShopPath);
+
+        if (snappShopIndexes.Count == 0)
+        {
+            Console.WriteLine("Error: No SnappShop index files found.");
+            return 1;
+        }
+
+        var totalSnappShopProducts = snappShopIndexes.Sum(i => i.TotalProducts);
+        Console.WriteLine($"Loaded {snappShopIndexes.Count} SnappShop indexes ({totalSnappShopProducts} products)");
+
+        // Determine suppliers to match against
+        var suppliersToMatch = new List<string>();
+        if (!string.IsNullOrWhiteSpace(cli.Supplier) && !cli.Supplier.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            suppliersToMatch.Add(cli.Supplier);
+        }
+        else
+        {
+            // Find all available suppliers in the directory
+            var manifests = Directory.GetFiles(supplierPath, "*_manifest.json");
+            foreach (var manifest in manifests)
+            {
+                var supplierName = Path.GetFileNameWithoutExtension(manifest).Replace("_manifest", "");
+                suppliersToMatch.Add(supplierName);
+            }
+        }
+
+        if (suppliersToMatch.Count == 0)
+        {
+            Console.WriteLine("Error: No supplier indexes found.");
+            return 1;
+        }
+
+        Console.WriteLine($"Matching against suppliers: {string.Join(", ", suppliersToMatch)}");
+        Console.WriteLine();
+
+        // Match against each supplier
+        foreach (var supplierName in suppliersToMatch)
+        {
+            Console.WriteLine($"=== Matching against {supplierName} ===");
+
+            var matcher = await UnifiedSupplierMatcherBuilder.FromDirectoryAsync(supplierPath, supplierName);
+
+            if (matcher.AvailableCategories.Count == 0)
+            {
+                Console.WriteLine($"  No matching categories for {supplierName}");
+                continue;
+            }
+
+            Console.WriteLine($"  Categories: {string.Join(", ", matcher.AvailableCategories)}");
+
+            var results = matcher.MatchSnappShopIndexesToSupplier(snappShopIndexes, cli.Max);
+
+            // Print results
+            foreach (var batch in results)
+            {
+                Console.WriteLine();
+                Console.WriteLine($"  Category: {batch.CategoryCode}");
+                Console.WriteLine($"    Total: {batch.TotalProducts}");
+                Console.WriteLine($"    Confident: {batch.ConfidentMatches} ({batch.ConfidentMatchRate:F1}%)");
+                Console.WriteLine($"    Probable: {batch.ProbableMatches} ({batch.ProbableMatchRate:F1}%)");
+                Console.WriteLine($"    No Match: {batch.NoMatches} ({batch.NoMatchRate:F1}%)");
+
+                // Show sample matches
+                var sampleMatches = batch.Results.Where(r => r.IsConfidentMatch).Take(2);
+                foreach (var match in sampleMatches)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine($"      SnappShop: {match.SourceTitle}");
+                    Console.WriteLine($"      Supplier:  {match.MatchedSupplier?.TitleFa}");
+                    Console.WriteLine($"      Score: {match.Score}");
+                }
+            }
+        }
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "SnappShop to Supplier matching terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunMatchDigikalaToSupplierAsync(CrawlCliOptions cli)
+{
+    // Validate required arguments
+    var digikalaPath = cli.DigikalaIndexPath ?? "./Data/digikala-references";
+    var supplierPath = cli.SupplierIndexPath ?? "./indexes/suppliers";
+
+    if (!Directory.Exists(digikalaPath))
+    {
+        Console.WriteLine($"Error: Digikala index directory not found: {digikalaPath}");
+        Console.WriteLine("Use --digikala-index to specify the path, or run --build-digikala-ref first.");
+        return 1;
+    }
+
+    if (!Directory.Exists(supplierPath))
+    {
+        Console.WriteLine($"Error: Supplier index directory not found: {supplierPath}");
+        Console.WriteLine("Use --supplier-index to specify the path, or run --build-supplier-index first.");
+        return 1;
+    }
+
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    var configuration = BuildConfiguration(environment, cli);
+
+    Log.Logger = new LoggerConfiguration()
+        .ReadFrom.Configuration(configuration)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    try
+    {
+        Console.WriteLine("=== Digikala to Supplier Matching ===");
+        Console.WriteLine();
+        Console.WriteLine($"Digikala index: {digikalaPath}");
+        Console.WriteLine($"Supplier index: {supplierPath}");
+
+        // Load Digikala indexes
+        var digikalaFiles = Directory.GetFiles(digikalaPath, "digikala_*_reference.json");
+        if (digikalaFiles.Length == 0)
+        {
+            Console.WriteLine("Error: No Digikala reference files found.");
+            return 1;
+        }
+
+        var digikalaIndexes = new List<DigikalaReferenceIndex>();
+        foreach (var file in digikalaFiles)
+        {
+            var json = await File.ReadAllTextAsync(file);
+            var index = System.Text.Json.JsonSerializer.Deserialize<DigikalaReferenceIndex>(json);
+            if (index != null)
+            {
+                index.BuildIndexes();
+                digikalaIndexes.Add(index);
+            }
+        }
+
+        var totalDigikalaProducts = digikalaIndexes.Sum(i => i.TotalProducts);
+        Console.WriteLine($"Loaded {digikalaIndexes.Count} Digikala indexes ({totalDigikalaProducts} products)");
+
+        // Filter by category if specified
+        if (!string.IsNullOrWhiteSpace(cli.Category))
+        {
+            digikalaIndexes = digikalaIndexes
+                .Where(i => i.Category.Equals(cli.Category, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (digikalaIndexes.Count == 0)
+            {
+                Console.WriteLine($"Error: No Digikala index found for category: {cli.Category}");
+                return 1;
+            }
+        }
+
+        // Determine suppliers to match against
+        var suppliersToMatch = new List<string>();
+        if (!string.IsNullOrWhiteSpace(cli.Supplier) && !cli.Supplier.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            suppliersToMatch.Add(cli.Supplier);
+        }
+        else
+        {
+            var manifests = Directory.GetFiles(supplierPath, "*_manifest.json");
+            foreach (var manifest in manifests)
+            {
+                var supplierName = Path.GetFileNameWithoutExtension(manifest).Replace("_manifest", "");
+                suppliersToMatch.Add(supplierName);
+            }
+        }
+
+        if (suppliersToMatch.Count == 0)
+        {
+            Console.WriteLine("Error: No supplier indexes found.");
+            return 1;
+        }
+
+        Console.WriteLine($"Matching against suppliers: {string.Join(", ", suppliersToMatch)}");
+        Console.WriteLine();
+
+        // Match against each supplier
+        foreach (var supplierName in suppliersToMatch)
+        {
+            Console.WriteLine($"=== Matching against {supplierName} ===");
+
+            var matcher = await UnifiedSupplierMatcherBuilder.FromDirectoryAsync(supplierPath, supplierName);
+
+            if (matcher.AvailableCategories.Count == 0)
+            {
+                Console.WriteLine($"  No matching categories for {supplierName}");
+                continue;
+            }
+
+            Console.WriteLine($"  Categories: {string.Join(", ", matcher.AvailableCategories)}");
+
+            var results = matcher.MatchDigikalaIndexesToSupplier(digikalaIndexes, cli.Max);
+
+            // Print results
+            foreach (var batch in results)
+            {
+                Console.WriteLine();
+                Console.WriteLine($"  Category: {batch.CategoryCode}");
+                Console.WriteLine($"    Total: {batch.TotalProducts}");
+                Console.WriteLine($"    Confident: {batch.ConfidentMatches} ({batch.ConfidentMatchRate:F1}%)");
+                Console.WriteLine($"    Probable: {batch.ProbableMatches} ({batch.ProbableMatchRate:F1}%)");
+                Console.WriteLine($"    No Match: {batch.NoMatches} ({batch.NoMatchRate:F1}%)");
+
+                // Show sample matches
+                var sampleMatches = batch.Results.Where(r => r.IsConfidentMatch).Take(2);
+                foreach (var match in sampleMatches)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine($"      Digikala: {match.SourceTitle}");
+                    Console.WriteLine($"      Supplier: {match.MatchedSupplier?.TitleFa}");
+                    Console.WriteLine($"      Score: {match.Score}");
+                }
+            }
+        }
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Digikala to Supplier matching terminated unexpectedly.");
         return 1;
     }
     finally

@@ -212,6 +212,272 @@ public static class FeaturePackFactory
     }
 
     /// <summary>
+    /// Converts a SupplierProduct to a category-specific feature pack.
+    /// </summary>
+    public static BaseFeaturePack FromSupplierProduct(SupplierProduct product)
+    {
+        var pack = Create(product.CategoryCode);
+
+        // Copy base fields
+        pack.Url = product.Url;
+        pack.BrandCode = product.BrandCode;
+        pack.BrandFa = product.Brand ?? string.Empty;
+        pack.Model = product.Model ?? string.Empty;
+        pack.PartNumber = product.PartNumber;
+        pack.Color = product.Color;
+        pack.TitleFa = product.TitleFa;
+        pack.TitleEn = product.TitleEn ?? string.Empty;
+        pack.CategoryCode = product.CategoryCode;
+
+        // Copy category-specific fields
+        switch (pack)
+        {
+            case MobileFeaturePack mobile:
+                mobile.StorageGb = product.StorageGb;
+                mobile.RamGb = product.RamGb;
+                mobile.Network = product.Network;
+                mobile.SimCount = product.SimCount;
+                mobile.Region = product.Region;
+                break;
+
+            case LaptopFeaturePack laptop:
+                laptop.Cpu = product.Cpu;
+                laptop.RamGb = product.RamGb;
+                laptop.StorageGb = product.StorageGb;
+                laptop.StorageType = product.StorageType;
+                laptop.RamType = product.RamType;
+                laptop.ScreenSizeInch = product.ScreenSizeInch;
+                laptop.Gpu = product.Gpu;
+                laptop.PanelType = product.PanelType;
+                break;
+
+            case TabletFeaturePack tablet:
+                tablet.DeviceKind = product.DeviceKind ?? "Tablet";
+                tablet.StorageGb = product.StorageGb;
+                tablet.RamGb = product.RamGb;
+                tablet.Network = product.Network;
+                tablet.ScreenSizeInch = product.ScreenSizeInch;
+                break;
+
+            case SmartwatchFeaturePack smartwatch:
+                smartwatch.WearableKind = product.WearableKind ?? "Smartwatch";
+                smartwatch.CaseSizeMm = product.CaseSizeMm;
+                smartwatch.Connectivity = product.Connectivity;
+                break;
+
+            case HeadphoneFeaturePack headphone:
+                headphone.AudioDeviceKind = product.AudioDeviceKind ?? "TWS";
+                headphone.ConnectionType = product.ConnectionType ?? "Bluetooth";
+                headphone.HasANC = product.HasANC ?? false;
+                break;
+
+            case PowerBankFeaturePack powerbank:
+                powerbank.ChargingMode = product.ChargingMode ?? "WiredOnly";
+                powerbank.CapacityMah = product.CapacityMah;
+                powerbank.MaxOutputWatt = product.MaxOutputWatt;
+                break;
+
+            case ConsoleFeaturePack console:
+                console.ConsoleModelFamily = product.ConsoleModelFamily;
+                console.Edition = product.Edition;
+                console.StorageGb = product.StorageGb;
+                console.Region = product.Region;
+                console.ModelNumber = product.ModelNumber;
+                break;
+
+            case GoldCoinFeaturePack goldcoin:
+                goldcoin.AssetKind = product.AssetKind ?? "Coin";
+                goldcoin.CoinType = product.CoinType;
+                goldcoin.Design = product.Design;
+                goldcoin.Issuer = product.Issuer;
+                goldcoin.WeightGram = product.WeightGram;
+                goldcoin.Purity = product.Purity;
+                break;
+
+            case ExternalHddFeaturePack externalhdd:
+                externalhdd.DriveType = product.DriveType ?? "HDD";
+                externalhdd.CapacityTb = product.CapacityTb;
+                externalhdd.CapacityGb = product.CapacityGb;
+                externalhdd.UsbInterface = product.UsbInterface;
+                break;
+
+            case ChargerFeaturePack charger:
+                charger.ChargerKind = product.ChargerKind ?? "WallCharger";
+                charger.PowerWatt = product.PowerWatt;
+                charger.PortCount = product.PortCount;
+                charger.IsGaN = product.IsGaN ?? false;
+                break;
+
+            case CableFeaturePack cable:
+                cable.CableKind = product.CableKind ?? "ChargingCable";
+                cable.ConnectorEnd = product.ConnectorEnd;
+                cable.ConnectorSource = product.ConnectorSource;
+                cable.LengthM = product.LengthM;
+                break;
+
+            case CaseGlassFeaturePack caseGlass:
+                caseGlass.AccessoryKind = product.AccessoryKind ?? "Case";
+                caseGlass.CompatibleModel = product.CompatibleModel;
+                caseGlass.Material = product.Material;
+                break;
+
+            case CameraFeaturePack camera:
+                camera.CameraKind = product.CameraKind ?? "Mirrorless";
+                camera.Megapixels = product.Megapixels;
+                camera.BodyOnly = product.BodyOnly ?? false;
+                break;
+
+            case SpeakerFeaturePack speaker:
+                speaker.SpeakerKind = product.SpeakerKind ?? "PortableSpeaker";
+                speaker.PowerWatt = product.PowerWatt;
+                speaker.ConnectionType = product.ConnectionType;
+                break;
+
+            case KeyboardMouseFeaturePack keyboardMouse:
+                keyboardMouse.InputDeviceKind = product.InputDeviceKind ?? "Keyboard";
+                keyboardMouse.ConnectionType = product.ConnectionType;
+                keyboardMouse.IsMechanical = product.IsMechanical ?? false;
+                keyboardMouse.MaxDPI = product.MaxDPI;
+                break;
+        }
+
+        return pack;
+    }
+
+    /// <summary>
+    /// Converts a SnappShopReferenceProduct to a category-specific feature pack.
+    /// This enables SnappShop products to be used as match sources.
+    /// </summary>
+    public static BaseFeaturePack FromSnappShopProduct(SnappShopReferenceProduct product)
+    {
+        var pack = Create(product.CategoryCode);
+
+        // Copy base fields
+        pack.Url = product.Url;
+        pack.BrandCode = product.BrandCode;
+        pack.BrandFa = product.Brand ?? string.Empty;
+        pack.Model = product.Model ?? string.Empty;
+        pack.PartNumber = product.PartNumber;
+        pack.Color = product.Color;
+        pack.TitleFa = product.TitleFa;
+        pack.TitleEn = product.TitleEn ?? string.Empty;
+        pack.CategoryCode = product.CategoryCode;
+
+        // Copy category-specific fields
+        switch (pack)
+        {
+            case MobileFeaturePack mobile:
+                mobile.StorageGb = product.StorageGb;
+                mobile.RamGb = product.RamGb;
+                mobile.Network = product.Network;
+                mobile.SimCount = product.SimCount;
+                mobile.Region = product.Region;
+                break;
+
+            case LaptopFeaturePack laptop:
+                laptop.Cpu = product.Cpu;
+                laptop.RamGb = product.RamGb;
+                laptop.StorageGb = product.StorageGb;
+                laptop.StorageType = product.StorageType;
+                laptop.RamType = product.RamType;
+                laptop.ScreenSizeInch = product.ScreenSizeInch;
+                laptop.Gpu = product.Gpu;
+                laptop.PanelType = product.PanelType;
+                break;
+
+            case TabletFeaturePack tablet:
+                tablet.DeviceKind = product.DeviceKind ?? "Tablet";
+                tablet.StorageGb = product.StorageGb;
+                tablet.RamGb = product.RamGb;
+                tablet.Network = product.Network;
+                break;
+
+            case SmartwatchFeaturePack smartwatch:
+                smartwatch.WearableKind = product.WearableKind ?? "Smartwatch";
+                smartwatch.CaseSizeMm = product.CaseSizeMm;
+                smartwatch.Connectivity = product.Connectivity;
+                break;
+
+            case HeadphoneFeaturePack headphone:
+                headphone.AudioDeviceKind = product.AudioDeviceKind ?? "TWS";
+                headphone.ConnectionType = product.ConnectionType ?? "Bluetooth";
+                headphone.HasANC = product.HasANC ?? false;
+                break;
+
+            case PowerBankFeaturePack powerbank:
+                powerbank.ChargingMode = product.ChargingMode ?? "WiredOnly";
+                powerbank.CapacityMah = product.CapacityMah;
+                powerbank.MaxOutputWatt = product.MaxOutputWatt;
+                break;
+
+            case ConsoleFeaturePack console:
+                console.ConsoleModelFamily = product.ConsoleModelFamily;
+                console.Edition = product.Edition;
+                console.StorageGb = product.StorageGb;
+                console.Region = product.Region;
+                console.ModelNumber = product.ModelNumber;
+                break;
+
+            case GoldCoinFeaturePack goldcoin:
+                goldcoin.AssetKind = product.AssetKind ?? "Coin";
+                goldcoin.CoinType = product.CoinType;
+                goldcoin.Design = product.Design;
+                goldcoin.Issuer = product.Issuer;
+                goldcoin.WeightGram = product.WeightGram;
+                goldcoin.Purity = product.Purity;
+                break;
+
+            case ExternalHddFeaturePack externalhdd:
+                externalhdd.DriveType = product.DriveType ?? "HDD";
+                externalhdd.CapacityTb = product.CapacityTb;
+                externalhdd.CapacityGb = product.CapacityGb;
+                externalhdd.UsbInterface = product.UsbInterface;
+                break;
+
+            case ChargerFeaturePack charger:
+                charger.ChargerKind = product.ChargerKind ?? "WallCharger";
+                charger.PowerWatt = product.PowerWatt;
+                charger.PortCount = product.PortCount;
+                charger.IsGaN = product.IsGaN ?? false;
+                break;
+
+            case CableFeaturePack cable:
+                cable.CableKind = product.CableKind ?? "ChargingCable";
+                cable.ConnectorEnd = product.ConnectorEnd;
+                cable.ConnectorSource = product.ConnectorSource;
+                cable.LengthM = product.LengthM;
+                break;
+
+            case CaseGlassFeaturePack caseGlass:
+                caseGlass.AccessoryKind = product.AccessoryKind ?? "Case";
+                caseGlass.CompatibleModel = product.CompatibleModel;
+                caseGlass.Material = product.Material;
+                break;
+
+            case CameraFeaturePack camera:
+                camera.CameraKind = product.CameraKind ?? "Mirrorless";
+                camera.Megapixels = product.Megapixels;
+                camera.BodyOnly = product.BodyOnly ?? false;
+                break;
+
+            case SpeakerFeaturePack speaker:
+                speaker.SpeakerKind = product.SpeakerKind ?? "PortableSpeaker";
+                speaker.PowerWatt = product.PowerWatt;
+                speaker.ConnectionType = product.ConnectionType;
+                break;
+
+            case KeyboardMouseFeaturePack keyboardMouse:
+                keyboardMouse.InputDeviceKind = product.InputDeviceKind ?? "Keyboard";
+                keyboardMouse.ConnectionType = product.ConnectionType;
+                keyboardMouse.IsMechanical = product.IsMechanical ?? false;
+                keyboardMouse.MaxDPI = product.MaxDPI;
+                break;
+        }
+
+        return pack;
+    }
+
+    /// <summary>
     /// Gets supported category codes.
     /// </summary>
     public static IReadOnlyList<string> GetSupportedCategories() => new[]
