@@ -1028,17 +1028,27 @@ public class SnappShopIndexer
 
     private string? ExtractMobileModel(string title)
     {
+        // Normalize Persian to English for matching
+        var normalizedTitle = title
+            .Replace("گلکسی", "Galaxy")
+            .Replace("آیفون", "iPhone")
+            .Replace("ردمی", "Redmi");
+
         var patterns = new[]
         {
             @"(Galaxy\s*[A-Z]\d+(?:\s*(?:Ultra|Plus|\+|FE|5G))*)",
             @"(iPhone\s*\d+(?:\s*(?:Pro\s*Max|Pro|Plus))?)",
             @"(Redmi\s*Note?\s*\d+(?:\s*(?:Pro|5G))?)",
-            @"((?:Mi|Poco)\s*\w+\s*\d*)"
+            @"((?:Mi|Poco)\s*\w+\s*\d*)",
+            @"(Note\s*\d+(?:\s*(?:Pro|4G|5G))?)",  // Realme Note 50, Note 60, etc.
+            @"([CN]\d+(?:\s*(?:Pro|4G|5G))?)",  // Realme C61, C75, N55, etc.
+            @"(GT\s*\d*\s*(?:Neo|Master|Pro)?)",  // Realme GT series
+            @"(Narzo\s*\d+(?:\s*(?:Pro|5G))?)",  // Realme Narzo series
         };
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(title, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(normalizedTitle, pattern, RegexOptions.IgnoreCase);
             if (match.Success) return match.Value.Trim();
         }
         return null;

@@ -15,7 +15,8 @@ public static class MatchingTestRunner
         string csvPath,
         string digikalaReferencePath,
         int? maxProducts = null,
-        string? outputPath = null)
+        string? outputPath = null,
+        string? categoryFilter = null)
     {
         Console.WriteLine("=== SnappShop to Digikala Matching Test ===");
         Console.WriteLine();
@@ -52,7 +53,9 @@ public static class MatchingTestRunner
 
         // Load CSV and extract SnappShop products
         Console.WriteLine($"Loading SnappShop products from CSV: {csvPath}");
-        var snappShopProducts = LoadSnappShopProductsFromCsv(csvPath, maxProducts);
+        if (!string.IsNullOrEmpty(categoryFilter))
+            Console.WriteLine($"  Filtering by category: {categoryFilter}");
+        var snappShopProducts = LoadSnappShopProductsFromCsv(csvPath, maxProducts, categoryFilter);
         Console.WriteLine($"  Loaded {snappShopProducts.Count} products");
         Console.WriteLine();
 
@@ -158,7 +161,7 @@ public static class MatchingTestRunner
         return 0;
     }
 
-    private static List<SnappShopReferenceProduct> LoadSnappShopProductsFromCsv(string csvPath, int? maxProducts)
+    private static List<SnappShopReferenceProduct> LoadSnappShopProductsFromCsv(string csvPath, int? maxProducts, string? categoryFilter = null)
     {
         var products = new List<SnappShopReferenceProduct>();
         var indexer = new SnappShopIndexer();
@@ -166,8 +169,6 @@ public static class MatchingTestRunner
 
         // Skip header
         var dataLines = lines.Skip(1);
-        if (maxProducts.HasValue)
-            dataLines = dataLines.Take(maxProducts.Value);
 
         foreach (var line in dataLines)
         {
@@ -199,7 +200,18 @@ public static class MatchingTestRunner
                 // Use the indexer's extraction logic
                 ExtractFeaturesForProduct(product);
 
+                // Apply category filter if specified
+                if (!string.IsNullOrEmpty(categoryFilter) &&
+                    !product.CategoryCode.Equals(categoryFilter, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 products.Add(product);
+
+                // Check if we've reached maxProducts after filtering
+                if (maxProducts.HasValue && products.Count >= maxProducts.Value)
+                    break;
             }
             catch
             {
@@ -315,6 +327,10 @@ public static class MatchingTestRunner
             ("JBL", new[] { "jbl" }),
             ("Remax", new[] { "remax", "ریمکس" }),
             ("Baseus", new[] { "baseus", "بیسوس" }),
+            ("Realme", new[] { "realme", "ریلمی" }),
+            ("Honor", new[] { "honor", "آنر" }),
+            ("OnePlus", new[] { "oneplus", "وان پلاس" }),
+            ("Oppo", new[] { "oppo", "اوپو" }),
         };
 
         foreach (var (brand, patterns) in brands)
@@ -333,6 +349,10 @@ public static class MatchingTestRunner
         {
             ["سامسونگ"] = "samsung", ["اپل"] = "apple", ["شیائومی"] = "xiaomi",
             ["Samsung"] = "samsung", ["Apple"] = "apple", ["Xiaomi"] = "xiaomi",
+            ["ریلمی"] = "realme", ["Realme"] = "realme",
+            ["آنر"] = "honor", ["Honor"] = "honor",
+            ["اوپو"] = "oppo", ["Oppo"] = "oppo",
+            ["وان پلاس"] = "oneplus", ["OnePlus"] = "oneplus",
         };
 
         return mappings.TryGetValue(brand, out var code) ? code : brand.ToLowerInvariant().Replace(" ", "");
@@ -340,6 +360,12 @@ public static class MatchingTestRunner
 
     private static string? ExtractModel(string title, string? brand, string category)
     {
+        // Normalize Persian to English for matching
+        var normalizedTitle = title
+            .Replace("گلکسی", "Galaxy")
+            .Replace("آیفون", "iPhone")
+            .Replace("ردمی", "Redmi");
+
         var patterns = new[]
         {
             @"(Galaxy\s*Buds\s*\d*\s*(?:Pro|FE)?)",  // Galaxy Buds, Buds 2, Buds 3, Buds Pro, Buds FE, Buds3 FE
@@ -349,11 +375,15 @@ public static class MatchingTestRunner
             @"(AirPods\s*(?:Pro\s*\d*|Max)?)",
             @"(Watch\s*(?:Series\s*\d+|Ultra|SE))",
             @"(PlayStation\s*\d+|PS\d+)",
+            @"(Note\s*\d+(?:\s*(?:Pro|4G|5G))?)",  // Realme Note 50, Note 60, etc.
+            @"([CN]\d+(?:\s*(?:Pro|4G|5G))?)",  // Realme C61, C75, N55, etc.
+            @"(GT\s*\d*\s*(?:Neo|Master|Pro)?)",  // Realme GT series
+            @"(Narzo\s*\d+(?:\s*(?:Pro|5G))?)",  // Realme Narzo series
         };
 
         foreach (var pattern in patterns)
         {
-            var match = System.Text.RegularExpressions.Regex.Match(title, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var match = System.Text.RegularExpressions.Regex.Match(normalizedTitle, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             if (match.Success)
                 return match.Value;
         }
