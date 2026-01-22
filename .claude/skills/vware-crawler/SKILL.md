@@ -140,6 +140,72 @@ Results are exported to GoogleSheets for validation:
 - `Core/AI/ProductFeatureExtractor.cs` - Rule-based feature extraction
 - `Execution/LinkFillerRunner.cs` - Link filler orchestrator
 
+## Mobile140 Reference Indexing & Link Matching
+
+### Overview
+The Mobile140 Reference Indexer builds a searchable index of Mobile140 products from the live API, enabling automated link matching between SnappShop/Digikala products and Mobile140.
+
+### Key Files
+- `Core/AI/Indexing/Mobile140ReferenceIndexer.cs` - Indexes Mobile140 products from API
+- `Core/AI/Indexing/FeaturePacks/FeaturePackFactory.cs` - Converts products to FeaturePacks
+- `Core/AI/Indexing/FeaturePacks/HeadphoneFeaturePack.cs` - Headphone-specific matching
+
+### CLI Commands
+
+**Build Mobile140 Index from Live API:**
+```bash
+# Index mobile phones
+dotnet run -- --index-mobile140-live --mobile140-category mobile --max-pages 20
+
+# Index headphones
+dotnet run -- --index-mobile140-live --mobile140-category headphone-handsfree --max-pages 20
+
+# Index all categories
+dotnet run -- --index-mobile140-live --mobile140-category all --max-pages 10
+```
+
+**Fill Mobile140 Links in CSV:**
+```bash
+dotnet run -- --fill-mobile140-links \
+  --input-csv "./Data/link_matcher_input.csv" \
+  --supplier-index "./Data/mobile140-references"
+```
+
+### Supported Categories
+| Category Slug | Standard Code | Products |
+|---------------|---------------|----------|
+| `mobile` | Mobile | Phones |
+| `headphone-handsfree` | Headphone | TWS, Headphones |
+| `laptop` | Laptop | Laptops |
+| `smart-watch` | Smartwatch | Watches |
+| `power-bank` | PowerBank | Power banks |
+| `speaker` | Speaker | Speakers |
+| `console` | Console | Gaming consoles |
+
+### Index Output Format
+JSON files stored in `Data/mobile140-references/`:
+```
+mobile140_mobile_reference.json
+mobile140_headphone_reference.json
+mobile140_laptop_reference.json
+...
+```
+
+### Feature Extraction
+Extracts from Persian product titles:
+- **Mobile**: Brand, Model, Storage (ظرفیت 128 گیگابایت), RAM (رم 4 گیگابایت), Network
+- **Headphone**: Brand, Model (AirPods Pro 2, Galaxy Buds 3), ANC, Device Kind
+- **Laptop**: Brand, Model, CPU, GPU, Screen Size, RAM, Storage
+- **PowerBank**: Brand, Model, Capacity (mAh)
+
+### Headphone Model Patterns
+Special patterns for accurate headphone matching:
+- Apple: AirPods, AirPods 2, AirPods 3, AirPods Pro, AirPods Pro 2, AirPods Max
+- Samsung: Galaxy Buds, Buds 2, Buds Pro, Buds 2 Pro, Buds 3, Buds 3 Pro, Buds FE, Buds Live
+- JBL: Tune series, Wave series, Live series
+- Sony: WF-1000XM series, WH-1000XM series
+- Anker: Soundcore Liberty, Soundcore P-series
+
 ### Configuration (appsettings.json)
 ```json
 {

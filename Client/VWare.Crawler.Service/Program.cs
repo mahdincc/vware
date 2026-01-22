@@ -26,6 +26,7 @@ using VWare.Crawler.Service.Sources;
 using VWare.Crawler.Service.CrawlerGenerator;
 using VWare.Crawler.Service.Core.AI.Training;
 using VWare.Crawler.Service.Core.AI.Indexing;
+using VWare.Crawler.Service.Core.AI.Indexing.FeaturePacks;
 
 var cli = CrawlCliOptions.Parse(args);
 if (cli.ShowHelp)
@@ -104,6 +105,24 @@ if (cli.MatchDigikalaSupplier)
 if (cli.FillDigikalaLinks)
 {
     return await RunFillDigikalaLinksAsync(cli);
+}
+
+// Handle build Mobile140 reference index
+if (cli.BuildMobile140Reference)
+{
+    return await RunBuildMobile140ReferenceAsync(cli);
+}
+
+// Handle fill Mobile140 links in CSV
+if (cli.FillMobile140Links)
+{
+    return await RunFillMobile140LinksAsync(cli);
+}
+
+// Handle live Mobile140 indexing from API
+if (cli.IndexMobile140Live)
+{
+    return await RunIndexMobile140LiveAsync(cli);
 }
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -1874,11 +1893,52 @@ static string? ExtractModelFromTitle(string title)
 {
     var patterns = new[]
     {
+        // Samsung Galaxy phones
         @"(Galaxy\s*[A-Z]\d+(?:\s*(?:Ultra|Plus|\+|FE|5G))*)",
-        @"(iPhone\s*\d+(?:\s*(?:Pro\s*Max|Pro|Plus))?)",
+
+        // iPhone
+        @"(iPhone\s*\d+(?:\s*(?:Pro\s*Max|Pro|Plus|mini))?)",
+
+        // Apple AirPods - order matters: most specific first
+        @"(AirPods\s*Pro\s*2(?:nd)?(?:\s*Gen(?:eration)?)?)",   // AirPods Pro 2
+        @"(AirPods\s*Pro)",                                      // AirPods Pro (1st gen)
+        @"(AirPods\s*Max)",                                      // AirPods Max
+        @"(AirPods\s*3(?:rd)?(?:\s*Gen(?:eration)?)?)",          // AirPods 3
+        @"(AirPods\s*2(?:nd)?(?:\s*Gen(?:eration)?)?)",          // AirPods 2
+        @"(AirPods)",                                             // AirPods (original)
+        @"(ایرپاد\s*پرو\s*[۲2])",                                 // Persian: AirPods Pro 2
+        @"(ایرپاد\s*پرو)",                                        // Persian: AirPods Pro
+        @"(ایرپاد\s*[۳3])",                                       // Persian: AirPods 3
+        @"(ایرپاد\s*[۲2])",                                       // Persian: AirPods 2
+        @"(ایرپاد)",                                              // Persian: AirPods
+
+        // Samsung Galaxy Buds
+        @"(Galaxy\s*Buds\s*3\s*Pro)",
+        @"(Galaxy\s*Buds\s*3)",
+        @"(Galaxy\s*Buds\s*2\s*Pro)",
+        @"(Galaxy\s*Buds\s*2)",
+        @"(Galaxy\s*Buds\s*Pro)",
+        @"(Galaxy\s*Buds\s*FE)",
+        @"(Galaxy\s*Buds\s*Live)",
+        @"(Galaxy\s*Buds\s*(?:Plus|\+))",
+        @"(Galaxy\s*Buds)",
+
+        // JBL headphones
+        @"(JBL\s*Tune\s*\d+\s*(?:BT|TWS|NC)?)",
+        @"(JBL\s*Wave\s*\d+\s*(?:TWS|Flex)?)",
+        @"(JBL\s*Live\s*\d+\s*(?:NC|TWS)?)",
+
+        // Sony headphones
+        @"(WF-\d+\w*)",
+        @"(WH-\d+\w*)",
+
+        // Anker Soundcore
+        @"(Soundcore\s*Liberty\s*\d*\s*(?:Pro|Air)?)",
+        @"(Soundcore\s*P\d+\w*)",
+
+        // Other devices
         @"(Redmi\s*Note?\s*\d+(?:\s*(?:Pro|5G))?)",
         @"(Watch\s*(?:Series\s*\d+|Ultra|SE))",
-        @"(AirPods\s*(?:Pro\s*\d*|Max)?)",
         @"(PlayStation\s*\d+(?:\s*(?:Slim|Pro))?)",
         @"(Vivobook\s*\d+)"
     };
@@ -1886,7 +1946,7 @@ static string? ExtractModelFromTitle(string title)
     {
         var match = System.Text.RegularExpressions.Regex.Match(title, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (match.Success)
-            return match.Value;
+            return match.Value.Trim();
     }
     return null;
 }
@@ -1905,6 +1965,149 @@ static string? ExtractColorFromTitle(string title)
             return color;
     }
     return null;
+}
+
+/// <summary>
+/// Title-based fallback matching for headphones when feature pack matching fails.
+/// Uses keyword patterns to find matching products in the Mobile140 index.
+/// </summary>
+static string? FindHeadphoneByTitleMatch(string sourceTitle, string? brand, IEnumerable<Mobile140ReferenceProduct> products)
+{
+    var sourceLower = sourceTitle.ToLowerInvariant();
+    var sourceNormalized = NormalizeHeadphoneTitle(sourceTitle);
+
+    // Extract key identifiers from source title
+    var sourceModel = ExtractHeadphoneModelKey(sourceTitle);
+    if (string.IsNullOrEmpty(sourceModel))
+        return null;
+
+    // Find best match by title similarity
+    Mobile140ReferenceProduct? bestMatch = null;
+    int bestScore = 0;
+
+    foreach (var product in products) // Match regardless of stock status for link discovery
+    {
+        // Must match brand
+        if (!string.IsNullOrEmpty(brand) && !string.IsNullOrEmpty(product.BrandCode))
+        {
+            if (!brand.Equals(product.BrandCode, StringComparison.OrdinalIgnoreCase) &&
+                !product.TitleFa.Contains(brand, StringComparison.OrdinalIgnoreCase))
+                continue;
+        }
+
+        var targetModel = ExtractHeadphoneModelKey(product.TitleFa);
+        if (string.IsNullOrEmpty(targetModel))
+            continue;
+
+        // Models must match exactly (case insensitive)
+        if (!sourceModel.Equals(targetModel, StringComparison.OrdinalIgnoreCase))
+            continue;
+
+        // Calculate similarity score based on additional keywords
+        int score = 100; // Base score for model match
+
+        // Bonus for matching title keywords
+        var targetLower = product.TitleFa.ToLowerInvariant();
+        if (sourceLower.Contains("type-c") && targetLower.Contains("type-c")) score += 10;
+        if (sourceLower.Contains("lightning") && targetLower.Contains("lightning")) score += 10;
+        if (sourceLower.Contains("magsafe") && targetLower.Contains("magsafe")) score += 10;
+        if (sourceLower.Contains("wireless") && targetLower.Contains("wireless")) score += 5;
+        if (sourceLower.Contains("anc") && targetLower.Contains("anc")) score += 10;
+
+        // Penalty for high copy if source doesn't mention it
+        if (!sourceLower.Contains("کپی") && !sourceLower.Contains("copy") &&
+            (targetLower.Contains("کپی") || targetLower.Contains("copy")))
+            score -= 20;
+
+        if (score > bestScore)
+        {
+            bestScore = score;
+            bestMatch = product;
+        }
+    }
+
+    return bestMatch?.Url;
+}
+
+/// <summary>
+/// Extract the key model identifier from a headphone title.
+/// Returns normalized model like "AirPods Pro 2", "Galaxy Buds 3 Pro", "JBL Tune 520", etc.
+/// </summary>
+static string? ExtractHeadphoneModelKey(string title)
+{
+    var patterns = new[]
+    {
+        // Apple AirPods - order matters
+        @"(AirPods\s*Pro\s*2)",
+        @"(AirPods\s*Pro\s*3)",
+        @"(AirPods\s*Pro)",
+        @"(AirPods\s*Max)",
+        @"(AirPods\s*3)",
+        @"(AirPods\s*2)",
+        @"(AirPods)",
+        @"(ایرپاد\s*پرو\s*[۲2])",
+        @"(ایرپاد\s*پرو)",
+        @"(ایرپاد\s*[۳3])",
+        @"(ایرپاد\s*[۲2])",
+        @"(ایرپاد)",
+
+        // Samsung Galaxy Buds
+        @"(Galaxy\s*Buds\s*3\s*Pro)",
+        @"(Galaxy\s*Buds\s*3)",
+        @"(Galaxy\s*Buds\s*2\s*Pro)",
+        @"(Galaxy\s*Buds\s*2)",
+        @"(Galaxy\s*Buds\s*Pro)",
+        @"(Galaxy\s*Buds\s*FE)",
+        @"(Galaxy\s*Buds\s*Live)",
+        @"(Galaxy\s*Buds)",
+
+        // JBL
+        @"(Tune\s*\d+)",
+        @"(Wave\s*\d+)",
+        @"(Live\s*\d+)",
+
+        // Anker/Soundcore
+        @"(Soundcore\s*P\d+\w*)",
+        @"(Liberty\s*\d*\s*(?:Pro|Air)?)",
+
+        // Sony
+        @"(WF-\d+\w*)",
+        @"(WH-\d+\w*)",
+
+        // QCY
+        @"(T\d+\w*)",
+
+        // Generic model number
+        @"مدل\s+([A-Za-z0-9\-]+)",
+    };
+
+    foreach (var pattern in patterns)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(title, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (match.Success)
+        {
+            // Normalize the result
+            var model = match.Groups[1].Value.Trim();
+            // Normalize Persian digits
+            model = model.Replace('۲', '2').Replace('۳', '3');
+            // Normalize Persian keywords
+            model = model.Replace("ایرپاد", "AirPods").Replace("پرو", "Pro");
+            return System.Text.RegularExpressions.Regex.Replace(model, @"\s+", " ").Trim();
+        }
+    }
+    return null;
+}
+
+static string NormalizeHeadphoneTitle(string title)
+{
+    // Normalize Persian/English and common variations
+    return title
+        .Replace("ایرپاد", "AirPods")
+        .Replace("پرو", "Pro")
+        .Replace("مکس", "Max")
+        .Replace('۲', '2')
+        .Replace('۳', '3')
+        .ToLowerInvariant();
 }
 
 static async Task<int> RunBuildSupplierIndexAsync(CrawlCliOptions cli)
@@ -1934,13 +2137,13 @@ static async Task<int> RunBuildSupplierIndexAsync(CrawlCliOptions cli)
         services.AddSingleton<IConfiguration>(configuration);
         services.AddLogging(builder => builder.AddSerilog(dispose: true));
 
-        // Register parsers
+        // Register parsers (only those needed for supplier indexing)
         services.AddSingleton<ShopParserRegistry>();
         services.AddSingleton<INormalizer, DefaultNormalizer>();
         services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
         services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
         services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
-        services.AddSingleton<IShopPageParser, KalamikFixtureParser>();
+        // Note: KalamikFixtureParser requires KalamikProvider - skip for now
 
         // Register HttpClient factory
         services.AddHttpClient("SupplierCrawler", client =>
@@ -2703,4 +2906,541 @@ static string BuildCsvLine(List<string> fields)
         }
     }
     return string.Join(",", parts);
+}
+
+static async Task<int> RunBuildMobile140ReferenceAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Building Mobile140 reference index");
+
+    try
+    {
+        var indexer = new Mobile140ReferenceIndexer();
+
+        // Default fixtures path
+        var fixturesPath = cli.FixturesPath ?? "../../Test/VWare.Crawler.Lab/Fixtures/mobile140/sitemap and indexing";
+        var outputDir = cli.OutputDir ?? "./Data/mobile140-references";
+
+        if (!Directory.Exists(fixturesPath))
+        {
+            Console.WriteLine($"Error: Fixtures directory not found: {fixturesPath}");
+            Console.WriteLine("Use --fixturesPath to specify the Mobile140 API fixtures directory.");
+            return 1;
+        }
+
+        Console.WriteLine($"Loading fixtures from: {fixturesPath}");
+
+        var indexes = indexer.IndexFromDirectory(fixturesPath);
+
+        if (indexes.Count == 0)
+        {
+            Console.WriteLine("Warning: No products indexed. Check fixture files contain valid Mobile140 API responses.");
+            return 1;
+        }
+
+        // Save indexes
+        await indexer.SaveIndexesAsync(indexes, outputDir);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Mobile140 Reference Index Build Complete ===");
+        Console.WriteLine($"Output directory: {outputDir}");
+
+        var totalProducts = 0;
+        foreach (var (category, index) in indexes.OrderByDescending(x => x.Value.TotalProducts))
+        {
+            Console.WriteLine($"  {category}: {index.TotalProducts} products");
+            totalProducts += index.TotalProducts;
+        }
+        Console.WriteLine($"  Total: {totalProducts} products");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Mobile140 reference index building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunFillMobile140LinksAsync(CrawlCliOptions cli)
+{
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for filling Mobile140 links.");
+        Console.WriteLine("Example: dotnet run -- --fill-mobile140-links --input-csv ./Data/link_matcher_input.csv");
+        return 1;
+    }
+
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    Log.Information("Filling Mobile140 links from CSV: {Path}", inputCsvPath);
+
+    try
+    {
+        // Load Mobile140 reference indexes
+        var mobile140IndexPath = cli.SupplierIndexPath ?? "./Data/mobile140-references";
+        var mobile140Indexer = new Mobile140ReferenceIndexer();
+        var mobile140Indexes = await mobile140Indexer.LoadIndexesAsync(mobile140IndexPath);
+
+        if (mobile140Indexes.Count == 0)
+        {
+            Console.WriteLine($"Error: No Mobile140 indexes found in {mobile140IndexPath}");
+            Console.WriteLine("Run --build-mobile140-ref first to build the index.");
+            return 1;
+        }
+
+        foreach (var (category, index) in mobile140Indexes)
+        {
+            Log.Information("Loaded {Category}: {Count} products", category, index.TotalProducts);
+        }
+
+        // Build ProductMatcher for each category
+        var matchersByCategory = new Dictionary<string, ProductMatcher>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (category, index) in mobile140Indexes)
+        {
+            if (!FeaturePackFactory.IsSupported(category))
+                continue;
+
+            var featurePacks = index.Products
+                .Where(p => p.CategoryConfidence <= CategoryConfidence.Low) // Include all confidence levels
+                .Select(p =>
+                {
+                    try
+                    {
+                        return FeaturePackFactory.FromMobile140Product(p);
+                    }
+                    catch
+                    {
+                        return null;
+                    }
+                })
+                .Where(fp => fp != null)
+                .Cast<BaseFeaturePack>()
+                .ToList();
+
+            if (featurePacks.Count > 0)
+            {
+                matchersByCategory[category] = new ProductMatcher(featurePacks);
+                Log.Information("Built matcher for {Category}: {Count} products", category, featurePacks.Count);
+            }
+        }
+
+        // Read and process CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: CSV file is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var headerFields = ParseCsvLine(header);
+
+        // Find column indices - Mobile140 links column
+        var snappShopNameIndex = headerFields.FindIndex(h => h.Contains("SnappShop Name", StringComparison.OrdinalIgnoreCase) || h.Contains("8-SnappShop Name", StringComparison.OrdinalIgnoreCase));
+        var categoryIndex = headerFields.FindIndex(h => h.Contains("Category", StringComparison.OrdinalIgnoreCase) && !h.Contains("sub", StringComparison.OrdinalIgnoreCase));
+        var brandIndex = headerFields.FindIndex(h => h.Contains("Brand", StringComparison.OrdinalIgnoreCase) || h.Contains("4-", StringComparison.OrdinalIgnoreCase));
+
+        // Mobile140 links - column 9 (0-based index 8) and color column 10 (0-based index 9)
+        var mobile140LinksIndex = headerFields.FindIndex(h =>
+            h.Contains("Mobile140", StringComparison.OrdinalIgnoreCase) &&
+            (h.Contains("Link", StringComparison.OrdinalIgnoreCase) || h.Contains("9-", StringComparison.OrdinalIgnoreCase)));
+        var mobile140ColorIndex = headerFields.FindIndex(h =>
+            h.Contains("Mobile140", StringComparison.OrdinalIgnoreCase) &&
+            h.Contains("Color", StringComparison.OrdinalIgnoreCase));
+
+        // If not found by name, try by position (9-Mobile140 Links = index 8, 10-Mobile140 Color = index 9)
+        if (mobile140LinksIndex < 0)
+        {
+            for (int i = 0; i < headerFields.Count; i++)
+            {
+                if (headerFields[i].StartsWith("9-", StringComparison.OrdinalIgnoreCase) ||
+                    headerFields[i].Contains("9-Mobile140", StringComparison.OrdinalIgnoreCase))
+                {
+                    mobile140LinksIndex = i;
+                    break;
+                }
+            }
+        }
+        if (mobile140ColorIndex < 0 && mobile140LinksIndex >= 0)
+        {
+            mobile140ColorIndex = mobile140LinksIndex + 1;
+        }
+
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        if (mobile140LinksIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find Mobile140 Links column in CSV.");
+            Console.WriteLine("Expected column header containing 'Mobile140' and 'Link' or starting with '9-'.");
+            return 1;
+        }
+
+        Log.Information("Column indices - SnappShop Name: {Name}, Category: {Cat}, Mobile140 Links: {Links}, Mobile140 Color: {Color}",
+            snappShopNameIndex, categoryIndex, mobile140LinksIndex, mobile140ColorIndex);
+
+        var outputLines = new List<string> { header };
+        var totalRows = 0;
+        var filledCount = 0;
+        var noMatchCount = 0;
+        var skippedCount = 0;
+
+        for (int lineNum = 1; lineNum < lines.Length; lineNum++)
+        {
+            var line = lines[lineNum];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            var fields = ParseCsvLine(line);
+            totalRows++;
+
+            // Ensure we have enough fields
+            while (fields.Count <= Math.Max(mobile140LinksIndex, mobile140ColorIndex))
+            {
+                fields.Add(string.Empty);
+            }
+
+            // Skip if already has Mobile140 link
+            if (!string.IsNullOrWhiteSpace(fields[mobile140LinksIndex]) &&
+                !fields[mobile140LinksIndex].Equals("N/A", StringComparison.OrdinalIgnoreCase))
+            {
+                skippedCount++;
+                outputLines.Add(BuildCsvLine(fields));
+                continue;
+            }
+
+            // Get product info
+            var productName = snappShopNameIndex < fields.Count ? fields[snappShopNameIndex] : "";
+            var category = categoryIndex >= 0 && categoryIndex < fields.Count ? fields[categoryIndex] : "";
+            var brand = brandIndex >= 0 && brandIndex < fields.Count ? fields[brandIndex] : "";
+
+            if (string.IsNullOrWhiteSpace(productName))
+            {
+                outputLines.Add(BuildCsvLine(fields));
+                continue;
+            }
+
+            // Detect category from product name if not specified
+            var categoryCode = !string.IsNullOrEmpty(category)
+                ? MapCategoryToCategoryCode(category)
+                : DetectCategoryFromTitle(productName);
+
+            if (string.IsNullOrEmpty(categoryCode) || !matchersByCategory.TryGetValue(categoryCode, out var matcher))
+            {
+                noMatchCount++;
+                outputLines.Add(BuildCsvLine(fields));
+                continue;
+            }
+
+            // Try to match - create a SnappShop product from CSV row
+            try
+            {
+                var mockProduct = new SnappShopReferenceProduct
+                {
+                    ProductId = lineNum.ToString(),
+                    TitleFa = productName,
+                    Url = $"row-{lineNum}",
+                    Brand = brand,
+                    CategoryCode = categoryCode,
+                    BrandCode = brand?.ToLowerInvariant().Replace(" ", "") ?? ExtractBrandFromTitle(productName)?.ToLowerInvariant().Replace(" ", "") ?? string.Empty,
+                    Model = ExtractModelFromTitle(productName)
+                };
+
+                // Try to extract storage/RAM for mobile products
+                if (categoryCode == "Mobile" || categoryCode == "Tablet")
+                {
+                    var storageMatch = System.Text.RegularExpressions.Regex.Match(productName, @"(\d+)\s*(?:GB|گیگ)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    if (storageMatch.Success && int.TryParse(storageMatch.Groups[1].Value, out var storage))
+                    {
+                        if (storage >= 32)
+                            mockProduct.StorageGb = storage;
+                    }
+                }
+
+                var sourceFeaturePack = FeaturePackFactory.FromSnappShopProduct(mockProduct);
+                string? matchedUrl = null;
+
+                // For headphones, use title-based matching (more accurate for model variants)
+                if (categoryCode == "Headphone" && mobile140Indexes.TryGetValue("Headphone", out var headphoneIndex))
+                {
+                    matchedUrl = FindHeadphoneByTitleMatch(productName, brand, headphoneIndex.Products);
+                }
+
+                // For other categories, use FeaturePack matching
+                if (matchedUrl == null)
+                {
+                    var matches = matcher.FindAllMatches(sourceFeaturePack, 3);
+                    if (matches.Count > 0 && matches[0].Score >= 80)
+                    {
+                        matchedUrl = matches[0].MatchedProduct?.Url;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(matchedUrl))
+                {
+                    fields[mobile140LinksIndex] = matchedUrl;
+                    if (mobile140ColorIndex >= 0 && mobile140ColorIndex < fields.Count)
+                    {
+                        fields[mobile140ColorIndex] = "byBot";
+                    }
+                    filledCount++;
+                }
+                else
+                {
+                    noMatchCount++;
+                }
+            }
+            catch
+            {
+                noMatchCount++;
+            }
+
+            outputLines.Add(BuildCsvLine(fields));
+
+            if (totalRows % 500 == 0)
+            {
+                Log.Information("Progress: {Total} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    totalRows, filledCount, noMatchCount, skippedCount);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + "_mobile140_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Mobile140 Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {totalRows}");
+        Console.WriteLine($"Links filled: {filledCount}");
+        Console.WriteLine($"No match found: {noMatchCount}");
+        Console.WriteLine($"Skipped (already filled): {skippedCount}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Mobile140 link filling terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunIndexMobile140LiveAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var category = cli.Mobile140Category;
+    var maxPages = cli.MaxPages;
+    var outputDir = cli.OutputDir ?? "./Data/mobile140-references";
+
+    if (string.IsNullOrEmpty(category))
+    {
+        Console.WriteLine("Error: --mobile140-category is required.");
+        Console.WriteLine("Example: --index-mobile140-live --mobile140-category mobile --max-pages 10");
+        Console.WriteLine();
+        Console.WriteLine("Available categories:");
+        Console.WriteLine("  mobile              - All mobile phones");
+        Console.WriteLine("  headphone-handsfree - Headphones and handsfree");
+        Console.WriteLine("  laptop-tablet       - Laptops and tablets");
+        Console.WriteLine("  smart-watch         - Smartwatches");
+        Console.WriteLine("  power-bank          - Power banks");
+        Console.WriteLine("  speaker             - Speakers");
+        Console.WriteLine("  game-console        - Gaming consoles");
+        Console.WriteLine("  all                 - All categories (slow)");
+        return 1;
+    }
+
+    Log.Information("Indexing Mobile140 products from live API");
+    Log.Information("Category: {Category}, Max pages: {MaxPages}", category, maxPages);
+
+    try
+    {
+        var indexer = new Mobile140ReferenceIndexer();
+        var httpClient = new HttpClient();
+        httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
+        httpClient.DefaultRequestHeaders.Add("Domain", "mobile140.com");
+        httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+
+        // Define category mappings
+        var categoryMappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["mobile"] = "mobile",
+            ["headphone-handsfree"] = "headphone-handsfree",
+            ["handsfree"] = "handsfree",
+            ["laptop-tablet"] = "laptop-tablet",
+            ["lap-top"] = "lap-top",
+            ["tablet"] = "tablet",
+            ["smart-watch"] = "smart-watch",
+            ["smart-watch-smart-band"] = "smart-watch-smart-band",
+            ["power-bank"] = "power-bank",
+            ["speaker"] = "speaker",
+            ["bluetooth-speaker"] = "bluetooth-speaker",
+            ["game-console"] = "game-console",
+            ["playstation"] = "playstation",
+            ["xbox"] = "xbox",
+            ["mobile-charger"] = "mobile-charger",
+            ["cable-convertor"] = "cable-convertor",
+        };
+
+        var categoriesToIndex = new List<string>();
+
+        if (category.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            // Index main categories
+            categoriesToIndex.AddRange(new[] { "mobile", "headphone-handsfree", "laptop-tablet", "smart-watch-smart-band", "power-bank", "speaker", "game-console" });
+        }
+        else if (categoryMappings.TryGetValue(category, out var mappedCategory))
+        {
+            categoriesToIndex.Add(mappedCategory);
+        }
+        else
+        {
+            // Use as-is (user knows the exact category slug)
+            categoriesToIndex.Add(category);
+        }
+
+        var allIndexes = new Dictionary<string, Mobile140ReferenceIndex>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var categorySlug in categoriesToIndex)
+        {
+            Log.Information("Fetching category: {Category}", categorySlug);
+
+            var allProducts = new List<Mobile140ReferenceProduct>();
+
+            for (var page = 1; page <= maxPages; page++)
+            {
+                var requestBody = new
+                {
+                    category = categorySlug,
+                    title = (string?)null,
+                    brands = (string[]?)null,
+                    propertyOptionIds = (int[]?)null,
+                    minAmount = (long?)null,
+                    maxAmount = (long?)null,
+                    inStock = false,
+                    order = 3,
+                    page = page,
+                    pageSize = 24
+                };
+
+                var json = System.Text.Json.JsonSerializer.Serialize(requestBody);
+                var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+                try
+                {
+                    var response = await httpClient.PostAsync("https://services.mobile140.com/client/ProductSearch/Category", content);
+
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        Log.Warning("API request failed for {Category} page {Page}: {Status}", categorySlug, page, response.StatusCode);
+                        break;
+                    }
+
+                    var responseJson = await response.Content.ReadAsStringAsync();
+                    var apiResponse = System.Text.Json.JsonSerializer.Deserialize<Mobile140ApiResponse>(responseJson, new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+
+                    if (apiResponse?.Data?.Products?.Items == null || apiResponse.Data.Products.Items.Count == 0)
+                    {
+                        Log.Information("No more products for {Category} at page {Page}", categorySlug, page);
+                        break;
+                    }
+
+                    var products = indexer.IndexApiResponse(apiResponse, categorySlug);
+                    allProducts.AddRange(products);
+
+                    Log.Information("  Page {Page}: {Count} products (total: {Total})", page, products.Count, allProducts.Count);
+
+                    // Small delay to avoid rate limiting
+                    await Task.Delay(500);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Error fetching {Category} page {Page}", categorySlug, page);
+                    break;
+                }
+            }
+
+            // Group products by category code and add to indexes
+            foreach (var product in allProducts)
+            {
+                if (!allIndexes.TryGetValue(product.CategoryCode, out var index))
+                {
+                    index = new Mobile140ReferenceIndex { Category = product.CategoryCode };
+                    allIndexes[product.CategoryCode] = index;
+                }
+                index.Products.Add(product);
+            }
+
+            Log.Information("Completed {Category}: {Count} products", categorySlug, allProducts.Count);
+        }
+
+        if (allIndexes.Count == 0)
+        {
+            Console.WriteLine("Warning: No products indexed.");
+            return 1;
+        }
+
+        // Build lookup indexes and save
+        foreach (var index in allIndexes.Values)
+        {
+            index.BuildIndexes();
+        }
+
+        await indexer.SaveIndexesAsync(allIndexes, outputDir);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Mobile140 Live Index Complete ===");
+        Console.WriteLine($"Output directory: {outputDir}");
+
+        var totalProducts = 0;
+        foreach (var (cat, index) in allIndexes.OrderByDescending(x => x.Value.TotalProducts))
+        {
+            Console.WriteLine($"  {cat}: {index.TotalProducts} products");
+            totalProducts += index.TotalProducts;
+        }
+        Console.WriteLine($"  Total: {totalProducts} products");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Mobile140 live indexing terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
 }

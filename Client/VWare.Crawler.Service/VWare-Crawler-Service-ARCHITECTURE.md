@@ -79,3 +79,66 @@ Claude AI settings in `appsettings.json` under `Claude` section:
 - `ApiKey`: Anthropic API key
 - `MinMatchConfidence`: Minimum score threshold (default: 7.0)
 - `MaxCandidatesPerProduct`: Max candidates to evaluate per product
+
+## Mobile140 Reference Indexing (Core/AI/Indexing)
+
+```
++----------------------+      +--------------------+      +------------------+
+| Mobile140 Live API   | ---> | Mobile140Reference | ---> | FeaturePackFactory|
+| (ProductSearch/      |      | Indexer            |      | (Converts to     |
+|  Category)           |      +--------------------+      |  FeaturePacks)   |
++----------------------+             |                    +------------------+
+                                     v                            |
++----------------------+      +--------------------+              v
+| JSON Index Files     | <--- | ProductMatcher     | <--- +------------------+
+| (mobile140_*.json)   |      | (FindAllMatches)   |      | HeadphoneFeature |
++----------------------+      +--------------------+      | Pack, MobileF... |
+                                     |                    +------------------+
+                                     v
+                              +--------------------+
+                              | CSV Link Filler    |
+                              | (fill-mobile140)   |
+                              +--------------------+
+```
+
+### Core/AI/Indexing Components
+| Component | Responsibility |
+|-----------|----------------|
+| `Mobile140ReferenceIndexer` | Fetches products from Mobile140 API, extracts features, builds JSON index |
+| `Mobile140ReferenceProduct` | Data model for indexed products (brand, model, storage, RAM, variants) |
+| `Mobile140ReferenceIndex` | Container for products per category with metadata |
+| `FeaturePackFactory` | Converts products to category-specific FeaturePacks for matching |
+| `HeadphoneFeaturePack` | Headphone-specific matching fields (AudioDeviceKind, HasANC, Model) |
+| `ProductMatcher` | FeaturePack-based matching with hard/soft field scoring |
+
+### Indexing Flow
+1. **API Fetch**: POST to `services.mobile140.com/client/ProductSearch/Category` with category slug
+2. **Parse Response**: Extract products from `data.products.items[]` with variants
+3. **Feature Extraction**: Extract brand, model, storage, RAM, etc. from Persian titles
+4. **Category Detection**: Map slug to standard category code (mobile → Mobile)
+5. **Confidence Scoring**: Rate extraction confidence (95% for complete, 45% for partial)
+6. **JSON Export**: Save indexed products to `mobile140_{category}_reference.json`
+
+### Link Matching Flow
+1. **Load Indexes**: Read all `mobile140_*_reference.json` files
+2. **Build Matchers**: Create `ProductMatcher` per category from FeaturePacks
+3. **Process CSV**: For each SnappShop product row:
+   - Extract features from title (brand, model, storage, etc.)
+   - Convert to FeaturePack via `FeaturePackFactory.FromSnappShopProduct()`
+   - For headphones: Use title-based matching with `ExtractHeadphoneModelKey()`
+   - For others: Use FeaturePack matching with score threshold (80+)
+4. **Fill Links**: Write matched Mobile140 URL to CSV, mark color column as "byBot"
+
+### Headphone Model Matching
+Special title-based matching for headphones due to variant complexity:
+- Extracts model key from both source and target titles
+- Uses specific patterns: AirPods Pro 2, Galaxy Buds 3 Pro, JBL Tune 520, etc.
+- Persian normalization: ایرپاد پرو ۲ → AirPods Pro 2
+- Scores based on model match + connector type (Type-C/Lightning)
+
+### CLI Entry Points
+| Command | Handler | Purpose |
+|---------|---------|---------|
+| `--index-mobile140-live` | `RunIndexMobile140LiveAsync()` | Fetch and index from Mobile140 API |
+| `--fill-mobile140-links` | `RunFillMobile140LinksAsync()` | Match CSV products and fill links |
+| `--build-mobile140-ref` | `RunBuildMobile140ReferenceAsync()` | Build index from fixture files |

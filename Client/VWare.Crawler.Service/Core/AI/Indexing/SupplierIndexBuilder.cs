@@ -197,11 +197,25 @@ public class SupplierIndexBuilder
 
         // Find fixture files (HTML or TXT)
         var fixtureFiles = new List<string>();
-        var supplierDir = Path.Combine(fixturesDirectory, supplier.ToString());
+        var supplierName = supplier.ToString();
+        var supplierDir = Path.Combine(fixturesDirectory, supplierName);
+
+        // Try case-insensitive directory match
+        if (!Directory.Exists(supplierDir) && Directory.Exists(fixturesDirectory))
+        {
+            var subdirs = Directory.GetDirectories(fixturesDirectory);
+            var matchedDir = subdirs.FirstOrDefault(d =>
+                Path.GetFileName(d).Equals(supplierName, StringComparison.OrdinalIgnoreCase));
+            if (matchedDir != null)
+            {
+                supplierDir = matchedDir;
+            }
+        }
 
         if (Directory.Exists(supplierDir))
         {
             fixtureFiles.AddRange(Directory.GetFiles(supplierDir, "*.html", SearchOption.AllDirectories));
+            fixtureFiles.AddRange(Directory.GetFiles(supplierDir, "*.htm", SearchOption.AllDirectories));
             fixtureFiles.AddRange(Directory.GetFiles(supplierDir, "*.txt", SearchOption.AllDirectories));
         }
         else if (Directory.Exists(fixturesDirectory))

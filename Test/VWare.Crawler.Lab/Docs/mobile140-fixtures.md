@@ -57,3 +57,83 @@
 - `samsung-galaxy-a36-128gb-ram-8gb-5g-vietnam`
 - `samsung-galaxy-s25-ultra-512gb-ram-12gb-mobile-phone-5g-vietnam`
 - `anker-soundcore-p40i-a3955-anc-wireless-headset`
+
+---
+
+## Mobile140 Reference Indexing
+
+### Overview
+The `Mobile140ReferenceIndexer` fetches products from the Mobile140 API and builds searchable indexes for link matching.
+
+### API Endpoint
+```
+POST https://services.mobile140.com/client/ProductSearch/Category
+Content-Type: application/json
+
+{
+  "category": "mobile",
+  "page": 1,
+  "pageSize": 24,
+  "sort": "newest"
+}
+```
+
+### Category Mapping
+| Mobile140 Slug | Standard Code |
+|----------------|---------------|
+| `mobile` | Mobile |
+| `headphone-handsfree` | Headphone |
+| `laptop` | Laptop |
+| `smart-watch` | Smartwatch |
+| `power-bank` | PowerBank |
+| `speaker` | Speaker |
+| `console` | Console |
+
+### Index Statistics (as of 2026-01-22)
+| Category | Products | Extraction Quality |
+|----------|----------|-------------------|
+| Mobile | 360 | 95% (brand, model, storage, RAM) |
+| Headphone | 171 | 70% (brand, model, ANC) |
+| Laptop | 149 | 45% (brand, CPU, screen) |
+| Smartwatch | 146 | 45% (brand, case size) |
+| PowerBank | 105 | Good (brand, capacity) |
+| Speaker | 40 | Good (brand, model) |
+| Console | 17 | Good (brand, model) |
+| **Total** | **988** | |
+
+### CLI Usage
+```bash
+# Index all categories
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --index-mobile140-live --mobile140-category all --max-pages 20
+
+# Fill links in CSV
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --fill-mobile140-links \
+  --input-csv "./Data/link_matcher_input.csv" \
+  --supplier-index "./Data/mobile140-references"
+```
+
+### Output Location
+Index files: `Client/VWare.Crawler.Service/Data/mobile140-references/`
+
+### Feature Extraction Patterns
+
+**Mobile (Persian):**
+- Storage: `ظرفیت\s*(\d+)\s*گیگابایت` → 128
+- RAM: `رم\s*(\d+)\s*گیگابایت` → 4
+- Network: `5G`, `4G`
+
+**Headphone Model Patterns:**
+- AirPods: `AirPods\s*Pro\s*2`, `AirPods\s*3`, `AirPods\s*Max`
+- Galaxy Buds: `Galaxy\s*Buds\s*3\s*Pro`, `Galaxy\s*Buds\s*FE`
+- JBL: `Tune\s*\d+`, `Wave\s*\d+`
+- Sony: `WF-\d+\w*`, `WH-\d+\w*`
+
+### Link Matching Results
+Last run (2026-01-22):
+- Total CSV rows: 5,488
+- Links filled: 209
+- Already filled: 845
+- No match: 4,433
+- Match rate: 4.5%

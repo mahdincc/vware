@@ -1,3 +1,5 @@
+using Domains.Enums;
+
 namespace VWare.Crawler.Service.Core.AI.Indexing.FeaturePacks;
 
 /// <summary>
@@ -471,6 +473,106 @@ public static class FeaturePackFactory
                 keyboardMouse.ConnectionType = product.ConnectionType;
                 keyboardMouse.IsMechanical = product.IsMechanical ?? false;
                 keyboardMouse.MaxDPI = product.MaxDPI;
+                break;
+        }
+
+        return pack;
+    }
+
+    /// <summary>
+    /// Converts a Mobile140ReferenceProduct to a category-specific feature pack.
+    /// This enables Mobile140 products to be used as match targets.
+    /// </summary>
+    public static BaseFeaturePack FromMobile140Product(Mobile140ReferenceProduct product)
+    {
+        var pack = Create(product.CategoryCode);
+
+        // Copy base fields
+        pack.ProductId = product.ProductId;
+        pack.Url = product.Url;
+        pack.BrandCode = product.BrandCode;
+        pack.BrandFa = product.BrandCode ?? string.Empty; // Use BrandCode as fallback
+        pack.Model = product.Model ?? string.Empty;
+        pack.TitleFa = product.TitleFa;
+        pack.TitleEn = product.TitleEn ?? string.Empty;
+        pack.CategoryCode = product.CategoryCode;
+        pack.CategoryConfidence = product.CategoryConfidence;
+
+        // Copy category-specific fields
+        switch (pack)
+        {
+            case MobileFeaturePack mobile:
+                mobile.StorageGb = product.StorageGb;
+                mobile.RamGb = product.RamGb;
+                mobile.Network = product.Network;
+                mobile.Region = product.Region;
+                break;
+
+            case LaptopFeaturePack laptop:
+                laptop.Cpu = product.Cpu;
+                laptop.RamGb = product.RamGb;
+                laptop.StorageGb = product.StorageGb;
+                laptop.Gpu = product.Gpu;
+                laptop.ScreenSizeInch = product.ScreenSizeInch;
+                break;
+
+            case TabletFeaturePack tablet:
+                tablet.DeviceKind = "Tablet";
+                tablet.StorageGb = product.StorageGb;
+                tablet.RamGb = product.RamGb;
+                tablet.ScreenSizeInch = product.ScreenSizeInch;
+                break;
+
+            case SmartwatchFeaturePack smartwatch:
+                smartwatch.WearableKind = "Smartwatch";
+                smartwatch.CaseSizeMm = product.CaseSizeMm;
+                break;
+
+            case HeadphoneFeaturePack headphone:
+                headphone.AudioDeviceKind = product.AudioDeviceKind ?? "TWS";
+                headphone.ConnectionType = "Bluetooth";
+                headphone.HasANC = product.HasANC ?? false;
+                break;
+
+            case PowerBankFeaturePack powerbank:
+                powerbank.ChargingMode = "WiredOnly";
+                powerbank.CapacityMah = product.CapacityMah;
+                break;
+
+            case ConsoleFeaturePack console:
+                // No specific fields extracted yet
+                break;
+
+            case GoldCoinFeaturePack goldcoin:
+                goldcoin.AssetKind = "Coin";
+                break;
+
+            case ExternalHddFeaturePack externalhdd:
+                externalhdd.DriveType = "HDD";
+                break;
+
+            case ChargerFeaturePack charger:
+                charger.ChargerKind = "WallCharger";
+                break;
+
+            case CableFeaturePack cable:
+                cable.CableKind = "ChargingCable";
+                break;
+
+            case CaseGlassFeaturePack caseGlass:
+                caseGlass.AccessoryKind = "Case";
+                break;
+
+            case CameraFeaturePack camera:
+                camera.CameraKind = "Mirrorless";
+                break;
+
+            case SpeakerFeaturePack speaker:
+                speaker.SpeakerKind = "PortableSpeaker";
+                break;
+
+            case KeyboardMouseFeaturePack keyboardMouse:
+                keyboardMouse.InputDeviceKind = "Keyboard";
                 break;
         }
 

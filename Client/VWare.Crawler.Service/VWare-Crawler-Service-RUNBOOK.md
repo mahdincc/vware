@@ -22,6 +22,37 @@ Automatically finds and fills missing supplier links using Claude AI:
 
 **Note:** Bot-filled links are marked with "byBot" in the color column for manual review.
 
+### Mobile140 Reference Index Mode
+Build searchable product index from Mobile140 API for automated link matching:
+
+**Index products by category:**
+```bash
+# Index mobile phones (20 pages)
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --index-mobile140-live --mobile140-category mobile --max-pages 20
+
+# Index headphones
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --index-mobile140-live --mobile140-category headphone-handsfree --max-pages 20
+
+# Index all categories
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --index-mobile140-live --mobile140-category all --max-pages 10 \
+  --output "./Data/mobile140-references"
+```
+
+**Fill Mobile140 links from CSV:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --fill-mobile140-links \
+  --input-csv "./Data/link_matcher_input.csv" \
+  --supplier-index "./Data/mobile140-references"
+```
+
+**Supported category slugs:** `mobile`, `headphone-handsfree`, `laptop`, `smart-watch`, `power-bank`, `speaker`, `console`, `all`
+
+**Output:** JSON index files in `Data/mobile140-references/` (e.g., `mobile140_mobile_reference.json`)
+
 ## Startup Failures
 - "CrawlerService.Shops is no longer supported": remove the `CrawlerService:Shops` block from appsettings.
 - "Unsupported crawler method": update Settings:Calculator:<Shop>:Method or Shops/ShopMethodSupport.cs.
@@ -89,6 +120,40 @@ Located in `appsettings.json` under `Claude`:
 | `--shop <name>` | Target shop (required): Mobile140, GooshiOnline, Farnaa, Lipak, TechnoLife |
 | `--max <N>` | Max products to process (0 = unlimited) |
 | `--minconfidence <score>` | Minimum confidence 0-10 (default: 7.0) |
+
+## Mobile140 Reference Index CLI Options
+| Option | Description |
+|--------|-------------|
+| `--index-mobile140-live` | Enable Mobile140 API indexing mode |
+| `--mobile140-category <slug>` | Category to index: `mobile`, `headphone-handsfree`, `laptop`, `smart-watch`, `power-bank`, `speaker`, `console`, `all` |
+| `--max-pages <N>` | Maximum pages to fetch per category (default: 10) |
+| `--output <path>` | Output directory for index files (default: `./Data/mobile140-references`) |
+| `--fill-mobile140-links` | Enable CSV link filling mode |
+| `--input-csv <path>` | Input CSV file with SnappShop products |
+| `--supplier-index <path>` | Path to Mobile140 index directory |
+
+## Mobile140 Index Format
+Each category produces a JSON file with structure:
+```json
+{
+  "category": "Mobile",
+  "products": [
+    {
+      "productId": 136715,
+      "slug": "samsung-galaxy-a07-128gb-ram-4gb",
+      "url": "https://mobile140.com/product-single/...",
+      "titleFa": "گوشی موبایل سامسونگ...",
+      "brandCode": "Samsung",
+      "model": "A07",
+      "storageGb": 128,
+      "ramGb": 4,
+      "variants": [...],
+      "hasInStock": true,
+      "extractionConfidence": 95
+    }
+  ]
+}
+```
 
 ## Crawler Generator Mode (AI-Powered)
 

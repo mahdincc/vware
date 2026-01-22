@@ -1252,7 +1252,13 @@ public class SupplierProductIndexer
 
     private string NormalizeCategoryCode(string category)
     {
-        var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        if (string.IsNullOrWhiteSpace(category))
+            return "Unknown";
+
+        var trimmed = category.Trim();
+
+        // Exact mapping first
+        var exactMapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["گوشی موبایل"] = "Mobile", ["mobile"] = "Mobile", ["phone"] = "Mobile",
             ["لپ تاپ"] = "Laptop", ["laptop"] = "Laptop", ["notebook"] = "Laptop",
@@ -1273,7 +1279,64 @@ public class SupplierProductIndexer
             ["سکه"] = "GoldCoin", ["طلا"] = "GoldCoin", ["gold"] = "GoldCoin",
         };
 
-        return mapping.TryGetValue(category.Trim(), out var code) ? code : category;
+        if (exactMapping.TryGetValue(trimmed, out var code))
+            return code;
+
+        // Partial matching for Persian category names (order matters - more specific first)
+        var partialPatterns = new (string Pattern, string Code)[]
+        {
+            // Mobile phones
+            ("گوشی", "Mobile"), ("موبایل", "Mobile"), ("آیفون", "Mobile"), ("iphone", "Mobile"),
+
+            // Headphones / Earphones
+            ("هندزفری", "Headphone"), ("ایرپاد", "Headphone"), ("هدفون", "Headphone"),
+            ("airpod", "Headphone"), ("earphone", "Headphone"), ("headphone", "Headphone"),
+
+            // Smartwatch
+            ("ساعت هوشمند", "Smartwatch"), ("ساعت", "Smartwatch"), ("smartwatch", "Smartwatch"),
+
+            // Powerbank
+            ("پاوربانک", "PowerBank"), ("powerbank", "PowerBank"),
+
+            // Charger
+            ("شارژر", "Charger"), ("charger", "Charger"),
+
+            // Laptop
+            ("لپ تاپ", "Laptop"), ("لپتاپ", "Laptop"), ("laptop", "Laptop"),
+
+            // Tablet
+            ("تبلت", "Tablet"), ("آیپد", "Tablet"), ("ipad", "Tablet"), ("tablet", "Tablet"),
+
+            // LCD / Parts
+            ("تاچ ال سی دی", "MobilePart"), ("ال سی دی", "MobilePart"), ("lcd", "MobilePart"),
+            ("قطعات", "MobilePart"), ("parts", "MobilePart"),
+
+            // Speaker
+            ("اسپیکر", "Speaker"), ("بلندگو", "Speaker"), ("speaker", "Speaker"),
+
+            // Console
+            ("کنسول", "Console"), ("پلی استیشن", "Console"), ("playstation", "Console"), ("xbox", "Console"),
+
+            // Camera
+            ("دوربین", "Camera"), ("camera", "Camera"),
+
+            // External HDD
+            ("هارد", "ExternalHDD"), ("external", "ExternalHDD"),
+
+            // Keyboard/Mouse
+            ("کیبورد", "Keyboard"), ("موس", "Mouse"),
+
+            // Case/Glass
+            ("قاب", "Case"), ("گلس", "Glass"),
+        };
+
+        foreach (var (pattern, mappedCode) in partialPatterns)
+        {
+            if (trimmed.Contains(pattern, StringComparison.OrdinalIgnoreCase))
+                return mappedCode;
+        }
+
+        return "Unknown";
     }
 
     private int CalculateConfidence(SupplierProduct product)

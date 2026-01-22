@@ -221,6 +221,27 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public string? InputCsvPath { get; set; }
 
+        /// <summary>
+        /// Build Mobile140 reference index from API fixtures.
+        /// </summary>
+        public bool BuildMobile140Reference { get; set; }
+
+        /// <summary>
+        /// Fill Mobile140 links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillMobile140Links { get; set; }
+
+        /// <summary>
+        /// Index Mobile140 products from live API by category.
+        /// </summary>
+        public bool IndexMobile140Live { get; set; }
+
+        /// <summary>
+        /// Mobile140 category slug to index (e.g., mobile, headphone-handsfree, laptop-tablet).
+        /// Use "all" to index all categories from sitemap.
+        /// </summary>
+        public string? Mobile140Category { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -568,6 +589,40 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--input-csv", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     options.InputCsvPath = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-mobile140-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildmobile140ref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildMobile140Reference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-mobile140-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillmobile140links", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillMobile140Links = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--index-mobile140-live", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--indexmobile140live", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.IndexMobile140Live = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--mobile140-category", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.Mobile140Category = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--max-pages", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    if (int.TryParse(args[++i], out var maxPages))
+                        options.MaxPages = maxPages;
                     continue;
                 }
             }
