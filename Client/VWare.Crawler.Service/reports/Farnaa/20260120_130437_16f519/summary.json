@@ -1,0 +1,34 @@
+﻿{
+  "shop": "Farnaa",
+  "runId": "20260120_130437_16f519",
+  "generatedAtUtc": "2026-01-20T13:04:37.5736303Z",
+  "totalEvaluated": 409,
+  "matches": 406,
+  "mismatches": 3,
+  "missing": 0,
+  "ambiguous": 0,
+  "top1Accuracy": 0.9926650366748166,
+  "precision": 0.9926650366748166,
+  "recall": 0.9926650366748166,
+  "byDecisionType": {
+    "ExactMatch": 409
+  },
+  "bySupplierHost": {
+    "farnaa.com": 406,
+    "-256-gb-capacity": 3
+  },
+  "topFailureCauses": [
+    {
+      "cause": "ExactMatch",
+      "count": 3,
+      "percentage": 100
+    }
+  ],
+  "datasetInfo": {
+    "csvPathRelative": "linkmatcher trainer.csv",
+    "csvHash": "5e2d8ff3e95b24a4c31e1d6d148d2231",
+    "rowsUsed": 409,
+    "generatedAtUtc": "2026-01-20T13:04:37Z",
+    "runId": "20260120_130437_16f519"
+  }
+}

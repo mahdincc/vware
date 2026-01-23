@@ -1,0 +1,83 @@
+request:
+
+Method: GET
+URL
+https://www.digikala.com/search/category-mobile-phone/
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+_sp_ses.13cb=*; DETECTOR_UID=xw2d-9FbC-l2bP-VpFQ; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768939823..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.2; TS010cd1b8=0181654207fd2b576835751eb0b417f002b005e9e7fd426540f8f96a318c0cbd63da95f104e5109ee7671d361a746ef296478d4f02
+Host:
+www.digikala.com
+If-Modified-Since:
+Wed, 14 Jan 2026 08:56:45 GMT
+If-None-Match:
+"69675a4d-1999"
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 304 Not Modified
+Headers
+Age:
+0
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Date:
+Tue, 20 Jan 2026 20:19:48 GMT
+ETag:
+"69675a4d-1999"
+Expires:
+Tue, 20 Jan 2026 20:19:47 GMT
+Last-Modified:
+Wed, 14 Jan 2026 08:56:45 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.010
+Set-Cookie:
+TS010cd1b8=0181654207606800318d2c621bde1ac6fa623f8622adaef53b2a8fd276f9ed7c375ce6a03923770c94b19b3f35024dd1f80b989e69; Path=/; Domain=.www.digikala.com;
+Strict-Transport-Security:
+max-age=31536000; includeSubDomains
+X-Cache:
+MISS
+X-Cache-Hits:
+0
+X-DK-Request-ID:
+0e8b07a10ec1b800428ad1270e0b4dfa
+X-DK-Server-ID:
+ir-afb-v05
+X-Edge-Server:
+SN-K8s/SN-K8s-61
+x-render-agent:
+desktop

@@ -1,0 +1,100 @@
+request:
+
+Method: GET
+URL
+https://api.digikala.com/v1/providers-products/?category_code=mobile-phone&page=1
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+_sp_ses.13cb=*; PHPSESSID=440vcv0i10sgq7hbpchnbcgnn8; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; tracker_session=3JVKeHo; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768940477..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.3; TS01b9d479=01816542078b3bc310a1615bf99a96bbb95d08ee2dafbfbe401e9ddbfaccb7c8fd561726c3fbce7272ee93970bb539d8f296d00fc3f8b9a2be2f78a0ed3c935a146740a3c76def97706d7b0ff6bedeb0565ccaadd5
+Host:
+api.digikala.com
+Origin:
+https://www.digikala.com
+Referer:
+https://www.digikala.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Web-Client:
+desktop
+X-Web-Client-Id:
+web
+X-Web-Optimize-Response:
+1
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+Authorization,x-web-city-id,x-web-client-id,x-web-client,x-web-global-user-id,x-web-optimize-response,x-web-session-id,content-type,location-area
+Access-Control-Allow-Methods:
+GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin:
+https://www.digikala.com
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Content-Encoding:
+gzip
+Content-Type:
+application/json
+Date:
+Tue, 20 Jan 2026 20:20:25 GMT
+Expires:
+Tue, 20 Jan 2026 20:20:24 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.159
+Set-Cookie:
+tracker_glob_new=arsALkF; expires=Wed, 25-Dec-2030 20:20:25 GMT; Max-Age=155520000; path=/; domain=digikala.com; secure; httponly; samesite=none
+Set-Cookie:
+tracker_session=3JVKeHo; expires=Tue, 20-Jan-2026 20:50:25 GMT; Max-Age=1800; path=/; secure; httponly; samesite=none
+Set-Cookie:
+TS01b9d479=01816542078b3bc310a1615bf99a96bbb95d08ee2dafbfbe401e9ddbfaccb7c8fd561726c3fbce7272ee93970bb539d8f296d00fc3f8b9a2be2f78a0ed3c935a146740a3c76def97706d7b0ff6bedeb0565ccaadd5; Path=/;
+Set-Cookie:
+TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; path=/; domain=digikala.com
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Accept-Encoding
+X-DK-Request-ID:
+193fd40dfc6632f81efde551ea98b93d
+X-DK-Server-ID:
+ir-asm-e02
+X-Edge-Server:
+SN-K8s-Promotion-Salazar/SN-RMZ-48C-158
+
+response body:
+
+{
+  "status": 200,
+  "data": []
+}

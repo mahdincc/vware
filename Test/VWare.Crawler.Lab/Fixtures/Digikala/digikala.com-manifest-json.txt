@@ -1,0 +1,83 @@
+request:
+
+Method: GET
+URL
+https://www.digikala.com/manifest.json
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+www.digikala.com
+If-Modified-Since:
+Wed, 14 Jan 2026 08:56:33 GMT
+If-None-Match:
+W/"69675a41-284"
+Referer:
+https://www.digikala.com/search/category-mobile-phone/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+manifest
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 304 Not Modified
+Headers
+Age:
+83
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Date:
+Tue, 20 Jan 2026 20:19:49 GMT
+ETag:
+W/"69675a41-284"
+Expires:
+Tue, 20 Jan 2026 20:19:48 GMT
+Last-Modified:
+Wed, 14 Jan 2026 08:56:33 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.000
+Set-Cookie:
+TS010cd1b8=01816542074fbf2eeda565fbaf531a80f72451d25d2600706fe9676c82a255b2a59fea57c347c9d727633710c1cf1a1fa123f50693; Path=/; Domain=.www.digikala.com;
+Strict-Transport-Security:
+max-age=31536000; includeSubDomains
+Vary:
+Accept-Encoding
+X-Backend:
+csr-1
+X-Cache:
+HIT
+X-Cache-Hits:
+1
+X-DK-Cache:
+HIT
+X-DK-Request-ID:
+c45d5de95ea127a3503bda58bba9323a
+X-DK-Server-ID:
+ir-afb-v06
+X-Edge-Server:
+SN-K8s/SN-K8s-75
+x-render-agent:
+mobile

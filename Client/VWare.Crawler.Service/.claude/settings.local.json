@@ -23,7 +23,9 @@
       "Bash(timeout 60 dotnet run:*)",
       "Bash(timeout 600 dotnet run:*)",
       "Bash(test:*)",
-      "Bash(sqlcmd:*)"
+      "Bash(sqlcmd:*)",
+      "Bash(dotnet publish:*)",
+      "Bash(du -sh:*)"
     ]
   }
 }

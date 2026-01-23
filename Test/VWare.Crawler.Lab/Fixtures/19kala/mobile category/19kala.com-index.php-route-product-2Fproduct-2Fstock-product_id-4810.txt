@@ -1,0 +1,67 @@
+request:
+
+Method: GET
+URL
+https://www.19kala.com/index.php?route=product%2Fproduct%2Fstock&product_id=4810
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+PHPSESSID=ui5vd314q46obd6l8f73aqmla3; language=fa; currency=TOM; username=19pro; jrv=4810%2C5581
+Host:
+www.19kala.com
+Referer:
+https://www.19kala.com/xiaomi-mi-11i-5g-256gb
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Requested-With:
+XMLHttpRequest
+
+response:
+
+Status: 200 OK
+Headers
+cache-control:
+no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+Connection:
+Keep-Alive
+content-encoding:
+br
+content-length:
+23
+content-type:
+text/html; charset=UTF-8
+date:
+Fri, 23 Jan 2026 11:50:11 GMT
+expires:
+Thu, 19 Nov 1981 08:52:00 GMT
+Keep-Alive:
+timeout=5, max=100
+pragma:
+no-cache
+set-cookie:
+;SameSite=None;Secure
+vary:
+Accept-Encoding
+
+response body:
+
+موجود نیست

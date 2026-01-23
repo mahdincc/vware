@@ -1,0 +1,122 @@
+request:
+
+Method: GET
+URL
+https://api.digikala.com/v1/dictionaries/?hashes%5B0%5D=854520e5da5b50175e401c36b8002ecc&hashes%5B1%5D=f4c45149616fabceedc06356e3278d8b&hashes%5B2%5D=4ee2c70608fae0b62a7aefe875e714e1&hashes%5B3%5D=960ddd442f4ec92a0bfa731ebbedde5b&hashes%5B4%5D=f4884ba721f000a146c776bf4047c24e&hashes%5B5%5D=84a5693bfa24ccaceb74eb40f4b38758&hashes%5B6%5D=2ea0f9b20be91246b5165aba96fc4493&hashes%5B7%5D=787b9c7d8c3c994a338d82772a0a799c&hashes%5B8%5D=8f518757777a2bb85a316b5fd36fbd24&types%5B0%5D=states&types%5B1%5D=cities&types%5B2%5D=user_jobs&types%5B3%5D=mega_menu&types%5B4%5D=universal&types%5B5%5D=category_tree&types%5B6%5D=districts&types%5B7%5D=seo_content&types%5B8%5D=superapp_services
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+_sp_ses.13cb=*; PHPSESSID=440vcv0i10sgq7hbpchnbcgnn8; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; tracker_session=3JVKeHo; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768940477..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.3; TS01b9d479=01816542078b3bc310a1615bf99a96bbb95d08ee2dafbfbe401e9ddbfaccb7c8fd561726c3fbce7272ee93970bb539d8f296d00fc3f8b9a2be2f78a0ed3c935a146740a3c76def97706d7b0ff6bedeb0565ccaadd5
+Host:
+api.digikala.com
+Origin:
+https://www.digikala.com
+Referer:
+https://www.digikala.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Web-Client:
+desktop
+X-Web-Client-Id:
+web
+X-Web-Optimize-Response:
+1
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+Authorization,x-web-city-id,x-web-client-id,x-web-client,x-web-global-user-id,x-web-optimize-response,x-web-session-id,content-type,location-area
+Access-Control-Allow-Methods:
+GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin:
+https://www.digikala.com
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Content-Encoding:
+gzip
+Content-Type:
+application/json
+Date:
+Tue, 20 Jan 2026 20:19:50 GMT
+Expires:
+Tue, 20 Jan 2026 20:19:49 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.000
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Accept-Encoding
+X-DK-Cache:
+HIT
+X-DK-Request-ID:
+345c40b9c1f72a59f7ce028aa54d77ba
+X-DK-Server-ID:
+ir-asm-e01
+X-Edge-Server:
+SN-K8s-Promotion-Salazar/SN-BHT-36C-226
+
+response body:
+
+{
+  "status": 200,
+  "data": [
+    {
+      "type": "states"
+    },
+    {
+      "type": "cities"
+    },
+    {
+      "type": "user_jobs"
+    },
+    {
+      "type": "mega_menu"
+    },
+    {
+      "type": "universal"
+    },
+    {
+      "type": "category_tree"
+    },
+    {
+      "type": "districts"
+    },
+    {
+      "type": "seo_content"
+    },
+    {
+      "type": "superapp_services"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+Farnaa sitemap
+
+This XML file does not appear to have any style information associated with it. The document tree is shown below.
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+<loc>https://farnaa.com/product-sitemap.xml</loc>
+<lastmod>2026-01-20T18:04:22.5+00:00</lastmod>
+<changefreq>always</changefreq>
+<priority>1.0</priority>
+</url>
+<url>
+<loc>https://farnaa.com/brand-sitemap.xml</loc>
+<lastmod>2026-01-20T18:04:22.5+00:00</lastmod>
+<changefreq>monthly</changefreq>
+<priority>1.0</priority>
+</url>
+<url>
+<loc>https://farnaa.com/category-sitemap.xml</loc>
+<lastmod>2026-01-20T18:04:22.5+00:00</lastmod>
+<changefreq>monthly</changefreq>
+<priority>1.0</priority>
+</url>
+<url>
+<loc>https://farnaa.com/category-seri-sitemap.xml</loc>
+<lastmod>2026-01-20T18:04:22.5+00:00</lastmod>
+<changefreq>monthly</changefreq>
+<priority>1.0</priority>
+</url>
+<url>
+<loc>https://farnaa.com/page-sitemap.xml</loc>
+<lastmod>2026-01-20T18:04:22.5+00:00</lastmod>
+<changefreq>monthly</changefreq>
+<priority>1.0</priority>
+</url>
+</urlset>

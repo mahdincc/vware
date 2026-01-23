@@ -1,0 +1,108 @@
+request:
+
+Method: POST
+URL
+https://tracker.digikala.com/com.snowplowanalytics.snowplow/tp2
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Content-Length:
+1395
+Content-Type:
+application/json; charset=UTF-8
+Cookie:
+_sp_ses.13cb=*; digikala-sp=0027eec2-42e0-425f-8645-335d02e319ab; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768940477..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.3
+Host:
+tracker.digikala.com
+Origin:
+https://www.digikala.com
+Referer:
+https://www.digikala.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+
+{
+  "schema": "iglu:com.snowplowanalytics.snowplow/payload_data/jsonschema/1-0-4",
+  "data": [
+    {
+      "e": "pv",
+      "url": "https://www.digikala.com/search/category-mobile-phone/",
+      "page": "/search/[categoryCode]",
+      "eid": "8cff7b7e-da2c-4824-a5ea-c216c85ca451",
+      "tv": "js-3.13.1",
+      "tna": "digikala",
+      "aid": "desktop",
+      "p": "web",
+      "cookie": "1",
+      "cs": "UTF-8",
+      "lang": "en-US",
+      "res": "1536x864",
+      "cd": "24",
+      "dtm": "1768940477326",
+      "vp": "1036x703",
+      "ds": "1028x1859",
+      "vid": "1",
+      "sid": "af712851-0fea-42c0-b707-6da52d6179ff",
+      "duid": "b2352ee3-b6fa-4bf5-a669-8e25c7daf47f",
+      "cx": "eyJzY2hlbWEiOiJpZ2x1OmNvbS5zbm93cGxvd2FuYWx5dGljcy5zbm93cGxvdy9jb250ZXh0cy9qc29uc2NoZW1hLzEtMC0wIiwiZGF0YSI6W3sic2NoZW1hIjoiaWdsdTpjb20uZGlnaWthbGEvYWN0b3IvanNvbnNjaGVtYS8xLTAtMCIsImRhdGEiOnsiemFrYXJpYV9pZCI6WyIyMjllYTFhMjMzMzU2YjExNDk4NGNmOWZhMmVjZDNmZiIsIjQ5MDViMThmNjQ2OTVlNmRiZmQ3MzlkMjBhNGFlMmMwIiwiZjBmZDgwMTA3MjMzZmE2MDQ2Nzk3NzlkN2UxMjE3MTAiLCIzNzEzNmZkYzIxZTBiNzgyMjExY2NhYzhjMmQ3YmU2MyJdLCJicm93c2VyX25hbWUiOiJDaHJvbWUiLCJpZCI6bnVsbH19LHsic2NoZW1hIjoiaWdsdTpjb20uZGlnaWthbGEvdGFyZ2V0L2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7fX0seyJzY2hlbWEiOiJpZ2x1OmNvbS5kaWdpa2FsYS9ib2R5L2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7InZlcnNpb24iOjIsInBhZ2VfdHlwZSI6ImNhdGVnb3J5X3NlYXJjaCJ9fSx7InNjaGVtYSI6ImlnbHU6Y29tLnNub3dwbG93YW5hbHl0aWNzLnNub3dwbG93L3dlYl9wYWdlL2pzb25zY2hlbWEvMS0wLTAiLCJkYXRhIjp7ImlkIjoiOTY2NTIwYTUtYjFlMS00Njg4LWJiNjItMDg5NzIwYzQ5MjU0In19XX0",
+      "stm": "1768940477330"
+    }
+  ]
+}
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://www.digikala.com
+Alt-Svc:
+h3=":443"; ma=86400
+Connection:
+keep-alive
+Content-Length:
+2
+Content-Type:
+text/plain; charset=UTF-8
+Date:
+Tue, 20 Jan 2026 20:19:50 GMT
+P3p:
+policyref="/w3c/p3p.xml", CP="NOI DSP COR NID PSA OUR IND COM NAV STA"
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.004
+Set-Cookie:
+digikala-sp=0027eec2-42e0-425f-8645-335d02e319ab; Expires=Wed, 20 Jan 2027 20:19:50 GMT; Path=/; Secure; HttpOnly; SameSite=None
+test:
+tst
+X-DK-Request-ID:
+559f1f18b9ba6c29419fbdd9af87b52b
+X-DK-Server-ID:
+ir-asm-e01
+
+response body:
+
+ok

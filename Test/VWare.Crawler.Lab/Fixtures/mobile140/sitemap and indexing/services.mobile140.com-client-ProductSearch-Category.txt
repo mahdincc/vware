@@ -1,0 +1,2864 @@
+request:
+
+Method: POST
+URL
+https://services.mobile140.com/client/ProductSearch/Category
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Authorization:
+Bearer undefined
+Connection:
+keep-alive
+Content-Length:
+156
+Content-Type:
+application/json
+Domain:
+mobile140.com
+Host:
+services.mobile140.com
+Origin:
+https://mobile140.com
+Referer:
+https://mobile140.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+request body:
+
+
+{
+  "category": "mobile",
+  "title": null,
+  "brands": null,
+  "propertyOptionIds": null,
+  "minAmount": null,
+  "maxAmount": null,
+  "inStock": false,
+  "order": 3,
+  "page": 1,
+  "pageSize": 12
+}
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Origin:
+https://mobile140.com
+Content-Type:
+application/json; charset=utf-8
+Date:
+Wed, 21 Jan 2026 22:40:00 GMT
+H-Real-IP:
+37.221.60.32
+Server:
+Microsoft-IIS/10.0
+Transfer-Encoding:
+chunked
+Vary:
+Origin
+
+response body:
+
+{
+  "data": {
+    "products": {
+      "items": [
+        {
+          "id": 136715,
+          "slug": "samsung-galaxy-a07-128gb-ram-4gb-mobile-phone-with-charger",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A07 ظرفیت 128 گیگابایت رم 4 گیگابایت | دارای شارژر",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 221927,
+              "optionId": 68614,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 14199000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 221928,
+              "optionId": 68619,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 14099000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 221929,
+              "optionId": 68624,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 13999000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "b6f1ae10-5e0c-422c-8261-285cd4563aca.png",
+            "711a55b8-e23d-4e73-a60b-e158f8ce3c53.jpg",
+            "6ca9f566-cba9-4bcb-a488-2a108f62f1bd.jpg",
+            "b7560503-adb7-4190-a535-f01bf1b417ad.jpg",
+            "219fb60b-9661-4caa-a283-2b2e5b033393.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 4 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 136716,
+          "slug": "samsung-galaxy-a07-128gb-ram-6gb-mobile-phone-with-charger",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A07 ظرفیت 128 گیگابایت رم 6 گیگابایت | دارای شارژر",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 221930,
+              "optionId": 68629,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 17099000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 221931,
+              "optionId": 68634,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 16799000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 221932,
+              "optionId": 68639,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 16899000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "17e50dd3-fd7f-42e8-9748-48123149b8a6.png",
+            "5d80c831-d94d-4c5b-b224-ca7749b61c81.jpg",
+            "334634b4-1e8b-43c4-885f-0538b23b78c5.jpg",
+            "77cce0a1-4546-41ad-b0fc-c58baff751fc.jpg",
+            "8f7898bb-ccba-4984-a284-63bf8824450c.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 128 گیگابایت",
+            "حافظه رم RAM : 6 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126643,
+          "slug": "hanofer-235-2024-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل 2024 235",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211773,
+              "optionId": 54527,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Orange",
+                  "display": "نارنجی",
+                  "color": "{\"r\":255,\"g\":112,\"b\":36,\"a\":1}"
+                }
+              ],
+              "amount": 1949000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211782,
+              "optionId": 54536,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 1949000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211783,
+              "optionId": 54537,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Navy Blue",
+                  "display": "سرمه ای",
+                  "color": "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+                }
+              ],
+              "amount": 1949000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211784,
+              "optionId": 54538,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 1799000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211802,
+              "optionId": 54754,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": 1949000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "0579d5cd-605b-4f63-8830-46337d81ee58.png",
+            "e8ceef9b-96ea-452e-9527-245c43d95707.png",
+            "6d987e75-0978-4c3b-a3e5-4cc78fd6f1b5.png",
+            "7bf94736-ae31-4722-9ac7-d33e4317acc6.jpg",
+            "1b3fcdbc-42bb-4679-9982-69782ac1a638.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : mtk6261D",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات",
+            "توضیحات فروش : مشتریان گرامی این محصول به دلیل نوسان قیمت امکان مرجوعی و انصراف از خرید ندارد لطفا در خرید خود دقت نمایید"
+          ],
+          "attributes": [
+            "{\"r\":255,\"g\":112,\"b\":36,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126644,
+          "slug": "hanofer-215-2024-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل 2024 215",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211774,
+              "optionId": 54528,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 1599000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211780,
+              "optionId": 54534,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Orange",
+                  "display": "نارنجی",
+                  "color": "{\"r\":255,\"g\":112,\"b\":36,\"a\":1}"
+                }
+              ],
+              "amount": 1749000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211781,
+              "optionId": 54535,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 1749000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211803,
+              "optionId": 54755,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Navy Blue",
+                  "display": "سرمه ای",
+                  "color": "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+                }
+              ],
+              "amount": 1749000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211804,
+              "optionId": 54756,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": 1749000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "f0854368-7db0-48ce-a6d2-1939ef02957c.png",
+            "d87ade06-cec4-44a9-a944-9fb414a2425b.png",
+            "bdb8b727-db9e-454d-99cf-6a156fa70055.png",
+            "07b9d77c-65fe-4779-9e08-5594ec875b8e.png",
+            "2f2948eb-098b-458e-834a-beb3c93c1a44.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : MTK6261",
+            "کیبورد فارسی : دارد",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":255,\"g\":112,\"b\":36,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}",
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126640,
+          "slug": "hanofer-2720n-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل 2720N",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211770,
+              "optionId": 54524,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Red",
+                  "display": "قرمز",
+                  "color": "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211775,
+              "optionId": 54529,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 944000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211776,
+              "optionId": 54530,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211777,
+              "optionId": 54531,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211778,
+              "optionId": 54532,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Light Silver",
+                  "display": "خاکستری روشن",
+                  "color": "{\"r\":224,\"g\":226,\"b\":224,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211787,
+              "optionId": 54541,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Light Blue",
+                  "display": "آبی روشن",
+                  "color": "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "683c3a8f-d5db-45b8-9d89-7a4967d61e15.png",
+            "5e3e8d7b-6998-4df1-af77-30eaeed2fb7b.png",
+            "986ffb89-01cd-45f8-830e-e2b6ff07d601.png",
+            "8c396d84-fa06-4a2f-9906-405d8775fecf.png",
+            "571749a5-2c4b-439a-9096-986beceacc0a.png"
+          ],
+          "properties": [
+            "پردازنده CPU : MTK6261",
+            "کیبورد فارسی : دارد",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات"
+          ],
+          "attributes": [
+            "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}",
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":224,\"g\":226,\"b\":224,\"a\":1}",
+            "{\"r\":148,\"g\":217,\"b\":255,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126642,
+          "slug": "hanofer-b210-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل B210",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211772,
+              "optionId": 54526,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 944000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211779,
+              "optionId": 54533,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Navy Blue",
+                  "display": "سرمه ای",
+                  "color": "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+                }
+              ],
+              "amount": 899000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "0e0a4530-a4af-4abd-9d30-7172c77d61d1.png",
+            "e4b45339-5d53-4fa0-b58c-e99e02b31a4b.png",
+            "5acdf31a-6940-4ffc-9c67-6b4567f7ac9b.jpg",
+            "146de4cd-4226-4c61-8ff4-b62637bfecfc.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : MediaTek MTK6261",
+            "کیبورد فارسی : دارد",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":5,\"g\":54,\"b\":146,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126679,
+          "slug": "samsung-galaxy-a07-64gb-ram-4gb-mobile-phone-whit-charger",
+          "title": "گوشی موبایل سامسونگ مدل Galaxy A07 ظرفیت 64 گیگابایت رم 4 گیگابایت | دارای شارژر",
+          "categoryId": 10027,
+          "categoryFullName": "گوشی موبایل >> گوشی سامسونگ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211844,
+              "optionId": 58354,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 12099000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211845,
+              "optionId": 58359,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Lilac",
+                  "display": "یاسی",
+                  "color": "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}"
+                }
+              ],
+              "amount": 12333000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211846,
+              "optionId": 58364,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": 12099000,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "9d03c9ef-c7cc-48bf-b576-e03e5a244df4.png",
+            "ff750bec-8551-4393-b9b2-bd196de2e524.jpg",
+            "e32ca8ea-1b59-477d-9fbf-22ada65787e6.jpg",
+            "23642206-6fd7-4ba4-a775-ff9d2fc23b01.jpg",
+            "f6c1d3ee-1d46-423a-b9a2-091d05a1630b.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G99 (6 nm)",
+            "ظرفیت حافظه داخلی : 64 گیگابایت",
+            "حافظه رم RAM : 4 گیگابایت",
+            "توضیحات پرداخت : ",
+            "فناوری صفحه نمایش : PLS LCD"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":200,\"g\":162,\"b\":200,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126671,
+          "slug": "xiaomi-redmi-note-14-pro-256gb-ram-8gb-mobile-phone-xiiy",
+          "title": "گوشی موبایل شیائومی مدل Redmi Note 14 Pro ظرفیت 256 گیگابایت رم 8 گیگابایت - جعبه کوچک",
+          "categoryId": 10028,
+          "categoryFullName": "گوشی موبایل >> گوشی شیائومی",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 211831,
+              "optionId": 58329,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                },
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                }
+              ],
+              "amount": 32499000,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 211832,
+              "optionId": 58334,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                },
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                }
+              ],
+              "amount": 27900000,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 211833,
+              "optionId": 58339,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "رنگ",
+                  "name": "Purple",
+                  "display": "بنفش",
+                  "color": "{\"r\":152,\"g\":54,\"b\":217,\"a\":1}"
+                },
+                {
+                  "title": "گارانتی",
+                  "name": "18 Months Warranty",
+                  "display": "گارانتی 18 ماهه",
+                  "color": null
+                }
+              ],
+              "amount": 32299000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "c3ff6efd-035d-4e17-8abd-31d16b813d04.png",
+            "682617a6-8a1f-487f-9582-b60b5e45f109.png",
+            "0c90720d-2afe-4b64-9c91-04c3d31a56cc.webp",
+            "a2391daf-e3ba-4caf-aa31-b8c88f403c8a.png",
+            "3ab0a3dc-a9bf-4e73-af89-d62024b37852.webp"
+          ],
+          "properties": [
+            "پردازنده CPU : Mediatek Helio G100 Ultra (6 nm)",
+            "ظرفیت حافظه داخلی : 256 گیگابایت",
+            "حافظه رم RAM : 8 گیگابایت",
+            "توضیحات فروش : مشتریان گرامی این محصول به دلیل نوسان قیمت امکان مرجوعی و انصراف از خرید ندارد لطفا در خرید خود دقت نمایید",
+            "توضیحات پرداخت : "
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":152,\"g\":54,\"b\":217,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126021,
+          "slug": "hanofer-330-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل 330",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 210565,
+              "optionId": 45098,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210593,
+              "optionId": 45130,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Turquoise",
+                  "display": "فیروزه ای",
+                  "color": "{\"r\":0,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210594,
+              "optionId": 45131,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "grey",
+                  "display": "طوسی",
+                  "color": "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210595,
+              "optionId": 45132,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Red",
+                  "display": "قرمز",
+                  "color": "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 210596,
+              "optionId": 45133,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Purple",
+                  "display": "بنفش",
+                  "color": "{\"r\":152,\"g\":54,\"b\":217,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "5c4274d9-e292-40e7-8d71-b580985af307.jpg",
+            "3d72bc9c-a9cd-49f7-b0fb-4c19260efe69.jpg",
+            "ca61eaa0-4f46-43a4-9344-4e15ebed3194.jpg",
+            "565d2c76-1ba3-4b24-a354-ca6dc536c1a7.jpg",
+            "bc9c918a-8e18-4caf-8bc8-efbf705afb45.jpg"
+          ],
+          "properties": [
+            "پردازنده CPU : مدیاتک MTK6261m",
+            "کیبورد فارسی : دارد",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":0,\"g\":255,\"b\":255,\"a\":1}",
+            "{\"r\":128,\"g\":128,\"b\":128,\"a\":1}",
+            "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}",
+            "{\"r\":152,\"g\":54,\"b\":217,\"a\":1}"
+          ]
+        },
+        {
+          "id": 126022,
+          "slug": "hanofer-335-mobile-phone",
+          "title": "گوشی موبایل هانوفر مدل 335",
+          "categoryId": 10034,
+          "categoryFullName": "گوشی موبایل >> گوشی هانوفر",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 210566,
+              "optionId": 45099,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Black",
+                  "display": "مشکی",
+                  "color": "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 210597,
+              "optionId": 45134,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "White",
+                  "display": "سفید",
+                  "color": "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "noStock"
+            },
+            {
+              "id": 210598,
+              "optionId": 45135,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Turquoise",
+                  "display": "فیروزه ای",
+                  "color": "{\"r\":0,\"g\":255,\"b\":255,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210599,
+              "optionId": 45136,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Green",
+                  "display": "سبز",
+                  "color": "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "inStock"
+            },
+            {
+              "id": 210600,
+              "optionId": 45137,
+              "isShowPrice": false,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [
+                {
+                  "title": "گارانتی",
+                  "name": "18-month warranty + 3-month unconditional replacement",
+                  "display": "گارانتی 18 ماهه + 3 ماه تعویض بی قیدو شرط",
+                  "color": null
+                },
+                {
+                  "title": "رنگ",
+                  "name": "Red",
+                  "display": "قرمز",
+                  "color": "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}"
+                }
+              ],
+              "amount": null,
+              "remain": null,
+              "stock": "noStock"
+            }
+          ],
+          "images": [
+            "3ce0ea1c-4ef8-4f3a-a16b-8feaa7b42e16.png",
+            "6790e621-9a88-4593-8291-e277963d9701.png",
+            "bad2d644-7adc-45ea-aed6-9d34886eb32e.png",
+            "0484ebf9-f05b-4774-a2a9-617e77194612.png",
+            "2cb021e7-a09b-4ab3-871f-7e5e1d6bcd2b.png"
+          ],
+          "properties": [
+            "پردازنده CPU : MTK6261m",
+            "کیبورد فارسی : دارد",
+            "ظرفیت حافظه داخلی : 32 مگابایت",
+            "نوع گوشی : دکمه‌ای",
+            "حافظه رم RAM : 32 مگابایات"
+          ],
+          "attributes": [
+            "{\"r\":0,\"g\":0,\"b\":0,\"a\":1}",
+            "{\"r\":255,\"g\":255,\"b\":255,\"a\":1}",
+            "{\"r\":0,\"g\":255,\"b\":255,\"a\":1}",
+            "{\"r\":14,\"g\":138,\"b\":0,\"a\":1}",
+            "{\"r\":255,\"g\":1,\"b\":1,\"a\":1}"
+          ]
+        },
+        {
+          "id": 125632,
+          "slug": "blue-digard",
+          "title": "بیمه موبایل دیگارد آبی",
+          "categoryId": 20599,
+          "categoryFullName": "گوشی موبایلبیمه موبایل دیگارد >> ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209228,
+              "optionId": 42963,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [],
+              "amount": 1999000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "96ed4ccc-1e0d-4349-9a01-9728b0854b49.png",
+            "8af34373-87d6-4671-b2e6-089331f5e60b.webp",
+            "079c3da4-d749-4e51-b477-5f9002ce3637.png",
+            "61212ec5-5eb1-462e-82d3-bd0857fbc1a9.png"
+          ],
+          "properties": [
+            "پردازنده CPU : ",
+            "شرکت بیمه کننده : بیمه میهن",
+            "نیاز به فعال‌سازی : دارد",
+            "نام و نوع بیمه : دیگارد آبی",
+            "وضعیت کارکرد محصول : آکبند ، کارکرده"
+          ],
+          "attributes": []
+        },
+        {
+          "id": 125633,
+          "slug": "orange-digard",
+          "title": "بیمه موبایل دیگارد نارنجی",
+          "categoryId": 20599,
+          "categoryFullName": "گوشی موبایلبیمه موبایل دیگارد >> ",
+          "commentCount": null,
+          "ratingCount": null,
+          "ratingAverage": null,
+          "variants": [
+            {
+              "id": 209229,
+              "optionId": 42965,
+              "isShowPrice": true,
+              "rebate": {
+                "rebate": null,
+                "amount": 0
+              },
+              "attributes": [],
+              "amount": 1199000,
+              "remain": null,
+              "stock": "inStock"
+            }
+          ],
+          "images": [
+            "5d415a9b-0676-4740-be92-bda2e47774c8.png",
+            "7aa5dd31-ecbb-457c-8eea-a21a0e30901e.png",
+            "3af52563-6cdd-4f9a-8ff8-908299663c84.png"
+          ],
+          "properties": [
+            "پردازنده CPU : ",
+            "شرکت بیمه کننده : بیمه میهن",
+            "نیاز به فعال‌سازی : دارد",
+            "نام و نوع بیمه : دیگارد نارنجی",
+            "وضعیت کارکرد محصول : آکبند ، کارکرده"
+          ],
+          "attributes": []
+        }
+      ],
+      "page": 1,
+      "pageSize": 12,
+      "total": 402,
+      "pageCount": 34,
+      "firstIndex": 1,
+      "lastIndex": 12
+    },
+    "category": {
+      "category": {
+        "name": "mobile",
+        "display": "گوشی موبایل",
+        "fullName": "گوشی موبایل",
+        "slug": null,
+        "file": "e64a41be-13e7-42bb-9320-3b83c65c6522.svg",
+        "body": "<h2><span style=\"font-size: 18px\">خرید گوشی موبایل از موبایل 140</span></h2><p><span style=\"font-size: 15px\">گوشی موبایل امروز فقط یک وسیله ارتباطی نیست؛ بخش جدایی‌ناپذیر از زندگی روزمره ماست. از تماس و پیام‌رسانی گرفته تا خرید اینترنتی، کارهای بانکی، آموزش آنلاین، تولید محتوا و سرگرمی، همه در گوشی خلاصه شده است. به همین دلیل، انتخاب درست و آگاهانه گوشی اهمیت زیادی دارد.</span></p><p><span style=\"font-size: 15px\">در فروشگاه اینترنتی موبایل 140 می‌توانید انواع گوشی موبایل را با مشخصات کامل، تصاویر واقعی، ویدئو آنباکس، نظرات کاربران و ابزار مقایسه، بررسی کنید و با خیالی آسوده خرید کنید.</span></p><h2><br><span style=\"font-size: 18px\">برترین برندهای گوشی موبایل</span></h2><p><span style=\"font-size: 14px\">تقریبا همه از بهترین برندهای گوشی در جهان آکاه هستید. در لیست زیر برندهایی که موبایل 140 محصولات آنها را عرضه می‌کند، نمایش داده شده است.</span></p><h3><br><span style=\"font-size: 17px\">گوشی اپل (آیفون)</span></h3><p><span style=\"font-size: 14px\">گوشی‌های اپل همواره نماد کیفیت، نوآوری و امنیت در بازار موبایل بوده‌اند. طراحی منحصربه‌فرد، هماهنگی عالی سخت‌افزار و نرم‌افزار و سیستم‌عامل iOS باعث شده آیفون یکی از محبوب‌ترین انتخاب‌ها برای کاربران باشد. بسیاری از افراد به دلیل ثبات بالا، عملکرد سریع و طول عمر طولانی، آیفون را به‌عنوان گوشی اصلی خود انتخاب می‌کنند. در موبایل 140 امکان بررسی دقیق </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-iphone-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی آیفون</strong></span></a><span style=\"font-size: 14px\"> و مقایسه مدل‌های مختلف وجود دارد تا بتوانید انتخابی آگاهانه و مطابق با نیاز و بودجه خود داشته باشید.</span></p><h3><br><span style=\"font-size: 17px\">گوشی سامسونگ</span></h3><p><span style=\"font-size: 14px\">سامسونگ به‌عنوان یکی از بزرگ‌ترین برندهای موبایل در جهان، طیف وسیعی از گوشی‌ها را برای همه سلیقه‌ها و بودجه‌ها عرضه می‌کند. چه به‌دنبال یک گوشی اقتصادی برای کارهای روزمره باشید و چه بخواهید پرچمداری قدرتمند برای عکاسی و کارهای سنگین داشته باشید، سامسونگ گزینه‌های متنوعی را ارائه می‌دهد. رابط کاربری اختصاصی این برند در کنار کیفیت ساخت بالا و تنوع در طراحی، باعث محبوبیت روزافزون آن شده است. در موبایل 140 می‌توانید </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-samsung-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی سامسونگ</strong></span></a><span style=\"font-size: 14px\"> را به‌صورت به‌روز مشاهده کرده و با دیگر برندها مقایسه کنید.</span></p><h3><br><span style=\"font-size: 17px\">گوشی شیائومی</span></h3><p><span style=\"font-size: 14px\">شیائومی طی سال‌های اخیر به‌سرعت توانسته جایگاه ویژه‌ای در بازار موبایل به‌دست آورد. دلیل اصلی محبوبیت این برند، ارائه گوشی‌هایی با امکانات پیشرفته و قیمت بسیار مناسب است. گوشی‌های شیائومی ترکیبی از طراحی مدرن، سخت‌افزار قدرتمند و امکانات نرم‌افزاری متنوع هستند که نیاز طیف گسترده‌ای از کاربران را برطرف می‌کنند. </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-xiaomi-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی شیائومی</strong></span></a><span style=\"font-size: 14px\"> نسبت به قابلیت‌های ارائه‌شده بسیار رقابتی است و همین موضوع باعث شده انتخابی محبوب برای کسانی باشد که به‌دنبال ارزش خرید بالا هستند.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 17px\">گوشی پوکو</span></h3><p><span style=\"font-size: 14px\">پوکو به‌عنوان یکی از زیربرندهای شیائومی، تمرکز اصلی خود را بر روی گوشی‌های قدرتمند و اقتصادی گذاشته است. این برند با ارائه سخت‌افزار قدرتمند و طراحی جذاب، توانسته به‌سرعت میان کاربران به محبوبیت برسد. گوشی‌های پوکو به‌خصوص برای کاربرانی که به بازی و استفاده سنگین علاقه دارند، انتخابی عالی محسوب می‌شوند. </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/label-poco-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی پوکو</strong></span></a><span style=\"font-size: 14px\"> در مقایسه با سایر برندها بسیار مقرون‌به‌صرفه است و موبایل 140 مجموعه متنوعی از آن‌ها را ارائه می‌دهد.</span></p><h3><br><span style=\"font-size: 17px\">گوشی هانوفر</span></h3><p><span style=\"font-size: 14px\">هانوفر یکی از برندهای نوظهور بازار موبایل است که با رویکرد ارائه گوشی‌های مقاوم و مقرون‌به‌صرفه توانسته توجه کاربران زیادی را به خود جلب کند. کیفیت ساخت بالا، طراحی ساده و امکانات متناسب با نیاز کاربران روزمره، از ویژگی‌های اصلی این برند است. بسیاری از خریداران به دلیل قیمت مناسب </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/hanofer-landing\"><span style=\"font-size: 14px\"><strong>گوشی هانوفر</strong></span></a><span style=\"font-size: 14px\"> در کنار گارانتی معتبر، این برند را به‌عنوان انتخابی اقتصادی و مطمئن در نظر می‌گیرند. در موبایل 140 امکان بررسی مشخصات و قیمت گوشی هانوفر به‌صورت شفاف و به‌روز وجود دارد.</span></p><h3><br><span style=\"font-size: 17px\">گوشی هواوی</span></h3><p><span style=\"font-size: 14px\">هواوی یکی از برندهای شناخته‌شده جهانی است که با تمرکز بر طراحی خاص، کیفیت بالا و نوآوری‌های گسترده در زمینه دوربین و باتری، توانسته جایگاه خود را در بازار تثبیت کند. این برند محصولات متنوعی برای کاربران مختلف ارائه می‌دهد؛ از گوشی‌های اقتصادی گرفته تا مدل‌های قدرتمند با امکانات پیشرفته. </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-huawei-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی هواوی</strong></span></a><span style=\"font-size: 14px\"> با توجه به امکانات و کیفیت ساخت آن بسیار منطقی است و همین باعث شده انتخابی مناسب برای کاربران حرفه‌ای و روزمره باشد. موبایل 140 مرجع مطمئنی برای مشاهده و خرید گوشی هواوی با بهترین قیمت است.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 17px\">گوشی گوگل (Pixel)</span></h3><p><span style=\"font-size: 14px\">گوشی‌های گوگل با نام پیکسل شناخته می‌شوند و تمرکز اصلی آن‌ها بر ارائه تجربه‌ای خالص از اندروید است. این برند به دلیل پشتیبانی نرم‌افزاری سریع، آپدیت‌های امنیتی منظم و دوربین‌های قدرتمند، محبوبیت زیادی میان کاربران پیدا کرده است. کسانی که به تجربه روان و پایدار در استفاده روزانه اهمیت می‌دهند، معمولاً گوشی‌های گوگل را انتخاب می‌کنند. </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-google-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی گوگل</strong></span></a><span style=\"font-size: 14px\"> در موبایل 140 به‌صورت شفاف و به‌روز درج شده و امکان مقایسه آن با دیگر برندها وجود دارد.</span></p><p>&nbsp;</p><h3><span style=\"font-size: 17px\">گوشی ناتینگ (Nothing Phone)</span></h3><p><span style=\"font-size: 14px\">ناتینگ فون یکی از خاص‌ترین برندهای بازار است که با طراحی منحصربه‌فرد و متفاوت خود توانسته جایگاه ویژه‌ای به دست آورد. این برند به‌خاطر ظاهر شفاف، نوآوری در طراحی و سخت‌افزار قدرتمند، انتخابی خاص‌پسند برای کاربرانی است که به دنبال گوشی‌های متفاوت هستند. </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://mobile140.com/product-search/category-nothing-phone\"><span style=\"font-size: 14px\"><strong>قیمت گوشی ناتینگ</strong></span></a><span style=\"font-size: 14px\"> در موبایل 140 رقابتی و به‌روز ارائه می‌شود تا کاربران بتوانند با خیال راحت انتخاب کنند.</span></p><p>&nbsp;</p><h2><span style=\"font-size: 14px\"><strong>دسته‌بندی قیمت گوشی موبایل</strong></span></h2><h3><span style=\"font-size: 14px\"><strong>خرید گوشی اقتصادی (زیر ۱۵ میلیون تومان)</strong></span></h3><ul><li style=\"font-size: 14px\">مناسب برای استفاده‌های روزمره مثل تماس، پیام‌رسان‌ها، شبکه اجتماعی.</li><li style=\"font-size: 14px\">مدل‌های شاخص:&nbsp;<strong>نوکیا اقتصادی</strong>،&nbsp;<strong>پوکو F/X</strong>، رده‌های پایه شیائومی.</li><li style=\"font-size: 14px\">مزایا: قیمت بسیار مناسب، مصرف باتری و نگهداری ساده.</li></ul><h3><span style=\"font-size: 14px\"><strong>خرید گوشی میان‌رده اقتصادی (۱۵ تا ۳۰ میلیون تومان)</strong></span></h3><h4>&nbsp;</h4><h4><span style=\"font-size: 14px\">تعادل بین قیمت و امکانات: پردازنده بهتر، دوربین با کیفیت قابل قبول</span></h4><ul><li style=\"font-size: 14px\">از جمله مدل‌های مطرح:&nbsp;<strong>شیائومی نوت ۱۳/۱۴</strong>،&nbsp;<strong>سامسونگ A-series</strong></li><li style=\"font-size: 14px\">گزینه‌ای عالی برای کاربران دقیق‌تر با قیمت منطقی و قابلیت‌های متنوع</li></ul><h3><span style=\"font-size: 14px\"><strong>خرید گوشی&nbsp;میان‌رده پیشرفته (۳۰ تا ۵۰ میلیون تومان)</strong></span></h3><ul><li><span style=\"font-size: 14px\">تجربه نزدیک به پرچمدار با ویژگی‌های برجسته:</span><ul><li style=\"font-size: 14px\">سخت‌افزار قدرتمند</li><li style=\"font-size: 14px\">صفحه‌نمایش ۹۰/۱۲۰ هرتزی</li><li style=\"font-size: 14px\">دوربین‌های چندگانه</li></ul></li><li style=\"font-size: 14px\">شامل: مدل‌های بالارده شیائومی، سامسونگ A56/A36 و برخی پوکو</li></ul><h3><span style=\"font-size: 14px\"><strong>خرید گوشی پرچمدار اقتصادی (۵۰ تا ۹۰ میلیون تومان)</strong></span></h3><ul><li><span style=\"font-size: 14px\">حس لوکس و عملکرد عالی، ولی بدون هزینه نهایی پرچمدار:</span><ul><li style=\"font-size: 14px\"><strong>سامسونگ S۲۴</strong></li><li style=\"font-size: 14px\">برخی مدل‌های پیشرفته شیائومی و پوکو</li></ul></li><li style=\"font-size: 14px\">مناسب کسانی که خواهان تجربه‌ای نزدیک به پرچمداران با بودجه کمتر هستند</li></ul><h3><span style=\"font-size: 14px\"><strong>خرید گوشی پرچمدار میان‌رده (۹۰ تا ۱۳۰ میلیون تومان)</strong></span></h3><ul><li><span style=\"font-size: 14px\">مدل‌های قدرتمند با تمام امکانات سطح بالا:</span><ul><li style=\"font-size: 14px\"><strong>سامسونگ S۲۵</strong></li><li style=\"font-size: 14px\"><strong>آیفون 16</strong></li></ul></li><li style=\"font-size: 14px\">قوی‌ترین سخت‌افزار، دوربین حرفه‌ای، طراحی بی‌نقص و به‌روزرسانی طولانی</li></ul><h3><span style=\"font-size: 14px\"><strong>خرید گوشی پرچمدار (بالای ۱۳۰ میلیون تومان)</strong></span></h3><ul><li><span style=\"font-size: 14px\">برای حرفه‌ای‌ها و کاربرانی که حداکثر توان گوشی را می‌خواهند:</span><ul><li style=\"font-size: 14px\"><strong>آیفون 16 پرومکس</strong></li><li style=\"font-size: 14px\"><strong>سامسونگ S۲۵ اولترا</strong></li></ul></li><li style=\"font-size: 14px\">قابلیت‌هایی مانند لنز پریسکوپ، نمایشگر بزرگ و باتری طولانی:</li></ul><p><span style=\"font-size: 14px\">به عنوان مثال در بازار امروز:</span></p><ul><li style=\"font-size: 14px\"><strong>Samsung S25 Ultra&nbsp;</strong>حدود ۱۱۰ تا 180 میلیون تومان<br>&nbsp;</li><li style=\"font-size: 14px\"><strong>Apple iPhone 16 Pro</strong>&nbsp;تا 180 میلیون تومان بسته به حافظه و رنگ آن</li></ul><h2><span style=\"font-size: 14px\"><strong>خدمات اختصاصی فروشگاه موبایل 140</strong></span></h2><ul><li style=\"font-size: 14px\"><strong>قیمت به‌روز گوشی‌ها&nbsp;</strong>به صورت لحظه‌ای</li><li style=\"font-size: 14px\"><strong>بیمه موبایل 140 (دیگارد)&nbsp;</strong>با پوشش تا ۸۵٪</li><li style=\"font-size: 14px\"><strong>خرید اقساطی گوشی&nbsp;</strong>با شرایط آسان</li><li style=\"font-size: 14px\"><strong>ارسال سریع و پشتیبانی اختصاصی</strong></li></ul><h2><span style=\"font-size: 14px\"><strong>چرا از موبایل 140 خرید کنیم؟</strong></span></h2><p><span style=\"font-size: 14px\">فروشگاه موبایل 140 با بیش از ۲۰ سال سابقه فعالیت در بازار موبایل ایران، یکی از معتبرترین مراجع برای خرید انواع گوشی موبایل و لوازم جانبی محسوب می‌شود. این فروشگاه با همکاری مستقیم با برترین شرکت‌های واردکننده و گارانتی‌کننده گوشی، همواره اصل‌بودن و اعتبار کالاهای خود را تضمین کرده است. تمامی محصولات ارائه شده در موبایل 140 اورجینال بوده و با تنوع بالایی از برندها و لوازم جانبی در اختیار مشتریان قرار می‌گیرد. یکی از نقاط قوت این فروشگاه، ارسال سریع و قابل پیگیری سفارش‌هاست که باعث شده رضایت بالای کاربران را جلب کند. همچنین، تیم پشتیبانی موبایل 140 با ارائه مشاوره تخصصی، همواره آماده پاسخگویی به سوالات شما پیش از خرید است تا بتوانید انتخابی مطمئن و آگاهانه داشته باشید.</span></p><p><span style=\"font-size: 14px\">علاوه بر موارد ذکر شده، مفتخریم اعلام کنیم که حالا شما می‌توانید خرید گوشی قسطی خود را در فروشگاه موبایل 140 و به واسطه معتبرترین شرکت‌ها انجام دهید و از بهترین شرایط خرید اقساطی گوشی استفاده نمایید.</span></p><h4><span style=\"font-size: 14px\"><strong>جمع‌بندی نهایی</strong></span></h4><p><span style=\"font-size: 14px\">تفاوتی ندارد به‌دنبال خرید&nbsp;<strong>گوشی ساده، گوشی هوشمند، گوشی گیمینگ، گوشی آیفون، گوشی سامسونگ یا خرید گوشی شیائومی&nbsp;</strong>باشید، در&nbsp;<strong>فروشگاه موبایل 140&nbsp;</strong>تمام مدل‌ها با<strong>به صرفه‌ترین قیمت‌ها، بررسی تخصصی، و خدمات ویژه&nbsp;</strong>برای شما فراهم شده‌اند. همین حالا گوشی موردنظر خود را مقایسه، انتخاب و خرید کنید!</span></p>",
+        "seo": "{\"title\":\"خرید گوشی موبایل اقساطی +【مقایسه تخصصی قیمت و مشخصات فنی】\",\"description\":\"خرید گوشی موبایل؛ قیمت روز گوشی موبایل در انواع مدل ها و برندهای مختلف، خرید اقساطی گوشی، خرید گوشی سامسونگ، خرید گوشی اپل، خرید گوشی آیفون، خرید گوشی شیائومی\",\"robots\":[],\"canonical\":\"\",\"redirect\":{\"enabled\":false,\"type\":\"\",\"url\":\"\"},\"googleBotNewsIndex\":\"\",\"maxSnippet\":\"\",\"maxVideoPreview\":\"\",\"maxImagePreview\":\"\",\"focusKeyword\":[],\"mainKeyword\":\"\",\"schemas\":[],\"og\":{},\"social\":{\"facebook\":{\"title\":\"\",\"description\":\"\"},\"twitter\":{\"type\":\"\",\"title\":\"\",\"description\":\"\"}},\"customTags\":[]}",
+        "parameters": []
+      },
+      "properties": [
+        {
+          "id": 93854,
+          "display": "ظرفیت حافظه داخلی",
+          "options": [
+            {
+              "id": 63921,
+              "display": "1 ترابایت"
+            },
+            {
+              "id": 63922,
+              "display": "512 گیگابایت"
+            },
+            {
+              "id": 63923,
+              "display": "256 گیگابایت"
+            },
+            {
+              "id": 63924,
+              "display": "128 گیگابایت"
+            },
+            {
+              "id": 63925,
+              "display": "64 گیگابایت"
+            },
+            {
+              "id": 63926,
+              "display": "32 گیگابایت"
+            },
+            {
+              "id": 63927,
+              "display": "16 گیگابایت"
+            },
+            {
+              "id": 63929,
+              "display": "4 گیگابایت"
+            },
+            {
+              "id": 63934,
+              "display": "128 مگابایت"
+            },
+            {
+              "id": 63937,
+              "display": "64 مگابایت"
+            },
+            {
+              "id": 63940,
+              "display": "32 مگابایت"
+            },
+            {
+              "id": 63943,
+              "display": "16 مگابایت"
+            },
+            {
+              "id": 63945,
+              "display": "8 مگابایت"
+            },
+            {
+              "id": 64067,
+              "display": "24 مگابایت"
+            },
+            {
+              "id": 64265,
+              "display": "4 مگابایت"
+            }
+          ]
+        },
+        {
+          "id": 93855,
+          "display": "حافظه رم RAM",
+          "options": [
+            {
+              "id": 63949,
+              "display": "12 گیگابایت"
+            },
+            {
+              "id": 63950,
+              "display": "8 گیگابایت"
+            },
+            {
+              "id": 63951,
+              "display": "6 گیگابایت"
+            },
+            {
+              "id": 63952,
+              "display": "4 گیگابایت"
+            },
+            {
+              "id": 63953,
+              "display": "3 گیگابایت"
+            },
+            {
+              "id": 63954,
+              "display": "2 گیگابایت"
+            },
+            {
+              "id": 64064,
+              "display": "32 مگابایات"
+            },
+            {
+              "id": 64164,
+              "display": "16 گیگابایت"
+            },
+            {
+              "id": 64166,
+              "display": "64 مگابایت"
+            },
+            {
+              "id": 64167,
+              "display": "48 مگابایت"
+            },
+            {
+              "id": 64264,
+              "display": "4 مگابایت"
+            },
+            {
+              "id": 64526,
+              "display": "128 مگابایت"
+            },
+            {
+              "id": 64560,
+              "display": "2 مگابایت"
+            },
+            {
+              "id": 64619,
+              "display": "8 مگابایت"
+            },
+            {
+              "id": 64776,
+              "display": "512 مگابایت"
+            }
+          ]
+        },
+        {
+          "id": 93872,
+          "display": "کیفیت دوربین اصلی",
+          "options": [
+            {
+              "id": 63978,
+              "display": "200 مگاپیکسل"
+            },
+            {
+              "id": 63979,
+              "display": "108 مگاپیکسل"
+            },
+            {
+              "id": 63980,
+              "display": "64 مگاپیکسل"
+            },
+            {
+              "id": 63981,
+              "display": "50 مگاپیکسل"
+            },
+            {
+              "id": 63982,
+              "display": "48 مگاپیکسل"
+            },
+            {
+              "id": 63984,
+              "display": "16 مگاپیکسل"
+            },
+            {
+              "id": 63985,
+              "display": "13 مگاپیکسل"
+            },
+            {
+              "id": 63986,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 63987,
+              "display": "8 مگاپیکسل"
+            },
+            {
+              "id": 63988,
+              "display": "5 مگاپیکسل"
+            },
+            {
+              "id": 63990,
+              "display": "2 مگاپیکسل"
+            },
+            {
+              "id": 63993,
+              "display": "کمتر از 1 مگاپیکسل"
+            },
+            {
+              "id": 64071,
+              "display": "0.3 مگاپیکسل"
+            },
+            {
+              "id": 64168,
+              "display": "100 مگاپیکسل"
+            },
+            {
+              "id": 64262,
+              "display": "32 مگاپیکسل"
+            },
+            {
+              "id": 64616,
+              "display": "10 مگاپیکسل"
+            },
+            {
+              "id": 64617,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 64824,
+              "display": "0.08 مگاپیکسل"
+            }
+          ]
+        },
+        {
+          "id": 94283,
+          "display": "پشتیبانی از زبان فارسی",
+          "options": [
+            {
+              "id": 64523,
+              "display": "دارد"
+            }
+          ]
+        },
+        {
+          "id": 94187,
+          "display": "کیبورد فارسی",
+          "options": [
+            {
+              "id": 64299,
+              "display": "دارد"
+            },
+            {
+              "id": 64300,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 73818,
+          "display": "تعداد سیم کارت",
+          "options": [
+            {
+              "id": 53835,
+              "display": "تک سیم کارت"
+            },
+            {
+              "id": 53836,
+              "display": "دو سیم کارت"
+            }
+          ]
+        },
+        {
+          "id": 73744,
+          "display": "سال عرضه",
+          "options": [
+            {
+              "id": 53702,
+              "display": "2025"
+            },
+            {
+              "id": 53703,
+              "display": "2024"
+            },
+            {
+              "id": 53704,
+              "display": "2023"
+            },
+            {
+              "id": 63885,
+              "display": "2022"
+            },
+            {
+              "id": 63886,
+              "display": "2021"
+            },
+            {
+              "id": 63887,
+              "display": "2020"
+            },
+            {
+              "id": 63888,
+              "display": "2019"
+            },
+            {
+              "id": 63889,
+              "display": "2018"
+            },
+            {
+              "id": 63892,
+              "display": "2016"
+            }
+          ]
+        },
+        {
+          "id": 93916,
+          "display": "سیستم عامل",
+          "options": [
+            {
+              "id": 64045,
+              "display": "Android"
+            },
+            {
+              "id": 64046,
+              "display": "iOS"
+            },
+            {
+              "id": 64048,
+              "display": "ندارد"
+            },
+            {
+              "id": 64072,
+              "display": "Java"
+            }
+          ]
+        },
+        {
+          "id": 94378,
+          "display": "نسخه سیستم عامل",
+          "options": [
+            {
+              "id": 64591,
+              "display": "Android 10"
+            },
+            {
+              "id": 64592,
+              "display": "Android 11"
+            },
+            {
+              "id": 64594,
+              "display": "Android 13"
+            },
+            {
+              "id": 64595,
+              "display": "Ios 18"
+            },
+            {
+              "id": 64604,
+              "display": "Android 14"
+            },
+            {
+              "id": 64605,
+              "display": "Android 15"
+            },
+            {
+              "id": 64618,
+              "display": "Android 16"
+            },
+            {
+              "id": 64760,
+              "display": "Ios 26"
+            }
+          ]
+        },
+        {
+          "id": 93846,
+          "display": "ضد آب",
+          "options": [
+            {
+              "id": 63908,
+              "display": "دارد"
+            },
+            {
+              "id": 63909,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93847,
+          "display": "مقاوم در برابر گرد و غبار",
+          "options": [
+            {
+              "id": 63910,
+              "display": "دارد"
+            },
+            {
+              "id": 63911,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93848,
+          "display": "مناسب برای",
+          "options": [
+            {
+              "id": 63912,
+              "display": "گیمینگ"
+            },
+            {
+              "id": 63913,
+              "display": "دانشجویی"
+            }
+          ]
+        },
+        {
+          "id": 93858,
+          "display": "صفحه نمایش لمسی",
+          "options": [
+            {
+              "id": 63964,
+              "display": "دارد"
+            },
+            {
+              "id": 63965,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93850,
+          "display": "تعداد هسته پردازنده",
+          "options": [
+            {
+              "id": 63914,
+              "display": "کمتر از دو هسته"
+            },
+            {
+              "id": 63917,
+              "display": "شش هسته"
+            },
+            {
+              "id": 63918,
+              "display": "هشت هسته"
+            },
+            {
+              "id": 63920,
+              "display": "ده هسته"
+            }
+          ]
+        },
+        {
+          "id": 93856,
+          "display": "پشتیبانی از کارت حافظه جانبی",
+          "options": [
+            {
+              "id": 63960,
+              "display": "دارد"
+            },
+            {
+              "id": 63961,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94384,
+          "display": "نوع اسلات کارت حافظه",
+          "options": [
+            {
+              "id": 64606,
+              "display": "درگاه مشترک با سیم کارت"
+            },
+            {
+              "id": 64607,
+              "display": "درگاه جداگانه"
+            }
+          ]
+        },
+        {
+          "id": 93857,
+          "display": "صفحه نمایش رنگی",
+          "options": [
+            {
+              "id": 63962,
+              "display": "دارد"
+            },
+            {
+              "id": 63963,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93860,
+          "display": "بازه‌ی اندازه صفحه نمایش",
+          "options": [
+            {
+              "id": 63966,
+              "display": "تا 2.0 اینچ"
+            },
+            {
+              "id": 63967,
+              "display": "2.0 تا 2.4 اینچ"
+            },
+            {
+              "id": 63968,
+              "display": "2.4 تا 2.8 اینچ"
+            },
+            {
+              "id": 63969,
+              "display": "2.8 تا 3.0 اینچ"
+            },
+            {
+              "id": 63973,
+              "display": "5.0 تا 5.5 اینچ"
+            },
+            {
+              "id": 63974,
+              "display": "5.5 تا 6.0 اینچ"
+            },
+            {
+              "id": 63975,
+              "display": "6.0 تا 8.0 اینچ"
+            },
+            {
+              "id": 74835,
+              "display": "1.77 تا 2 اینچ"
+            }
+          ]
+        },
+        {
+          "id": 94379,
+          "display": "بروزرسانی تصویر",
+          "options": [
+            {
+              "id": 64597,
+              "display": "60 هرتز"
+            },
+            {
+              "id": 64598,
+              "display": "90 هرتز"
+            },
+            {
+              "id": 64599,
+              "display": "120 هرتز"
+            },
+            {
+              "id": 64615,
+              "display": "144 هرتز"
+            }
+          ]
+        },
+        {
+          "id": 93871,
+          "display": "دوربین",
+          "options": [
+            {
+              "id": 63976,
+              "display": "دارد"
+            },
+            {
+              "id": 63977,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93923,
+          "display": "کیفیت دوربین سلفی",
+          "options": [
+            {
+              "id": 64051,
+              "display": "2 مگاپیکسل"
+            },
+            {
+              "id": 64052,
+              "display": "5 مگاپیکسل"
+            },
+            {
+              "id": 64053,
+              "display": "8 مگاپیکسل"
+            },
+            {
+              "id": 64054,
+              "display": "10 مگاپیکسل"
+            },
+            {
+              "id": 64055,
+              "display": "12 مگاپیکسل"
+            },
+            {
+              "id": 64057,
+              "display": "13 مگاپیکسل"
+            },
+            {
+              "id": 64058,
+              "display": "16 مگاپیکسل"
+            },
+            {
+              "id": 64059,
+              "display": "20 مگاپیکسل"
+            },
+            {
+              "id": 64060,
+              "display": "32 مگاپیکسل"
+            },
+            {
+              "id": 64062,
+              "display": "50 مگاپیکسل"
+            },
+            {
+              "id": 64763,
+              "display": "18 مگاپیکسل"
+            }
+          ]
+        },
+        {
+          "id": 93876,
+          "display": "فلش",
+          "options": [
+            {
+              "id": 63994,
+              "display": "دارد"
+            },
+            {
+              "id": 63995,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93882,
+          "display": "شبکه اینترنت",
+          "options": [
+            {
+              "id": 64010,
+              "display": "2G"
+            },
+            {
+              "id": 64011,
+              "display": "3G"
+            },
+            {
+              "id": 64012,
+              "display": "4G"
+            },
+            {
+              "id": 64014,
+              "display": "5G"
+            }
+          ]
+        },
+        {
+          "id": 93884,
+          "display": "نوع درگاه شارژ",
+          "options": [
+            {
+              "id": 64016,
+              "display": "USB تایپ B"
+            },
+            {
+              "id": 64018,
+              "display": "میکرو USB"
+            },
+            {
+              "id": 64019,
+              "display": "USB تایپ C"
+            },
+            {
+              "id": 64021,
+              "display": "لایتنینگ"
+            }
+          ]
+        },
+        {
+          "id": 93887,
+          "display": "بلوتوث",
+          "options": [
+            {
+              "id": 64022,
+              "display": "دارد"
+            },
+            {
+              "id": 64023,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93889,
+          "display": "پورت خروجی صدا",
+          "options": [
+            {
+              "id": 64026,
+              "display": "لایتنینگ | Lightning"
+            },
+            {
+              "id": 64027,
+              "display": "تایپ سی | USB Type C"
+            },
+            {
+              "id": 64028,
+              "display": "جک 3.5 میلی متری"
+            }
+          ]
+        },
+        {
+          "id": 93890,
+          "display": "شبکه بی سیم WIFI",
+          "options": [
+            {
+              "id": 64030,
+              "display": "دارد"
+            },
+            {
+              "id": 64031,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94374,
+          "display": "NFC",
+          "options": [
+            {
+              "id": 64576,
+              "display": "دارد"
+            },
+            {
+              "id": 64577,
+              "display": "ندارد"
+            },
+            {
+              "id": 64578,
+              "display": "دارد، بستگی به بازار عرضه"
+            }
+          ]
+        },
+        {
+          "id": 94364,
+          "display": "حسگر اثر انگشت",
+          "options": [
+            {
+              "id": 64561,
+              "display": "ندارد"
+            },
+            {
+              "id": 64562,
+              "display": "کنار بدنه گوشی"
+            },
+            {
+              "id": 64563,
+              "display": "روی نمایشگر"
+            }
+          ]
+        },
+        {
+          "id": 94377,
+          "display": "اینفرارد ( دید در شب)",
+          "options": [
+            {
+              "id": 64589,
+              "display": "دارد"
+            },
+            {
+              "id": 64590,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94371,
+          "display": "رادیو",
+          "options": [
+            {
+              "id": 64573,
+              "display": "دارد"
+            },
+            {
+              "id": 64574,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 93910,
+          "display": "محدوده ظرفیت باتری",
+          "options": [
+            {
+              "id": 64038,
+              "display": "کمتر از 2500 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64040,
+              "display": "از 3000 تا 3499 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64041,
+              "display": "از 3500 تا 4000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64042,
+              "display": "از 4000 تا 5000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64043,
+              "display": "از 5000 تا 6000 میلی‌آمپرساعت"
+            },
+            {
+              "id": 64044,
+              "display": "بیش از 6000 میلی‌آمپرساعت"
+            }
+          ]
+        },
+        {
+          "id": 93912,
+          "display": "شارژ سریع",
+          "options": [
+            {
+              "id": 64032,
+              "display": "دارد"
+            },
+            {
+              "id": 64033,
+              "display": "ندارد"
+            }
+          ]
+        },
+        {
+          "id": 94368,
+          "display": "سرعت شارژ",
+          "options": [
+            {
+              "id": 64565,
+              "display": "15 وات"
+            },
+            {
+              "id": 64566,
+              "display": "18 وات"
+            },
+            {
+              "id": 64568,
+              "display": "25 وات"
+            },
+            {
+              "id": 64569,
+              "display": "33 وات"
+            },
+            {
+              "id": 64570,
+              "display": "67 وات"
+            },
+            {
+              "id": 64571,
+              "display": "90 وات"
+            },
+            {
+              "id": 64572,
+              "display": "120 وات"
+            },
+            {
+              "id": 64602,
+              "display": "45 وات"
+            },
+            {
+              "id": 64778,
+              "display": "100 وات"
+            },
+            {
+              "id": 64812,
+              "display": "66 وات"
+            },
+            {
+              "id": 64813,
+              "display": "35 وات"
+            }
+          ]
+        },
+        {
+          "id": 94376,
+          "display": "اقلام همراه",
+          "options": [
+            {
+              "id": 64581,
+              "display": "دفترچه راهنما"
+            },
+            {
+              "id": 64582,
+              "display": "آداپتور"
+            },
+            {
+              "id": 64583,
+              "display": "کابل تایپ سی به تایپ سی"
+            },
+            {
+              "id": 64584,
+              "display": "کابل یو اس بی به تایپ سی"
+            },
+            {
+              "id": 64586,
+              "display": "کابل یو اس بی به لایتنینگ"
+            },
+            {
+              "id": 64587,
+              "display": "هندزفری"
+            },
+            {
+              "id": 64588,
+              "display": "قاب"
+            },
+            {
+              "id": 64603,
+              "display": "شارژر"
+            }
+          ]
+        },
+        {
+          "id": 105201,
+          "display": "پک محصول",
+          "options": [
+            {
+              "id": 75649,
+              "display": "پک ویتنام"
+            }
+          ]
+        }
+      ],
+      "brands": [
+        {
+          "name": "xiaomi",
+          "display": "شیائومی",
+          "slug": "xiaomi",
+          "image": "133d7238-e1c4-4c0f-87cc-d2ac33d7d5d3.png"
+        },
+        {
+          "name": "Samsung",
+          "display": "سامسونگ",
+          "slug": "samsung",
+          "image": "3c8e7408-7539-4a0d-99ab-a760fa7209ce.png"
+        },
+        {
+          "name": "Hanofer",
+          "display": "هانوفر",
+          "slug": "hanofer",
+          "image": "9c7f9bf8-dd93-4a34-b95e-ad2802192433.png"
+        },
+        {
+          "name": "Apple",
+          "display": "اپل",
+          "slug": "apple",
+          "image": "6ae121be-8bf3-440d-a00c-3d355e629c4d.png"
+        },
+        {
+          "name": "Dgard",
+          "display": "دیگارد",
+          "slug": "dgard",
+          "image": "c2afafc3-b58c-4c22-bbf2-259e3650d6c6.png"
+        },
+        {
+          "name": "Nothing",
+          "display": "ناتینگ",
+          "slug": "nothing",
+          "image": "464d352a-845b-46b6-b3f2-77ee811e5b95.png"
+        },
+        {
+          "name": "Nokia",
+          "display": "نوکیا",
+          "slug": "nokia",
+          "image": "b27df11b-84ac-45a9-a46a-cbfa3739cf33.png"
+        },
+        {
+          "name": "Black View",
+          "display": "بلک ویو",
+          "slug": "blackview",
+          "image": "bf207e70-47c6-44fa-9b8b-39b076e9ff99.png"
+        },
+        {
+          "name": "Vocal",
+          "display": "وکال",
+          "slug": "vocal",
+          "image": "beb41c2e-afe8-4788-a170-3d7333ff6dba.png"
+        },
+        {
+          "name": "Honor",
+          "display": "آنر",
+          "slug": "honor",
+          "image": "bfbfaaf3-9909-4919-8061-70120c175e9f.png"
+        },
+        {
+          "name": "Realme",
+          "display": "ریلمی",
+          "slug": "realme",
+          "image": "8ff69b89-dd85-4bc5-bbf0-78c8387e0e0d.png"
+        },
+        {
+          "name": "Mobodo",
+          "display": "موبودو",
+          "slug": "mobodo",
+          "image": "dd375cab-0e5e-4cf4-b43c-56f02d8717a7.png"
+        },
+        {
+          "name": "Miscellaneous",
+          "display": "متفرقه",
+          "slug": "miscellaneous",
+          "image": "4ab60f35-1c1f-4f83-a1bf-f7287898795f.png"
+        },
+        {
+          "name": "Otel",
+          "display": "اوتل",
+          "slug": "otel",
+          "image": "652d27f6-138b-4ea8-8bfb-9b18d3234957.png"
+        },
+        {
+          "name": "Red Tone",
+          "display": "رد تون",
+          "slug": "red-tone",
+          "image": "b7d2fc4e-879e-4831-93cb-52295d0bf379.png"
+        }
+      ],
+      "labels": [
+        {
+          "name": "flagship phones",
+          "display": "گوشی پرچمدار",
+          "slug": "flagship-phone"
+        },
+        {
+          "name": "midrange phones",
+          "display": "گوشی میان رده",
+          "slug": "midrange-phones"
+        },
+        {
+          "name": "economic phones",
+          "display": "گوشی اقتصادی",
+          "slug": "economic-phones"
+        },
+        {
+          "name": "camera less phone",
+          "display": "گوشی بدون دوربین",
+          "slug": "camera-less-phone"
+        },
+        {
+          "name": "feature phone",
+          "display": "گوشی دکمه ای",
+          "slug": "feature-phone"
+        },
+        {
+          "name": "gaming phone",
+          "display": "گوشی گیمینگ",
+          "slug": "gaming-phone"
+        },
+        {
+          "name": "5g phone",
+          "display": "گوشی 5g",
+          "slug": "5g-phone"
+        },
+        {
+          "name": "camera phone",
+          "display": "گوشی مناسب عکاسی",
+          "slug": "camera-phone"
+        },
+        {
+          "name": "water proof phone",
+          "display": "گوشی ضد آب",
+          "slug": "water-proof-phone"
+        },
+        {
+          "name": "long battery life phone",
+          "display": "گوشی با باتری قوی",
+          "slug": "long-battery-life-phone"
+        },
+        {
+          "name": "student phone",
+          "display": "گوشی دانشجویی",
+          "slug": "student-phone"
+        },
+        {
+          "name": "foldable phone",
+          "display": "گوشی تاشو",
+          "slug": "foldable-phone"
+        },
+        {
+          "name": "Iphone16",
+          "display": "آیفون 16",
+          "slug": "iphone16"
+        },
+        {
+          "name": "Samsung Galaxy S25",
+          "display": "گوشی S25 سامسونگ",
+          "slug": "samsung-galaxy-s25"
+        },
+        {
+          "name": "Redmi Note 14 Pro",
+          "display": "شیائومی Redmi Note 14",
+          "slug": "xiaomi-redmi-note-14"
+        },
+        {
+          "name": "Samsung Galaxy A16",
+          "display": "سامسونگ Galaxy A16",
+          "slug": "samsung-galaxy-a16"
+        },
+        {
+          "name": "Xiaomi 14T",
+          "display": "شیائومی 14t",
+          "slug": "xiaomi-14t"
+        },
+        {
+          "name": "poco phone",
+          "display": "گوشی پوکو",
+          "slug": "poco-phone"
+        },
+        {
+          "name": "iphone 17",
+          "display": "آیفون 17",
+          "slug": "iphone17"
+        }
+      ],
+      "childs": [
+        {
+          "name": "insurance",
+          "display": "بیمه موبایل دیگارد",
+          "fullName": null,
+          "slug": "",
+          "file": "bfa66818-131c-4993-b253-4140742286da.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "iphone-phone",
+          "display": "گوشی آیفون",
+          "fullName": null,
+          "slug": "",
+          "file": "36f59bbd-49ef-4d59-803a-0fb14fabaca2.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "samsung-phone",
+          "display": "گوشی سامسونگ",
+          "fullName": null,
+          "slug": "",
+          "file": "c4c4ec56-3635-45da-a1c0-0d3e117fd0c0.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "xiaomi-phone",
+          "display": "گوشی شیائومی",
+          "fullName": null,
+          "slug": "",
+          "file": "2000a36e-9a88-45ae-abc6-f886de62fda3.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "hanofer-phone",
+          "display": "گوشی هانوفر",
+          "fullName": null,
+          "slug": "hanofer-phone",
+          "file": "4bdd5fe9-a0f9-427b-811d-4045edd7fd52.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "blackview-phone",
+          "display": "گوشی بلک ویو",
+          "fullName": null,
+          "slug": "",
+          "file": "e3aff271-c52e-4e57-ac1f-07559998651c.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "vocal-phone",
+          "display": "گوشی وکال",
+          "fullName": null,
+          "slug": "",
+          "file": "ce292035-0f28-456b-a2e2-186ae944f901.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "mobodo-phone",
+          "display": "گوشی موبودو",
+          "fullName": null,
+          "slug": "",
+          "file": "a009813e-beba-4658-8f59-48a4d86a3145.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "realme-phone",
+          "display": "گوشی ریلمی",
+          "fullName": null,
+          "slug": "",
+          "file": "176c5b84-4953-4a7e-8658-6ddd9a6900a1.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "nothing-phone",
+          "display": "گوشی ناتینگ فون",
+          "fullName": null,
+          "slug": "",
+          "file": "1da4b016-84aa-4ceb-a6f0-0e5e915a313d.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "nokia-phone",
+          "display": "گوشی نوکیا",
+          "fullName": null,
+          "slug": "",
+          "file": "b19b422e-28b1-4ae8-92c6-9cf996340f2b.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "oppo-phone",
+          "display": "گوشی اوپو",
+          "fullName": null,
+          "slug": "",
+          "file": "1adc86d2-f574-4469-af05-f56e651d4b74.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "google-phone",
+          "display": "گوشی گوگل",
+          "fullName": null,
+          "slug": "",
+          "file": "0bbf6c62-66ef-46ce-84e6-1431485a165c.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "honor-phone",
+          "display": "گوشی آنر",
+          "fullName": null,
+          "slug": "",
+          "file": "cde15c82-dc02-47ae-a933-b59bf8923514.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "daria-phone",
+          "display": "گوشی داریا",
+          "fullName": null,
+          "slug": "",
+          "file": "9af0f50e-c639-435d-ae0a-ec21785fcc8f.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "gionee-phone",
+          "display": "گوشی جیونی",
+          "fullName": null,
+          "slug": "",
+          "file": "dcb09338-1dd2-4dd3-9214-7135d970213a.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "general-lux-phone",
+          "display": "گوشی جنرال لوکس",
+          "fullName": null,
+          "slug": "",
+          "file": "04022542-9aed-4561-82f0-dcfd4db56430.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "one-plus-phone",
+          "display": "گوشی وان پلاس",
+          "fullName": null,
+          "slug": "",
+          "file": "28174c03-5e1b-42a3-aaf3-e8206741f854.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "doogee-phone",
+          "display": "گوشی دوجی",
+          "fullName": null,
+          "slug": "",
+          "file": "e6053a54-c670-4e11-933f-8cc4b2980916.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "huawei-phone",
+          "display": "گوشی هواوی",
+          "fullName": null,
+          "slug": "",
+          "file": "2d4af785-02a2-44a9-817d-24f1123d4586.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "otel-phone",
+          "display": "گوشی اوتل",
+          "fullName": null,
+          "slug": "",
+          "file": "7b76061c-e911-4bb7-a366-855ea33fefcf.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        },
+        {
+          "name": "red-tone-mobile-phone",
+          "display": "گوشی ردتون",
+          "fullName": null,
+          "slug": "",
+          "file": "be31e23c-8d3d-4340-a218-742caf00bbd2.png",
+          "body": null,
+          "seo": null,
+          "parameters": null
+        }
+      ],
+      "minAmount": 0,
+      "maxAmount": 305999000
+    }
+  },
+  "errors": {}
+}

@@ -1,0 +1,27 @@
+﻿{
+  "shop": "Mobile140",
+  "runId": "20260120_111846_16f519",
+  "generatedAtUtc": "2026-01-20T11:18:46.5575726Z",
+  "totalEvaluated": 713,
+  "matches": 713,
+  "mismatches": 0,
+  "missing": 0,
+  "ambiguous": 0,
+  "top1Accuracy": 1,
+  "precision": 1,
+  "recall": 1,
+  "byDecisionType": {
+    "ExactMatch": 713
+  },
+  "bySupplierHost": {
+    "mobile140.com": 713
+  },
+  "topFailureCauses": [],
+  "datasetInfo": {
+    "csvPathRelative": "linkmatcher trainer.csv",
+    "csvHash": "5e2d8ff3e95b24a4c31e1d6d148d2231",
+    "rowsUsed": 713,
+    "generatedAtUtc": "2026-01-20T11:18:46Z",
+    "runId": "20260120_111846_16f519"
+  }
+}

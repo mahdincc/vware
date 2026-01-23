@@ -1,0 +1,4339 @@
+request:
+
+Method: GET
+URL
+https://www.19kala.com/xiaomi-mi-11i-5g-256gb
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Cache-Control:
+max-age=0
+Connection:
+keep-alive
+Cookie:
+PHPSESSID=ui5vd314q46obd6l8f73aqmla3; language=fa; currency=TOM; username=19pro; jrv=4810%2C5581
+Host:
+www.19kala.com
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+document
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+none
+Sec-Fetch-User:
+?1
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 200 OK
+Headers
+cache-control:
+no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+Connection:
+Keep-Alive
+content-encoding:
+br
+content-type:
+text/html; charset=utf-8
+date:
+Fri, 23 Jan 2026 11:50:10 GMT
+expires:
+Thu, 19 Nov 1981 08:52:00 GMT
+Keep-Alive:
+timeout=5, max=100
+pragma:
+no-cache
+set-cookie:
+jrv=4810%2C5581; expires=Sun, 22-Feb-2026 11:50:09 GMT; Max-Age=2592000; path=/; domain=www.19kala.com; secure,;SameSite=None;Secure
+transfer-encoding:
+chunked
+vary:
+Accept-Encoding
+
+response body:
+
+<!DOCTYPE html>
+<html dir="rtl" lang="fa" class="webkit chrome chrome143 win journal-desktop is-guest skin-8 responsive-layout extended-layout header-center backface product-grid-no-second-image product-list-second-image hide-cart product-page product-page-4810 layout-2 route-product-product oc2" data-j2v="2.7.4">
+
+<head>
+
+
+  <!-- <script>
+var timeouttime = 0;
+function timeoutscreen(){
+	timeouttime = 0;
+	var myElem = document.getElementById('screentimeoutcode');
+	if (myElem)
+		document.getElementById('screentimeoutcode').innerHTML = "";
+}
+function chktimeoutscreen(){
+	timeouttime = timeouttime + 1;
+	if (timeouttime == 5){
+		var myElem = document.getElementById('screentimeoutcode');
+		if (myElem)
+			document.getElementById('screentimeoutcode').innerHTML = '<style>body{padding:0px;margin:0px;}#logos{display:block;}</style><div style="position:fixed;width:100%;height:100%;background-color:#000000b5;z-index:9999;cursor:none"></div>';
+	}
+}
+setInterval(function(){chktimeoutscreen()},1000);
+document.onmousemove = timeoutscreen
+</script> -->
+
+  <!-- Google Tag Manager -->
+
+  <script>
+    (function(w, d, s, l, i) {
+      w[l] = w[l] || [];
+      w[l].push({
+        'gtm.start': new Date().getTime(),
+        event: 'gtm.js'
+      });
+      var f = d.getElementsByTagName(s)[0],
+        j = d.createElement(s),
+        dl = l != 'dataLayer' ? '&l=' + l : '';
+      j.async = true;
+      j.src =
+        'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', 'GTM-W5NGGTV');
+  </script>
+
+  <!-- End Google Tag Manager -->
+  <meta charset="UTF-8" />
+  <link rel="shortcut icon" href="https://www.19kala.com/image/ICONs/favicon.webp">
+  <link rel="stylesheet" href="https://www.19kala.com/w3.css">
+  <meta name="theme-color" content="#ff5c33" />
+  <!-- Windows Phone -->
+  <meta name="msapplication-navbutton-color" content="#ff5c33">
+  <!-- iOS Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta http-equiv="Content-Language" content="fa">
+
+  <style>
+    #header {
+      margin-bottom: 0 !important;
+    }
+  </style>
+
+  <script>
+    var b = document.documentElement;
+    b.setAttribute('data-useragent', navigator.userAgent);
+    b.setAttribute('data-platform', navigator.platform);
+    b.className += ((!!('ontouchstart' in window) || !!('onmsgesturechange' in window)) ? ' touch' : '');
+  </script>
+
+  <meta name="geo.region" content="IR-07" />
+  <meta name="geo.placename" content="Tehran" />
+  <meta name="geo.position" content="35.746869;51.413701" />
+  <meta name="ICBM" content="35.746869, 51.413701" />
+  <meta name="rating" content="General">
+  <meta name="googlebot" content="index" />
+  <meta name="msnbot" content="index">
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@19kalacom" />
+  <meta name="twitter:title" content="19kala.com" />
+  <meta name="twitter:description" content="19kala.com" />
+  <meta name="twitter:image" content="https://www.19kala.com/image/ICONs/19logo-mob19.svg" />
+  <meta name="msvalidate.01" content="5F6709BDADC62908A0498FEBBE3D519A" />
+
+
+  <meta itemprop="name" content="19kala.com">
+  <meta itemprop="description" content="19kala.com ">
+  <meta name="Generator" content="19kala.com">
+  <meta name="Author" content="19kala.com">
+  <meta name="format-detection" content="02191300019">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <!--[if IE]><meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1"/><![endif]-->
+  <title>قیمت گوشی شیائومی می 11 آی - مشخصات گوشی Xiaomi Mi 11i</title>
+  <base href="https://www.19kala.com/" />
+  <meta name="description" content="خرید شیائومی می 11 آی به قیمت مصوب دولتی ، 18ماه گارانتی و ارسال فوری ، گوشی Mi 11i ظرفیت 256 گیگ و رم 8GB ، بررسی  مشخصات با عکس ، قیمت گوشی mi 11i به روز میباشد" />
+  <meta property="og:title" content="گوشی شیائومی Mi 11i ظرفیت 256 گیگابایت" />
+  <meta property="og:site_name" content="فروشگاه اینترنتی 19کالا" />
+  <meta property="og:url" content="https://www.19kala.com/xiaomi-mi-11i-5g-256gb" />
+  <meta property="og:description" content="نقد و بررسی&nbsp;گوشی شیائومی Mi 11i 256شیائومی در تاریخ 29 مارس 2021 از اولین مدل خانواده‌ی پر سروصدای پرچمدار خود&nbsp; برای بازار چین و بازارهای جهانی رونمایی کرد. گوشی شیائومی می 11i 256 یکی از سه عضوء این سری برای غیرچینی‌ها است که بدون شک مخاطبان جهانی را تحت تأثیر قرار می‌دهد. با فروشگاه اینت" />
+  <meta property="og:type" content="product" />
+  <meta property="og:image" content="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-600x315.jpg" />
+  <meta property="og:image:width" content="600" />
+  <meta property="og:image:height" content="315" />
+  <meta property="twitter:card" content="summary" />
+  <meta property="twitter:title" content="گوشی شیائومی Mi 11i ظرفیت 256 گیگابایت" />
+  <meta property="twitter:description" content="نقد و بررسی&nbsp;گوشی شیائومی Mi 11i 256شیائومی در تاریخ 29 مارس 2021 از اولین مدل خانواده‌ی پر سروصدای پرچمدار خود&nbsp; برای بازار چین و بازارهای جهانی رونمایی کرد. گوشی شیائومی می 11i 256 یکی از سه عضوء این سری برای غیرچینی‌ها است که بدون شک مخاطبان جهانی را تحت تأثیر قرار می‌دهد. با فروشگاه اینت" />
+  <meta property="twitter:image" content="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-200x200.jpg" />
+  <meta property="twitter:image:width" content="200" />
+  <meta property="twitter:image:height" content="200" />
+  <link href="https://www.19kala.com/xiaomi-mi-11i" rel="canonical" />
+  <!--<link rel="stylesheet" href="//fonts.googleapis.com/css?family=Roboto+Condensed:regular&amp;subset=latin"/> -->
+
+  <meta name="robots" content="index,follow" />
+
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/j-strap-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/javascript/font-awesome/css/font-awesome.min-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/jquery.ui/jquery-ui-slider.min.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.carousel.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.transitions.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/magnific-popup/magnific-popup-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/javascript/jquery/magnific/magnific-popup-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.fa.min.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/hint.min.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/journal-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/features-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/header-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/module-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/pages-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/account-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/blog-manager-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/side-column-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/product-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/category-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/footer-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/icons.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/responsive-rtl.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/css/custom.css?j2v=2.7.4" />
+  <link rel="stylesheet" href="index.php?route=journal2/assets/css&amp;j2v=2.7.4" />
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/jquery/jquery-2.1.1.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/bootstrap/js/bootstrap.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/jquery/jquery-migrate-1.2.1.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/jquery.ui/jquery-ui-slider.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/common.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/jquery/jquery.total-storage.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/jquery.tabs/tabs.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.carousel.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/magnific-popup/jquery.magnific-popup.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/actual/jquery.actual.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/countdown/jquery.countdown.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/image-zoom/jquery.imagezoom.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/lazy/jquery.lazy.1.6.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/jquery/magnific/jquery.magnific-popup.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/jquery/datetimepicker/moment.fa.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.fa.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/js/journal.js?j2v=2.7.4"></script>
+  <!--[if (gte IE 6)&(lte IE 8)]><script src="catalog/view/theme/journal2/lib/selectivizr/selectivizr.min.js"></script><![endif]-->
+
+  <script>
+    Journal.COUNTDOWN = {
+      DAYS: "روز",
+      HOURS: "ساعت",
+      MINUTES: "دقیقه",
+      SECONDS: "ثانیه"
+    };
+    Journal.NOTIFICATION_BUTTONS = '<div class="notification-buttons"><a class="button notification-cart" href="https://www.19kala.com/checkout/cart">مشاهده سبد</a><a class="button notification-checkout" href="https://www.19kala.com/index.php?route=checkout/checkout">تسویه حساب</a></div>';
+  </script>
+
+
+
+
+  <!--
+							-->
+
+
+  <script type="text/javascript">
+    function getURLVar(key) {
+      if (key == 'route') {
+        return 'product/product';
+      }
+
+      var value = [],
+        url = String(document.location),
+        query;
+
+      if (url.indexOf('?') > -1) {
+        query = url.split('?');
+      } else {
+        query = url.split('/');
+        query.shift();
+        query.shift();
+        query.shift();
+        query = query.join('/');
+
+        query = query.indexOf('&') > -1 ? [query.substring(0, query.indexOf('&')), query.substring(query.indexOf('&') + 1)] : [query, ''];
+
+        value['route'] = query[0];
+      }
+
+      if (typeof query[1] != 'undefined') {
+        var part = query[1].split('&');
+
+        for (i = 0; i < part.length; i++) {
+          var data = part[i].split('=');
+
+          if (data[0] && data[1]) {
+            value[data[0]] = data[1];
+          }
+        }
+
+        if (value[key]) {
+          return value[key];
+        } else {
+          return '';
+        }
+      }
+    }
+  </script>
+
+
+  <meta name="google-site-verification" content="UA-89715498-1" />
+
+
+
+
+</head>
+
+
+
+
+<body>
+
+  <!-- Google Tag Manager (noscript) -->
+
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W5NGGTV" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+  <!-- End Google Tag Manager (noscript) -->
+  <!--[if lt IE 9]>
+<div class="old-browser">You are using an old browser. Please <a href="http://windows.microsoft.com/en-us/internet-explorer/download-ie">upgrade to a newer version</a> or <a href="http://browsehappy.com/">try a different browser</a>.</div>
+<![endif]-->
+  <style>
+    .typewriter-desktop p {
+      overflow: hidden;
+      /* Ensures the content is not revealed until the animation */
+      border-right: transparent;
+      /* The typwriter cursor */
+      white-space: nowrap;
+      /* Keeps the content on a single line */
+      margin: 0 auto;
+      /* Gives that scrolling effect as the typing happens */
+      letter-spacing: .15em;
+      /* Adjust as needed */
+      animation:
+        typing 3.5s steps(40, end),
+        blink-caret .75s step-end infinite;
+    }
+
+    /* The typing effect */
+    @keyframes typing {
+      from {
+        width: 0
+      }
+
+      to {
+        width: 100%
+      }
+    }
+
+    /* The typewriter cursor effect */
+    @keyframes blink-caret {
+
+      from,
+      to {
+        border-color: transparent
+      }
+
+      50% {
+        border-color: orange;
+      }
+    }
+
+    .category-info {
+      padding: 0 1em;
+    }
+
+    body {
+      overflow-y: hidden;
+    }
+
+    #header {
+      margin-bottom: 1% !important;
+    }
+
+    @media only screen and (max-width: 980px) {
+      #header {
+        margin-top: 0% !important;
+      }
+    }
+
+    @media only screen and (max-width: 760px) {
+
+      .journal-header-center .journal-top-header,
+      .journal-header-center .journal-secondary {
+        height: 85px;
+      }
+    }
+
+    .newLogoNewHeader {
+      display: none;
+    }
+
+    .typewriter {
+      display: none;
+    }
+
+    @media only screen and (max-width: 760px) {
+
+      .journal2_slider.hide-on-desktop {
+        margin-top: 3% !important;
+      }
+
+      .typewriter-desktop {
+        display: none !important;
+      }
+
+
+      .typewriter {
+        display: block !important;
+      }
+
+      .super-menu.mobile-menu.menu-table {
+        margin-top: 105px !important;
+      }
+
+      .mobile-plus {
+        background: transparent !important;
+        border-width: 0 !important;
+      }
+
+
+      .icon-only.secondary-menu-item-3 {
+        background-image: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMjMuNzVweCIgaGVpZ2h0PSIyMy4yODFweCIgdmlld0JveD0iMCAwIDIzLjc1IDIzLjI4MSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMjMuNzUgMjMuMjgxIiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxnIGlkPSJhY2NvdW50LWJveF8xXyI+DQoJCTxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM3MzgzNyIgc3Ryb2tlLXdpZHRoPSIxLjI1IiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIGQ9Ik0xNi4zNjMsNi43MTdjMCwyLjY3My0yLjA0Niw0LjcxNi00LjcyLDQuNzE2DQoJCQljLTIuNjcyLDAtNC43MTYtMi4wNDMtNC43MTYtNC43MTZjMC0yLjY3MywyLjA0NC00LjcxOCw0LjcxNi00LjcxOEMxNC4zMTcsMS45OTksMTYuMzYzLDQuMDQ0LDE2LjM2Myw2LjcxN3ogTTEuNTQzLDE5LjI3Mw0KCQkJYzAtMy4zNjcsNi43MzQtNS4yMTksMTAuMTAxLTUuMjE5czEwLjEwNiwxLjg1MiwxMC4xMDYsNS4yMTl2MS42ODZIMS41NDNWMTkuMjczeiIvPg0KCTwvZz4NCjwvZz4NCjwvc3ZnPg0K');
+        background-repeat: no-repeat;
+        color: transparent !important;
+        background-position: center;
+      }
+
+      .hide-on-tablet.hide-on-desktop.icon-only.secondary-menu-item-2 {
+        background-image: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMjMuNzVweCIgaGVpZ2h0PSIyMy4yODFweCIgdmlld0JveD0iMCAwIDIzLjc1IDIzLjI4MSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMjMuNzUgMjMuMjgxIiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxnPg0KCQk8cGF0aCBmaWxsPSIjMzczODM3IiBzdHJva2U9IiMzNzM4MzciIHN0cm9rZS13aWR0aD0iMC4zNSIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBkPSJNMjMuMzQ3LDQuNzgzDQoJCQljLTAuMDk2LTAuMDk2LTAuMTkxLTAuMTkzLTAuMzg0LTAuMTkzSDQuNjQzbC0wLjQ4LTIuNTA2YzAtMC4xOTMtMC4yOS0wLjM4Ni0wLjQ4My0wLjM4NkgwLjc4N2MtMC4yODksMC0wLjQ4MSwwLjE5My0wLjQ4MSwwLjQ4Mg0KCQkJczAuMTkyLDAuMjkzLDAuNDgxLDAuMjkzaDIuNzE1bDIuMzE0LDExLjk1MWMwLjI4NywxLjU0MywxLjUyNywyLjcsMy4wNjksMi43aDExLjA4OWMwLjI4OSwwLDAuNDgyLTAuMTkzLDAuNDgyLTAuNDgyDQoJCQlzLTAuMjAxLTAuMjcxLTAuNDg4LTAuMjcxSDguOTc2Yy0wLjc3MiwwLTIuMjUtMC42OTMtMi4yODUtMS45MzRsMTQuNDM5LTEuMjY2YzAuMTkzLDAsMC4zODctMC4xOTQsMC4zODctMC4zODZsMS45MjgtNy43MTMNCgkJCUMyMy40NDUsNS4wNzMsMjMuNDQ1LDQuODgsMjMuMzQ3LDQuNzgzeiBNMjAuOTU5LDEyLjYwMUw2LjQ3MiwxMy43NDRsLTEuNjItOC41MzVsMTcuODY0LTAuMDU1TDIwLjk1OSwxMi42MDF6Ii8+DQoJPC9nPg0KPC9nPg0KPGc+DQoJPGc+DQoJCTxwYXRoIGZpbGw9IiMzNzM4MzciIHN0cm9rZT0iIzM3MzgzNyIgc3Ryb2tlLXdpZHRoPSIwLjI1IiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIGQ9Ik0xNy45MDUsMTguMjE2DQoJCQljLTEuMjc4LDAtMi4yODEsMS4wMDYtMi4yODEsMi4yODNjMCwxLjI3OCwxLjAwMywyLjI4MiwyLjI4MSwyLjI4MnMyLjI4My0xLjAwNCwyLjI4My0yLjI4Mg0KCQkJQzIwLjE4OCwxOS4yMjIsMTkuMTgzLDE4LjIxNiwxNy45MDUsMTguMjE2eiBNMTcuOTA1LDIyLjA3NWMtMC44NCwwLTEuNTc2LTAuNzM1LTEuNTc2LTEuNTc2YzAtMC44NCwwLjczNi0xLjU3NiwxLjU3Ni0xLjU3Ng0KCQkJYzAuODQxLDAsMS41NzUsMC43MzYsMS41NzUsMS41NzZDMTkuNDgsMjEuMzQsMTguNzQ2LDIyLjA3NSwxNy45MDUsMjIuMDc1eiIvPg0KCTwvZz4NCjwvZz4NCjxnPg0KCTxnPg0KCQk8cGF0aCBmaWxsPSIjMzczODM3IiBzdHJva2U9IiMzNzM4MzciIHN0cm9rZS13aWR0aD0iMC4yNSIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBkPSJNOS40NzksMTguMjE2DQoJCQljLTEuMjc4LDAtMi4yODIsMS4wMDYtMi4yODIsMi4yODNjMCwxLjI3OCwxLjAwNCwyLjI4MiwyLjI4MiwyLjI4MmMxLjI3NywwLDIuMjgyLTEuMDA0LDIuMjgyLTIuMjgyDQoJCQlDMTEuNzYxLDE5LjIyMiwxMC43NTYsMTguMjE2LDkuNDc5LDE4LjIxNnogTTkuNDc5LDIyLjA3NWMtMC44NDIsMC0xLjU3Ny0wLjczNS0xLjU3Ny0xLjU3NmMwLTAuODQsMC43MzUtMS41NzYsMS41NzctMS41NzYNCgkJCWMwLjg0LDAsMS41NzQsMC43MzYsMS41NzQsMS41NzZDMTEuMDUzLDIxLjM0LDEwLjMxOSwyMi4wNzUsOS40NzksMjIuMDc1eiIvPg0KCTwvZz4NCjwvZz4NCjwvc3ZnPg0K');
+        background-repeat: no-repeat;
+        color: transparent !important;
+        background-position: center;
+      }
+
+      .hide-on-tablet.hide-on-desktop.icon-only.secondary-menu-item-1 {
+        background-image: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMjMuNzVweCIgaGVpZ2h0PSIyMy4yODFweCIgdmlld0JveD0iMCAwIDIzLjc1IDIzLjI4MSIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMjMuNzUgMjMuMjgxIiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxwYXRoIGZpbGw9IiMzODM4MzgiIHN0cm9rZT0iIzM4MzgzOCIgc3Ryb2tlLXdpZHRoPSIwLjY1IiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIGQ9Ik0yMS44NDYsMjEuNDE4bC01LjkxMS02LjE0Ng0KCWMxLjUwOS0xLjUxMywyLjQ0Mi0zLjU5OCwyLjQ0Mi01Ljg5N2MwLTQuNjA2LTMuNzQ4LTguMzU1LTguMzU1LTguMzU1UzEuNjY3LDQuNzY4LDEuNjY3LDkuMzc1YzAsNC42MDgsMy43NDksOC4zNTQsOC4zNTUsOC4zNTQNCgljMi4wMjEsMCwzLjg3Ny0wLjcyMyw1LjMyNi0xLjkyMWw1LjkyNiw2LjE2MWMwLjA3OCwwLjA4MiwwLjE4MiwwLjEyMywwLjI4NywwLjEyM2MwLjEsMCwwLjE5Ny0wLjAzNywwLjI3NS0wLjExMQ0KCUMyMS45OTQsMjEuODI4LDIyLDIxLjU3NiwyMS44NDYsMjEuNDE4eiBNMTAuMDIyLDE2LjkzNGMtNC4xNjksMC03LjU2LTMuMzkxLTcuNTYtNy41NTljMC00LjE2OSwzLjM5LTcuNTU5LDcuNTYtNy41NTkNCgljNC4xNjcsMCw3LjU1OCwzLjM5LDcuNTU4LDcuNTU5QzE3LjU4LDEzLjU0MywxNC4xODgsMTYuOTM0LDEwLjAyMiwxNi45MzR6Ii8+DQo8L3N2Zz4NCg==');
+        background-repeat: no-repeat;
+        color: transparent !important;
+        background-position: center;
+      }
+
+      [data-icon]:before {
+        color: transparent !important;
+      }
+
+      .links.j-min {
+        height: 8.5% !important;
+        background-color: #e4e4e4 !important;
+      }
+
+      .mobile-trigger:before {
+        content: "." !important;
+        margin-right: 0px;
+        background-image: url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjAsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMzAuMjVweCIgaGVpZ2h0PSIyNC45NDZweCIgdmlld0JveD0iMCAwIDMwLjI1IDI0Ljk0NiIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMzAuMjUgMjQuOTQ2IiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxnPg0KCQk8Zz4NCgkJCTxwYXRoIGZpbGw9IiNFNjU0MjUiIGQ9Ik0yLjg4NSw4LjU3MWgyNC45NDRDMjguNDczLDguNTcxLDI5LDguMDM4LDI5LDYuODg0YzAtMS4xNTktMC41MjctMS41NTctMS4xNzEtMS41NTdIMi44ODUNCgkJCQljLTAuNjQ0LDAtMS4xNzEsMC4zOTgtMS4xNzEsMS41NTdDMS43MTQsOC4wMzgsMi4yNDEsOC41NzEsMi44ODUsOC41NzF6Ii8+DQoJCTwvZz4NCgk8L2c+DQoJPGc+DQoJCTxnPg0KCQkJPHBhdGggZmlsbD0iI0U2NTQyNSIgZD0iTTIuODg1LDE1LjEyM2gyNC45NDRjMC42NDQsMCwxLjE3MS0wLjUzMiwxLjE3MS0xLjY4OGMwLTEuMTU5LTAuNTI3LTEuNTU5LTEuMTcxLTEuNTU5SDIuODg1DQoJCQkJYy0wLjY0NCwwLTEuMTcxLDAuNC0xLjE3MSwxLjU1OUMxLjcxNCwxNC41OTEsMi4yNDEsMTUuMTIzLDIuODg1LDE1LjEyM3oiLz4NCgkJPC9nPg0KCTwvZz4NCgk8Zz4NCgkJPGc+DQoJCQk8cGF0aCBmaWxsPSIjRTY1NDI1IiBkPSJNMi44ODUsMjEuNjcyaDI0Ljk0NGMwLjY0NCwwLDEuMTcxLTAuNTMsMS4xNzEtMS42ODZjMC0xLjE1OS0wLjUyNy0xLjU1OC0xLjE3MS0xLjU1OEgyLjg4NQ0KCQkJCWMtMC42NDQsMC0xLjE3MSwwLjM5OC0xLjE3MSwxLjU1OEMxLjcxNCwyMS4xNDIsMi4yNDEsMjEuNjcyLDIuODg1LDIxLjY3MnoiLz4NCgkJPC9nPg0KCTwvZz4NCjwvZz4NCjwvc3ZnPg0K');
+        background-repeat: no-repeat;
+        color: #da060600 !important;
+        background-position: center;
+        margin-top: 5% !important;
+        background-color: transparent !important;
+      }
+
+
+
+
+      #header .journal-links {
+        display: none;
+      }
+
+      #header {
+        padding-top: 0;
+      }
+
+      .journal-header-center .journal-secondary .links {
+        float: left !important;
+      }
+
+      .journal-secondary .top-menu-link {
+        display: none !important;
+      }
+
+      .journal-header-center .journal-search {
+        display: none !important;
+      }
+
+      .journal-header-center #cart {
+        display: none !important;
+      }
+
+      .journal-header-center .journal-cart,
+      .journal-header-center .journal-search {
+        height: 0 !important;
+      }
+
+      .journal-currency {
+        display: none !important;
+        height: 0 !important;
+      }
+
+      .journal-logo {
+        display: none !important;
+      }
+
+      .newLogoNewHeader {
+        display: block;
+        float: right;
+        margin-right: 12%;
+      }
+
+      .newLogoNewHeader img {
+        margin-right: 15% !important;
+        margin-top: 5px !important;
+        height: 25px !important;
+
+      }
+
+      .journal-header-center .journal-secondary .links {
+        width: 100%;
+      }
+
+      .journal-menu .mobile-trigger {
+        display: none !important;
+      }
+
+      .journal-secondary .mobile-trigger {
+        float: right;
+        width: 40px;
+      }
+
+      .mobile-trigger {
+        width: 55px !important;
+        float: right !important;
+
+        border-radius: 0;
+        text-align: center !important;
+        padding-right: 6px;
+        margin-right: 5px;
+        border-radius: 5px;
+      }
+
+      .mobile-trigger:before {
+        content: "\e618" !important;
+        margin-top: -1px !important;
+        margin-right: 10px;
+      }
+
+      .mobile-trigger:before {
+        content: "\e618" !important;
+        background-color: transparent;
+        border-radius: 10px;
+      }
+
+      .mobile-trigger {
+        width: 55px !important;
+        float: right !important;
+        background-color: transparent !important;
+        border-radius: 10px;
+      }
+
+      .mobile-trigger:before {
+        content: "\e618" !important;
+        margin-top: 5px;
+        margin-right: 10px;
+        background-color: transparent !important;
+        border-radius: 10px;
+      }
+
+      .newLogoNewHeader img {
+        margin-right: 40%;
+        margin-top: 3%;
+        height: 25px;
+
+      }
+
+      .newLogoNewHeader {
+        display: block;
+        float: right;
+        margin-right: 5px;
+        margin-top: 8% !important;
+      }
+
+      .mobile-trigger {
+        width: 55px !important;
+        float: right !important;
+      }
+
+      .mobile-trigger:before {
+        content: "\e618" !important;
+        margin-top: 5px;
+        margin-right: 10px;
+      }
+
+      .newLogoNewHeader img {
+        margin-right: 40%;
+        margin-top: 3%;
+        height: 25px;
+
+      }
+
+      .newLogoNewHeader {
+        display: block;
+        float: right;
+        margin-right: 5px;
+      }
+
+    }
+
+    @media only screen and (max-width: 760px) {
+      .journal-header-center .journal-center-bg {
+        display: none;
+      }
+
+      div#mfilter-content-container {
+        margin-right: 20px;
+      }
+
+      .ui-pnotify {
+        left: 0;
+        margin: 0 auto;
+      }
+
+      .journal-header-center .journal-menu {
+        position: fixed;
+        /*top: 42px;*/
+        background: white;
+        z-index: 99999;
+        overflow-y: scroll;
+        max-height: 500px;
+      }
+
+      div#content {
+        margin: 0 10px !important;
+      }
+
+      .journal-header-center .journal-secondary .links {
+        float: left !important;
+        position: fixed;
+        top: 40px;
+        z-index: 999999;
+        background: white;
+      }
+    }
+
+    @media only screen and (max-width: 980px) {
+      .post-wrapper {
+        margin-right: 0 !important;
+      }
+
+      .posts.blog-list-view .post-image {
+        margin-left: 0 !important;
+        padding-left: 0;
+      }
+    }
+
+    /*---New---*/
+    .extended-layout #content {
+      padding: 0 !important;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      font-family: inherit;
+    }
+
+    .row.main-products.product-grid {
+      margin-left: 0 !important;
+    }
+
+    @media only screen and (max-width: 980px) {
+      .row.main-products.product-grid {
+        margin-right: 0 !important;
+      }
+    }
+
+    .mfilter-free-container-closed {
+      margin-right: -237px !important;
+    }
+
+    #cart .content {
+      float: right;
+    }
+
+    .oc2 #cart .content .cart-wrapper:before {
+      left: auto;
+      right: 15px;
+    }
+
+    .product-thumb.product-wrapper {
+      min-height: 330px;
+    }
+
+    //Custom
+
+    .journal-header-center .journal-center-bg {
+      top: 0;
+    }
+
+    #closehead {
+      position: absolute;
+      margin: 5px;
+      padding: 2px 7px 2px 7px;
+      background-color: #ff4444;
+      border-color: #9a9a9a91 !important;
+      color: white;
+      border-width: 1px !important;
+      border: solid;
+      cursor: pointer;
+      right: 30px;
+      cursor: pointer;
+      top: 10px;
+    }
+
+
+    #headtomag {
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(90deg, rgba(2, 0, 36, 1) 0%, rgba(1, 1, 221, 1) 17%, rgba(15, 115, 194, 1) 60%, rgba(2, 44, 120, 1) 100%);
+      color: white;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    img#site-logo {
+      position: absolute;
+      right: 380px;
+      top: 2px;
+    }
+
+    @media screen and (max-width: 700px) {
+      #rasHeader {
+        display: none;
+      }
+    }
+  </style>
+
+  <header class="journal-header-center journal-header-mega nolang">
+    <!--
+<div id="rasHeader">
+    <div id="fullhead">
+  <a href="https://www.19kala.com/mag/" target="_blank">
+
+  <p id="headtomag" >
+    <span>
+    <img width="70" id="site-logo" src="https://dl.19kala.com/mag/12-white.svg" alt="19 مگ">
+    </span>
+ بروزترین اخبار و مطالب دنیای تکنولوژی
+≫
+</p> 
+    </div>
+	    </a>  
+         <span id="closehead">
+        X
+    </span>
+
+<script>
+	$(document).ready(function(){	 
+$("#closehead").click(function() { 
+$("#fullhead , #headtomag").slideUp(800);
+$("#closehead").hide("slow"); 
+});
+});
+</script>
+</div>
+-->
+
+    <div class="aghsat-desktop-item">
+      <a href="https://www.19kala.com/لوازم-جانبی-گوشی-موبایل" title="" target="_blank">
+        <img src="https://www.19kala.com/image/banner/installment/best-price-handsfree-power-bank-19kala.gif" alt="قیمت لوازم جانبی موبایل">
+      </a>
+    </div>
+    <div class="aghsat-mobile-item">
+      <a href="https://www.19kala.com/لوازم-جانبی-گوشی-موبایل" title="" target="_blank">
+        <img src="https://www.19kala.com/image/banner/installment/best-price-handsfree-power-bank-mob-19kala.gif" alt="قیمت لوازم جانبی موبایل" width="393" height="35">
+      </a>
+    </div>
+
+    <div class="journal-top-header j-min z-1"></div>
+    <div class="journal-menu-bg j-min z-0"> </div>
+    <div class="journal-center-bg j-100 z-0"> </div>
+
+    <div id="header" class="journal-header row z-2">
+
+      <div class="journal-links j-min xs-100 sm-100 md-45 lg-45 xl-45">
+        <div class="links j-min">
+          <a href="https://www.19kala.com/checkout/cart" class="icon-only"><i style="margin-left: 5px; color: rgb(244, 244, 244); font-size: 18px" data-icon="&#xe000;"></i><span class="top-menu-link">سبد خرید</span></a>
+
+          <a href="https://www.19kala.com/index.php?route=checkout/checkout" class="icon-only"><i style="margin-left: 5px; color: rgb(244, 244, 244); font-size: 16px" data-icon="&#xe690;"></i><span class="top-menu-link">تسویه حساب</span></a>
+
+          <a href="https://www.19kala.com/index.php?route=account/login" class="icon-only"><i style="margin-left: 5px; color: rgb(244, 244, 244); font-size: 16px" data-icon="&#xe1b8;"></i><span class="top-menu-link">ورود</span></a>
+
+          <a href="https://www.19kala.com/index.php?route=account/register" class="icon-only"><i style="margin-left: 5px; color: rgb(244, 244, 244); font-size: 16px" data-icon="&#xe056;"></i><span class="top-menu-link">ثبت نام</span></a>
+
+          <a href="https://www.19kala.com/mag/" class="hide-on-phone icon-only" target="_blank"><span class="top-menu-link"><a href="https://www.19kala.com/mag/" class="hide-on-phone hide-on-tablet icon-only top-menu-item-7" target="_blank"><span class="top-menu-link"> مجله تکنولوژی 19کالا مگ » </span></a></span></a>
+        </div>
+      </div>
+
+      <div class="journal-currency j-min xs-5 sm-5 md-10 lg-10 xl-10">
+        <form action="https://www.19kala.com/common/currency/currency" method="post" enctype="multipart/form-data">
+          <div id="currency">
+            <div class="btn-group">
+              <button class="dropdown-toggle" type="button" data-hover="dropdown">
+                <span class='currency-symbol'> تومان</span> <span class="caret"></span>
+              </button>
+              <ul class="dropdown-menu">
+                <li><a onclick="$(this).closest('form').find('input[name=\'code\']').val('TOM'); $(this).closest('form').submit();"> تومان</a></li>
+                <li><a onclick="$(this).closest('form').find('input[name=\'code\']').val('RLS'); $(this).closest('form').submit();">ریال</a></li>
+              </ul>
+            </div>
+            <input type="hidden" name="code" value="" />
+            <input type="hidden" name="redirect" value="https://www.19kala.com/xiaomi-mi-11i-5g-256gb" />
+          </div>
+        </form>
+      </div>
+
+      <div class="journal-secondary j-min xs-100 sm-100 md-45 lg-45 xl-45">
+        <div class="links j-min">
+          <div class="mobile-trigger"></div>
+          <span class="hide-on-phone hide-on-tablet text-only no-link"><i style="margin-left: 5px; color: rgb(255, 107, 0); font-size: 19px" data-icon="&#xe6a3;"></i><span style="color: #ff6600;                font-weight: 600; font-size: 14px;"> 021-91300019 </span> <span> پشتیبانی و فروش (8 صبح تا 12 شب) </span></span>
+          <div class="newLogoNewHeader">
+            <a href="https://www.19kala.com/">
+              <img src="https://www.19kala.com/image/ICONs/19logo-mob19.svg" alt="فروشگاه اینترنتی 19 کالا" title="فروشگاه اینترنتی 19 کالا" />
+
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="journal-cart row j-min xs-100 sm-50 md-25 lg-25 xl-25">
+        <style>
+          #cart .checkout a+a {
+            margin-right: 5px;
+          }
+        </style>
+        <div id="cart" class="btn-group btn-block">
+          <button type="button" data-toggle="dropdown" class="btn btn-inverse btn-block btn-lg dropdown-toggle heading"><b>
+
+
+              <span id="cart-total" data-loading-text="درحال بارگذاری...&nbsp;&nbsp;">
+                0 کالا - 0 تومان</span>
+
+              <i></i></b></button>
+          <div class="content">
+            <ul class="cart-wrapper">
+              <li>
+                <p class="text-center empty">سبد خرید خالی است</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="journal-search j-min xs-100 sm-50 md-45 lg-45 xl-45">
+        <div id="search" class="input-group j-min">
+          <input type="text" name="search" value="" placeholder="جستجوی محصولات" autocomplete="off" class="form-control input-lg" />
+          <div class="button-search"><button type="button"><i></i></button></div>
+        </div>
+      </div>
+      <div class="journal-logo j-100 xs-100 sm-100 md-30 lg-30 xl-30">
+        <div id="logo">
+
+          <a href="https://www.19kala.com/">
+            <img src="https://www.19kala.com/image/ICONs/19logo-mob19.svg" alt="فروشگاه اینترنتی 19 کالا" title="فروشگاه اینترنتی 19 کالا" style="width:150px !important;" />
+
+          </a>
+        </div>
+      </div>
+
+
+
+
+      <div class="journal-menu j-min xs-100 sm-100 md-100 lg-100 xl-100">
+        <div class="mobile-trigger">منو</div>
+        <ul class="super-menu mobile-menu menu-table" style="table-layout: auto">
+          <li class="mega-menu-products hide-on-phone icon-only">
+            <a href="https://www.19kala.com/"><i style="margin-left: 5px; color: rgb(230, 92, 0); font-size: 24px" data-icon="&#xe01b;"></i></a>
+
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+          <li class="mega-menu-categories ">
+            <a href="https://www.19kala.com/allmobile"><i style="margin-left: 5px; font-size: 16px" data-icon="&#xe6ad;"></i><span class="main-menu-text">گوشی موبایل</span></a>
+            <div class="mega-menu">
+              <div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-شیائومی-xiaomi">گوشی شیائومی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-سامسونگ-samsung">گوشی سامسونگ</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-اپل-apple">گوشی اپل</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-هوآوی-huawei">گوشی هوآوی </a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-نوکیا-Nokia">گوشی نوکیا</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-آنر-honor">گوشی آنر</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-ال-جی-lg">گوشی ال جی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-اچ-تی-سی-htc">گوشی اچ تی سی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-ایسوس-asus">گوشی ایسوس</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/blu-smartphones">گوشی بلو</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-بلک-بری-blackberry">گوشی بلک بری</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-جی-ال-ایکس-glx">گوشی جی ال ایکس</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/gplus-smartphone">گوشی جی پلاس</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-ریلمی-realme">گوشی ریلمی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-زد-تی-ای-zte">گوشی زد تی ای</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-سونی-sony">گوشی سونی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-لنوو-Lenovo">گوشی لنوو</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-موتورولا-Motorola">گوشی موتورولا</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-وان-پلاس-OnePlus">گوشی وان پلاس</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-ورتو-vertu">گوشی ورتو</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/poco">گوشی پوکو</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-کت-cat">گوشی کت</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-گوگل-google">گوشی گوگل</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/vivo-phones">گوشی ویوو</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/infinix">گوشی اینفینیکس</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-اسنشیال-Essential">گوشی اسنشیال</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+                <div class="mega-menu-item xs-50 sm-50 md-50 lg-16 xl-16 menu-image-right menu-no-image">
+                  <div>
+                    <h3><a href="https://www.19kala.com/گوشی-موبایل-دوجی-doogee">گوشی دوجی</a></h3>
+                    <ul>
+                    </ul>
+                    <span class="clearfix"> </span>
+                  </div>
+                </div>
+              </div>
+              <span class="clearfix"> </span>
+            </div>
+            <span class="clearfix"> </span>
+
+
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+          <li class="drop-down ">
+            <a href="https://www.19kala.com/اسپیکر"><span class="main-menu-text">اسپیکر</span></a>
+            <ul>
+              <li><a href="https://www.19kala.com/jbl-speakers">اسپیکر جی بی ال </a></li>
+              <li><a href="https://www.19kala.com/harman-kardon-speakers">اسپیکر هارمن کاردن</a></li>
+              <li><a href="https://www.19kala.com/sony-speakers">اسپیکر سونی</a></li>
+              <li><a href="https://www.19kala.com/anker-speakers">اسپیکر انکر</a></li>
+            </ul>
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+          <li class="drop-down ">
+            <a href="https://www.19kala.com/هندزفری"><i style="margin-left: 5px; font-size: 16px" data-icon="&#xe6ad;"></i><span class="main-menu-text">هدفون و هندزفری</span></a>
+
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+          <li class="drop-down ">
+            <a href="https://www.19kala.com/تبلت"><i style="margin-left: 5px; font-size: 16px" data-icon="&#xe6ad;"></i><span class="main-menu-text">تبلت</span></a>
+            <ul>
+              <li><a href="https://www.19kala.com/Samsung-Tablet">تبلت سامسونگ</a></li>
+              <li><a href="https://www.19kala.com/Xiaomi-Tablet">تبلت شیائومی</a></li>
+              <li><a href="https://www.19kala.com/Lenovo-Tablet">تبلت لنوو</a></li>
+              <li><a href="https://www.19kala.com/تبلت-اپل-205">تبلت اپل </a></li>
+              <li><a href="https://www.19kala.com/blackview-tablet">تبلت بلک ویو</a></li>
+              <li><a href="https://www.19kala.com/تبلت-جی-ال-ایکس">تبلت جی ال ایکس</a></li>
+              <li><a href="https://www.19kala.com/Huawei-Tablet">تبلت هوآوی</a></li>
+            </ul>
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+          <li class="drop-down ">
+            <a href="https://www.19kala.com/smartwatch"><i style="margin-left: 5px; font-size: 16px" data-icon="&#xe6ad;"></i><span class="main-menu-text">ساعت هوشمند</span></a>
+            <ul>
+              <li><a href="https://www.19kala.com/ساعت-هوشمند-شیائومی">ساعت هوشمند شیائومی</a></li>
+              <li><a href="https://www.19kala.com/ساعت-هوشمند-سامسونگ">ساعت هوشمند سامسونگ</a></li>
+              <li><a href="https://www.19kala.com/ساعت-هوشمند-اپل">ساعت هوشمند اپل</a></li>
+              <li><a href="https://www.19kala.com/ساعت-هوشمند-هوآوی">ساعت هوشمند هوآوی</a></li>
+            </ul>
+
+            <span class="mobile-plus">+
+            </span>
+          </li>
+        </ul>
+      </div>
+
+
+
+      <script>
+        if ($(window).width() < 760) {
+          $('.journal-header-center .journal-links').before($('.journal-header-center .journal-language'));
+          $('.journal-header-center .journal-logo').after($('.journal-header-center .journal-search'));
+        }
+      </script>
+    </div>
+
+  </header>
+  <div class="extended-container">
+    <style>
+      @media only screen and (max-width: 760px) {
+        #swipebox-close {
+          left: 10px !important;
+          z-index: 999999;
+          /*right: auto !important;*/
+          left: auto !important;
+        }
+
+        div#swipebox-caption {
+          font-size: 7px !important;
+        }
+      }
+
+      @media only screen and (max-width: 760px) {
+        img#helping {
+          width: 80% !important;
+          margin-bottom: 80%;
+        }
+      }
+
+      p.heading-title {
+        line-height: 13px !important;
+      }
+
+      .product-thumb.product-wrapper {
+        min-height: 230px !important;
+      }
+
+
+      h1.heading-title {
+        background: #e3e3e3 !important;
+      }
+
+      img#helping {
+        display: none !important;
+      }
+
+      #helpingtools {
+        display: none !important;
+      }
+
+      .button-group {
+        display: none;
+      }
+
+      .journal-custom-tab {
+        background-color: white;
+        margin-top: 12px;
+        margin-bottom: 1px;
+      }
+
+      div#newOptions {
+        background: white !important;
+      }
+
+      .box-heading {
+        line-height: 19px;
+        background: #bebebe5c;
+        font-size: 15px;
+        padding: 0;
+        height: 20px;
+      }
+
+      .rating {
+        background: white !important;
+      }
+
+      #helpingtools {
+        margin-top: -530px;
+        cursor: pointer;
+      }
+
+      .table .table-bordered .attribute {
+        border-color: rgba(76, 76, 76, 0.33) !important;
+      }
+
+      .tablinks,
+      #hidecameramenu {
+        background-repeat: no-repeat;
+
+      }
+
+      .button-cart-text {
+        font-size: 15px !important;
+      }
+
+      .product-price {
+        font-weight: 800;
+      }
+
+      .right.col-md-4 {
+        border: 1px solid #80808017;
+      }
+
+      .col-md-4 {
+        border: 1px solid #80808017;
+      }
+
+      #button-cart {
+        border-color: #0300004a !important;
+      }
+
+
+      div#camerapic {
+        background: #e3e3e3;
+        position: absolute;
+        margin-top: 35px !important;
+        border: solid 1px #cdceceed;
+        width: 28.2%;
+      }
+
+      #btghest {
+        background-color: #ff6600;
+        border: solid 1px #938d8d !important;
+        cursor: pointer;
+        height: 30px;
+        font-weight: 800;
+        color: white;
+      }
+
+      #btghest2 {
+        background-color: #556f7b;
+        border: solid 1px #ffffffed !important;
+        color: white !important;
+        cursor: pointer;
+        height: 30px;
+      }
+
+      #tt2 {
+        top: 30px !important;
+        position: absolute;
+        width: 100px;
+        right: 140px;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      #tt1 {
+        position: absolute;
+        top: 5px;
+        left: 30px;
+        color: white;
+        font-size: 13px;
+      }
+
+      #fixed-ac,
+      #close,
+      #close1 {
+        display: none !important;
+      }
+
+      .label-sale {
+        display: none !important;
+      }
+
+      .tablinks {
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.71) !important;
+        border-radius: 4px !important;
+        border: solid 1px #ffffffed !important;
+      }
+
+
+      #menuc {
+        position: absolute !important;
+        /*margin-top: -25px !important;*/
+        border: solid 1px #cdceceed !important;
+        padding: 10px !important;
+        font-size: 11px !important;
+        width: 28.2% !important;
+        height: 52px;
+      }
+
+
+      #pageimage {
+        margin-top: -23px !important;
+      }
+
+      .right.col-md-2 {
+        border: solid 1px #f1f1f1 !important;
+      }
+
+      .ui-pnotify span.red {
+        background: #fffffff2;
+        display: block;
+        /* margin-top: 2em; */
+        color: red;
+        padding: 5px 0;
+        width: 92%;
+        border-radius: 5px !important;
+        margin-bottom: 10px;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .attribute thead td,
+      .attribute thead tr td:first-child {
+        background-color: rgba(233, 111, 27, 0.02);
+        border-color: #ff6c0099 !important;
+        border-top: solid;
+      }
+
+      .list-unstyled.price {
+        margin-right: 5% !important;
+        margin-left: 5% !important;
+      }
+
+      div#newOptions,
+      .product-price {
+        overflow: hidden !important;
+      }
+
+      .price-old-backup {
+        color: #1d1d1d !important;
+        font-size: 13px !important;
+        padding: 8px !important;
+      }
+
+      .price-new-backup {
+        color: rgb(0, 189, 163) !important;
+        z-index: -1 !important;
+        width: 100% !important;
+        padding: 1.8px !important;
+        font-weight: 800 !important;
+      }
+
+      .journal-stock.instock-backup {
+        color: rgb(253, 37, 186) !important;
+        border-radius: 50px !important;
+        padding: 5px !important;
+        font-weight: 700 !important;
+      }
+
+      li.product-price {
+        font-weight: 700 !important;
+        color: rgb(0, 171, 148) !important;
+      }
+
+      .journal-stock.outofstock-backup {
+        color: #f009 !important;
+        padding: 10px !important;
+        border-radius: 50px !important;
+      }
+
+
+
+
+      .control-label {
+        dispaly: none;
+
+      }
+
+      h1.heading-title {
+        white-space: normal;
+        height: auto;
+        min-height: 35px;
+        padding-bottom: 0 !important;
+        padding-top: 0px;
+        font-size: 10px;
+        line-height: 12px !important;
+        background: #e3e3e3;
+        color: #060606;
+        padding: 15px !important;
+        margin-bottom: 10px;
+      }
+
+      .owl-item {
+        padding: 5px !important;
+      }
+
+      .button-cart-text {
+        font-size: 15px !important;
+      }
+
+      #tabs li a {
+        font-size: 12px;
+      }
+
+      .cart_1 * {
+        font-size: 12px;
+      }
+
+      .col-md-4 div.alert.alert-info {
+        display: none;
+      }
+
+      .product-info .left .image-additional-grid a {
+        width: 80px !important;
+      }
+
+      .product-info .left .image-additional {
+        margin-right: 0 !important;
+      }
+
+      .image img#image {
+        width: 90%
+      }
+
+      .newCarousel {
+        display: block;
+        width: 100%;
+        float: right;
+      }
+
+      @media (min-width: 1200px) {
+
+        .col-lg-1,
+        .col-lg-10,
+        .col-lg-11,
+        .col-lg-12,
+        .col-lg-2,
+        .col-lg-3,
+        .col-lg-4,
+        .col-lg-5,
+        .col-lg-6,
+        .col-lg-7,
+        .col-lg-8,
+        .col-lg-9 {
+          float: right;
+        }
+      }
+
+      .price-old-1 {
+        font-weight: normal;
+        font-family: 'IRANSansWeb', Tahoma;
+        font-style: normal;
+        font-size: 9px;
+        text-transform: none;
+        color: rgb(252, 0, 26);
+      }
+
+      .CP1 .owl-wrapper-outer,
+      .CP2 .owl-wrapper-outer {
+        margin-left: 0;
+      }
+
+      .CP1 .product-wrapper,
+      .CP2 .product-wrapper {
+        margin-left: 0px;
+        margin-right: 11px;
+      }
+
+      @media (min-width: 992px) {
+
+        .col-md-1,
+        .col-md-10,
+        .col-md-11,
+        .col-md-12,
+        .col-md-2,
+        .col-md-3,
+        .col-md-4,
+        .col-md-5,
+        .col-md-6,
+        .col-md-7,
+        .col-md-8,
+        .col-md-9 {
+          float: right;
+        }
+      }
+
+      @media (max-width: 767px) {
+
+        .sm-hidden,
+        .xs-hidden {
+          display: none !important
+        }
+
+
+      }
+
+      @media (min-width: 992px) {
+        .col-md-2 {
+          width: 16.66666667%;
+        }
+
+        .col-md-1 {
+          width: 8.33333333%;
+        }
+
+        .col-md-3 {
+          width: 25%;
+        }
+
+        .col-md-4 {
+          width: 33.33333333%;
+
+        }
+
+        .col-md-5 {
+          width: 41.66666667%;
+        }
+
+        .col-md-6 {
+          width: 50%;
+        }
+
+        .col-md-7 {
+          width: 58.33333333%;
+        }
+
+        .col-md-8 {
+          width: 66.66666667%;
+        }
+
+        .col-md-9 {
+          width: 75%;
+        }
+
+        .col-md-10 {
+          width: 83.33333333%;
+        }
+
+        .col-md-11 {
+          width: 91.66666667%;
+        }
+
+        .col-md-12 {
+          width: 100%;
+        }
+      }
+
+      .ccS h3 {
+        padding-right: 20px;
+        margin-bottom: 5px;
+        font-size: 15px;
+        margin-top: 5px
+      }
+
+      .ccS .owl-controls {
+        display: block;
+      }
+
+      .tp-bullets.simplebullets.round .bullet,
+      .journal-simple-slider .owl-controls .owl-page span {
+        background: gray;
+      }
+
+      .tp-bullets.simplebullets.round .bullet.selected,
+      .tp-bullets.simplebullets.round .bullet:hover,
+      .journal-simple-slider .owl-controls .owl-page.active span,
+      .journal-simple-slider .owl-controls.clickable .owl-page:hover span {
+        background: white;
+        border: 1px solid #ffffff70;
+      }
+
+      .journal-simple-slider .owl-pagination {
+        bottom: -10px !important;
+      }
+
+      .product-page-content .row {
+        display: block !important;
+        float: right !important;
+        width: 100%;
+      }
+
+      .related-products {
+        display: block !important;
+        float: right !important;
+        width: 100%;
+      }
+
+
+      }
+
+
+      button#button-cart {
+        background: rgb(0, 189, 163) !important;
+      }
+
+      .c-heading-title {
+        line-height: 30px !important;
+        height: 79px !important;
+        font-size: 1.143rem;
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+
+
+
+
+      .tabs-content h2,
+      .tabs-content h3,
+      .tabs-content h4 {
+
+        font-weight: bold;
+        margin-top: 20px;
+        margin-bottom: 5px;
+        color: #e64a19;
+        margin-right: 10px;
+      }
+
+      .tabs-content h2 {
+        font-size: 20px;
+      }
+
+      .tabs-content h1 {
+        font-size: 28px;
+        padding: 15px;
+      }
+
+      .tabs-content p {
+        padding: 5px;
+        line-height: 1.8;
+        text-align: justify;
+        color: #263238;
+      }
+
+      .tabs-content img {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        margin-bottom: 20px;
+      }
+
+      video {
+        box-shadow: 0px 0px 4px 1px #151515;
+        border-radius: 5px;
+      }
+
+
+      .countdown span,
+      .countdown span div {
+        font-weight: bold !important;
+        color: red !important;
+      }
+
+      .expire-text {
+        margin: 10px 0;
+      }
+
+      .countdown-wrapper,
+      .expire-text,
+      .countdown {
+        background: #f9f9f9 !important;
+      }
+
+      .expire-text {
+        font-weight: bold;
+      }
+
+      .countdown-wrapper {
+        margin-bottom: 25px !important;
+      }
+
+      .countdown {
+        padding-bottom: 15px !important;
+      }
+    </style>
+
+
+    <div id="container" class="container j-container">
+
+      <ul class="breadcrumb">
+        <li><a href="https://www.19kala.com/"><span>فروشگاه اینترنتی 19کالا</span></a></li>
+        <li><a href="https://www.19kala.com/allmobile"><span>گوشی موبایل</span></a></li>
+        <li><a href="https://www.19kala.com/گوشی-موبایل-شیائومی-xiaomi"><span>گوشی شیائومی</span></a></li>
+        <li><a href="https://www.19kala.com/xiaomi-mi-11i-5g-256gb"><span>گوشی شیائومی Mi 11i ظرفیت 256 گیگابایت</span></a></li>
+      </ul>
+
+      <div class="row">
+        <div id="content" class="product-page-content">
+
+          <div class="row product-info split-50-50">
+            <div class="col-md-4" style="width:40%;float:right;">
+
+              <div class="image" style="width:100% !important;text-align:center;float:none;">
+                <span class="label-sale"><b>.</b></span>
+                <img alt="oos" class="outofstock" width="120" height="120" style="z-index: 100000; position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/ae7d47fd03fa7eb19a0b4637a1ab2049--medium--255-255-255--43-176-227.png" alt="" />
+                <a href="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-1200x800.jpg" id="mainimage" title="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB"><img src="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-1200x800.jpg" title="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB" alt="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB" id="image" data-largeimg="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-1200x800.jpg" id="mainimage" /></a>
+              </div>
+
+              <script>
+                window.addEventListener('load', function() {
+                  window.setTimeout(function() {
+                    $(".col-md-4 .image").html('<iframe src="https://www.19kala.com/build/mi11i/" width="100%" height="500px" ></iframe>');
+                  }, 2500);
+                })
+              </script>
+              <div class="gallery-text" style="width:100%"><span></span></div>
+
+            </div>
+            <div class="right col-md-4" style="padding:10px;width:30%;float:right;">
+              <h1 class="c-heading-title">گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB</h1>
+
+
+
+              <div id="product" class="product-options">
+
+                <div class="journal-custom-tab">
+                  <div dir="rtl" id="regcod">
+                    <p style="text-align: center;
+    
+    border: 1px solid #e0e0e01a;
+    font-size: 12px;
+   "><strong><span style="font-size:18px;"><span style="color:#008000;">✓</span></span>رجیستر شده به همراه کد فعالسازی</strong></p>
+                  </div>
+
+                  <div id="gtx-trans" style="position: absolute; left: 204px; top: 44.6667px;">
+                    <div class="gtx-trans-icon">&nbsp;</div>
+                  </div>
+                </div>
+                <div class="journal-custom-tab">
+                  <p dir="rtl" style="text-align: center;    text-align: center;
+    padding:0;
+    
+    font-size: 12px;
+"><span style="font-size:14px;"><strong><span style="color:#008000;"><span style="font-size:18px;">✓</span></span><span style="color:#FFF0F5;">&nbsp;</span></strong></span><strong>قیمت و موجودی به روز و قطعیست</strong></p>
+
+                  <div id="gtx-trans" style="position: absolute; left: 163px; top: 43.6667px;">
+                    <div class="gtx-trans-icon">&nbsp;</div>
+                  </div>
+                </div>
+
+
+                <ul class="list-unstyled description" style="overflow:hidden;">
+                  <li class="p-brand">تولیدکننده: <a href="https://www.19kala.com/شیائومی">برند شیائومی</a></li>
+                  <li class="p-model">مدل کالا: <span class="p-model">Xiaomi Mi 11i -256-8gb مدل M2012K11G</span></li>
+                  <li class="p-stock"> <span class="journal-stock outofstock"><span id="stock_holder_span">موجود نیست</span></span>
+                  </li>
+                </ul>
+
+
+
+
+                <ul class="list-unstyled price">
+
+                  <li class="product-price"><span class="itrobo">0 تومان<span></li>
+                </ul>
+                <div class="options " id="newOptions">
+
+
+                  <!--BOF Related Options-->
+                  <div class="option form-group required option-radio" master-option="0" option="29" id="option-6876">
+                    <!--EOF Related Options-->
+                    <label class="control-label"> نوع رام :</label>
+                    <div id="input-option6876">
+                    </div>
+                  </div>
+                  <!--BOF Related Options-->
+                  <div class="option form-group required option-radio" master-option="0" option="27" id="option-6875">
+                    <!--EOF Related Options-->
+                    <label class="control-label">1</label>
+                    <div id="input-option6875">
+                      <!--BOF Related Options-->
+                      <div class="radio" style="margin-top: -5px;"><!--EOF Related Options-->
+                        <label class="">
+                          <!--BOF Related Options-->
+                          <input type="radio" name="option[6875]" value="1010103010101070035" id="option-value-1010103010101070035" master-option-value="0" option-value="476" />
+                          <!--EOF Related Options-->
+                          گارانتی 18 ماهه رسمی شرکتی <span class="checkmark" id="checkmark975549581445919253"></span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <script>
+                  Journal.enableSelectOptionAsButtonsList();
+                </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <div class="form-group cart outofstock">
+                  <div>
+                    <span class="qty">
+                      <label class="control-label text-qty" for="input-quantity">تعداد</label>
+                      <input type="text" name="quantity" value="1" size="2" data-min-value="1" id="input-quantity" class="form-control" />
+                      <input type="hidden" name="product_id" value="4810" />
+                      <script>
+                        /* quantity buttons */
+                        var $input = $('.cart input[name="quantity"]');
+
+                        function up() {
+                          var val = parseInt($input.val(), 10) + 1 || parseInt($input.attr('data-min-value'), 10);
+                          $input.val(val);
+                        }
+
+                        function down() {
+                          var val = parseInt($input.val(), 10) - 1 || 0;
+                          var min = parseInt($input.attr('data-min-value'), 10) || 1;
+                          $input.val(Math.max(val, min));
+                        }
+                        $('<a href="javascript:;" class="journal-stepper">-</a>').insertBefore($input).click(down);
+                        $('<a href="javascript:;" class="journal-stepper">+</a>').insertAfter($input).click(up);
+                        $input.keydown(function(e) {
+                          if (e.which === 38) {
+                            up();
+                            return false;
+                          }
+                          if (e.which === 40) {
+                            down();
+                            return false;
+                          }
+                        });
+                      </script>
+                    </span>
+                    <button style="    background-color: rgb(0, 189, 163) !important;" type="button" id="button-cart" data-loading-text="درحال بارگذاری..." class="button"><span class="button-cart-text">افزودن به سبد خرید</span></button>
+
+
+
+                  </div>
+                </div>
+
+
+
+
+
+
+
+
+
+
+
+                <div class="wishlist-compare">
+                  <span class="links">
+
+                    <a onclick="addToWishList('4810');">افزودن به لیست دلخواه</a>
+                    <a onclick="addToCompare('4810');">مقایسه این کالا</a>
+
+                    <!--
+			<p style="color:#228c22;font-weight:500;">
+			لطفا در صورت وجود مشکل فنی در مراحل ثبت نام تا تکمیل سفارش عدد 1 را به شماره <u>1000190000019</u> ارسال تا کارشناسان ما با شما تماس بگیرند.
+			</p>
+			-->
+                  </span>
+                </div>
+                <div class="rating">
+                  <p>
+                    <span class="fa fa-stack"><i class="fa fa-star fa-stack-1x"></i><i class="fa fa-star-o fa-stack-1x"></i></span>
+                    <span class="fa fa-stack"><i class="fa fa-star fa-stack-1x"></i><i class="fa fa-star-o fa-stack-1x"></i></span>
+                    <span class="fa fa-stack"><i class="fa fa-star fa-stack-1x"></i><i class="fa fa-star-o fa-stack-1x"></i></span>
+                    <span class="fa fa-stack"><i class="fa fa-star fa-stack-1x"></i><i class="fa fa-star-o fa-stack-1x"></i></span>
+                    <span class="fa fa-stack"><i class="fa fa-star fa-stack-1x"></i><i class="fa fa-star-o fa-stack-1x"></i></span>
+                    <a href="" onclick="$('a[href=\'#tab-review\']').trigger('click'); return false;">1 تجربه کاربران</a> / <a href="" onclick="$('a[href=\'#tab-review\']').trigger('click'); return false;">تجربه شما</a>
+                  </p>
+
+
+                </div>
+                <!--Banner-->
+
+              </div>
+            </div>
+            <div class="right col-md-2" style="padding:10px;width:30%;float:right;margin-top: 0px !important;">
+              <style>
+                @media only screen and (max-width: 810px) {
+
+                  button#btday img,
+                  button#btnafternoon img,
+                  button#btnnight img,
+                  button#btninternal1 img,
+                  button#btninternal2 img,
+                  button#btnselfie img {
+                    margin: 0px 0px -5px 0px;
+                    width: 30px !important;
+                  }
+
+                  #camerapic {
+                    width: 10% !important;
+                    height: 45px !important;
+                    margin-top: 40px !important;
+                  }
+
+                  #menuc {
+                    position: absolute !important;
+                    text-align: center !important;
+                    background: #e9e9e9 !important;
+                    padding: 10px !important;
+                    width: 100% !important;
+                    left: 0 !important;
+                    height: 75px;
+                    margin-top: 10px !important;
+                  }
+                }
+
+                @media only screen and (max-width: 760px) {
+                  div#camerapic {
+                    background: #e3e3e3;
+                    position: absolute;
+                    margin-top: 25px;
+                    border: solid 1px #cdceceed;
+                    width: 70px !important;
+                    left: 30px;
+                  }
+
+                  button#btday img,
+                  button#btnafternoon img,
+                  button#btnnight img,
+                  button#btninternal1 img,
+                  button#btninternal2 img,
+                  button#btnselfie img {
+                    margin: 0px 0px -5px 0px;
+                    width: 30px !important;
+                  }
+
+                  #camerapic {
+                    position: absolute;
+                    text-align: center;
+                    padding: 3px;
+                    background-color: #263238c4;
+                    text-align: center;
+                    left: 47px;
+                    height: 215px !important;
+                  }
+
+                  #menuc {
+                    position: absolute !important;
+                    text-align: center !important;
+                    background: #e9e9e9 !important;
+                    padding: 10px !important;
+                    width: 100% !important;
+                    left: 0 !important;
+                    margin-top: -21px !important;
+                  }
+                }
+
+                #btnui,
+                #btnbatt,
+                #btnpower,
+                #btncamera {
+                  background-color: #556f7b;
+                }
+
+                #btninfo {
+                  background-color: #ff6600;
+                }
+
+                #camerapic {
+                  display: none;
+                }
+
+                #pageimage {
+                  margin-top: -16px;
+                }
+
+                button#btday img,
+                button#btnafternoon img,
+                button#btnnight img,
+                button#btninternal1 img,
+                button#btninternal2 img,
+                button#btnselfie img {
+                  margin: 0px 0px -5px 0px;
+                  width: 25px;
+                }
+
+                #hidecameramenu {
+                  /* color: white; */
+                  cursor: pointer !important;
+                  margin: -5px 60px -5px 5px;
+                  background-color: #f06e04;
+                  padding: 2px 7px 0 7px;
+                  border-radius: 5px;
+                  box-shadow: none !important;
+                  font-weight: 600;
+                }
+
+                button#btday,
+                button#btnafternoon,
+                button#btnnight,
+                button#btninternal1,
+                button#btninternal2,
+                button#btnselfie {
+                  margin: 3px;
+                  cursor: pointer;
+                  background: #556f7b;
+                  border: solid 1px #cdceceed;
+                }
+
+                #camerapic {
+                  background-color: rgb(227, 227, 227) !important;
+                }
+
+                div#menuc {
+                  background: #e3e3e3;
+                  position: absolute;
+                  border: solid 1px #cdceceed;
+                  text-align: center;
+                }
+
+                div#camerapic {
+                  background: #e3e3e3;
+                  position: absolute;
+                  margin-top: 52px !important;
+                  border: solid 1px #cdceceed;
+                }
+
+                button#btnui,
+                button#btnpower,
+                button#btnbatt,
+                button#btncamera {
+                  background-color: #556f7b;
+                  border: solid 1px #ffffffed !important;
+                  color: white !important;
+                }
+
+                #btninfo {
+                  color: white !important;
+                  border: solid 1px #ffffffed !important;
+                }
+
+                button {
+                  cursor: pointer !important;
+                }
+              </style>
+              <script>
+                $(document).ready(function() {
+                  $("#btnpower").click(function() {
+                    $("#pageimage").attr('src', 'https://dl.19kala.com/sc/xiaomi/xiaomi-mi-11i/power-ram8.svg');
+                  });
+                  $("#btnbatt").click(function() {
+                    $("#pageimage").attr('src', 'https://dl.19kala.com/sc/samsung/samsung-galaxy-note10-plus/battery.svg');
+                  });
+                  $("#btninfo").click(function() {
+                    $("#pageimage").attr('src', 'https://www.19kala.com/image/new-infographic/Mobile/xiaomi/xiaomi-mi-11i-256gb.svg');
+                  });
+                  $("#btncamera").click(function() {
+                    $("#camerapic").show("slow");
+                  });
+                  $("#hidecameramenu").click(function() {
+                    $("#camerapic").hide("slow");
+                  });
+                });
+              </script>
+              <div id="menuc" style="background:#e3e3e3"><button class="tablinks" id="btninfo"> اینفوگرافیک</button> <button class="tablinks" id="btnpower">قدرت</button> <button class="tablinks" onclick="window.open('https://www.19kala.com/ac/com-soon-ui.svg','MsgWindow', 'width=600,height=600,left=350, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');" id="btnui">رابط کاربری</button> <button class="tablinks" id="btncamera">کیفیت دوربین</button> </div>
+              <div id="camerapic"> <button class="tablinks" id="btday" data-toggle="tooltip" title="" data-original-title="روز" onclick="window.open('https://www.19kala.com/ac/coomsoon-img.html','MsgWindow', 'width=800,height=550,left=400, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');"> <img src="/ac/sun.svg" width="19px !important"> </button> <button class="tablinks" id="btnnight" data-toggle="tooltip" title="" data-original-title="شب" onclick="window.open('https://www.19kala.com/ac/coomsoon-img.html','MsgWindow', 'width=800,height=550,left=400, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');"> <img src="/ac/moon-star.svg" width="17px"> </button> <button class="tablinks" id="btninternal1" data-toggle="tooltip" title="" data-original-title="داخلی رو به نور" onclick="window.open('https://www.19kala.com/ac/coomsoon-img.html','MsgWindow', 'width=800,height=550,left=400, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');"> <img src="/ac/home.svg" width="17px"> </button> <button class="tablinks" id="btninternal2" data-toggle="tooltip" title="" data-original-title="داخلی پشت به نور" onclick="window.open('https://www.19kala.com/ac/coomsoon-img.html','MsgWindow', 'width=800,height=550,left=350, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');"> <img src="/ac/home2-2.svg" width="17px"> </button> <button class="tablinks" id="btnselfie" data-toggle="tooltip" title="" data-original-title="سلفی" onclick="window.open('https://www.19kala.com/ac/coomsoon-img.html','MsgWindow', 'width=800,height=550,left=400, top=10, resizable=no, scrollbars=no, toolbar=no, menubar=no, location=no, directories=no, status=no');"> <img src="/ac/selfie4.svg" width="20px"> </button> <span id="hidecameramenu" data-toggle="tooltip" title="" data-original-title="بستن">X</span></div> <br><br> <img id="pageimage" src="https://www.19kala.com/image/new-infographic/Mobile/xiaomi/xiaomi-mi-11i-256gb.svg">
+              <div id="helpingtools"><img id="helping" src="https://www.19kala.com/image/bublle2.svg"></div>
+              <script>
+                $(document).ready(function() {
+                  $('[data-toggle="tooltip"]').tooltip();
+                });
+              </script> <!--infographic-->
+            </div>
+            <div class="left col-md-12">
+            </div>
+            <div class="row">
+              <div class="col-lg-12 col-md-12 ">
+                <div class="box CP1">
+                  <div class="box-heading">محصولات مرتبط</div>
+                  <br />
+                  <div class="box-body">
+                    <div class="product-grid-item">
+                      <div class="product-thumb product-wrapper ">
+                        <div class="image">
+                          <a href="https://www.19kala.com/samsung-galaxy-s20-fe-5g">
+                            <img class="lazy first-image" src="https://www.19kala.com/image/cache/data/journal2/transparent-228x228.png" data-src="https://www.19kala.com/image/cache/KALA/mobile/samsung/3d-profile/grade-s20fe-5g-128-8-19kala-200x200.jpg" title="گوشی سامسونگ Galaxy S20 FE 5G ظرفیت 128 رم 8 گیگابایت" alt="گوشی سامسونگ Galaxy S20 FE 5G ظرفیت 128 رم 8 گیگابایت" />
+                          </a>
+                          <img alt="oos" class="outofstock" width="120" height="120" style="position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/c209390ddb863b6edc940eda7bf8482d--medium--255-255-255--43-176-227.png" alt="" />
+                        </div>
+                        <div class="product-details">
+                          <div class="caption">
+                            <h4 class="name"><a href="https://www.19kala.com/samsung-galaxy-s20-fe-5g">گوشی سامسونگ Galaxy S20 FE 5G ظرفیت 128 رم 8 گیگابایت</a></h4>
+                            <p class="description"> نقد وبررسی گوشی S20 FE 5Gیکی از سیاست‌های اکثر برند‌ها، تولید گوشی‌هایی با امکانات مناسب؛ اما با قیمت اقتصادی است تا بدین شکل بخش اعظم بازار را تصرف کنند. حال در این بین، برند سامسونگ با تولید و عرضه گوشی S20 FE 5g همه تلاشش را کرده تا از رقبا عقب نماند و حتی پا را فراتر از بسنده کردن به یک گوشی م..</p>
+                            <div class="rating">
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                            </div>
+                            <p class="price">
+                              بدون قیمت </p>
+                          </div>
+                          <div class="button-group">
+                            <div class="cart_1 ">
+                              <a onclick="addToCart('4764');" class="button hint--top" data-hint="افزودن به سبد خرید"><i class="button-left-icon"></i><span class="button-cart-text">افزودن به سبد خرید</span><i class="button-right-icon"></i></a>
+                            </div>
+                            <!--
+								<div class="wishlist"><a onclick="addToWishList('4764');" class="hint--top" data-hint="افزودن به لیست دلخواه"><i class="wishlist-icon"></i><span class="button-wishlist-text">افزودن به لیست دلخواه</span></a></div>
+								<div class="compare"><a onclick="addToCompare('4764');" class="hint--top" data-hint="مقایسه این کالا"><i class="compare-icon"></i><span class="button-compare-text">مقایسه این کالا</span></a></div>
+								-->
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="product-grid-item">
+                      <div class="product-thumb product-wrapper ">
+                        <div class="image">
+                          <a href="https://www.19kala.com/apple-iphone-se-2020-128gb">
+                            <img class="lazy first-image" src="https://www.19kala.com/image/cache/data/journal2/transparent-228x228.png" data-src="https://www.19kala.com/image/cache/KALA/mobile/Apple/3d-profile/grade-iphone-se-2020-4g-128-3-19kala-200x200.jpg" title="گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 128 رم 3 گیگابایت نات اکتیو" alt="گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 128 رم 3 گیگابایت نات اکتیو" />
+                          </a>
+                          <img alt="oos" class="outofstock" width="120" height="120" style="position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/c209390ddb863b6edc940eda7bf8482d--medium--255-255-255--43-176-227.png" alt="" />
+                        </div>
+                        <div class="product-details">
+                          <div class="caption">
+                            <h4 class="name"><a href="https://www.19kala.com/apple-iphone-se-2020-128gb">گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 128 رم 3 گیگابایت نات اکتیو</a></h4>
+                            <p class="description"> نقد و بررسی ایفون SE ظرفیت 128 گیگ نات اکتیو
+                              ایفون SE در تاریخ 24 آوریل 2020 به صورت رسمی وارد بازار شد. آیفون SE 2020 با وجود اینکه به عنوان یک گوشی میانرده شناخته می‌شود، اما عملاً سخت‌افزاری در کلاس پرچمدار دارد و مزایای جذابی ارائه می‌دهد که آن را به یکی از بهترین گزینه‌ها برای خرید تبدیل می‌..</p>
+                            <div class="rating">
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                            </div>
+                            <p class="price">
+                              بدون قیمت </p>
+                          </div>
+                          <div class="button-group">
+                            <div class="cart_1 ">
+                              <a onclick="addToCart('4616');" class="button hint--top" data-hint="افزودن به سبد خرید"><i class="button-left-icon"></i><span class="button-cart-text">افزودن به سبد خرید</span><i class="button-right-icon"></i></a>
+                            </div>
+                            <!--
+								<div class="wishlist"><a onclick="addToWishList('4616');" class="hint--top" data-hint="افزودن به لیست دلخواه"><i class="wishlist-icon"></i><span class="button-wishlist-text">افزودن به لیست دلخواه</span></a></div>
+								<div class="compare"><a onclick="addToCompare('4616');" class="hint--top" data-hint="مقایسه این کالا"><i class="compare-icon"></i><span class="button-compare-text">مقایسه این کالا</span></a></div>
+								-->
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="product-grid-item">
+                      <div class="product-thumb product-wrapper ">
+                        <div class="image">
+                          <a href="https://www.19kala.com/apple-iPhone-se-2020">
+                            <img class="lazy first-image" src="https://www.19kala.com/image/cache/data/journal2/transparent-228x228.png" data-src="https://www.19kala.com/image/cache/KALA/mobile/Apple/3d-profile/grade-iphone-se-2020-4g-64-3-19kala-200x200.jpg" title="گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 64 رم 3 گیگابایت اکتیو" alt="گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 64 رم 3 گیگابایت اکتیو" />
+                          </a>
+                          <img alt="oos" class="outofstock" width="120" height="120" style="position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/c209390ddb863b6edc940eda7bf8482d--medium--255-255-255--43-176-227.png" alt="" />
+                        </div>
+                        <div class="product-details">
+                          <div class="caption">
+                            <h4 class="name"><a href="https://www.19kala.com/apple-iPhone-se-2020">گوشی اپل مدل آیفون iPhone SE 2020 ظرفیت 64 رم 3 گیگابایت اکتیو</a></h4>
+                            <p class="description"> نقد و بررسی ایفون SE
+                              ایفون SE در تاریخ 24 آوریل 2020 به صورت رسمی وارد بازار شد. آیفون SE 2020 با وجود اینکه به عنوان یک گوشی میانرده شناخته می‌شود، اما عملاً سخت‌افزاری در کلاس پرچمدار دارد و مزایای جذابی ارائه می‌دهد که آن را به یکی از بهترین گزینه‌ها برای خرید تبدیل می‌کند، به عنوان مثال سخت‌ا..</p>
+                            <div class="rating">
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                            </div>
+                            <p class="price">
+                              بدون قیمت </p>
+                          </div>
+                          <div class="button-group">
+                            <div class="cart_1 ">
+                              <a onclick="addToCart('4215');" class="button hint--top" data-hint="افزودن به سبد خرید"><i class="button-left-icon"></i><span class="button-cart-text">افزودن به سبد خرید</span><i class="button-right-icon"></i></a>
+                            </div>
+                            <!--
+								<div class="wishlist"><a onclick="addToWishList('4215');" class="hint--top" data-hint="افزودن به لیست دلخواه"><i class="wishlist-icon"></i><span class="button-wishlist-text">افزودن به لیست دلخواه</span></a></div>
+								<div class="compare"><a onclick="addToCompare('4215');" class="hint--top" data-hint="مقایسه این کالا"><i class="compare-icon"></i><span class="button-compare-text">مقایسه این کالا</span></a></div>
+								-->
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="product-grid-item">
+                      <div class="product-thumb product-wrapper ">
+                        <div class="image">
+                          <a href="https://www.19kala.com/samsung-galaxy-s20-fe-4g-256gb">
+                            <img class="lazy first-image" src="https://www.19kala.com/image/cache/data/journal2/transparent-228x228.png" data-src="https://www.19kala.com/image/cache/KALA/mobile/samsung/3d-profile/s20-fe-4g-256-8gb-200x200.jpg" title="گوشی سامسونگ Galaxy S20 FE 4G ظرفیت 256 رم 8 گیگابایت" alt="گوشی سامسونگ Galaxy S20 FE 4G ظرفیت 256 رم 8 گیگابایت" />
+                          </a>
+                          <img alt="oos" class="outofstock" width="120" height="120" style="position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/c209390ddb863b6edc940eda7bf8482d--medium--255-255-255--43-176-227.png" alt="" />
+                        </div>
+                        <div class="product-details">
+                          <div class="caption">
+                            <h4 class="name"><a href="https://www.19kala.com/samsung-galaxy-s20-fe-4g-256gb">گوشی سامسونگ Galaxy S20 FE 4G ظرفیت 256 رم 8 گیگابایت</a></h4>
+                            <p class="description"> نقد و بررسی گوشی S20 FE ظرفیت 256 گیگابایتدر سپتامبر 2020 سامسونگ یک مدل جدید از خانواده پرچمداران سری اس 20 را به طرفداران خودش تقدیم کرد، گوشی S20 FE و یا همان Fan Edition نام دارد که در واقع نسخه اقتصادی پرچمداران 2020 است. گوشی سامسونگ S20 FE یکی دیگر از گوشی‌هایی بوده که سامسونگ برای طرفداران..</p>
+                            <p class="price">
+                              بدون قیمت </p>
+                          </div>
+                          <div class="button-group">
+                            <div class="cart_1 ">
+                              <a onclick="addToCart('4832');" class="button hint--top" data-hint="افزودن به سبد خرید"><i class="button-left-icon"></i><span class="button-cart-text">افزودن به سبد خرید</span><i class="button-right-icon"></i></a>
+                            </div>
+                            <!--
+								<div class="wishlist"><a onclick="addToWishList('4832');" class="hint--top" data-hint="افزودن به لیست دلخواه"><i class="wishlist-icon"></i><span class="button-wishlist-text">افزودن به لیست دلخواه</span></a></div>
+								<div class="compare"><a onclick="addToCompare('4832');" class="hint--top" data-hint="مقایسه این کالا"><i class="compare-icon"></i><span class="button-compare-text">مقایسه این کالا</span></a></div>
+								-->
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="product-grid-item">
+                      <div class="product-thumb product-wrapper ">
+                        <div class="image">
+                          <a href="https://www.19kala.com/samsung-galaxy-a72">
+                            <img class="lazy first-image" src="https://www.19kala.com/image/cache/data/journal2/transparent-228x228.png" data-src="https://www.19kala.com/image/cache/KALA/mobile/samsung/3d-profile/grade-a72-4g-256-8-19kala-200x200.jpg" title="گوشی سامسونگ Galaxy A72 4G ظرفیت 256 گیگابایت" alt="گوشی سامسونگ Galaxy A72 4G ظرفیت 256 گیگابایت" />
+                          </a>
+                          <img alt="oos" class="outofstock" width="120" height="120" style="position: absolute; top: 0; left: 0" src="https://www.19kala.com/image/cache/c209390ddb863b6edc940eda7bf8482d--medium--255-255-255--43-176-227.png" alt="" />
+                        </div>
+                        <div class="product-details">
+                          <div class="caption">
+                            <h4 class="name"><a href="https://www.19kala.com/samsung-galaxy-a72">گوشی سامسونگ Galaxy A72 4G ظرفیت 256 گیگابایت</a></h4>
+                            <p class="description">نقد و بررسی گوشی A72 میان رده‌ای با خصوصیات عکاسی پرچمدارانگوشی A72 در 17 مارس 2021 به طور رسمی معرفی شد و در 16 مارس راه خود را به بازارهای جهانی موبایل باز کرد. سری‌های 70 گلکسی ای از جمله میان رده های پرقدرت سامسونگ محسوب می شوند که تاکنون چندین نسخه از آنها راهی بازار شده است. اکنون نیز با روی ک..</p>
+                            <div class="rating">
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star fa-stack-2x"></i><i class="fa fa-star-o fa-stack-2x"></i></span>
+                              <span class="fa fa-stack"><i class="fa fa-star-o fa-stack-2x"></i></span>
+                            </div>
+                            <p class="price">
+                              بدون قیمت </p>
+                          </div>
+                          <div class="button-group">
+                            <div class="cart_1 ">
+                              <a onclick="addToCart('4455');" class="button hint--top" data-hint="افزودن به سبد خرید"><i class="button-left-icon"></i><span class="button-cart-text">افزودن به سبد خرید</span><i class="button-right-icon"></i></a>
+                            </div>
+                            <!--
+								<div class="wishlist"><a onclick="addToWishList('4455');" class="hint--top" data-hint="افزودن به لیست دلخواه"><i class="wishlist-icon"></i><span class="button-wishlist-text">افزودن به لیست دلخواه</span></a></div>
+								<div class="compare"><a onclick="addToCompare('4455');" class="hint--top" data-hint="مقایسه این کالا"><i class="compare-icon"></i><span class="button-compare-text">مقایسه این کالا</span></a></div>
+								-->
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <script>
+                $('.CP1 .product-grid-item > div').each(function() {
+                  var $new = $(this).find('.price-new');
+                  if ($new.length && $new.attr('data-end-date')) {
+                    $(this).find('.image').append('<div class="countdown"></div>');
+                  }
+                  Journal.countdown($(this).find('.countdown'), $new.attr('data-end-date'));
+                });
+
+                (function() {
+                  var opts1 = {
+                    itemsCustom: $.parseJSON('[[0,2],[470,2],[760,2],[980,5],[1100,5]]'),
+                    navigation: true,
+                    scrollPerPage: true,
+                    navigationText: false,
+                    paginationSpeed: parseInt('300', 10),
+                    margin: 15
+                  }
+                  opts1.autoPlay = parseInt('4000', 10);
+                  opts1.stopOnHover = true;
+                  jQuery(".CP1 .box-body").owlCarousel(opts1);
+                  $('.CP1 .box-body .owl-buttons').addClass('side-buttons');
+                })();
+              </script>
+
+
+            </div>
+            <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.carousel.css?j2v=2.7.4" />
+            <link rel="stylesheet" href="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.transitions.css?j2v=2.7.4" />
+            <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/owl-carousel/owl.carousel.js?j2v=2.7.4"></script>
+            <div class="newCarousel row">
+            </div>
+            <div class="left col-md-12">
+
+
+              <div class="image-gallery" style="display: none !important;">
+                <a href="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-1200x800.jpg" id="mainimage" title="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB" class="swipebox"><img src="https://www.19kala.com/image/cache/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala-1200x800.jpg" title="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB" alt="گوشی موبایل شیائومی Mi 11i ظرفیت 256 گیگابایت رم 8GB" /></a>
+              </div>
+              <div class="colorCode">
+              </div>
+              <div class="product-tabs">
+                <ul id="tabs" class="nav nav-tabs htabs" style="margin-top:0px;">
+                  <li class="active"><a href="#tab-description" data-toggle="tab">توضیحات کلی</a></li>
+                  <li><a href="#tab-specification" data-toggle="tab">مشخصات کامل</a></li>
+
+                  <li><a href="#tab-review" data-toggle="tab">تجربه مشتریان (1)</a></li>
+                </ul>
+                <div class="tabs-content">
+                  <div class="tab-pane tab-content active" id="tab-description">
+                    <h2>نقد و بررسی&nbsp;گوشی شیائومی Mi 11i 256</h2>
+                    <p>شیائومی در تاریخ 29 مارس 2021 از اولین مدل خانواده‌ی پر سروصدای پرچمدار خود&nbsp; برای بازار چین و بازارهای جهانی رونمایی کرد. گوشی شیائومی می 11i 256 یکی از سه عضوء این سری برای غیرچینی‌ها است که بدون شک مخاطبان جهانی را تحت تأثیر قرار می‌دهد. با فروشگاه اینترنتی 19کالا همراه باشید تا به&nbsp;&nbsp;به تفصیل به بررسی مشخصات گوشی شیائومی Mi 11i 256 و قیمت گوشی شیائومی Mi 11i 256 بپردازیم. برای بررسی دقیق گوشی شیائومی256 mi 11i، ویدیو زیر را تماشا کنید:<br></p>
+                    <p style="text-align: center;"><strong>نکته: گوشی‌های 5G در ایران ممکن است بدلیل تحریم یا به دلایل فنی قابلیت 5جی را پشتیبانی نکنند و پشتیبانی از این قابلیت قطعی نیست.</strong></p>
+                    <div class="em-box1-larg">
+                      <div class="em-box1-text">مشاهده مشخصات و قیمت سایر ظرفیت ها:</div>
+                      <div class="em-box1-related"><a title="قیمت گوشی mi11i" href="https://www.19kala.com/xiaomi-mi-11i" target="_blank">گوشی mi 11i</a></div>
+                    </div><video id="video" src="https://video.19kala.com/video/mi-11i-review.mp4" poster="" controls="controls" __idm_id__="1148502017" width="100%" height="auto"></video>
+                    <p></p>
+                    <p><img loading="lazy" class="alignnone" src="https://www.19kala.com/image/KALA/mobile/xiaomi/content/mi11i/mi11i-1-19kala.jpg" alt="گوشی شیائومی Mi 11i 256" width="900" height="500"></p>
+                    <h2>قیمت گوشی شیائومی Mi 11i 256</h2>
+                    <p>در مورد قیمت گوشی شیائومی می 11i ظرفیت 256&nbsp;باید گفت که برای نسخه‌ی 8/128 گیگابایتی قیمت 649 یورو و برای نسخه 8/256 گیگابایتی نیز برچسب قیمتی 699 یورو در نظر گرفته شده است. گوشی Mi 11i 256 در سه رنگ نقره‌ای آسمانی، سفید مات و سیاه کیهانی راهی بازار خواهد شد که به زودی در کلیه کانال‌های رسمی شیائومی برای پیش سفارش در دسترس خواهد بود.</p>
+                    <p>بررسی گوشی</p>
+                    <h2>مشخصات گوشی شیائومی می 11&nbsp; آی ظرفیت 256 از نظر نرم‌افزار</h2>
+                    <p>گوشی شیائومی Mi 11i 256 همچنین با حافظه رم 8 گیگابایتی LPDDR5 و حافظه داخلی 128 / 256 گیگابایتی UFS 3.1 وارد بازار می‌شود که طبق ترند جدید در طراحی مدل‌های پرچمدار از کارت حافظه جانبی پشتیبانی نمی‌کند. لازم به ذکرست که برای محیط نرم‌افزاری هم رابط کاربری MIUI 12 و سیستم عامل اندروید 11 در نظر گرفته شده است.</p>
+                    <h2>مشخصات گوشی شیائومی می 11 آی ظرفیت 256 از نظر سخت افزار</h2>
+                    <p>مشخصات گوشی شیائومی می 11 آی ظرفیت 256 به تراشه اسنپدراگون 888، آخرین پردازنده پرچمدار کوالکام، مجهز شده است. این تراشه با مصرف انرژی کمتر و ارائه تجربه کاربری بسیار سریع و قابل اطمینان به مراتب عملکرد بهتری را فراهم می‌کند. معماری 5 نانومتری و پردازنده‌ی هشت هسته‌ای بخش‌های اصلی این تراشه را تشکیل می‌دهند که پردازنده‌ی آن یک هسته‌ی Kryo 680 با فرکانس 2.84 گیگاهرتز، سه هسته‌ی Kryo 680 با فرکانس 2.42 و چهار هسته‌ی Kryo 680 با فرکانس 1.80 گیگاهرتز دارد. به منظور تجزیه و تحلیل داده‌‍‌های گرافیکی نیز برای این نسخه پرچمدار از پردازنده‌ی گرافیکی Adreno 660 بهره‌گیری شده است.</p>
+                    <h3>طراحی گوشی می 11 آی ظرفیت 256</h3>
+                    <p>گوشی Mi 11i 256 از طراحی صفحه تخت بهره برده که تا به اکنون مشهورترین گوشی مسطح شیائومی شناخته شده است. بدنه از جنس شیشه پریمیوم ساخته شده که در ابعاد 163.7 × 76.4 × 7.8 میلی‌متر عرضه می‌شود. سنسور اثرانگشت نیز در کناره‌ی این <a href="https://www.19kala.com/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C-xiaomi">گوشی شیائومی</a> تعبیه شده و می‌توان گفت مشخصات گوشی Mi 11i 256 تا حدودی شبیه نسخه پرو است که البته تفاوت‌های قابل توجهی هم دارند.</p>
+                    <p>وزن گوشی Mi 11i 256 معادل 196 گرم است و از گواهی IP53 به منظور مقاومت در برابر گرد و غبار و پاشش آب نیز پشتیبانی می‌کند. در مورد چینش سایر عناصر سازنده باید گفت که کلید پاور و راکرهای تنظیم صدا در لبه‌ی راست، درگاه شارژ USB Type-C 2.0، اسپیکر استریو، پورت اینفرارد و اسلات سیم کارت نیز در لبه‌ی پایین و اسپیکر استریو در لبه‌ی بالا قرار دارند.</p>
+                    <h3>نمایشگر گوشی می 11 آی ظرفیت 256</h3>
+                    <p>گوشی شیائومی Mi 11i 256 دارای صفحه نمایش 6.67 اینچی سوپرآمولد با طراحی هول پانچ در میانه‌ی بالایی است. این صفحه نمایش نرخ تازه سازی 120 هرتز، سرعت نمونه برداری لمسی 360 هرتز را ارائه می‌دهد و می‌تواند با مصرف انرژی کمتر به حداکثر روشنایی 1300 نیت برسد. این صفحه نمایش همچنین با رزولوشن 1080 × 2400 پیکسل، نسبت تصویر 20:9، تراکم پیکسلی 395 پیکسل بر اینچ، طیف رنگی DCI P3 و پشتیبانی از &nbsp;HDR10+&nbsp; ارائه می‌شود که در نهایت مجموعه‌ای خیره کننده از رنگ‌های زنده ارائه دهد. نمایشگر گوشی می 11 آی ظرفیت 256، 85.9 درصد از پنل جلو را در اختیار دارد و برای افزایش استحکام آن از محافظ شیشه‌ای گوریلاگلس 5 استفاده شده است.</p>
+                    <h3>باتری Mi 11i 256</h3>
+                    <p>وظیفه‌ی تأمین انرژی گوشی شیائومی Mi 11i 256 بر عهده‌ی باتری&nbsp; 4520میلی‌آمپری است که شما در طول روز از شارژ مجدد بی نیاز می‌کند.&nbsp; این گوشی همچنین از شارژ سریع 33 وات پشتیبانی می‌کند که می‌تواند فقط در 52 دقیقه آن را از صفر به شارژ کامل برساند. از ویژگی‌های دیگر باتری می‌توان به Power Delivery 3.0 و Quick Charge 3+ اشاره کرد.</p>
+                    <p><img loading="lazy" class="alignnone" src="https://www.19kala.com/image/KALA/mobile/xiaomi/content/mi11i/mi11i-2-19kala.jpg" alt="قیمت گوشی شیائومی Mi 11i 256" width="900" height="500"></p>
+                    <h2>دوربین گوشی Mi 11i 256</h2>
+                    <p>دوربین شیائومی Mi 11i 256 یکی از نقاط قوت آن محسوب می‌شود که قابلیت عکاسی در سطح حرفه‌ای را دارد. شیائومی می 11 آی ظرفیت 256 از یک ماژول دوربین سه‌گانه بهره برده که متشکل از یک لنز اصلی 108 مگاپیکسلی، لنز اولتراواید 8 مگاپیکسلی و یک لنز ماکرو 5 مگاپیکسلیست. لنز 108 مگاپیکسلی به صورت انحصاری برای عکاسی در محیط‌های کم نور بسیار قوی عمل می‌کند. دوربین سلفی نیز 20 مگاپیکسلی بوده و از استایل هول پانچ بهره می‌برد. علاوه بر این، دوربین پشتی قابلیت فیلمبرداری 8K با سرعت 30 فریم بر ثانیه و دوربین جلو امکان فیلمبرداری با کیفیت 1080 پیکسل با سرعت 30 فریم بر ثانیه را ارائه می‌دهند.</p>
+                    <p>از لحاظ صوتی، این گوشی هوشمند به قابلیت Dolby Atmos و بلندگوی دوگانه مجهز است، بنابراین یک تجربه صوتی واقعاً همه‌گیر ایجاد می کند. علاوه بر این، شیائومی می‌گوید این مدل با Audio Zoom ارائه می‌شود که قادر است با زوم کردن موضوع با دوربین، صدای واضحی از صحنه‌های دور ضبط کند.</p>
+                    <div class="row em-200">
+                      <div class="col-6 em-box20">
+                        <h2>مزایا گوشی Mi 11i 256 :</h2>
+                        <ul>
+                          <li>دوربین حرفه‌ای برای عکاسی در محیط کم نور</li>
+                          <li>بلندگوی دوگانه با قابلیت زوم صوتی</li>
+                          <li>پردازنده‌ی قوی</li>
+                        </ul>
+                      </div>
+                      <div class="col-6 em-box23">
+                        <h2>معایب گوشی Mi 11i 256 :</h2>
+                        <ul>
+                          <li>عدم پشتیبانی از کارت حافظه جانبی</li>
+                          <li>طول عمر باتری متوسط</li>
+                          <li>عدم بهره‌مندی از جک 3.5 میلی‌متری هدفون</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <script type="application/ld+json">
+                      {
+                        "@context": "http://schema.org/",
+                        "@graph": [{
+                          "@type": "VideoObject",
+                          "name": "ویدیو بررسی شیائومی Mi 11i",
+                          "description": "در این ویدیو گوشی شیائومی Mi 11i از نظر طراحی ، نمایشگر ، پردازنده ، مشخصات سخت افزار و نرم افزاری ، دوربین ، باتری بررسی شده است",
+                          "duration": "PT0H4M53S",
+                          "uploadDate": "2021-08-25",
+                          "thumbnailUrl": ["https://www.19kala.com/image/KALA/mobile/xiaomi/video-schema/mi-11i/site-cover-1280-720-mi11i-686245-19kala.jpg", "https://www.19kala.com/image/KALA/mobile/xiaomi/video-schema/mi-11i/site-cover-640-640-mi11i-864534-19kala.jpg", "https://www.19kala.com/image/KALA/mobile/xiaomi/video-schema/mi-11i/site-cover-640-480-mi11i-658951-19kala.jpg"],
+                          "contentUrl": "https://video.19kala.com/video/mi-11i-review.mp4",
+                          "embedUrl": "https://www.19kala.com/xiaomi-mi-11i",
+                          "publisher": {
+                            "@type": "Organization",
+                            "name": "19کالا",
+                            "logo": {
+                              "@type": "ImageObject",
+                              "url": "https://www.19kala.com/mag/wp-content/uploads/seo/logo600.60.png",
+                              "width": 600,
+                              "height": 60
+                            }
+                          }
+                        }]
+                      }
+                    </script>
+                  </div>
+                  <div class="tab-pane tab-content " id="tab-specification">
+                    <table class="table table-bordered attribute">
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong> اطلاعات کلی </strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>برند</td>
+                          <td>شیائومی</td>
+                        </tr>
+                        <tr>
+                          <td>مدل</td>
+                          <td>Xiaomi Mi 11i - M2012K11G</td>
+                        </tr>
+                        <tr>
+                          <td>GPU (گرافیک)</td>
+                          <td>Adreno 660
+
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>سیم کارت</td>
+                          <td>دو سیم کارت 5G</td>
+                        </tr>
+                        <tr>
+                          <td>دوربین</td>
+                          <td>108 مگاپیکسل(سه گانه)</td>
+                        </tr>
+                        <tr>
+                          <td>اندازه</td>
+                          <td>7.8 × 76.4 ×163.7 میلی متر
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>وزن</td>
+                          <td>196 گرم</td>
+                        </tr>
+                        <tr>
+                          <td>جنس بدنه</td>
+                          <td>ترکیبی</td>
+                        </tr>
+                        <tr>
+                          <td>حافظه</td>
+                          <td>256 گیگابایت حافظه داخلی-8 گیگابایت رم </td>
+                        </tr>
+                        <tr>
+                          <td>تاریخ معرفی</td>
+                          <td>2021, March 29
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>سال تولید</td>
+                          <td>2021</td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong>پردازنده (CPU)</strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>CPU (پردازنده)</td>
+                          <td>Octa-core (1x2.84 GHz Kryo 680 & 3x2.42 GHz Kryo 680 & 4x1.80 GHz Kryo 680)
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>سازنده چیپست</td>
+                          <td>Qualcomm</td>
+                        </tr>
+                        <tr>
+                          <td>چیپست</td>
+                          <td>Qualcomm SM8350 Snapdragon 888 5G (5 nm)
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>سرعت</td>
+                          <td>2.84 گیگاهرتز</td>
+                        </tr>
+                        <tr>
+                          <td>تعداد هسته</td>
+                          <td>8 هسته ای</td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong>سیستم عامل </strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>نوع سیستم عامل</td>
+                          <td> اندروید</td>
+                        </tr>
+                        <tr>
+                          <td>نسخه</td>
+                          <td>Android 11</td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong>صفحه نمایش</strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>اندازه</td>
+                          <td>6.67 اینچ</td>
+                        </tr>
+                        <tr>
+                          <td>نوع صفحه نمایش</td>
+                          <td>Super AMOLED, 120Hz</td>
+                        </tr>
+                        <tr>
+                          <td>رزولوشن </td>
+                          <td>2400× 1080پیکسل</td>
+                        </tr>
+                        <tr>
+                          <td>نسبت صفحه نمایش به بدنه</td>
+                          <td>~85.9%</td>
+                        </tr>
+                        <tr>
+                          <td>تراکم پیکسل در هر اینچ</td>
+                          <td>~395</td>
+                        </tr>
+                        <tr>
+                          <td>چند لمسی</td>
+                          <td><img src="image/green_check.png""></td>
+        </tr>
+              </tbody>
+            <thead>
+        <tr>
+          <td colspan=" 2"><strong> مشخصات حافظه </strong></td>
+                        </tr>
+                        </thead>
+                      <tbody>
+                        <tr>
+                          <td>حافظه RAM</td>
+                          <td>8 گیگابایت</td>
+                        </tr>
+                        <tr>
+                          <td>حافظه داخلی </td>
+                          <td>256 گیگابایت</td>
+                        </tr>
+                        <tr>
+                          <td>درگاه حافظه </td>
+                          <td><img src="image/Red_Cross.png""></td>
+        </tr>
+              </tbody>
+            <thead>
+        <tr>
+          <td colspan=" 2"><strong>دوربین </strong></td>
+                        </tr>
+                        </thead>
+                      <tbody>
+                        <tr>
+                          <td>دوربین اصلی</td>
+                          <td>108 مگاپیکسل (سه گانه)</td>
+                        </tr>
+                        <tr>
+                          <td>رزولوشن</td>
+                          <td>2400× 1080 پیکسل</td>
+                        </tr>
+                        <tr>
+                          <td>کیفیت فیلمبرداری </td>
+                          <td>قابلیت فیلمبرداری 8K با سرعت 30 فریم بر ثانیه ,قابلیت فیلمبرداری 4K با سرعت 30/60 فریم بر ثانیه , قابلیت فیلمبرداریFull HD با سرعت 30/60/120/240/960 فریم بر ثانیه, gyro-EIS, HDR10+</td>
+                        </tr>
+                        <tr>
+                          <td>فلش</td>
+                          <td>LED</td>
+                        </tr>
+                        <tr>
+                          <td>دوربین دوم </td>
+                          <td>20 مگاپیکسل</td>
+                        </tr>
+                        <tr>
+                          <td>امکانات</td>
+                          <td>HDR-پاناروما</td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong>سنسور</strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>سنسور ها</td>
+                          <td>حسگر اثر انگشت (side-mounted)-قطب نما- شتاب سنج(حسگر حرکتی) - حسگر مجاورتی -ژیروسکوپ- فشارسنج- color spectrum</td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong> شبکه </strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>تکنولوژی </td>
+                          <td>GSM / HSPA / LTE-A/ 5G</td>
+                        </tr>
+                        <tr>
+                          <td>باندهای 4G</td>
+                          <td>پشتیبانی کامل از اپراتورهای 4G</td>
+                        </tr>
+                        <tr>
+                          <td>باندهای 3G</td>
+                          <td>پشتیبانی کامل از اپراتورهای 3G</td>
+                        </tr>
+                        <tr>
+                          <td>باندهای 2G</td>
+                          <td>پشتیبانی کامل از اپراتورهای 2G</td>
+                        </tr>
+                        <tr>
+                          <td>EDGE </td>
+                          <td><img src="image/green_check.png""></td>
+        </tr>
+                <tr>
+          <td>GPRS </td>
+          <td><img src=" image/green_check.png""></td>
+                        </tr>
+                      </tbody>
+                      <thead>
+                        <tr>
+                          <td colspan="2"><strong> نوع زنگ </strong></td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>نوع هشدار</td>
+                          <td>Vibration; MP3, WAV ringtones
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>بلندگو</td>
+                          <td><img src="image/green_check.png""></td>
+        </tr>
+              </tbody>
+            <thead>
+        <tr>
+          <td colspan=" 2"><strong>اینترنت و ارتباطات </strong></td>
+                        </tr>
+                        </thead>
+                      <tbody>
+                        <tr>
+                          <td>وایرلس</td>
+                          <td>Wi-Fi 802.11 a/b/g/n/ac/6, dual-band, Wi-Fi Direct, hotspot
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>GPS (مکان یاب)</td>
+                          <td>dual-band A-GPS به همراه GLONASS, BDS, GALILEO, QZSS, NavIC</td>
+                        </tr>
+                        <tr>
+                          <td>جک 3.5 میلیمتری</td>
+                          <td><img src="image/Red_Cross.png""></td>
+        </tr>
+                <tr>
+          <td>رادیو</td>
+          <td><img src=" image/Red_Cross.png""></td>
+                        </tr>
+                        <tr>
+                          <td>بلوتوث</td>
+                          <td>5.2, A2DP, LE
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>مادون قرمز</td>
+                          <td><img src="image/green_check.png""></td>
+        </tr>
+                <tr>
+          <td>USB</td>
+          <td>USB Type-C 2.0, USB On-The-Go
+</td>
+        </tr>
+              </tbody>
+            <thead>
+        <tr>
+          <td colspan=" 2"><strong> امکانات </strong></td>
+                        </tr>
+                        </thead>
+                      <tbody>
+                        <tr>
+                          <td>ارسال پیام</td>
+                          <td>SMS , MMS , Email , Push Mail , IM</td>
+                        </tr>
+                        <tr>
+                          <td>تکنولوژی مرورگر </td>
+                          <td>HTML5</td>
+                        </tr>
+                        <tr>
+                          <td>جاوا</td>
+                          <td><img src="image/Red_Cross.png""></td>
+        </tr>
+                <tr>
+          <td>سایر </td>
+          <td>NFC - مجهز به قابلیت شارژسریع 33 وات-دارای محافظ گوریلاگلس 5-مجهز به صدای 24-bit/192kHz-پشتیبانی از فرمت های تصویری divx/xvid/mp4/h.264-پشتیبانی از فرمت های صوتی mp3/wav/eaac+/flac- ویرایش عکس و فیلم- قابلیت نمایش  فایلهای آفیس و پی دی اف-پشتیبانی از رابط کاربری MIUI 12- دارای گواهینامه IP53 (مقاوم در برابر آب و گرد و غبار)
+</td>
+        </tr>
+              </tbody>
+            <thead>
+        <tr>
+          <td colspan=" 2"><strong>باتری</strong></td>
+                        </tr>
+                        </thead>
+                      <tbody>
+                        <tr>
+                          <td>باتری</td>
+                          <td>لیتیوم پلیمری 4520 میلی آمپر(غیر قابل تعویض توسط کاربر)</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+
+
+                  <div class="tab-pane tab-content " id="tab-review">
+                    <!--<meta itemprop="ratingValue" content="5" />
+      <meta itemprop="reviewCount" content="1" />
+      <meta itemprop="bestRating" content="5" />
+      <meta itemprop="worstRating" content="1" />-->
+                    <form class="form-horizontal" id="form-review">
+                      <div id="review"></div>
+                      <h2 id="review-title">تجربه شما</h2>
+                      <div class="form-group required">
+                        <div class="col-sm-12">
+                          <label class="control-label" for="input-name">نام شما</label>
+                          <input type="text" name="name" value="" id="input-name" class="form-control" />
+                        </div>
+                      </div>
+
+                      <!-------------------------------------------------------------------->
+                      <style>
+                        .c-form-control {
+                          display: block;
+                          width: 100%;
+                          max-width: unset;
+                          height: 35px;
+                          padding: 4px 13px;
+                          font-size: 12px;
+                          line-height: 1.42857;
+                          color: #555;
+                          background-color: #fff;
+                          background-image: none;
+                          border: 1px solid #ccc;
+                          border-radius: 3px;
+                          margin-right: unset;
+                        }
+
+                        .c-row-review {
+                          display: flex;
+                          flex-wrap: wrap;
+                          width: 100%;
+                          padding-right: 9%;
+                        }
+
+                        .c-form-group {
+                          width: 100%;
+                        }
+
+                        @media(min-width:768px) {
+                          .c-form-group {
+                            width: 50%;
+                          }
+
+                          .c-col {
+                            padding-left: 10px;
+                          }
+                        }
+
+                        @media(min-width:992px) {
+                          .c-row-review {
+                            padding-right: 0;
+                          }
+                        }
+                      </style>
+                      <div class="c-row-review">
+                        <div class="c-form-group">
+                          <div class="c-col">
+                            <label class="control-label" for="input-name">کیفیت ساخت</label>
+                            <select class="c-form-control" name="r1">
+                              <option value="0">انتخاب کنید</option>
+                              <option value="1">بد</option>
+                              <option value="2">ضعیف</option>
+                              <option value="3">متوسط</option>
+                              <option value="4">خوب</option>
+                              <option value="5">عالی</option>
+                            </select>
+                          </div>
+                        </div>
+
+
+                        <div class="c-form-group">
+                          <div class="">
+                            <label class="control-label" for="input-name">طراحی و زیبایی</label>
+                            <select class="c-form-control" name="r2">
+                              <option value="0">انتخاب کنید</option>
+                              <option value="1">بد</option>
+                              <option value="2">ضعیف</option>
+                              <option value="3">متوسط</option>
+                              <option value="4">خوب</option>
+                              <option value="5">عالی</option>
+                            </select>
+                          </div>
+                        </div>
+
+
+                        <div class="c-form-group">
+                          <div class="c-col">
+                            <label class="control-label" for="input-name">راحتی استفاده</label>
+                            <select class="c-form-control" name="r3">
+                              <option value="0">انتخاب کنید</option>
+                              <option value="1">بد</option>
+                              <option value="2">ضعیف</option>
+                              <option value="3">متوسط</option>
+                              <option value="4">خوب</option>
+                              <option value="5">عالی</option>
+                            </select>
+                          </div>
+                        </div>
+
+
+                        <div class="c-form-group">
+                          <div class="">
+                            <label class="control-label" for="input-name">ارزش خرید</label>
+                            <select class="c-form-control" name="r4">
+                              <option value="0">انتخاب کنید</option>
+                              <option value="1">بد</option>
+                              <option value="2">ضعیف</option>
+                              <option value="3">متوسط</option>
+                              <option value="4">خوب</option>
+                              <option value="5">عالی</option>
+                            </select>
+                          </div>
+                        </div>
+
+                      </div>
+
+
+                      <!-------------------------------------------------------------------->
+
+
+
+                      <div class="form-group required">
+                        <div class="col-sm-12">
+                          <label class="control-label" for="input-review">تجربه شما</label>
+                          <textarea name="text" rows="5" id="input-review" class="form-control"></textarea>
+                          <div class="help-block">
+                            <font color="red">فقط نظرات و تجربه شما در مورد محصول منتشر میگردد.<br>جهت سوال در مورد موجودی و سایر موارد با پشتیبانی تماس حاصل فرمایید. 02191300019</font>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="form-group required">
+                        <div class="col-sm-12">
+                          <label class="control-label">امتیاز</label>
+                          &nbsp;&nbsp;&nbsp; بد&nbsp;
+                          <input type="radio" name="rating" value="1" />
+                          &nbsp;
+                          <input type="radio" name="rating" value="2" />
+                          &nbsp;
+                          <input type="radio" name="rating" value="3" />
+                          &nbsp;
+                          <input type="radio" name="rating" value="4" />
+                          &nbsp;
+                          <input type="radio" name="rating" value="5" />
+                          &nbsp;خوب
+                        </div>
+                      </div>
+                      <br />
+                      <div class="buttons">
+                        <div class="pull-right">
+                          <button type="button" id="button-review" data-loading-text="درحال بارگذاری..." class="btn btn-primary button">ادامه</button>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <script type="text/javascript">
+      <!--
+      $('select[name=\'recurring_id\'], input[name="quantity"]').change(function() {
+        $.ajax({
+          url: 'index.php?route=product/product/getRecurringDescription',
+          type: 'post',
+          data: $('input[name=\'product_id\'], input[name=\'quantity\'], select[name=\'recurring_id\']'),
+          dataType: 'json',
+          beforeSend: function() {
+            $('#recurring-description').html('');
+          },
+          success: function(json) {
+            $('.alert, .text-danger').remove();
+
+            if (json['success']) {
+              $('#recurring-description').html(json['success']);
+            }
+          }
+        });
+      });
+      //
+      -->
+    </script>
+    <script type="text/javascript">
+      <!--
+      $('#button-cart').on('click', function() {
+        $.ajax({
+          url: 'checkout/cart/add',
+          type: 'post',
+          data: $('#product input[type=\'text\'], #product input[type=\'hidden\'], #product input[type=\'radio\']:checked, #product input[type=\'checkbox\']:checked, #product select, #product textarea'),
+          dataType: 'json',
+          beforeSend: function() {
+            console.log("update cart");
+            $('#button-cart').button('loading');
+          },
+          complete: function() {
+            $('#button-cart').button('reset');
+          },
+          success: function(json) {
+            console.log(json);
+            $('.alert, .text-danger').remove();
+            $('.form-group').removeClass('has-error');
+            if (json['error']) {
+              if (json['error']['option']) {
+                for (i in json['error']['option']) {
+                  var element = $('#input-option' + i.replace('_', '-'));
+                  if (element.parent().hasClass('input-group')) {
+                    element.parent().after('<div class="text-danger">' + json['error']['option'][i] + '</div>');
+                  } else {
+                    element.after('<div class="text-danger">' + json['error']['option'][i] + '</div>');
+                  }
+                }
+              }
+              if (json['error']['recurring']) {
+                $('select[name=\'recurring_id\']').after('<div class="text-danger">' + json['error']['recurring'] + '</div>');
+              }
+              // Highlight any found errors
+              $('.text-danger').parent().addClass('has-error');
+            }
+
+            if (json['hberror']) {
+              if (json['hberror']['selectedoption']) {
+                $('#oosn_info_text').html('');
+                $('#oosn_info_text').html(json['hberror']['val']);
+                $('#opt_info').html(json['hberror']['selectedoption']);
+                notifypop(json['hberror']['pid']);
+              }
+              if (json['hberror']['oosn']) {
+                notifypop(json['hberror']['oosn']);
+              }
+            }
+
+
+            if (json['success']) {
+              console.log(json);
+              if (!Journal.showNotification(json['success'], json['image'], false, false)) {
+                $('.breadcrumb').after('<div class="alert alert-success success">' + json['success'] + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+              }
+              $('#cart-total').html(json['total']);
+              if (Journal.scrollToTop) {
+                $('html, body').animate({
+                  scrollTop: 0
+                }, 'slow');
+              }
+              $('#cart ul').load('index.php?route=common/cart/info ul li');
+            }
+          },
+          error: function(xhr, ajaxOptions, thrownError) {
+            alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+          }
+        });
+      });
+      //
+      -->
+    </script>
+    <script type="text/javascript">
+      <!--
+      $('.date').datetimepicker({
+        pickTime: false
+      });
+
+      $('.datetime').datetimepicker({
+        pickDate: true,
+        pickTime: true
+      });
+
+      $('.time').datetimepicker({
+        pickDate: false
+      });
+
+      $('button[id^=\'button-upload\']').on('click', function() {
+        var node = this;
+
+        $('#form-upload').remove();
+
+        $('body').prepend('<form enctype="multipart/form-data" id="form-upload" style="display: none;"><input type="file" name="file" /></form>');
+
+        $('#form-upload input[name=\'file\']').trigger('click');
+
+        timer = setInterval(function() {
+          if ($('#form-upload input[name=\'file\']').val() != '') {
+            clearInterval(timer);
+
+            $.ajax({
+              url: 'index.php?route=tool/upload',
+              type: 'post',
+              dataType: 'json',
+              data: new FormData($('#form-upload')[0]),
+              cache: false,
+              contentType: false,
+              processData: false,
+              beforeSend: function() {
+                $(node).button('loading');
+              },
+              complete: function() {
+                $(node).button('reset');
+              },
+              success: function(json) {
+                $('.text-danger').remove();
+
+                if (json['error']) {
+                  $(node).parent().find('input').after('<div class="text-danger">' + json['error'] + '</div>');
+                }
+
+                if (json['success']) {
+                  alert(json['success']);
+
+                  $(node).parent().find('input').attr('value', json['code']);
+                }
+              },
+              error: function(xhr, ajaxOptions, thrownError) {
+                alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+              }
+            });
+          }
+        }, 500);
+      });
+      //
+      -->
+    </script>
+    <script type="text/javascript">
+      <!--
+      $('#review').delegate('.pagination a', 'click', function(e) {
+        e.preventDefault();
+        $('#review').fadeOut('slow');
+        $('#review').load(this.href);
+        $('#review').fadeIn('slow');
+      });
+      $('#review').load('index.php?route=product/product/review&product_id=4810');
+      $('#button-review').on('click', function() {
+        $.ajax({
+          url: 'index.php?route=product/product/write&product_id=4810',
+          type: 'post',
+          dataType: 'json',
+          data: $("#form-review").serialize(),
+          beforeSend: function() {
+            $('#button-review').button('loading');
+          },
+          complete: function() {
+            $('#button-review').button('reset');
+          },
+          success: function(json) {
+            $('.alert-success, .alert-danger').remove();
+
+            if (json['error']) {
+              $('#review').after('<div class="alert alert-danger warning"><i class="fa fa-exclamation-circle"></i> ' + json['error'] + '</div>');
+            }
+
+            if (json['success']) {
+              $('#review').after('<div class="alert alert-success success"><i class="fa fa-check-circle"></i> ' + json['success'] + '</div>');
+
+              $('input[name=\'name\']').val('');
+              $('textarea[name=\'text\']').val('');
+              $('input[name=\'rating\']:checked').prop('checked', false);
+            }
+          }
+        });
+      });
+
+      $(document).ready(function() {
+        $('#fixed-mag').hide();
+      });
+
+      $(document).ready(function() {
+        $('.thumbnails').magnificPopup({
+          type: 'image',
+          delegate: 'a',
+          gallery: {
+            enabled: true
+          }
+        });
+      });
+
+      $(document).ready(function() {
+        $(".heading-title").click(function() {
+          $('#uihelp').show();
+        });
+
+      });
+
+      function setCookie(cname, cvalue, exdays) {
+        var d = new Date();
+        d.setTime(d.getTime() + (exdays * 24 * 60 * 60 * 1000));
+        var expires = "expires=" + d.toGMTString();
+        document.cookie = cname + "=" + cvalue + ";" + expires + ";path=/";
+      }
+
+      function getCookie(cname) {
+        var name = cname + "=";
+        var decodedCookie = decodeURIComponent(document.cookie);
+        var ca = decodedCookie.split(';');
+        for (var i = 0; i < ca.length; i++) {
+          var c = ca[i];
+          while (c.charAt(0) == ' ') {
+            c = c.substring(1);
+          }
+          if (c.indexOf(name) == 0) {
+            return c.substring(name.length, c.length);
+          }
+        }
+        return "";
+      }
+
+      function checkCookie() {
+        var user = getCookie("username");
+        if (user != "") {
+          $("#helpingtools").show();
+        } else {
+          user = "19pro"
+          setCookie("username", user, 30);
+        }
+      } <
+      /script> <
+      script >
+        checkCookie(container); <
+      /script> <
+      script >
+        $(document).ready(function() {
+          $("#helping").click(function() {
+            $('#helpingtools').hide(300);
+          });
+
+
+
+        }); <
+      /script> <
+      script type = "application/ld+json" > {
+          "@context": "https://schema.org/",
+          "@type": "Product",
+          "name": "گوشی شیائومی Mi 11i ظرفیت 256 گیگابایت",
+          "image": [
+            "https://www.19kala.com/image/KALA/mobile/xiaomi/3d-profile/grade-mi-11i-5g-256-8-19kala.jpg"
+
+          ],
+          "description": "خرید شیائومی می 11 آی به قیمت مصوب دولتی ، 18ماه گارانتی و ارسال فوری ، گوشی Mi 11i ظرفیت 256 گیگ و رم 8GB ، بررسی  مشخصات با عکس ، قیمت گوشی mi 11i به روز میباشد",
+          "sku": "4810",
+          "brand": {
+            "@type": "Thing",
+            "name": "برند شیائومی"
+          },
+          "review": {
+            "@type": "Review",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": "5",
+              "bestRating": "5",
+              "worstRating": "0"
+            },
+            "author": {
+              "@type": "Person",
+              "name": "کاربر 19کالا"
+            }
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "5",
+            "reviewCount": "2",
+            "bestRating": "5",
+            "worstRating": "0"
+          },
+          "offers": {
+            "@type": "Offer",
+            "url": "https://www.19kala.com/xiaomi-mi-11i-5g-256gb",
+            "priceCurrency": "IRR",
+            "price": "0",
+            "priceValidUntil": "2026-01-23",
+            "itemCondition": "https://schema.org/NewCondition",
+            "availability": "https://schema.org/OutOfStock",
+            "seller": {
+              "@type": "Organization",
+              "name": "فروشگاه اینترنتی 19کالا"
+            }
+          }
+        } <
+        /script> <
+        script type = "application/ld+json" > {
+          "@context": "https:\/\/schema.org\/",
+          "@type": "BreadcrumbList",
+          "itemListElement": [{
+            "@type": "ListItem",
+            "position": 1,
+            "name": "\u0641\u0631\u0648\u0634\u06af\u0627\u0647 \u0627\u06cc\u0646\u062a\u0631\u0646\u062a\u06cc 19\u06a9\u0627\u0644\u0627",
+            "item": "https:\/\/www.19kala.com\/"
+          }, {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "\u06af\u0648\u0634\u06cc \u0645\u0648\u0628\u0627\u06cc\u0644",
+            "item": "https:\/\/www.19kala.com\/allmobile"
+          }, {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "\u06af\u0648\u0634\u06cc \u0634\u06cc\u0627\u0626\u0648\u0645\u06cc",
+            "item": "https:\/\/www.19kala.com\/\u06af\u0648\u0634\u06cc-\u0645\u0648\u0628\u0627\u06cc\u0644-\u0634\u06cc\u0627\u0626\u0648\u0645\u06cc-xiaomi"
+          }, {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "\u06af\u0648\u0634\u06cc \u0634\u06cc\u0627\u0626\u0648\u0645\u06cc Mi 11i \u0638\u0631\u0641\u06cc\u062a 256 \u06af\u06cc\u06af\u0627\u0628\u0627\u06cc\u062a",
+            "item": "https:\/\/www.19kala.com\/xiaomi-mi-11i-5g-256gb"
+          }]
+        } < /script>
+
+        <
+        !--BOF Related Options
+      -->
+    <script type="text/javascript">
+      <!--
+      $(document).ready(function() {
+        $('.option[master-option!=0]').hide();
+
+        // SELECT OPTION
+        $('.option select').bind('change', function() {
+          var option_value = $(this).children('option:selected').attr('option-value');
+          var $related_options = $('.option[master-option=' + $(this).parent('.option').attr('option') + ']');
+          if ($(this).val() != '') {
+            updateOptionList($related_options, option_value);
+          } else {
+            $related_options.slideUp();
+          }
+          clearOption($related_options);
+        });
+
+        // RADIO OPTION
+        $('.option input[type=radio]').bind('change', function() {
+          var option_value = $(this).attr('option-value');
+          var $related_options = $('.option[master-option = ' + $(this).parents('.option').attr('option') + ']');
+          if ($('input[name=\'' + $(this).attr('name') + '\']:checked').size() != '') {
+            updateOptionList($related_options, option_value);
+          } else {
+            $related_options.slideUp();
+          }
+          clearOption($related_options);
+        });
+
+        // CHECKBOX OPTION
+        $('.option input[type=checkbox]').bind('change', function() {
+          var option_value = [];
+          $('.option input[name=\'' + $(this).attr('name') + '\']:checked').each(function() {
+            option_value.push($(this).attr('option-value'));
+          });
+          var $related_options = $('.option[master-option = ' + $(this).parents('.option').attr('option') + ']');
+          if ($('input[name=\'' + $(this).attr('name') + '\']:checked').size() != '') {
+            updateOptionList($related_options, option_value);
+          } else {
+            $related_options.slideUp();
+          }
+          clearOption($related_options);
+        });
+
+        // TEXT INPUT AND TEXTAREA OPTION
+        $('.option input[type=text], .option textarea').bind('change', function() {
+          var $related_options = $('.option[master-option = ' + $(this).parent('.option').attr('option') + ']');
+          if ($(this).val() != '') {
+            $related_options.slideDown();
+          } else {
+            $related_options.slideUp();
+          }
+          clearOption($related_options);
+        });
+      });
+
+      function updateOptionList($related_options, option_value) {
+        // select options
+        $related_options.find('option[master-option-value!=0]').each(function() {
+          if ($(this).parent('span').size() == 0) {
+            $(this).wrap("<span>");
+          }
+        });
+        $related_options.find('input[master-option-value!=0]').hide();
+        $related_options.find('input[master-option-value!=0]').parent('label').parent('div').hide();
+        $related_options.find('input[master-option-value!=0]').next('label').next('br').hide();
+        $related_options.find('textarea[master-option-value!=0]').hide();
+        // image options
+        $related_options.find('input[master-option-value!=0]').each(function() {
+          if ($(this).closest('table').hasClass('option-image')) {
+            $(this).closest('tr').hide();
+          }
+        });
+
+
+        if (typeof(option_value) == "string") {
+          option_value = [option_value];
+        }
+        for (var i in option_value) {
+          $related_options.find('option[master-option-value=' + option_value[i] + '], option[value=\'\']').each(function() {
+            if ($(this).parent('span').size() != 0) {
+              $(this).unwrap();
+            }
+          });
+          $related_options.find('input[master-option-value=' + option_value[i] + ']').show();
+          $related_options.find('input[master-option-value=' + option_value[i] + ']').parent('label').parent('div').show();
+          $related_options.find('input[master-option-value=' + option_value[i] + ']').next('label').next('br').show();
+          $related_options.find('textarea[master-option-value=' + option_value[i] + ']').show();
+          // image options
+          $related_options.find('input[master-option-value=' + option_value[i] + ']').each(function() {
+            if ($(this).closest('table').hasClass('option-image')) {
+              $(this).closest('tr').show();
+            }
+          });
+        }
+
+        $related_options.each(function() {
+          var visible_options = 0;
+          for (var i in option_value) {
+            visible_options += $(this).find('[master-option-value=' + option_value[i] + ']').size() * 1;
+            visible_options += $(this).find('[master-option-value=0]').size() * 1;
+          }
+          if ($(this).find('option, input, textarea').size() != 0 && visible_options == 0) {
+            $(this).slideUp();
+          } else {
+            $(this).slideDown();
+          }
+        });
+      }
+
+      function clearOption($option_container) {
+        $option_container.find('select').val('');
+        $option_container.find('input[type=radio], input[type=checkbox]').removeAttr('checked');
+        //$option_container.find('input[type=text], textarea').attr('value', '');
+
+        $('li[data-value]').show();
+        $('span>option').each(function() {
+          $('li[data-value=' + $(this).attr('value') + ']').hide();
+        });
+        $('.options input[type=checkbox], .options input[type=radio]').each(function() {
+          var reg = /display: none*/;
+          if (reg.test($(this).attr('style'))) {
+            $('li[data-value=' + $(this).attr('value') + ']').hide();
+          }
+        });
+        recalcPrice();
+      }
+      //
+      -->
+    </script>
+    <script type="text/javascript">
+      <!--
+      // changing price
+      var num = 0;
+      var special = false;
+      var $price = $('.product-info .product-price:first, .product-info .price-new:first');
+
+      var regex_price = /[0-9]+[\.]{0,1}[0-9]*/;
+      var regex_add_price = /([\+\-])[^0-9]*([0-9]+[\.]{0,1}[0-9]*)/;
+      var regex_replace_price = /([0-9]+[\.]{0,1}[0-9]*)/;
+      var initial_price = regex_price.exec('0 تومان');
+
+      function formatMoney(n, c, d, t) {
+        var c = isNaN(c = Math.abs(c)) ? 2 : c,
+          d = d == undefined ? "." : d,
+          t = t == undefined ? "," : t,
+          s = n < 0 ? "-" : "",
+          i = parseInt(n = Math.abs(+n || 0).toFixed(c)) + "",
+          j = (j = i.length) > 3 ? j % 3 : 0;
+        return s + (j ? i.substr(0, j) + t : "") + i.substr(j).replace(/(\d{3})(?=\d)/g, "$1" + t) + (c ? d + Math.abs(n - i).toFixed(c).slice(2) : "");
+      };
+
+      function recalcPrice() {
+        total_price = initial_price[0] * 1;
+        $('.options input[type=radio]:checked, .options input[type=checkbox]:checked').each(function() {
+          additional_price = regex_add_price.exec($('label[for=' + $(this).attr('id') + '] span').text().replace('.', '.').replace(new RegExp(',', 'g'), ''));
+          if (additional_price != null && additional_price != '' && additional_price != undefined) {
+            if (additional_price[1] == '+') {
+              total_price = total_price * 1 + additional_price[2] * 1;
+            } else if (additional_price[1] == '-') {
+              total_price = total_price * 1 - additional_price[2] * 1;
+            }
+          }
+        });
+        $('.options select>option:selected').each(function() {
+          additional_price = regex_add_price.exec($(this).text().replace('.', '.').replace(new RegExp(',', 'g'), ''));
+          if (additional_price != null && additional_price != '' && additional_price != undefined) {
+            if (additional_price[1] == '+') {
+              total_price = total_price * 1 + additional_price[2] * 1;
+            } else if (additional_price[1] == '-') {
+              total_price = total_price * 1 - additional_price[2] * 1;
+            }
+          }
+        });
+        if (special) {
+          /*$price.find('.price-old').remove();*/
+        }
+
+        total_price = formatMoney(total_price, num, '.', ',');
+        //total_price = total_price.toFixed(num);
+
+        $price.html($price.html().replace('.', '.').replace(new RegExp(',', 'g'), '').replace(regex_replace_price, total_price));
+      }
+      //
+      -->
+    </script>
+    <!--EOF Related Options-->
+
+
+
+    <!-- << Improved Options -->
+
+
+
+
+    <script type="text/javascript">
+      var io_option_prefix = "option";
+      if ($('#mijoshop').length && $('[name^="option_oc["]').length) { // 
+        io_option_prefix = "option_oc";
+      }
+      var io_theme_name = "journal2";
+      var io_options = [{
+        "product_option_value_id": "1010103010101070035",
+        "product_option_id": "6875",
+        "product_id": "4810",
+        "option_id": "27",
+        "option_value_id": "476",
+        "quantity": "0",
+        "subtract": "1",
+        "price": "0.0000",
+        "price_prefix": "+",
+        "points": "0",
+        "points_prefix": "=",
+        "weight": "0.00000000",
+        "weight_prefix": "+",
+        "master_option_value": "0",
+        "description": "",
+        "sku": "",
+        "upc": "",
+        "model": "",
+        "reward": "0",
+        "reward_prefix": "",
+        "default_select": "1"
+      }];
+      var io_options_search = [{
+        "product_option_value_id": "1010103010101070035",
+        "product_option_id": "6875",
+        "product_id": "4810",
+        "option_id": "27",
+        "option_value_id": "476",
+        "quantity": "0",
+        "subtract": "1",
+        "price": "0.0000",
+        "price_prefix": "+",
+        "points": "0",
+        "points_prefix": "=",
+        "weight": "0.00000000",
+        "weight_prefix": "+",
+        "master_option_value": "0",
+        "description": "",
+        "sku": "",
+        "upc": "",
+        "model": "",
+        "reward": "0",
+        "reward_prefix": "",
+        "default_select": "1"
+      }];
+      var io_product_model = "Xiaomi Mi 11i -256-8gb مدل M2012K11G";
+      var io_product_sku = "";
+      var io_product_upc = "";
+      var io_product_reward = 0;
+      var io_search = '';
+
+
+
+      function improvedoptions_get_product_option_id_from_name(name) {
+        var option_prefix_length = io_option_prefix.length;
+        return name.substr(option_prefix_length + 1, name.indexOf(']') - (option_prefix_length + 1))
+      }
+
+      function improvedoptions_get_product_option_id_from_value_id(product_option_value_id) {
+
+        var name = '';
+        if ($('option[value="' + product_option_value_id + '"]').length) {
+          name = $('option[value="' + product_option_value_id + '"]').parent().attr('name');
+        } else if ($('input[value="' + product_option_value_id + '"]').filter(':radio, :checkbox').length) {
+          name = $('input[value="' + product_option_value_id + '"]').filter(':radio, :checkbox').attr('name');
+        }
+        if (name) {
+          return improvedoptions_get_product_option_id_from_name(name);
+        } else {
+          return 0;
+        }
+      }
+
+
+      var improvedoption_default = {
+        "6875": {
+          "type": "radio",
+          "product_option_id": "6875",
+          "values": ["1010103010101070035"]
+        }
+      };
+      var improvedoption_first_values = improvedoptions_get_first_values();
+      var improvedoption_to_select = {};
+      var improvedoption_po_ids = improvedoptions_get_product_options_ids();
+
+
+      // выбрать первые значения
+      improvedoption_to_select = improvedoption_default;
+
+      function improvedoptions_get_first_values() {
+
+        var values = [];
+        var product_option_ids = [];
+        $('#product, .product-info').find('input[type=radio][name^="' + io_option_prefix + '["]').each(function() {
+          product_option_id = improvedoptions_get_product_option_id_from_name($(this).attr('name'));
+          if ($.inArray(product_option_id, product_option_ids) == -1 && $(this).val()) {
+            values[product_option_id] = {
+              values: [$(this).val()],
+              product_option_id: product_option_id,
+              type: 'radio'
+            };
+            product_option_ids.push(product_option_id);
+          }
+        });
+        $('#product, .product-info').find('select[name^="' + io_option_prefix + '["]').find('option').each(function() {
+          product_option_id = improvedoptions_get_product_option_id_from_name($(this).parent().attr('name'));
+          if ($.inArray(product_option_id, product_option_ids) == -1 && $(this).val()) {
+            values[product_option_id] = {
+              values: [$(this).val()],
+              product_option_id: product_option_id,
+              type: 'select'
+            };
+            product_option_ids.push(product_option_id);
+          }
+        });
+
+        return values;
+
+      }
+
+      function improvedoptions_get_product_options_ids() {
+        var po_ids = [];
+        $('input:radio, input:checkbox, select').filter('[name^="' + io_option_prefix + '"]').each(function() {
+          var po_id = improvedoptions_get_product_option_id_from_name($(this).attr('name'));
+          if ($.inArray(po_id, po_ids) == -1) {
+            po_ids.push(po_id);
+          }
+        });
+        return po_ids;
+      }
+
+      function improvedoptions_set_defaults(pov_ids_to_skip, po_id_only) {
+
+        var po_ids_to_skip = [];
+        if (typeof(pov_ids_to_skip) != 'undefined' && pov_ids_to_skip) {
+          for (var i in pov_ids_to_skip) {
+            if (!pov_ids_to_skip.hasOwnProperty(i)) continue;
+
+            if (pov_ids_to_skip[i]) {
+              po_ids_to_skip.push(improvedoptions_get_product_option_id_from_value_id(pov_ids_to_skip[i]));
+            }
+          }
+        }
+
+        if (improvedoption_to_select) {
+
+          // to apply in order of html elements
+          for (var opt_num in improvedoption_po_ids) {
+            if ((improvedoption_po_ids[opt_num] instanceof Function)) {
+              continue;
+            }
+
+            var product_option_id = improvedoption_po_ids[opt_num];
+
+            if (typeof(improvedoption_to_select[product_option_id]) == 'undefined') {
+              continue;
+            }
+            var product_option = improvedoption_to_select[product_option_id];
+
+            //for (var i in improvedoption_to_select) {
+            //if((improvedoption_to_select[i] instanceof Function) ) { continue; }
+
+            //var product_option = improvedoption_to_select[i];
+            //var product_option_id = product_option['product_option_id'];
+            var product_option_type = product_option['type'];
+
+            if (typeof(po_id_only) != 'undefined' && po_id_only != product_option_id) {
+              continue;
+            }
+
+            if (po_ids_to_skip.length && $.inArray(product_option_id, po_ids_to_skip) != -1) {
+              continue;
+            }
+
+
+
+            if (product_option['values']) {
+              for (var j in product_option['values']) {
+                if ((product_option['values'][j] instanceof Function)) {
+                  continue;
+                }
+
+                var product_option_value_id = product_option['values'][j];
+                if (product_option_type == 'checkbox') {
+
+                  var current_elem = $('#product, .product-info').find('input[type=checkbox][name^="' + io_option_prefix + '["][value=' + product_option_value_id + ']');
+                  current_elem.prop('checked', true).change();
+
+                  // push button
+                  if (io_theme_name == 'journal2' && current_elem.closest('div.option').length &&
+                    current_elem.closest('div.option').find('li[data-value="' + product_option_value_id + '"]').length && current_elem.not(':visible')) {
+                    var elem_to_select = $('input[type=checkbox][name="' + current_elem.attr('name') + '"]:checked');
+                    elem_to_select.siblings().removeClass('selected');
+                    elem_to_select.addClass('selected');
+                    //current_elem.closest('div.option').find('li[data-value="'+product_option_value_id+'"]').click();
+                  } else if (io_theme_name == 'journal2' && typeof(Journal) != 'undefined' && typeof(Journal.updatePrice) != 'undefined' && Journal.updatePrice && typeof(Journal.updateProductPrice) == 'function') {
+                    //Journal.updateProductPrice();
+                  } else if (io_theme_name == 'fastor') {
+                    if (current_elem.next().is('span')) {
+                      current_elem.next().click();
+                    }
+                  }
+
+                } else if (product_option_type == 'select') {
+                  var current_elem = $('#product, .product-info').find('select[name="' + io_option_prefix + '[' + product_option_id + ']"]');
+
+                  current_elem.val(product_option_value_id);
+                  if (current_elem.val() != product_option_value_id) { // is not set because of a bug
+                    current_elem.find('option[value="' + product_option_value_id + '"]').prop('selected', true);
+                  }
+                  current_elem.change();
+
+                  // push button
+                  if (io_theme_name == 'journal2' && current_elem.closest('div.option').length &&
+                    current_elem.closest('div.option').find('li[data-value="' + product_option_value_id + '"]') && current_elem.not(':visible')) {
+                    //current_elem.val('');
+                    var elem_to_select = current_elem.closest('div.option').find('li[data-value="' + product_option_value_id + '"]');
+                    elem_to_select.siblings().removeClass('selected');
+                    elem_to_select.addClass('selected');
+                    //current_elem.closest('div.option').find('li[data-value="'+product_option_value_id+'"]').click();
+                  } else if (io_theme_name == 'journal2' && typeof(Journal) != 'undefined' && typeof(Journal.updatePrice) != 'undefined' && Journal.updatePrice && typeof(Journal.updateProductPrice) == 'function') {
+                    //Journal.updateProductPrice();
+                  } else if (io_theme_name == 'fastor') {
+                    if (current_elem.next().is('span')) {
+                      current_elem.next().click();
+                    }
+                    /*	not needed
+										} else if ( io_theme_name == 'theme638' || io_theme_name == 'theme649' ) {
+											current_elem.selectbox("detach");
+								
+											current_elem.selectbox({
+												effect: "slide",
+												speed: 400
+											});
+											*/
+                  }
+
+                  if (current_elem.val() == product_option_value_id) {
+                    break;
+                  }
+                } else {
+                  var current_elem = $('#product, .product-info').find('input[type=radio][name="' + io_option_prefix + '[' + product_option_id + ']"][value=' + product_option_value_id + ']');
+                  current_elem.prop('checked', true).change();
+
+                  // push button
+                  if (io_theme_name == 'journal2' && current_elem.closest('div.option').length &&
+                    current_elem.closest('div.option').find('li[data-value="' + product_option_value_id + '"]').length && current_elem.not(':visible')) {
+                    var elem_to_select = current_elem.closest('div.option').find('li[data-value="' + product_option_value_id + '"]');
+                    elem_to_select.siblings().removeClass('selected');
+                    elem_to_select.addClass('selected');
+                    //current_elem.closest('div.option').find('li[data-value="'+product_option_value_id+'"]').click();
+                  } else if (io_theme_name == 'journal2' && typeof(Journal) != 'undefined' && typeof(Journal.updatePrice) != 'undefined' && Journal.updatePrice && typeof(Journal.updateProductPrice) == 'function') {
+                    //Journal.updateProductPrice();	
+                  } else if (io_theme_name == 'fastor') {
+                    if (current_elem.siblings('span').length) {
+                      current_elem.siblings('span').click();
+                    }
+                  }
+
+                  if ($('#product, .product-info').find('input[type=radio][name="' + io_option_prefix + '[' + product_option_id + ']"]:checked').val() == product_option_value_id) {
+                    break;
+                  }
+                }
+              }
+            }
+          }
+
+          if (io_theme_name == 'journal2' && typeof(Journal) != 'undefined' && typeof(Journal.updatePrice) != 'undefined' && Journal.updatePrice && typeof(Journal.updateProductPrice) == 'function') {
+            Journal.updateProductPrice();
+          }
+
+
+          // poip compatibility
+          if (typeof(poip_images_by_options) != 'undefined') {
+
+            var elem_to_run_poip = false;
+            for (var i in improvedoption_to_select) {
+              if (!improvedoption_to_select.hasOwnProperty(i)) continue;
+
+              var product_option_id = improvedoption_to_select[i]['product_option_id'];
+              var product_option_value_id = false;
+              if (typeof(improvedoption_to_select[i]['values']) != 'undefined' && improvedoption_to_select[i]['values'].length) {
+                product_option_value_id = improvedoption_to_select[i]['values'][0];
+              }
+              if (product_option_value_id) {
+
+                if (typeof(poip_images_by_options[product_option_value_id]) != 'undefined') {
+                  var elem_to_run_poip = $('select[name^="' + io_option_prefix + '["] option, input:radio[name^="' + io_option_prefix + '["]').filter('[value="' + product_option_value_id + '"]');
+                  if (elem_to_run_poip && elem_to_run_poip.length) {
+                    if (typeof(poip_option_value_selected) == 'function') { // old POIP
+                      poip_option_value_selected(elem_to_run_poip.is('option') ? elem_to_run_poip.parent()[0] : elem_to_run_poip[0]);
+                    } else if (typeof(poip_product) != 'undefined' && typeof(poip_product.eventOptionValueSelect) == 'function') {
+                      poip_product.eventOptionValueSelect(elem_to_run_poip.is('option') ? elem_to_run_poip.parent()[0] : elem_to_run_poip[0]);
+                    }
+
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function improvedoptions_set_selected_value(product_option_value_id) {
+
+        var select_option = $('select[name^="' + io_option_prefix + '"] option[value="' + product_option_value_id + '"]');
+
+        if (select_option.length) {
+          select_option.parent().val(product_option_value_id);
+          select_option.change();
+        } else {
+
+          var input_option = $('input[name^="' + io_option_prefix + '"][value="' + product_option_value_id + '"]').filter(':checkbox, :radio');
+          if (input_option.length) {
+            input_option.prop('checked', true);
+            input_option.change();
+          }
+
+        }
+
+      }
+
+      function improvedoptions_select_option_by_search(pov_id_to_skip) {
+
+        var po_id_to_skip = (pov_id_to_skip ? improvedoptions_get_product_option_id_from_value_id(pov_id_to_skip) : 0);
+
+        for (var i in io_options_search) {
+
+          if (!io_options_search.hasOwnProperty(i)) {
+            continue;
+          }
+
+
+
+        }
+
+        return 0;
+      }
+
+
+
+      $(document).ready(function() {
+        setTimeout(function() {
+
+          var io_poip_ov = 0;
+          var product_option_value_id_set = 0;
+
+          var io_pov_ids_to_skip = [io_poip_ov, product_option_value_id_set];
+          improvedoptions_set_defaults(io_pov_ids_to_skip);
+
+        }, 100);
+      });
+    </script>
+
+
+    <!-- >> Improved Options -->
+
+
+    <script type="text/javascript">
+      <!--
+      $(function() {
+        $.get(
+          'index.php', {
+            'route': 'product/product/stock',
+            'product_id': '4810'
+          },
+          function(data) {
+            $('#stock_holder_span').replaceWith(data);
+          }
+        );
+      });
+      -->
+    </script>
+  </div>
+  <footer class="boxed-footer">
+
+    <div id="footer">
+      <div class="row columns hide-on-phone hide-on-tablet" style="background-color: rgba(255, 255, 255, 0); background-repeat: repeat; background-position: center top; background-attachment: scroll; margin-bottom: 1px; padding-left: 5px">
+        <div class="column  menu xs-50 sm-25 md-25 lg-20 xl-20 ">
+          <h3>اطلاعات</h3>
+          <div class="column-menu-wrap">
+            <ul>
+              <li><a href="https://www.19kala.com/information/contact" target="_blank"><i style="margin-left: 5px; color: rgb(0, 0, 0); font-size: 14px" data-icon="&#xe6ad;"></i>تماس با ما</a></li>
+              <li><a href="https://www.19kala.com/درباره-ما"><i style="margin-left: 5px; color: rgb(0, 0, 0); font-size: 14px; top: 1px" data-icon="&#xe6ad;"></i>درباره ما</a></li>
+              <li><a href="https://www.19kala.com/شرایط-و-قوانین-19کالا"><i style="margin-left: 5px; color: rgb(0, 0, 0); font-size: 14px; top: 1px" data-icon="&#xe6ad;"></i>شرایط و قوانین 19 کالا</a></li>
+              <li><a href="https://www.19kala.com/پرسش-های-متداول.html" target="_blank"><i style="margin-left: 5px; color: rgb(0, 0, 0); font-size: 14px" data-icon="&#xe6ad;"></i>پرسش های متداول</a></li>
+              <li><a href="https://www.19kala.com/%D8%AA%D8%A7%D9%85%DB%8C%D9%86-%DA%A9%D9%86%D9%86%D8%AF%DA%AF%D8%A7%D9%86"><i style="margin-left: 5px; color: rgb(0, 0, 0); font-size: 14px" data-icon="&#xe6ad;"></i>تامین کنندگان</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="column  text xs-50 sm-25 md-25 lg-20 xl-20 ">
+          <h3>خدمات مشتریان</h3>
+          <div class="column-text-wrap">
+            <div class="block-icon block-icon-left" style="background-color: transparent"></div>
+            <div class="column-menu-wrap">
+              <ul>
+                <li><a href="https://www.19kala.com/account/return/add">استرداد کالا</a></li>
+                <li><a href="https://www.19kala.com/information/contact" target="_blank">ثبت شکایات</a></li>
+                <li><a href="https://www.19kala.com/%D9%86%D8%AD%D9%88%D9%87-%D8%B1%D9%87%DA%AF%DB%8C%D8%B1%DB%8C-%D9%85%D8%B1%D8%B3%D9%88%D9%84%D9%87" target="_blank">رهگیری سفارشات پستی</a></li>
+                <li><a href="https://19service.ir/" rel="nofollow" target="_blank">خدمات پس از فروش</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="column  text xs-50 sm-25 md-25 lg-20 xl-20 ">
+          <h3>مجوزهای قانونی</h3>
+          <div class="column-text-wrap">
+            <table>
+              <tbody>
+                <tr>
+                  <th>
+                    <div id="enamad-logo">&nbsp;</div>
+                  </th>
+                  <th><img alt="ecuion" onclick="window.open('https://ecunion.ir/verify/19kala.com?token=15774195cc6cbfcac58b', 
+			'Popup','toolbar=no, location=no, statusbar=no, menubar=no, scrollbars=1, resizable=0, width=580, height=600, top=30')" src="https://www.19kala.com/image/mojavezha/etehadie-75-75.jpg" style="cursor:pointer" width="100" /></th>
+                  <th><a href="https://ircreative.isti.ir/" target="_blank"><img alt="khalagh" src="https://www.19kala.com/image/mojavezha/zistboom-75-75.jpg" style="cursor:pointer;" /> </a></th>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="column  newsletter xs-50 sm-25 md-25 lg-20 xl-20 ">
+          <h3>خبرنامه</h3>
+          <div class="box journal-newsletter text-top " id="journal-newsletter-1133108989" style="; ">
+            <div class="box-content" style="background-repeat: repeat; background-position: center top; background-attachment: scroll">
+              <span class="newsletter-text" style="font-weight: normal; font-family: 'IRANSansWeb' , Tahoma; font-size: 14px; font-style: normal; text-transform: none; color: rgb(0, 0, 0)">زودتر از جدیدترین اخبار و پیشنهادات ویژه مطلع شوید!</span>
+              <span class="newsletter-input-wrap" style="height: 39px">
+                <input type="text" class="newsletter-email" placeholder="آدرس ایمیل" style="background-color: rgb(244, 244, 244); border-radius: 3px; font-weight: normal; font-family: 'IRANSansWeb' , Tahoma; font-size: 13px; font-style: normal; text-transform: none; color: rgb(0, 0, 0)" />
+                <a class="newsletter-button button" onclick="Journal.newsletter($('#journal-newsletter-1133108989'));" style="margin-top: -2px; border-width: 1px; border-radius: 1px; border-style: solid; border-color: rgb(255, 255, 255); border-width: 1px; border-radius: 1px; border-style: solid; border-color: rgb(255, 255, 255); font-weight: normal; font-family: 'IRANSansWeb' , Tahoma; font-size: 13px; font-style: normal; text-transform: none; color: rgb(255, 255, 255); background-color: rgb(84, 110, 122)"><i style="margin-left: 5px; color: rgb(255, 255, 255); font-size: 16px" data-icon="&#xe603;"></i>ثبت</a>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="column  text xs-50 sm-25 md-25 lg-20 xl-20 ">
+          <h3>تماس با ما</h3>
+          <div class="column-text-wrap">
+            <p style="text-align: center;"><span style="color:#000000;"><span style="font-size:18px;"><span style="font-family: IRANSansWeb, Tahoma;">☎&nbsp;</span>با ما تماس بگیرید </span> </span></p>
+
+            <p style="text-align: center;">&nbsp;</p>
+
+            <p dir="rtl" style="text-align:center"><span style="font-size:16px"><span style="font-size:18px;"><strong style=" 
+    background-color: #f5f5f5;
+    font-weight: 700;
+    padding: 5px 25px;
+    border-radius: 7px;
+    color: #ff6600;
+    box-shadow: 0 0 3px 1px #ff6600;">021-91300019 </strong> </span> </span></p>
+
+            <p><a href="https://www.instagram.com/19kalamag/?utm_source=19kala&amp;utm_medium=footer&amp;utm_campaign=instafooter" target="_blank"><img alt="اینستگرام" height="65" src="https://www.19kala.com/image/ICONs/insta-gradient.svg" style="    margin-right: 10%;
+    border-radius: 8px;
+    margin-top: 10%;
+    box-shadow: 0px 0 4px #bf0d67;" width="180" /> </a><br />
+              <a href="https://t.me/joinchat/AAAAAEFT9-FdU3hTT8zrHg?utm_source=19kala&amp;utm_medium=footer&amp;utm_campaign=telegramfooter" target="_blank"><img alt="تلگرام" height="65" src="https://www.19kala.com/image/ICONs/telegram.svg" style="    margin-left: 6%;
+    margin-right: 10%;
+    border-radius: 8px;
+    margin-top: 3%;
+    box-shadow: 0px 0 4px #0092c8;" width="180" /> </a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="row columns " style="background-attachment: scroll">
+      </div>
+
+
+
+      <div class="row columns hide-on-phone hide-on-tablet" style="background-attachment: scroll">
+        <div class="column hide-on-phone hide-on-tablet text xs-100 sm-50 md-33 lg-100 xl-100 no-title">
+          <div class="column-text-wrap">
+            <div dir="rtl" style="background: rgb(234, 234, 234); color: black; padding: 10px; box-shadow: grey 0px 1px 5px 2px; margin: 0px 0px 10px; text-align: justify;"><img alt="19kala" height="39" src="https://www.19kala.com/image/ICONs/19logo-mob19.svg" width="100" />
+              <p>فروشگاه اینترنتی 19کالا مفتخر است که به عنوان یک فروشگاه اینترنتی بزرگ و گسترده در سطح کشور توانسته به صورت تخصصی در زمینه فروش و <a href="https://www.19kala.com/allmobile">خرید گوشی</a> و سایر محصولات و همچنین شناخت همه&zwnj;جانبه این محصولات بهترین خدمات را به مشتریان خود ارائه دهد تا بهترین تجربه و رضایت از خرید را برای آنها به ارمغان آورد، خصوصاً آن دسته از افرادی که برای زمان خود اهمیت قائل هستند. در این راستا و در مقایسه با بسیاری از فروشگاه&zwnj;های دیگر چندین راهبرد را در پیش گرفته که در ادامه به آنها اشاره خواهیم کرد. نوآوری و خلاقیت در شناخت کامل کالا به مشتری اولویت اول این سایت فروشگاهی محسوب می&zwnj;شود که می&zwnj;توان این مهم را وجه&zwnj;تمایز این سایت فروشگاهی با سایرین قلمداد کرد. تصاویر سه&zwnj;بعدی، اطلاعات فنی و نقد &zwnj;و&zwnj; بررسی&zwnj;های دقیق و به&zwnj;روز از جمله این موارد محسوب می&zwnj;شوند.<br />
+                دومین امتیاز فروشگاه 19کالا و در واقع وجه&zwnj;تمایز دیگر آن با سایر فروشگاه&zwnj;های اینترنتی سیاست قیمت&zwnj;گذاری منحصر&zwnj;به&zwnj;فرد و فروش بدون واسطه آن است، از&zwnj;این&zwnj;رو بهترین قیمت را به کاربران خود ارائه می&zwnj;دهد. محصول اصلی این سایت گوشی موبایل است و خدمت دیگری که این سایت برای مشتریان خود در نظر گرفته فروش گوشی موبایل با گارانتی 18 ماهه است که می&zwnj;توانید به عنوان یک امتیاز مهم در زمان خرید مد نظر قرار دهید. همچنین شما می&zwnj;توانید علاوه بر گوشی در این سایت اقدام به خرید <a href="https://www.19kala.com/smartwatch">ساعت هوشمند</a> نیز کنید.</p>
+
+              <p>در این فروشگاه شما می&zwnj;توانید جدیدترین مدل&zwnj;ها را از برندهای مطرح بازار به همراه اطلاعات کامل فنی ببینید، <a href="https://www.19kala.com/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF-samsung">قیمت گوشی سامسونگ</a> اپل، نوکیا، هوآوی کاملاً به روز بوده و خصوصاً اینکه بهترین <a href="https://www.19kala.com/%DA%AF%D9%88%D8%B4%DB%8C-%D9%85%D9%88%D8%A8%D8%A7%DB%8C%D9%84-%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C-xiaomi">قیمت گوشی شیائومی</a> را همواره ارائه می&zwnj;دهد.&nbsp;با فروشگاه اینترنتی 19کالا از مزایایی چون پرداخت آسان، کسب اطلاعات فنی به&zwnj;روز و درست مرتبط با هر محصول، عدم محدودیت زمانی برای خرید و آشنایی با به روزترین گوشی&zwnj;های دنیا بهره&zwnj;مند شوید.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="row columns " style="background-attachment: scroll">
+        <div class="column  text xs-100 sm-50 md-33 lg-25 xl-25 no-title">
+          <div class="column-text-wrap">
+          </div>
+        </div>
+      </div>
+
+
+
+      <script>
+        function myFunction() {
+          var x = document.getElementById("Demo");
+          if (x.className.indexOf("w3-show") == -1) {
+            x.className += " w3-show";
+          } else {
+            x.className = x.className.replace(" w3-show", "");
+          }
+        }
+      </script>
+    </div>
+    <div class="bottom-footer fullwidth-bar">
+      <div class="no-payments">
+        <div class="copyright">Copyright © 2017, 19kala.com, All Rights Reserved.</div>
+      </div>
+    </div>
+  </footer>
+  <div class="scroll-top"></div>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/swipebox/source/jquery.swipebox.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/hover-intent/jquery.hoverIntent.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/pnotify/jquery.pnotify.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/autocomplete2/jquery.autocomplete2.min.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/respond/respond.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/lib/sticky/jquery.sticky.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="https://www.19kala.com/catalog/view/theme/journal2/js/init.js?j2v=2.7.4"></script>
+  <script type="text/javascript" src="index.php?route=journal2/assets/js&amp;j2v=2.7.4"></script>
+  <script>
+    $.fn.hasAttr = function(name) {
+      return this.attr(name) !== undefined;
+    };
+    $(document).ready(function() {
+      $('img').each(function() {
+        var $img = $(this);
+        if (!$img.hasAttr('alt') || $img.attr("alt") == "") {
+          console.log($img);
+          $img.attr("alt", "19kala");
+        }
+      });
+    });
+  </script>
+
+  <script>
+    function myFunction() {
+      var x = document.getElementById("Demo");
+      if (x.className.indexOf("w3-show") == -1) {
+        x.className += " w3-show";
+      } else {
+        x.className = x.className.replace(" w3-show", "");
+      }
+    }
+  </script>
+
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "url": "https://www.19kala.com",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://www.19kala.com/product/search?search={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": "https://organization.19kala.com",
+      "Name": "۱۹کالا",
+      "legalName": "نوزده تجارت خاورمیانه",
+      "alternateName": [
+        "19kala",
+        "19 kala",
+        "۱۹ کالا"
+      ],
+      "email": "info@19kala.com",
+      "description": "۱۹کالا یک فروشگاه اینترنتی ایرانی است که انواع گوشی موبایل، تبلت، لپ تاپ و لوازم خانگی را به قیمت روز به فروش می‌رساند.",
+      "url": "https://www.19kala.com",
+      "logo": "https://www.19kala.com/image/ICONs/19logo-mob19.svg",
+      "sameAs": [
+        "https://twitter.com/19kala_com",
+        "https://www.linkedin.com/company/19kala/",
+        "https://www.facebook.com/19kalaco",
+        "https://www.youtube.com/channel/UCgOe9JJmphBPhUoD7O_MYkA",
+        "https://www.instagram.com/19kalacom19",
+        "https://www.wikidata.org/wiki/Q106344938",
+        "https://emalls.ir/Shop/795",
+        "https://www.mobile.ir/19kala.com.aspx",
+        "https://www.aparat.com/19kala",
+        "https://digionline.ir/ShopInfo/19-%DA%A9%D8%A7%D9%84%D8%A7-/1298"
+      ],
+      "brand": "۱۹کالا",
+      "foundingDate": "2016-12-21",
+      "founders": {
+        "@type": "person",
+        "Name": "Mohsen khaksar"
+      },
+      "location": {
+        "@type": "Place",
+        "address": {
+          "@type": "postalAddress",
+          "addressLocality": "Tehran",
+          "postalCode": "1517615831",
+          "streetAddress": "ملاصدرا، بین کردستان و شیرازی، پلاک ۱۰۰، ساختمان ۱۹کالا",
+          "addressCountry": {
+            "@type": "country",
+            "Name": "IR"
+          }
+        },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": "35.756726",
+          "longitude": "51.401442"
+        },
+        "name": "ساختمان مرکزی ۱۹کالا"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "telephone": "+982191300019",
+        "email": "sales@19kala.com",
+        "url": "https://www.19kala.com/information/contact",
+        "hoursAvailable": [{
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/Saturday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/Sunday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/Monday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/Tuesday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/wednesday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "https://schema.org/Thursday",
+            "opens": "08:00:00",
+            "closes": "00:00:00"
+          }
+        ]
+      },
+      "numberOfEmployees": "70"
+    }
+  </script>
+
+  <script>
+    var xi = document.getElementById("cart-total");
+    var t = xi.innerText;
+    if (t.indexOf("0 کالا - 0 تومان") != -1) {
+      document.getElementById("cart-total").innerText = "سبد خرید خالی است";
+    }
+  </script>
+
+
+  <script>
+    setInterval(function time() {
+      var d = new Date();
+      var hours = 24 - d.getHours();
+      var min = 60 - d.getMinutes();
+      if ((min + '').length == 1) {
+        min = '0' + min;
+      }
+      var sec = 60 - d.getSeconds();
+      if ((sec + '').length == 1) {
+        sec = '0' + sec;
+      }
+      jQuery('#the-final-countdown p').html(hours + ':' + min + ':' + sec)
+    }, 1000);
+  </script>
+  <script>
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        document.getElementById('enamad-logo').innerHTML = `
+        <a href="https://trustseal.enamad.ir/?id=121535&amp;Code=OFjFFgZygxh1H2Lez8HK" referrerpolicy="origin" target="_blank">
+          <img alt="" id="OFjFFgZygxh1H2Lez8HK" referrerpolicy="origin" src="https://Trustseal.eNamad.ir/logo.aspx?id=121535&amp;Code=OFjFFgZygxh1H2Lez8HK" style="cursor:pointer;width: 74px;background: #f7f5f7" />
+        </a>
+      `;
+      }, 3000);
+    });
+  </script>
+
+
+  <p style="text-align: center; font-size: 11px;"> © حقوق کپی رایت طراحی،توسعه و محتوا برای 19 کالا محفوظ می باشد© حقوق کپی رایت طراحی،توسعه و محتوا برای 19 کالا محفوظ می باشد
+  </p>
+
+
+
+
+  <script src="catalog/view/javascript/ee_tracking.min.js?eetv=2.2.1.1" type="text/javascript"></script>
+
+  <script type="text/javascript">
+    cart.add = function(product_id, quantity) {
+
+      $.ajax({
+        url: 'checkout/cart/add',
+        type: 'post',
+        data: 'product_id=' + product_id + '&quantity=' + (typeof(quantity) != 'undefined' ? quantity : 1),
+        dataType: 'json',
+        beforeSend: function() {
+          $('#cart > button').button('loading');
+        },
+        complete: function() {
+          $('#cart > button').button('reset');
+        },
+        success: function(json) {
+          console.log(json);
+          $('.alert, .text-danger').remove();
+
+          if (json['hberror']) {
+            if (json['hberror']['oosn']) {
+              notifypop(json['hberror']['oosn']);
+            }
+          } else {
+            if (json['redirect']) {
+              location = json['redirect'];
+            }
+          }
+
+          if (json['success']) {
+            console.log(json);
+            if (!Journal.showNotification(json['success'], json['image'], false, false)) {
+              $('.alert, .text-danger').remove();
+
+              $('#content').parent().before('<div class="alert alert-success"><i class="fa fa-check-circle"></i> ' + json['success'] + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
+            }
+
+            setTimeout(function() {
+              $('#cart-total').html(json['total']);
+            }, 100);
+
+            if (Journal.scrollToTop) {
+              $('html, body').animate({
+                scrollTop: 0
+              }, 'slow');
+            }
+
+            $('#cart ul').load('index.php?route=common/cart/info ul li');
+          }
+        }
+      });
+    };
+    cart.update = function(key, quantity) {
+      $.ajax({
+        url: 'index.php?route=checkout/cart/edit',
+        type: 'post',
+        data: 'key=' + key + '&quantity=' + (typeof(quantity) != 'undefined' ? quantity : 1),
+        dataType: 'json',
+        beforeSend: function() {
+          $('#cart > button > a > span').button('loading');
+        },
+        complete: function() {
+          $('#cart > button > a > span').button('reset');
+        },
+        success: function(json) {
+          setTimeout(function() {
+            $('#cart-total').html(json['total']);
+          }, 100);
+
+          if (getURLVar('route') == 'checkout/cart' || getURLVar('route') == 'checkout/checkout') {
+            location = 'index.php?route=checkout/cart';
+          } else {
+            $('#cart ul').load('index.php?route=common/cart/info ul li');
+          }
+        }
+      });
+    };
+
+    cart.remove = function(key) {
+      $.ajax({
+        url: 'index.php?route=checkout/cart/remove',
+        type: 'post',
+        data: 'key=' + key,
+        dataType: 'json',
+        beforeSend: function() {
+          $('#cart > button > a > span').button('loading');
+        },
+        complete: function() {
+          $('#cart > button > a > span').button('reset');
+        },
+        success: function(json) {
+          setTimeout(function() {
+            $('#cart-total').html(json['total']);
+          }, 100);
+          if (window.location.pathname == '/checkout/cart' || window.location.pathname == '/checkout/checkout') {
+            location = 'index.php?route=checkout/cart';
+
+          } else {
+            $('#cart ul').load('index.php?route=common/cart/info ul li');
+          }
+        }
+      });
+    };
+  </script>
+
+  <link rel="stylesheet" href="catalog/view/theme/default/stylesheet/magnific-popup.css">
+  <link rel="stylesheet" href="catalog/view/theme/default/stylesheet/huntbee-popup.css">
+  <script src="catalog/view/theme/default/stylesheet/jquery.magnific-popup.min.js" defer></script>
+
+  <div id="notifyform" class="hb-white-popup mfp-with-anim mfp-hide" style="padding-right:40px;">
+    <input type="hidden" id="pid" name="pid" value="">
+    <div id="oosn_info_text">این محصول فعلا موجود نیست، ایمیل و شماره موبایل خود را وارد نمایید، به محض موجود شدن به شما اطلاع میدهیم.</div>
+    <div id="opt_info"></div><br />
+    <div class="login-wrap">
+      <div class="form-group">
+        <label class="control-label"><i class="fa fa-user"></i> نام </label>
+        <input type="text" name="notifyname" placeholder="نام خود را وارد کنید" id="notifyname" class="form-control" value="" />
+      </div>
+
+      <div class="form-group">
+        <label class="control-label"><i class="fa fa-envelope"></i> ایمیل </label>
+        <input type="text" name="notifyemail" placeholder="ایمیل خود را وارد کنید" id="notifyemail" class="form-control" value="" />
+      </div>
+
+      <div class="form-group">
+        <label class="control-label"><i class="fa fa-phone"></i> تلفن </label>
+        <input type="text" name="notifyphone" placeholder="شماره تلفن خود را وارد کنید" id="notifyphone" class="form-control" value="" />
+      </div>
+    </div> <!--login-wrap end-->
+    <br>
+    <br>
+
+    <br /> <button type="button" id="notify_btn" class="btn btn-primary button"><i class="fa fa-bell"></i> به من اطلاع بده</button>
+    <br><br>
+
+
+
+
+    <div id="msgoosn"></div>
+
+  </div><!--notifyform -->
+
+  <script type="text/javascript">
+    function notifypop(i) {
+      $("#pid").val(i), $("#msgoosn").html(""), $.magnificPopup.open({
+        items: {
+          src: "#notifyform"
+        },
+        type: "inline",
+        removalDelay: 800,
+        midClick: !0,
+        callbacks: {
+          beforeOpen: function() {
+            this.st.mainClass = "mfp-newspaper"
+          }
+        }
+      })
+    }
+  </script>
+
+  <script type="text/javascript">
+    $("#notify_btn").click(function() {
+      $("#msgoosn").html(""), $("#loadgif").show();
+      var e = $("#notifyname").length ? $("#notifyname").val() : "",
+        o = $("#notifyphone").length ? $("#notifyphone").val() : "";
+      if ($("#option_values").length) var t = $("#option_values").val(),
+        n = $("#selected_option").val(),
+        a = $("#all_selected_option").val();
+      else var t = 0,
+        n = 0,
+        a = 0;
+      $.ajax({
+        type: "post",
+        url: "index.php?route=product/product_oosn",
+        data: {
+          data: $("#notifyemail").val(),
+          gcaptcha: $("[name='g-recaptcha-response']").val(),
+          name: e,
+          phone: o,
+          product_id: $("#pid").val(),
+          selected_option_value: t,
+          selected_option: n,
+          all_selected_option: a
+        },
+        dataType: "json",
+        success: function(e) {
+          e.success && ($("#msgoosn").html(e.success), $("#loadgif").hide(), grecaptcha.reset())
+        },
+        error: function(e, o, t) {
+          alert(t + "\r\n" + e.statusText + "\r\n" + e.responseText)
+        }
+      })
+    });
+  </script>
+
+</body>
+
+
+</html>

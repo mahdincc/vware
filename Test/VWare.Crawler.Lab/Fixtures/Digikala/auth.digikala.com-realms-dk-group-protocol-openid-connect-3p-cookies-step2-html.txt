@@ -1,0 +1,104 @@
+request:
+
+Method: GET
+URL
+https://auth.digikala.com/realms/dk-group/protocol/openid-connect/3p-cookies/step2.html
+Headers
+Accept:
+text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+KEYCLOAK_3P_COOKIE_SAMESITE=supported; KEYCLOAK_3P_COOKIE=supported; _sp_ses.13cb=*; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768940477..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.3; TS011480b4=01023105918e465d8f3db2fafb95250a6b51b515df43dccbaccd387c314abfd36eaa2b9d424e8e1a588f45a04a8aa3b32d996b7cc0
+Host:
+auth.digikala.com
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+iframe
+Sec-Fetch-Mode:
+navigate
+Sec-Fetch-Site:
+same-origin
+Upgrade-Insecure-Requests:
+1
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 200 OK
+Headers
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Content-Encoding:
+br
+Content-Security-Policy:
+frame-src 'self'; object-src 'none';
+Content-Type:
+text/html;charset=utf-8
+Date:
+Tue, 20 Jan 2026 20:19:50 GMT
+Expires:
+Tue, 20 Jan 2026 20:19:49 GMT
+Referrer-Policy:
+no-referrer
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.006
+Strict-Transport-Security:
+max-age=31536000; includeSubDomains
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-DK-Request-ID:
+edd13d762042696c296d76fe7e71831f
+X-DK-Server-ID:
+ir-asm-e01
+X-Edge-Server:
+SN-K8s/SN-K8s-71
+X-Robots-Tag:
+none
+
+response body:
+
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+</head>
+
+<body>
+  <script type="module">
+    // Check if the previously placed cookies exist to detect support for 3rd-party access.
+    const hasAccess = document.cookie.includes("KEYCLOAK_3P_COOKIE");
+
+    // If so, clear the cookies, so they can no longer be used.
+    if (hasAccess) {
+      document.cookie = "KEYCLOAK_3P_COOKIE_SAMESITE=; Max-Age=0";
+      document.cookie = "KEYCLOAK_3P_COOKIE=; Max-Age=0";
+    }
+
+    // Signal 3rd-party access support to the page embedding this iframe.
+    window.parent.postMessage(hasAccess ? "supported" : "unsupported", "*");
+  </script>
+</body>
+
+</html>

@@ -27,7 +27,22 @@
       "WebFetch(domain:github.com)",
       "Bash(dotnet list:*)",
       "WebFetch(domain:www.nuget.org)",
-      "Bash(pwsh:*)"
+      "Bash(pwsh:*)",
+      "Bash(powershell:*)",
+      "Bash(Get-Content \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Client\\\\VWare.Crawler.Service\\\\reports\\\\Mobile140\\\\20260120_111846_16f519\\\\SUMMARY.md\")",
+      "Bash(git checkout:*)",
+      "mcp__plugin_playwright_playwright__browser_navigate",
+      "Bash(iconv:*)",
+      "Bash(grep:*)",
+      "Bash(ls -la \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Client\\\\VWare.Crawler.Service\\\\Data\\\\digikala-references\"\" 2>/dev/null || echo \"Directory not found \")",
+      "Skill(vware-crawler)",
+      "Bash(copy \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Data\\\\link_matcher_input.csv\" \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Data\\\\link_matcher_input_temp.csv\")",
+      "Bash(cmd /c copy:*)",
+      "Bash(cmd /c dir \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Data\\\\link_matcher_input_temp.csv\")",
+      "Bash(for dir in \"D:\\\\Games\\\\V Ware\\\\codex\\\\VWare\\\\Test\\\\VWare.Crawler.Lab\\\\Fixtures\"/*)",
+      "Bash(Select-Object -Last 20)",
+      "Bash(done)",
+      "Bash(python3:*)"
     ]
   }
 }

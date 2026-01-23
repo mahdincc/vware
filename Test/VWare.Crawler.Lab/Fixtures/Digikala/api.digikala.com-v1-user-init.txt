@@ -1,0 +1,185 @@
+request:
+
+Method: GET
+URL
+https://api.digikala.com/v1/user/init/
+Headers
+Accept:
+application/json, text/plain, */*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+_sp_ses.13cb=*; PHPSESSID=440vcv0i10sgq7hbpchnbcgnn8; ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; tracker_glob_new=arsALkF; tracker_session=3JVKeHo; TS01b9d479=01816542072744821a11b909016ffa5cd4d4e303f9b461226b134aad382938076dd07bc61ba9f21d15b4ff9b6ca5c4c8765dc4f6e3d5ade16f1c47bbb955c5b76ba1966555833964cb7daf18ffe71a3b12858bad1d; TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; _sp_id.13cb=b2352ee3-b6fa-4bf5-a669-8e25c7daf47f.1768939819.1.1768940477..af712851-0fea-42c0-b707-6da52d6179ff..89c9925e-19fd-4c75-9d84-9bfd9959d8b2.1768939818570.3
+Host:
+api.digikala.com
+Origin:
+https://www.digikala.com
+Referer:
+https://www.digikala.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+X-Web-Client:
+desktop
+X-Web-Client-Id:
+web
+X-Web-Optimize-Response:
+1
+
+response:
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+Authorization,x-web-city-id,x-web-client-id,x-web-client,x-web-global-user-id,x-web-optimize-response,x-web-session-id,content-type,location-area
+Access-Control-Allow-Methods:
+GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Origin:
+https://www.digikala.com
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-Control:
+no-cache
+Connection:
+keep-alive
+Content-Encoding:
+gzip
+Content-Type:
+application/json
+Date:
+Tue, 20 Jan 2026 20:19:50 GMT
+Expires:
+Tue, 20 Jan 2026 20:19:49 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.228
+Set-Cookie:
+ab_test_experiments=%5B%22229ea1a233356b114984cf9fa2ecd3ff%22%2C%224905b18f64695e6dbfd739d20a4ae2c0%22%2C%22f0fd80107233fa604679779d7e121710%22%2C%2237136fdc21e0b782211ccac8c2d7be63%22%5D; expires=Tue, 03-Feb-2026 20:19:50 GMT; Max-Age=1209600; path=/; domain=digikala.com; samesite=lax
+Set-Cookie:
+tracker_glob_new=arsALkF; expires=Wed, 25-Dec-2030 20:19:50 GMT; Max-Age=155520000; path=/; domain=digikala.com; secure; httponly; samesite=none
+Set-Cookie:
+tracker_session=3JVKeHo; expires=Tue, 20-Jan-2026 20:49:50 GMT; Max-Age=1800; path=/; secure; httponly; samesite=none
+Set-Cookie:
+TS01b9d479=01816542078b3bc310a1615bf99a96bbb95d08ee2dafbfbe401e9ddbfaccb7c8fd561726c3fbce7272ee93970bb539d8f296d00fc3f8b9a2be2f78a0ed3c935a146740a3c76def97706d7b0ff6bedeb0565ccaadd5; Path=/;
+Set-Cookie:
+TS01b6ea4d=0181654207780e711f426c616e40d8a23fb5fbc7f1b461226b134aad382938076dd07bc61bba6e63c20dd6de83d7ccad292b72841b480e96338571acfb27dc4b39086379cfee1818d084c1d96b5237dd5491d1e0e1; path=/; domain=digikala.com
+Transfer-Encoding:
+chunked
+Vary:
+Accept-Encoding
+Vary:
+Accept-Encoding
+X-DK-Request-ID:
+06529c33c868ec575bc5e43d192112c7
+X-DK-Server-ID:
+ir-asm-e02
+X-Edge-Server:
+SN-K8s-Promotion-Salazar/SN-RMZ-48C-133
+
+response body:
+
+{
+  "status": 200,
+  "data": {
+    "is_logged_in": false,
+    "show_location_modal": true,
+    "modules": [
+      "67fa9476899309473e77fe4c832035d2",
+      "4c3e16c368b92c4fcd4db35d8d9fe93c",
+      "ed0a93864f5f3267b6e3c77c2b362d8f",
+      "dbc70bc2e88d7963d237b14f0f891f3a",
+      "27d2978e94438932ed89fc88f2e688bc",
+      "bd67dadd4f94e2e9e09237e9999feb13",
+      "f3aef7c016d40778dc21cd1ef0626bb3",
+      "8365e4c72e707e76603457792ab2a1b5",
+      "dfb5eabc9e44a7ed3f680338aed7660c",
+      "0cc0422bd5b6a5b109520224e9260a01",
+      "cade3be4f280116110067085e5bab6a2",
+      "3b25833fb72cf7334da9e015a87fbd22",
+      "dceb70f6e69fde39deaf5ff295e51243",
+      "8a8533666f9458dfc3f0cb2b6827298b",
+      "aafcbea2c8b0f1816899113c3854278d",
+      "2fa67d1e5e420380c17cfa08f1cb11a8",
+      "9cbd71591dda08518e4a7d47bbe8773e",
+      "f4304eaf0d1dc3d7a3f4ba8c4664912b",
+      "943478272d9437706babd1ec1cd33a00",
+      "6dd3bd7b037e5903df9e135bf7eb866b",
+      "c23ec4a2e4d5a95be44fea3908a2a4fe",
+      "6bdd6f754d01141668b1e04443d9f2f2",
+      "dbaf7bdc7a05a20ee2a87ef1d365c58e",
+      "d57ba497c943027e70bb573d1c02a796",
+      "fef3d8299bb9287e17217e77b2d2717e",
+      "69c4728332a7a0f5aed0d70d2b4bd045",
+      "217469f5d25dc232f8909046046272e4",
+      "292e8cc6b3b89d1c8138cfd5bb8db096",
+      "10beb9d72b3fc36f40117b38284a0981",
+      "607a28a3b4bb4ceaa499e209e58ca9d7",
+      "8a067e4dbfecb492535abc7f04fc7433",
+      "aacbb5777e611336c8bb8d6f8fc7ea80",
+      "78f05beff300c32a87110884c04e8e87",
+      "ead6132a52fbc7dbb9ed747d2d8d4e1e",
+      "4f1855ff6677aa92c32ea953106a8cf4",
+      "066219ba82ce65a4ae8e6903f9e51b05",
+      "59b1802f34eb0e524118bfdb6ab9255e",
+      "53379fbb36c01bfe5bf3c4caa3a5499c",
+      "1507edb9a1ede0d56f2306c070d91270",
+      "4fb7af8b0fcb33d1bd24319dcdcaf2a4",
+      "b35ac6f190aac167cd72ff2eab3966ee",
+      "45aa09bc3651b0b9ab5e972aacb77a5b",
+      "55bff05106181403a6f0a4fc8a425e5c",
+      "ae864a90f3cbce200695a8a98e90a96c",
+      "1feba8b75c71f716a711eb7424bb1d53",
+      "1700d0f238046e76028560882aeea857",
+      "104422084ccbb9d51ffdff3b16c61ee6",
+      "ba47c004fdf8fcb5948442392f8b5120",
+      "4797e0bd8feb027a50f15394676d6aa3",
+      "11ebe55af641c1816c7e28f8c404c9d6",
+      "7d8f76835581b604fdefe95b18b24b1b",
+      "44052683cb020affc09af740a1d0daa7",
+      "381d3f820e382486e4e394e304004058",
+      "edcaefc74cdf15c4b7d9ce9cb282bf14",
+      "3f76382837f65f0e371559ac58ac9784",
+      "83b34e48f5ce080c50fff47aca1cc911",
+      "8606d6cdb0879701dfe124fb65113aff",
+      "6c9ba0e370a4a8bbe7bd238915cadbbd",
+      "e4acc6228214dd5e2eb9a9afae2ba7c6",
+      "c259614b22885a5cee0589c61b4aca71",
+      "910da700620c48bc39805cc8a936dd47",
+      "b84f82757ff05bfecb9093e014199114",
+      "9e0aab9242e7b5853ad47d795b73f1ce",
+      "6966cdacfe6f6086939a130036cb1deb",
+      "2069c9de30c40a9f7faf6eab038bc1f9",
+      "ca111f9debfd6f60f1a59987de291c9a",
+      "9ba4ce1027cd1702a203ad99788937ae",
+      "b191475b0b9aa8d9457ec19bc99ca211",
+      "afaded417400b48a8a2c2c07bba6be0c",
+      "de30008c8c52a72344cb793973237939",
+      "e93cdf914869339bd0b2ae3d5fb7a8b5",
+      "162cfc651cefef25040556d2258e87c1",
+      "0e519b336b8ecaeac68779d26df508d4",
+      "d4c9bb9d8799e0d904137ab07b6478a5"
+    ],
+    "date_time": "2026-01-20 23:49:50",
+    "social_profile": {
+      "is_activated": false
+    }
+  }
+}

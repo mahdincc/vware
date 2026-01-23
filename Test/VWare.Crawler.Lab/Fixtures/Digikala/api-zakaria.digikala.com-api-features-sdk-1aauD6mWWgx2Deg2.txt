@@ -1,0 +1,69 @@
+request:
+
+Method: GET
+URL
+https://api-zakaria.digikala.com/api/features/sdk-1aauD6mWWgx2Deg2
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+api-zakaria.digikala.com
+If-None-Match:
+W/"8160-PlDoY8e+adCS7d/yAcRqkWu+iv0"
+Origin:
+https://www.digikala.com
+Referer:
+https://www.digikala.com/
+sec-ch-ua:
+"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-site
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+
+response:
+
+Status: 304 Not Modified
+Headers
+Access-Control-Allow-Origin:
+*
+Alt-Svc:
+h3=":443"; ma=86400
+Cache-control:
+no-cache
+Connection:
+keep-alive
+Date:
+Tue, 20 Jan 2026 20:19:49 GMT
+ETag:
+W/"8160-PlDoY8e+adCS7d/yAcRqkWu+iv0"
+Expires:
+Tue, 20 Jan 2026 20:19:48 GMT
+Server:
+DigiCDN Edge
+Server-Timing:
+total;dur=0.000
+Set-Cookie:
+TS01ee1ef1=01023105910b52feebc8b11dfcb5f99d64b1c012e119bf69eb8aebb5a218d5a37a52d1ed4b2758d46c2e9c69ac5777a51d44b5d5b5; Path=/;
+Vary:
+Accept-Encoding
+X-DK-Cache:
+HIT
+X-DK-Request-ID:
+335e3f063c8b41e1dbce85d9721751b1
+X-DK-Server-ID:
+ir-asm-e01
