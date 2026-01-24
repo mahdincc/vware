@@ -155,6 +155,149 @@ Each category produces a JSON file with structure:
 }
 ```
 
+## Trained Link Matcher Mode
+
+Train a pattern-based link matcher from verified CSV data for fast, consistent matching without API calls.
+
+### Quick Start
+
+**Train and validate a matcher:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --train-linkmatcher \
+  --training-csv "./Data/verified_links.csv" \
+  --shop Mobile140
+```
+
+**Train with compliance validation:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --train-linkmatcher \
+  --training-csv "./Data/verified_links.csv" \
+  --shop Mobile140 \
+  --validate-samples 100 \
+  --compare-ai
+```
+
+**Generate explanation reports:**
+```bash
+dotnet run --project Client/VWare.Crawler.Service -- \
+  --train-linkmatcher \
+  --training-csv "./Data/verified_links.csv" \
+  --shop Mobile140 \
+  --explain all \
+  --report-dir "./reports/linkmatcher"
+```
+
+### Trained Matcher CLI Options
+| Option | Description |
+|--------|-------------|
+| `--train-linkmatcher` | Enable link matcher training mode |
+| `--training-csv <path>` | Path to CSV with verified product-link mappings |
+| `--shop <name>` | Target shop: Mobile140, GooshiOnline, Farnaa, TechnoLife, Kalamik, Digikala |
+| `--validate-samples <N>` | Number of samples for compliance validation (default: all) |
+| `--compare-ai` | Compare trained matcher accuracy against Claude AI matcher |
+| `--explain <level>` | Generate reports: `none`, `errors`, `all` (default: none) |
+| `--report-dir <path>` | Output directory for explanation reports (default: ./reports/linkmatcher) |
+
+### Training CSV Format
+The training CSV must contain these columns:
+```csv
+SourceProductName,Brand,Mobile140Link,GooshiOnlineLink,FarnaaLink,...
+"Samsung Galaxy S24 Ultra 256GB","Samsung","https://mobile140.com/...","https://gooshi.online/...",""
+"Apple iPhone 16 Pro Max 512GB","Apple","https://mobile140.com/...","","https://farnaa.com/..."
+```
+
+| Column | Required | Description |
+|--------|----------|-------------|
+| `SourceProductName` | Yes | Product name from source (SnappShop/TapsiShop) |
+| `Brand` | No | Brand name (improves matching accuracy) |
+| `{Shop}Link` | Yes* | Verified URL for each target shop (*at least one) |
+
+### Matching Strategies
+The trained matcher tries these strategies in order:
+
+1. **Exact Match** (score: 10.0)
+   - Normalized product name → direct URL lookup
+   - Fastest, requires exact match in training data
+
+2. **Slug Pattern** (score: 9.0)
+   - All required tokens present → learned URL pattern
+   - Example: `galaxy + s24 + ultra + 256gb` → Samsung Galaxy S24 Ultra slug
+
+3. **Token Scoring** (score: 5.0-8.0)
+   - Sum token→slug frequency scores
+   - Requires minimum score of 3 tokens matched
+   - Final confidence = 5.0 + token_score (max 8.0)
+
+4. **AI Fallback** (if configured)
+   - Delegates to `ClaudeLinkMatcher` when no pattern match
+   - Uses API calls, slower but handles unknown products
+
+### Compliance Report Output
+```
+--- Compliance Validation (Trained Matcher) ---
+Trained Matcher Results:
+  Total samples: 500
+  Correct: 423 (84.6%)
+  Incorrect: 12
+  No match: 65
+  Errors: 0
+  Precision: 97.2%
+  Recall: 86.7%
+
+--- Analysis ---
+High-confidence errors: 3
+
+Patterns with most errors:
+  redmi-note: 4 errors
+  galaxy-a: 3 errors
+
+Recommendations:
+  - Add more training examples for "redmi-note" patterns
+  - Review token extraction for Galaxy A series
+```
+
+### Explanation Reports
+When `--explain` is set, generates detailed reports:
+
+**SUMMARY.md:**
+```markdown
+# Link Matcher Training Report
+- Run ID: 20260125_143022_abc123
+- Shop: Mobile140
+- Accuracy: 84.6%
+- Precision: 97.2%
+- Recall: 86.7%
+
+## Error Analysis
+| Category | Count |
+|----------|-------|
+| Wrong slug | 8 |
+| No pattern | 4 |
+
+## Recommendations
+- Add training data for Poco X6 series
+- Review RAM extraction patterns
+```
+
+**items/row_00123.md:**
+```markdown
+# Row 123: Samsung Galaxy S24 Ultra 256GB
+- **Status:** ✅ Correct
+- **Method:** slug_pattern
+- **Score:** 9.0
+- **Expected:** https://mobile140.com/product-single/samsung-galaxy-s24-ultra-256gb
+- **Predicted:** https://mobile140.com/product-single/samsung-galaxy-s24-ultra-256gb
+
+## Tokens Extracted
+- samsung, galaxy, s24ultra, 256gb, 5g
+
+## Pattern Matched
+- Slug: samsung-galaxy-s24-ultra-256gb
+- Required tokens: [galaxy, s24ultra, 256gb]
+```
+
 ## Crawler Generator Mode (AI-Powered)
 
 Automatically analyzes websites and generates crawler code using HAR recording and Claude AI analysis.

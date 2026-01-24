@@ -80,6 +80,93 @@ Claude AI settings in `appsettings.json` under `Claude` section:
 - `MinMatchConfidence`: Minimum score threshold (default: 7.0)
 - `MaxCandidatesPerProduct`: Max candidates to evaluate per product
 
+## Trained Link Matcher (Core/AI/Training)
+
+A pattern-based link matching system that learns from verified mappings and provides fast, consistent matching without API calls.
+
+```
++----------------------+      +----------------------+      +----------------------+
+| TrainingDataLoader   | ---> | LinkMatcherTrainer   | ---> | TrainedLinkModel     |
+| (CSV/Robot Sheet)    |      | (Pattern Learning)   |      | (Patterns + Lookups) |
++----------------------+      +----------------------+      +----------------------+
+                                                                     |
+                                                                     v
++----------------------+      +----------------------+      +----------------------+
+| LinkMatchRequest     | ---> | TrainedLinkMatcher   | ---> | LinkMatchResult      |
+| (Source Product)     |      | (Pattern Matching)   |      | (Matched URL/Score)  |
++----------------------+      +----------------------+      +----------------------+
+                                       |
+                                       v (fallback)
+                              +----------------------+
+                              | ClaudeLinkMatcher    |
+                              | (AI-based Matching)  |
+                              +----------------------+
+```
+
+### Core/AI/Training Components
+| Component | Responsibility |
+|-----------|----------------|
+| `ILinkMatcher` | Interface for all link matchers (AI and trained) |
+| `TrainedLinkMatcher` | Pattern-based matching using trained models |
+| `LinkMatcherTrainer` | Learns patterns from verified CSV mappings |
+| `TrainedLinkModel` | Stores exact matches, slug patterns, and token maps |
+| `TrainingDataLoader` | Loads verified mappings from CSV files |
+| `ComplianceValidator` | Validates matcher accuracy against ground truth |
+| `LinkMatcherTrainingRunner` | Orchestrates training workflow |
+
+### Training Data Model
+| Class | Purpose |
+|-------|---------|
+| `TrainingDataSet` | Container for all verified mappings |
+| `VerifiedProductMapping` | Single product with verified links per shop |
+| `LearnedSlugPattern` | Pattern linking tokens to URL slugs |
+| `SlugScore` | Token-to-slug mapping with frequency count |
+| `TrainingDataStats` | Statistics about training data coverage |
+
+### Matching Strategies (Priority Order)
+1. **Exact Match**: Normalized product name → verified URL lookup
+2. **Slug Pattern**: All required tokens present → learned URL pattern
+3. **Token Scoring**: Sum token→slug scores → best scoring slug
+4. **AI Fallback**: If no pattern match, delegate to `ClaudeLinkMatcher`
+
+### Token Extraction
+The trainer extracts key identifying tokens from product names:
+
+**Model Tokens:**
+- Samsung Galaxy: `galaxy`, `s24ultra`, `a55`, `zfold6`
+- iPhone: `iphone`, `16promax`, `15pro`
+- Xiaomi Redmi: `redmi`, `note13pro`
+- AirPods: `airpods`, `pro2`, `max`
+- Galaxy Buds: `buds`, `3pro`, `fe`
+
+**Spec Tokens:**
+- Storage: `128gb`, `256gb`, `512gb`, `1024gb`
+- RAM: `4ram`, `8ram`, `12ram`
+- Network: `5g`, `4g`
+
+**Variant Tokens:** `pro`, `plus`, `ultra`, `max`, `lite`, `fe`
+
+### Persian/Arabic Support
+- Converts Persian digits (۰-۹) to ASCII (0-9)
+- Normalizes Arabic digits (٠-٩) to ASCII
+- Handles Persian storage notation: `۱۲۸ گیگ` → `128gb`
+
+### Compliance Validation
+The `ComplianceValidator` measures matcher accuracy:
+
+| Metric | Description |
+|--------|-------------|
+| Accuracy | Correct / Total samples |
+| Precision | Correct / (Correct + Incorrect) |
+| Recall | Correct / (Correct + NoMatch) |
+| HighConfidenceErrors | Wrong matches with score ≥ 8.0 |
+
+### Explanation Reports
+The training workflow generates detailed reports:
+- **SUMMARY.md**: Overall accuracy, metrics, recommendations
+- **items/row_NNNNN.md**: Per-item match explanations
+- **ExplainLevel**: `None`, `ErrorsOnly`, `All`
+
 ## Mobile140 Reference Indexing (Core/AI/Indexing)
 
 ```
