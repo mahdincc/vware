@@ -242,6 +242,41 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public string? Mobile140Category { get; set; }
 
+        /// <summary>
+        /// Build 19kala reference index from sitemap file.
+        /// </summary>
+        public bool Build19KalaReference { get; set; }
+
+        /// <summary>
+        /// Fill 19kala links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool Fill19KalaLinks { get; set; }
+
+        /// <summary>
+        /// Path to the sitemap file for 19kala products.
+        /// </summary>
+        public string? SitemapFile { get; set; }
+
+        /// <summary>
+        /// Build Zitro reference index from sitemap file.
+        /// </summary>
+        public bool BuildZitroReference { get; set; }
+
+        /// <summary>
+        /// Fill Zitro links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillZitroLinks { get; set; }
+
+        /// <summary>
+        /// Build Mobile140 sitemap-based reference index.
+        /// </summary>
+        public bool BuildMobile140SitemapReference { get; set; }
+
+        /// <summary>
+        /// Fill Mobile140 links in CSV using sitemap-based reference index.
+        /// </summary>
+        public bool FillMobile140SitemapLinks { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -623,6 +658,54 @@ namespace VWare.Crawler.Service.Configuration
                 {
                     if (int.TryParse(args[++i], out var maxPages))
                         options.MaxPages = maxPages;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-19kala-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--build19kalaref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Build19KalaReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-19kala-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fill19kalalinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Fill19KalaLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--sitemap-file", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.SitemapFile = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-zitro-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildzitroref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildZitroReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-zitro-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillzitrolinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillZitroLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-mobile140-sitemap-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildmobile140sitemapref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildMobile140SitemapReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-mobile140-sitemap-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillmobile140sitemaplinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillMobile140SitemapLinks = true;
                     continue;
                 }
             }

@@ -125,6 +125,42 @@ if (cli.IndexMobile140Live)
     return await RunIndexMobile140LiveAsync(cli);
 }
 
+// Handle build 19kala reference index from sitemap
+if (cli.Build19KalaReference)
+{
+    return await RunBuild19KalaReferenceAsync(cli);
+}
+
+// Handle fill 19kala links in CSV
+if (cli.Fill19KalaLinks)
+{
+    return await RunFill19KalaLinksAsync(cli);
+}
+
+// Handle build Zitro reference index from sitemap
+if (cli.BuildZitroReference)
+{
+    return await RunBuildZitroReferenceAsync(cli);
+}
+
+// Handle fill Zitro links in CSV
+if (cli.FillZitroLinks)
+{
+    return await RunFillZitroLinksAsync(cli);
+}
+
+// Handle build Mobile140 sitemap reference index
+if (cli.BuildMobile140SitemapReference)
+{
+    return await RunBuildMobile140SitemapReferenceAsync(cli);
+}
+
+// Handle fill Mobile140 sitemap links in CSV
+if (cli.FillMobile140SitemapLinks)
+{
+    return await RunFillMobile140SitemapLinksAsync(cli);
+}
+
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var configuration = BuildConfiguration(environment, cli);
 Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
@@ -3443,4 +3479,1420 @@ static async Task<int> RunIndexMobile140LiveAsync(CrawlCliOptions cli)
     {
         Log.CloseAndFlush();
     }
+}
+
+static async Task<int> RunBuild19KalaReferenceAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var sitemapFile = cli.SitemapFile;
+    var outputFile = cli.IndexFile ?? "./Data/19kala_reference.json";
+
+    if (string.IsNullOrEmpty(sitemapFile))
+    {
+        // Default to fixtures path
+        sitemapFile = @"D:\Games\V Ware\codex\VWare\Test\VWare.Crawler.Lab\Fixtures\19kala\Sitemap\19kala.com-sitemaps-fa.sitemap.products.xml.txt";
+    }
+
+    if (!File.Exists(sitemapFile))
+    {
+        Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+        Console.WriteLine("Use --sitemap-file to specify the path to the 19kala products sitemap file.");
+        return 1;
+    }
+
+    Log.Information("Building 19kala reference index from sitemap");
+    Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
+    Log.Information("Output file: {OutputFile}", outputFile);
+
+    try
+    {
+        var indexer = new NineteenKalaReferenceIndexer();
+        var index = indexer.IndexFromSitemapFile(sitemapFile);
+
+        // Ensure output directory exists
+        var outputDir = Path.GetDirectoryName(outputFile);
+        if (!string.IsNullOrEmpty(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        await indexer.SaveIndexAsync(index, outputFile);
+
+        Console.WriteLine();
+        Console.WriteLine("=== 19kala Reference Index Complete ===");
+        Console.WriteLine($"Total products: {index.TotalProducts}");
+        Console.WriteLine($"Brands found: {index.ByBrand.Count}");
+        Console.WriteLine($"Models found: {index.ByModel.Count}");
+        Console.WriteLine($"Output file: {outputFile}");
+
+        // Show brand breakdown
+        Console.WriteLine();
+        Console.WriteLine("Top brands:");
+        foreach (var (brand, products) in index.ByBrand.OrderByDescending(x => x.Value.Count).Take(10))
+        {
+            Console.WriteLine($"  {brand}: {products.Count} products");
+        }
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "19kala reference building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunFill19KalaLinksAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    var indexFile = cli.IndexFile ?? "./Data/19kala_reference.json";
+    var minConfidence = cli.MinConfidence;
+
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for filling 19kala links.");
+        Console.WriteLine("Example: dotnet run -- --fill-19kala-links --input-csv \"D:\\Data\\link_matcher_input_temp.csv\"");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    if (!File.Exists(indexFile))
+    {
+        Console.WriteLine($"Error: 19kala reference index not found: {indexFile}");
+        Console.WriteLine("Run --build-19kala-ref first to build the reference index.");
+        return 1;
+    }
+
+    Log.Information("Filling 19kala links in CSV");
+    Log.Information("Input CSV: {InputCsv}", inputCsvPath);
+    Log.Information("Reference index: {IndexFile}", indexFile);
+    Log.Information("Min confidence: {MinConfidence}", minConfidence);
+
+    try
+    {
+        // Load index
+        var indexer = new NineteenKalaReferenceIndexer();
+        var index = await indexer.LoadIndexAsync(indexFile);
+
+        if (index == null || index.TotalProducts == 0)
+        {
+            Console.WriteLine("Error: Failed to load 19kala reference index or index is empty.");
+            return 1;
+        }
+
+        Log.Information("Loaded {Count} products from reference index", index.TotalProducts);
+
+        // Read CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath, System.Text.Encoding.UTF8);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: Input CSV is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = ParseCsvLine(header);
+
+        // Find column indices - 19kala.com Link should be at index 65, color at 66
+        var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var nineteenKalaLinkIndex = FindColumnIndex(columns, "19kala.com Link", "19kala Link", "NineteenKala Link");
+        var nineteenKalaColorIndex = FindColumnIndex(columns, "19kala.com color", "19kala Color", "NineteenKala Color");
+
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        if (nineteenKalaLinkIndex < 0)
+        {
+            // Try to use index 65 as fallback
+            nineteenKalaLinkIndex = 65;
+            Log.Warning("Could not find 19kala Link column header, using index {Index}", nineteenKalaLinkIndex);
+        }
+
+        if (nineteenKalaColorIndex < 0)
+        {
+            // Try to use index 66 as fallback
+            nineteenKalaColorIndex = 66;
+            Log.Warning("Could not find 19kala Color column header, using index {Index}", nineteenKalaColorIndex);
+        }
+
+        Log.Information("Column indices - SnappShopName: {NameIdx}, 19kalaLink: {LinkIdx}, 19kalaColor: {ColorIdx}",
+            snappShopNameIndex, nineteenKalaLinkIndex, nineteenKalaColorIndex);
+
+        // Process rows
+        var outputLines = new List<string> { header };
+        var totalRows = 0;
+        var filledCount = 0;
+        var noMatchCount = 0;
+        var skippedCount = 0;
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            var fields = ParseCsvLine(line);
+
+            // Get SnappShop name
+            var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+
+            if (string.IsNullOrWhiteSpace(snappShopName))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            totalRows++;
+
+            // Check if 19kala link is already filled
+            var existingLink = fields.Count > nineteenKalaLinkIndex ? fields[nineteenKalaLinkIndex]?.Trim() : null;
+            if (!string.IsNullOrWhiteSpace(existingLink) &&
+                (existingLink.StartsWith("http://") || existingLink.StartsWith("https://")))
+            {
+                skippedCount++;
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Try to match
+            var matchResult = MatchProduct(snappShopName, index, minConfidence);
+
+            // Ensure fields list is long enough
+            while (fields.Count <= Math.Max(nineteenKalaLinkIndex, nineteenKalaColorIndex))
+            {
+                fields.Add("");
+            }
+
+            if (matchResult != null)
+            {
+                // Fill the link and mark with byBot
+                fields[nineteenKalaLinkIndex] = matchResult.Url;
+                fields[nineteenKalaColorIndex] = "byBot";
+                filledCount++;
+
+                Log.Debug("Matched row {Row}: {Name} -> {Url} (Score: {Score})",
+                    i, snappShopName, matchResult.Url, matchResult.Score);
+            }
+            else
+            {
+                noMatchCount++;
+            }
+
+            outputLines.Add(ToCsvLine(fields));
+
+            if (totalRows % 500 == 0)
+            {
+                Log.Information("Progress: {Total} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    totalRows, filledCount, noMatchCount, skippedCount);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + "_19kala_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines, System.Text.Encoding.UTF8);
+
+        Console.WriteLine();
+        Console.WriteLine("=== 19kala Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {totalRows}");
+        Console.WriteLine($"Links filled: {filledCount}");
+        Console.WriteLine($"No match found: {noMatchCount}");
+        Console.WriteLine($"Skipped (already filled): {skippedCount}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "19kala link filling terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static (string? Brand, string? Category, string? Model, string? ModelNormalized, int? StorageGb, int? RamGb, List<string> Tokens) ExtractSourceProductInfo(string snappShopName)
+{
+    var lowerName = snappShopName.ToLowerInvariant();
+    string? brand = null;
+    string? category = null;
+    string? model = null;
+    string? modelNormalized = null;
+    int? storageGb = null;
+    int? ramGb = null;
+    var tokens = new List<string>();
+
+    // Brand patterns (inline)
+    var brandPatterns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Samsung"] = new[] { "سامسونگ", "samsung", "گلکسی", "galaxy" },
+        ["Apple"] = new[] { "اپل", "apple", "آیفون", "iphone", "ایرپاد", "airpod", "اپل واچ", "apple watch" },
+        ["Xiaomi"] = new[] { "شیائومی", "xiaomi", "ردمی", "redmi", "پوکو", "poco" },
+        ["Huawei"] = new[] { "هوآوی", "هواوی", "huawei" },
+        ["Honor"] = new[] { "آنر", "honor" },
+        ["Nokia"] = new[] { "نوکیا", "nokia" },
+        ["OnePlus"] = new[] { "وان پلاس", "oneplus", "one plus" },
+        ["Sony"] = new[] { "سونی", "sony", "اکسپریا", "xperia" },
+        ["LG"] = new[] { "ال جی", "lg" },
+        ["HTC"] = new[] { "اچ تی سی", "htc" },
+        ["Motorola"] = new[] { "موتورولا", "motorola", "moto" },
+        ["Realme"] = new[] { "ریلمی", "realme" },
+        ["Oppo"] = new[] { "اوپو", "oppo" },
+        ["Vivo"] = new[] { "ویوو", "vivo" },
+        ["Nothing"] = new[] { "ناتینگ", "nothing" },
+        ["Google"] = new[] { "گوگل", "google", "پیکسل", "pixel" },
+        ["Asus"] = new[] { "ایسوس", "asus", "زنفون", "zenfone" },
+        ["Lenovo"] = new[] { "لنوو", "lenovo" },
+    };
+
+    // Extract brand
+    foreach (var (brandName, patterns) in brandPatterns)
+    {
+        foreach (var pattern in patterns)
+        {
+            if (lowerName.Contains(pattern.ToLowerInvariant()))
+            {
+                brand = brandName;
+                break;
+            }
+        }
+        if (brand != null) break;
+    }
+
+    // Category patterns (inline)
+    var categoryPatterns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Handsfree"] = new[] { "هندزفری", "handsfree", "هدفون", "headphone", "ایرپاد", "airpod", "buds", "بادز", "earphone", "هدست", "headset" },
+        ["Smartwatch"] = new[] { "ساعت", "watch", "واچ", "smart watch", "اسمارت واچ" },
+        ["Tablet"] = new[] { "تبلت", "tablet", "تب", "tab", "آیپد", "ipad" },
+        ["PowerBank"] = new[] { "پاوربانک", "powerbank", "power bank", "شارژر همراه" },
+    };
+
+    // Extract category
+    var categoryOrder = new[] { "Handsfree", "Smartwatch", "Tablet", "PowerBank" };
+    foreach (var cat in categoryOrder)
+    {
+        if (categoryPatterns.TryGetValue(cat, out var patterns))
+        {
+            foreach (var pattern in patterns)
+            {
+                if (lowerName.Contains(pattern.ToLowerInvariant()))
+                {
+                    category = cat;
+                    break;
+                }
+            }
+        }
+        if (category != null) break;
+    }
+
+    // Default to Mobile for phone brands
+    if (category == null && brand != null)
+    {
+        var phoneBrands = new[] { "Samsung", "Apple", "Xiaomi", "Huawei", "Honor", "Nokia", "OnePlus",
+                                   "Sony", "LG", "HTC", "Motorola", "Realme", "Oppo", "Vivo", "Nothing", "Google" };
+        if (phoneBrands.Contains(brand, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!lowerName.Contains("buds") && !lowerName.Contains("بادز") &&
+                !lowerName.Contains("watch") && !lowerName.Contains("واچ") && !lowerName.Contains("ساعت") &&
+                !lowerName.Contains("airpod") && !lowerName.Contains("ایرپاد") &&
+                !lowerName.Contains("هندزفری") && !lowerName.Contains("هدفون") &&
+                !lowerName.Contains("tab") && !lowerName.Contains("تبلت") &&
+                !lowerName.Contains("ipad") && !lowerName.Contains("آیپد"))
+            {
+                category = "Mobile";
+            }
+        }
+    }
+
+    // Model patterns by brand (inline)
+    var modelPatterns = new Dictionary<string, (string Pattern, string Prefix)[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Samsung"] = new[]
+        {
+            (@"galaxy\s*(s\d{1,2}\s*(?:ultra|plus|\+|fe)?)", "Galaxy "),
+            (@"galaxy\s*(a\d{1,2}\s*s?)", "Galaxy "),
+            (@"galaxy\s*(z\s*(?:fold|flip)\s*\d+)", "Galaxy "),
+            (@"galaxy\s*(m\d{1,2})", "Galaxy "),
+            (@"galaxy\s*(note\s*\d+)", "Galaxy "),
+            (@"galaxy\s*(buds\s*\d*\s*(?:pro|plus|fe|live)?)", "Galaxy "),
+            (@"گلکسی\s*(اس\s*\d+|a\d+|s\d+)", "Galaxy "),
+        },
+        ["Apple"] = new[]
+        {
+            (@"iphone\s*(\d{1,2}\s*(?:pro\s*max|pro|plus|mini)?)", "iPhone "),
+            (@"آیفون\s*(\d{1,2}\s*(?:پرو\s*مکس|پرو|پلاس|مینی)?)", "iPhone "),
+            (@"airpods?\s*(pro\s*\d*|max|\d+)?", "AirPods "),
+            (@"ایرپاد\s*(پرو\s*\d*|مکس|\d+)?", "AirPods "),
+            (@"apple\s*watch\s*(ultra\s*\d*|se\s*\d*|series\s*\d+|\d+)?", "Apple Watch "),
+        },
+        ["Xiaomi"] = new[]
+        {
+            (@"redmi\s*(note\s*\d{1,2}\s*(?:pro\s*(?:plus|\+)?|pro|s|t)?)", "Redmi "),
+            (@"redmi\s*(\d{1,2}\s*(?:pro|a|c|t)?)", "Redmi "),
+            (@"poco\s*([xmfc]\d{1,2}\s*(?:pro|gt|neo)?)", "POCO "),
+            (@"mi\s*(\d{1,2}\s*(?:t\s*pro|t|ultra|pro|lite)?)", "Mi "),
+            (@"ردمی\s*(نوت\s*\d+|\d+)", "Redmi "),
+        },
+        ["Nokia"] = new[] { (@"nokia\s*(\d{1,4}(?:\.\d)?)", "Nokia "), (@"نوکیا\s*(\d+)", "Nokia ") },
+        ["Huawei"] = new[] { (@"huawei\s*(p\d{1,2}\s*(?:pro|lite)?)", "Huawei "), (@"huawei\s*(mate\s*\d{1,2}\s*(?:pro)?)", "Huawei "), (@"huawei\s*(nova\s*\d*)", "Huawei ") },
+        ["Honor"] = new[] { (@"honor\s*(\d{1,2}\s*(?:x|pro|lite)?)", "Honor ") },
+        ["OnePlus"] = new[] { (@"oneplus\s*(\d{1,2}\s*(?:t|pro|r)?)", "OnePlus ") },
+        ["Motorola"] = new[] { (@"moto\s*([gxez]\s*\d*\s*(?:plus|play|power)?)", "Moto ") },
+        ["Realme"] = new[] { (@"realme\s*(\d{1,2}\s*(?:pro|i)?)", "Realme "), (@"realme\s*(gt\s*\d*\s*(?:neo)?)", "Realme "), (@"realme\s*(c\d{1,2})", "Realme ") },
+    };
+
+    // Extract model
+    if (!string.IsNullOrEmpty(brand) && modelPatterns.TryGetValue(brand, out var brandModelPatterns))
+    {
+        foreach (var (pattern, prefix) in brandModelPatterns)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(lowerName, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (match.Success && match.Groups.Count > 1)
+            {
+                var modelPart = match.Groups[1].Value.Trim();
+                model = prefix + modelPart;
+                modelNormalized = System.Text.RegularExpressions.Regex.Replace(model.ToLowerInvariant(), @"[^a-z0-9]", "");
+                break;
+            }
+        }
+    }
+
+    // Extract storage
+    var storageMatch = System.Text.RegularExpressions.Regex.Match(lowerName, @"(\d{2,4})\s*(?:gb|گیگ)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    if (storageMatch.Success && int.TryParse(storageMatch.Groups[1].Value, out var storage))
+    {
+        if (storage >= 16 && storage <= 2048)
+            storageGb = storage;
+    }
+
+    // Extract RAM
+    var ramMatch = System.Text.RegularExpressions.Regex.Match(lowerName, @"(\d{1,2})\s*(?:gb|گیگ)\s*(?:ram|رم)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    if (ramMatch.Success && int.TryParse(ramMatch.Groups[1].Value, out var ram))
+    {
+        if (ram >= 1 && ram <= 24)
+            ramGb = ram;
+    }
+
+    // Build tokens
+    var parts = System.Text.RegularExpressions.Regex.Split(lowerName, @"[\s\-_,()]+");
+    foreach (var part in parts)
+    {
+        if (part.Length >= 2)
+        {
+            tokens.Add(System.Text.RegularExpressions.Regex.Replace(part, @"[^a-z0-9\u0600-\u06FF]", ""));
+        }
+    }
+
+    return (brand, category, model, modelNormalized, storageGb, ramGb, tokens);
+}
+
+static NineteenKalaMatchResult? MatchProduct(string snappShopName, NineteenKalaReferenceIndex index, double minConfidence)
+{
+    // Extract source product info
+    var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // ============================================
+    // HARD REJECT RULE 1: Brand must be known
+    // ============================================
+    if (string.IsNullOrEmpty(brand))
+        return null;
+
+    // ============================================
+    // HARD REJECT RULE 2: Category must be known
+    // ============================================
+    if (string.IsNullOrEmpty(category))
+        return null;
+
+    // ============================================
+    // Get candidates by Brand + Category
+    // ============================================
+    var key = $"{brand}|{category}";
+    List<NineteenKalaReferenceProduct>? candidates = null;
+
+    if (!index.ByBrandAndCategory.TryGetValue(key, out candidates) || candidates.Count == 0)
+    {
+        if (!index.ByBrand.TryGetValue(brand, out candidates) || candidates.Count == 0)
+            return null;
+
+        candidates = candidates.Where(p =>
+            string.Equals(p.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (candidates.Count == 0)
+            return null;
+    }
+
+    // ============================================
+    // HARD REJECT RULE 3: Model must be extractable and match
+    // ============================================
+    if (string.IsNullOrEmpty(modelNormalized))
+        return null;
+
+    // Score candidates
+    NineteenKalaReferenceProduct? bestMatch = null;
+    double bestScore = 0;
+
+    foreach (var candidate in candidates)
+    {
+        if (string.IsNullOrEmpty(candidate.ModelNormalized))
+            continue;
+
+        if (!IsModelMatch(modelNormalized, candidate.ModelNormalized))
+            continue;
+
+        var score = CalculateMatchScore(storageGb, ramGb, tokens, candidate);
+
+        if (score > bestScore && score >= minConfidence)
+        {
+            bestScore = score;
+            bestMatch = candidate;
+        }
+    }
+
+    if (bestMatch != null)
+    {
+        return new NineteenKalaMatchResult
+        {
+            Url = bestMatch.Url,
+            Score = bestScore,
+            ProductSlug = bestMatch.Slug
+        };
+    }
+
+    return null;
+}
+
+static bool IsModelMatch(string sourceModel, string candidateModel)
+{
+    // Exact match
+    if (string.Equals(sourceModel, candidateModel, StringComparison.OrdinalIgnoreCase))
+        return true;
+
+    // Extract the model line prefix (e.g., "iphone", "galaxy", "redmi", "poco", "xiaomi")
+    // These prefixes are NOT interchangeable even within the same brand
+    var modelLinePrefixes = new[] {
+        "iphone", "ipad", "airpods", "applewatch", "macbook",
+        "galaxy", "galaxybuds", "galaxywatch", "galaxytab",
+        "redmi", "redminote", "poco", "mi", "xiaomi", "miband",
+        "pixel", "nothing", "moto", "realme", "honor", "nokia",
+        "xperia", "zenfone", "oneplus", "huawei", "mate", "nova"
+    };
+
+    var sourcePrefix = modelLinePrefixes.FirstOrDefault(p => sourceModel.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+    var candidatePrefix = modelLinePrefixes.FirstOrDefault(p => candidateModel.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+    // If both have recognized prefixes, they must match (redmi != xiaomi, poco != redmi, etc.)
+    if (sourcePrefix != null && candidatePrefix != null)
+    {
+        if (!string.Equals(sourcePrefix, candidatePrefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+    }
+
+    // Extract numbers from both models - these are critical for matching
+    var sourceNumbers = System.Text.RegularExpressions.Regex.Matches(sourceModel, @"\d+")
+        .Cast<System.Text.RegularExpressions.Match>()
+        .Select(m => m.Value)
+        .ToList();
+    var candidateNumbers = System.Text.RegularExpressions.Regex.Matches(candidateModel, @"\d+")
+        .Cast<System.Text.RegularExpressions.Match>()
+        .Select(m => m.Value)
+        .ToList();
+
+    // If either has numbers, the primary number must match
+    if (sourceNumbers.Count > 0 && candidateNumbers.Count > 0)
+    {
+        // Primary model number (first number) must match exactly
+        if (sourceNumbers[0] != candidateNumbers[0])
+            return false;
+    }
+    else if (sourceNumbers.Count != candidateNumbers.Count)
+    {
+        // One has numbers, other doesn't - no match
+        return false;
+    }
+
+    // Extract base model (letters only, no numbers)
+    var sourceBase = System.Text.RegularExpressions.Regex.Replace(sourceModel, @"\d+", "").ToLowerInvariant();
+    var candidateBase = System.Text.RegularExpressions.Regex.Replace(candidateModel, @"\d+", "").ToLowerInvariant();
+
+    // Base models should be exactly equal
+    if (sourceBase == candidateBase)
+        return true;
+
+    // Define variant suffixes (order matters - check compound suffixes first to avoid double-counting)
+    var variantSuffixes = new[] { "promax", "ultra", "plus", "lite", "mini", "pro", "max", "fe", "se" };
+
+    // Extract which variant suffixes are present in each base
+    var sourceSuffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var candidateSuffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var sourceCore = sourceBase;
+    var candidateCore = candidateBase;
+
+    foreach (var suffix in variantSuffixes)
+    {
+        if (sourceCore.Contains(suffix))
+        {
+            sourceSuffixes.Add(suffix);
+            sourceCore = sourceCore.Replace(suffix, "");
+        }
+        if (candidateCore.Contains(suffix))
+        {
+            candidateSuffixes.Add(suffix);
+            candidateCore = candidateCore.Replace(suffix, "");
+        }
+    }
+
+    // Variant suffixes MUST match exactly (Pro must match Pro, Max must match Max, etc.)
+    if (!sourceSuffixes.SetEquals(candidateSuffixes))
+        return false;
+
+    // After removing suffixes, the core models must match
+    if (sourceCore == candidateCore)
+        return true;
+
+    // Allow if cores are very similar (one contains the other)
+    if (!string.IsNullOrEmpty(sourceCore) && !string.IsNullOrEmpty(candidateCore) &&
+        (sourceCore.Contains(candidateCore) || candidateCore.Contains(sourceCore)))
+        return true;
+
+    return false;
+}
+
+static double CalculateMatchScore(int? storageGb, int? ramGb, List<string> tokens, NineteenKalaReferenceProduct candidate)
+{
+    var score = 7.0; // Base score (brand + category + model matched)
+
+    if (storageGb.HasValue && candidate.StorageGb.HasValue && storageGb == candidate.StorageGb)
+        score += 1.5;
+
+    if (ramGb.HasValue && candidate.RamGb.HasValue && ramGb == candidate.RamGb)
+        score += 1.0;
+
+    if (tokens.Count > 0 && candidate.SearchTokens.Count > 0)
+    {
+        var sourceTokensNorm = tokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var candidateTokensNorm = candidate.SearchTokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var overlap = sourceTokensNorm.Intersect(candidateTokensNorm).Count();
+        var total = Math.Max(sourceTokensNorm.Count, candidateTokensNorm.Count);
+
+        if (total > 0)
+            score += (overlap / (double)total) * 0.5;
+    }
+
+    return Math.Min(score, 10.0);
+}
+
+static int FindColumnIndex(List<string> columns, params string[] possibleNames)
+{
+    for (var i = 0; i < columns.Count; i++)
+    {
+        var col = columns[i]?.Trim() ?? "";
+        foreach (var name in possibleNames)
+        {
+            if (col.Contains(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+static string ToCsvLine(List<string> fields)
+{
+    var sb = new System.Text.StringBuilder();
+    for (var i = 0; i < fields.Count; i++)
+    {
+        if (i > 0) sb.Append(',');
+
+        var value = fields[i] ?? "";
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+        {
+            sb.Append('"');
+            sb.Append(value.Replace("\"", "\"\""));
+            sb.Append('"');
+        }
+        else
+        {
+            sb.Append(value);
+        }
+    }
+    return sb.ToString();
+}
+
+static async Task<int> RunBuildZitroReferenceAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var sitemapFile = cli.SitemapFile;
+    var outputFile = cli.IndexFile ?? "./Data/zitro_reference.json";
+
+    if (string.IsNullOrEmpty(sitemapFile))
+    {
+        // Default to fixtures path
+        sitemapFile = @"D:\Games\V Ware\codex\VWare\Test\VWare.Crawler.Lab\Fixtures\Zitro\sitemap\zitro.ir-product-sitemap.xml.txt";
+    }
+
+    if (!File.Exists(sitemapFile))
+    {
+        Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+        Console.WriteLine("Use --sitemap-file to specify the path to the Zitro products sitemap file.");
+        return 1;
+    }
+
+    Log.Information("Building Zitro reference index from sitemap");
+    Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
+    Log.Information("Output file: {OutputFile}", outputFile);
+
+    try
+    {
+        var indexer = new ZitroReferenceIndexer();
+        var index = indexer.IndexFromSitemapFile(sitemapFile);
+
+        // Ensure output directory exists
+        var outputDir = Path.GetDirectoryName(outputFile);
+        if (!string.IsNullOrEmpty(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        await indexer.SaveIndexAsync(index, outputFile);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Zitro Reference Index Complete ===");
+        Console.WriteLine($"Total products: {index.TotalProducts}");
+        Console.WriteLine($"Brands found: {index.ByBrand.Count}");
+        Console.WriteLine($"Categories found: {index.ByCategory.Count}");
+        Console.WriteLine($"Models found: {index.ByModel.Count}");
+        Console.WriteLine($"Output file: {outputFile}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Zitro reference building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunFillZitroLinksAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    var indexFile = cli.IndexFile ?? "./Data/zitro_reference.json";
+    var minConfidence = cli.MinConfidence;
+
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for filling Zitro links.");
+        Console.WriteLine("Example: dotnet run -- --fill-zitro-links --input-csv \"D:\\Data\\link_matcher_input_temp.csv\"");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    if (!File.Exists(indexFile))
+    {
+        Console.WriteLine($"Error: Zitro reference index not found: {indexFile}");
+        Console.WriteLine("Run --build-zitro-ref first to build the reference index.");
+        return 1;
+    }
+
+    Log.Information("Filling Zitro links in CSV");
+    Log.Information("Input CSV: {InputCsv}", inputCsvPath);
+    Log.Information("Reference index: {IndexFile}", indexFile);
+    Log.Information("Min confidence: {MinConfidence}", minConfidence);
+
+    try
+    {
+        // Load index
+        var indexer = new ZitroReferenceIndexer();
+        var index = await indexer.LoadIndexAsync(indexFile);
+
+        if (index == null || index.TotalProducts == 0)
+        {
+            Console.WriteLine("Error: Failed to load Zitro reference index or index is empty.");
+            return 1;
+        }
+
+        Log.Information("Loaded {Count} products from reference index", index.TotalProducts);
+
+        // Read CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath, System.Text.Encoding.UTF8);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: Input CSV is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = ParseCsvLine(header);
+
+        // Find column indices - Zitro Links should be at index 87, color at 88
+        var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var zitroLinkIndex = FindColumnIndex(columns, "Zitro Link", "Zitro Links", "zitro.ir Link");
+        var zitroColorIndex = FindColumnIndex(columns, "Zitro Color", "zitro.ir Color");
+
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        if (zitroLinkIndex < 0)
+        {
+            // Try to use index 87 as fallback
+            zitroLinkIndex = 87;
+            Log.Warning("Could not find Zitro Link column header, using index {Index}", zitroLinkIndex);
+        }
+
+        if (zitroColorIndex < 0)
+        {
+            // Try to use index 88 as fallback
+            zitroColorIndex = 88;
+            Log.Warning("Could not find Zitro Color column header, using index {Index}", zitroColorIndex);
+        }
+
+        Log.Information("Column indices - SnappShopName: {NameIdx}, ZitroLink: {LinkIdx}, ZitroColor: {ColorIdx}",
+            snappShopNameIndex, zitroLinkIndex, zitroColorIndex);
+
+        // Process rows
+        var outputLines = new List<string> { header };
+        var totalRows = 0;
+        var filledCount = 0;
+        var noMatchCount = 0;
+        var skippedCount = 0;
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            var fields = ParseCsvLine(line);
+
+            // Get SnappShop name
+            var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+
+            if (string.IsNullOrWhiteSpace(snappShopName))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            totalRows++;
+
+            // Check if Zitro link is already filled
+            var existingLink = fields.Count > zitroLinkIndex ? fields[zitroLinkIndex]?.Trim() : null;
+            if (!string.IsNullOrWhiteSpace(existingLink) &&
+                (existingLink.StartsWith("http://") || existingLink.StartsWith("https://")))
+            {
+                skippedCount++;
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Try to match
+            var matchResult = MatchProductZitro(snappShopName, index, minConfidence);
+
+            // Ensure fields list is long enough
+            while (fields.Count <= Math.Max(zitroLinkIndex, zitroColorIndex))
+            {
+                fields.Add("");
+            }
+
+            if (matchResult != null)
+            {
+                // Fill the link and mark with byBot
+                fields[zitroLinkIndex] = matchResult.Url;
+                fields[zitroColorIndex] = "byBot";
+                filledCount++;
+
+                Log.Debug("Matched row {Row}: {Name} -> {Url} (Score: {Score})",
+                    i, snappShopName, matchResult.Url, matchResult.Score);
+            }
+            else
+            {
+                noMatchCount++;
+            }
+
+            outputLines.Add(ToCsvLine(fields));
+
+            if (totalRows % 500 == 0)
+            {
+                Log.Information("Progress: {Total} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    totalRows, filledCount, noMatchCount, skippedCount);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + "_zitro_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines, System.Text.Encoding.UTF8);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Zitro Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {totalRows}");
+        Console.WriteLine($"Links filled: {filledCount}");
+        Console.WriteLine($"No match found: {noMatchCount}");
+        Console.WriteLine($"Skipped (already filled): {skippedCount}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Zitro link filling terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static ZitroMatchResult? MatchProductZitro(string snappShopName, ZitroReferenceIndex index, double minConfidence)
+{
+    // Extract source product info (reuse the same extraction logic)
+    var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // ============================================
+    // HARD REJECT RULE 1: Brand must be known
+    // ============================================
+    if (string.IsNullOrEmpty(brand))
+        return null;
+
+    // ============================================
+    // HARD REJECT RULE 2: Category must be known
+    // ============================================
+    if (string.IsNullOrEmpty(category))
+        return null;
+
+    // ============================================
+    // Get candidates by Brand + Category
+    // ============================================
+    var key = $"{brand}|{category}";
+    List<ZitroReferenceProduct>? candidates = null;
+
+    if (!index.ByBrandAndCategory.TryGetValue(key, out candidates) || candidates.Count == 0)
+    {
+        if (!index.ByBrand.TryGetValue(brand, out candidates) || candidates.Count == 0)
+            return null;
+
+        candidates = candidates.Where(p =>
+            string.Equals(p.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (candidates.Count == 0)
+            return null;
+    }
+
+    // ============================================
+    // HARD REJECT RULE 3: Model must be extractable and match
+    // ============================================
+    if (string.IsNullOrEmpty(modelNormalized))
+        return null;
+
+    // Score candidates
+    ZitroReferenceProduct? bestMatch = null;
+    double bestScore = 0;
+
+    foreach (var candidate in candidates)
+    {
+        if (string.IsNullOrEmpty(candidate.ModelNormalized))
+            continue;
+
+        if (!IsModelMatch(modelNormalized, candidate.ModelNormalized))
+            continue;
+
+        var score = CalculateMatchScoreZitro(storageGb, ramGb, tokens, candidate);
+
+        if (score > bestScore && score >= minConfidence)
+        {
+            bestScore = score;
+            bestMatch = candidate;
+        }
+    }
+
+    if (bestMatch != null)
+    {
+        return new ZitroMatchResult
+        {
+            Url = bestMatch.Url,
+            Score = bestScore,
+            ProductId = bestMatch.ProductId,
+            ProductSlug = bestMatch.Slug
+        };
+    }
+
+    return null;
+}
+
+static double CalculateMatchScoreZitro(int? storageGb, int? ramGb, List<string> tokens, ZitroReferenceProduct candidate)
+{
+    var score = 7.0; // Base score (brand + category + model matched)
+
+    if (storageGb.HasValue && candidate.StorageGb.HasValue && storageGb == candidate.StorageGb)
+        score += 1.5;
+
+    if (ramGb.HasValue && candidate.RamGb.HasValue && ramGb == candidate.RamGb)
+        score += 1.0;
+
+    if (tokens.Count > 0 && candidate.SearchTokens.Count > 0)
+    {
+        var sourceTokensNorm = tokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var candidateTokensNorm = candidate.SearchTokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var overlap = sourceTokensNorm.Intersect(candidateTokensNorm).Count();
+        var total = Math.Max(sourceTokensNorm.Count, candidateTokensNorm.Count);
+
+        if (total > 0)
+            score += (overlap / (double)total) * 0.5;
+    }
+
+    return Math.Min(score, 10.0);
+}
+
+static async Task<int> RunBuildMobile140SitemapReferenceAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var sitemapFile = cli.SitemapFile;
+    var outputFile = cli.IndexFile ?? "./Data/mobile140_sitemap_reference.json";
+
+    if (string.IsNullOrEmpty(sitemapFile))
+    {
+        // Default to fixtures path
+        sitemapFile = @"D:\Games\V Ware\codex\VWare\Test\VWare.Crawler.Lab\Fixtures\mobile140\sitemap and indexing\all_product_single.txt";
+    }
+
+    if (!File.Exists(sitemapFile))
+    {
+        Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+        Console.WriteLine("Use --sitemap-file to specify the path to the Mobile140 products sitemap file.");
+        return 1;
+    }
+
+    Log.Information("Building Mobile140 sitemap reference index");
+    Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
+    Log.Information("Output file: {OutputFile}", outputFile);
+
+    try
+    {
+        var indexer = new Mobile140SitemapReferenceIndexer();
+        var index = indexer.IndexFromSitemapFile(sitemapFile);
+
+        // Ensure output directory exists
+        var outputDir = Path.GetDirectoryName(outputFile);
+        if (!string.IsNullOrEmpty(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        await indexer.SaveIndexAsync(index, outputFile);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Mobile140 Sitemap Reference Index Complete ===");
+        Console.WriteLine($"Total products: {index.TotalProducts}");
+        Console.WriteLine($"Brands found: {index.ByBrand.Count}");
+        Console.WriteLine($"Categories found: {index.ByCategory.Count}");
+        Console.WriteLine($"Models found: {index.ByModel.Count}");
+        Console.WriteLine($"Output file: {outputFile}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Mobile140 sitemap reference building terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunFillMobile140SitemapLinksAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    var indexFile = cli.IndexFile ?? "./Data/mobile140_sitemap_reference.json";
+    var minConfidence = cli.MinConfidence;
+
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for filling Mobile140 sitemap links.");
+        Console.WriteLine("Example: dotnet run -- --fill-mobile140-sitemap-links --input-csv \"D:\\Data\\link_matcher_input_temp.csv\"");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    if (!File.Exists(indexFile))
+    {
+        Console.WriteLine($"Error: Mobile140 sitemap reference index not found: {indexFile}");
+        Console.WriteLine("Run --build-mobile140-sitemap-ref first to build the reference index.");
+        return 1;
+    }
+
+    Log.Information("Filling Mobile140 sitemap links in CSV");
+    Log.Information("Input CSV: {InputCsv}", inputCsvPath);
+    Log.Information("Reference index: {IndexFile}", indexFile);
+    Log.Information("Min confidence: {MinConfidence}", minConfidence);
+
+    try
+    {
+        // Load index
+        var indexer = new Mobile140SitemapReferenceIndexer();
+        var index = await indexer.LoadIndexAsync(indexFile);
+
+        if (index == null || index.TotalProducts == 0)
+        {
+            Console.WriteLine("Error: Failed to load Mobile140 sitemap reference index or index is empty.");
+            return 1;
+        }
+
+        Log.Information("Loaded {Count} products from reference index", index.TotalProducts);
+
+        // Read CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath, System.Text.Encoding.UTF8);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: Input CSV is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = ParseCsvLine(header);
+
+        // Find column indices - Mobile140 Links column
+        var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var mobile140LinkIndex = FindColumnIndex(columns, "Mobile140 Link", "Mobile140 Links", "mobile140.com Link");
+        var mobile140ColorIndex = FindColumnIndex(columns, "Mobile140 Color", "mobile140.com Color");
+
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        if (mobile140LinkIndex < 0)
+        {
+            // Try to use index 16 as fallback (typical position)
+            mobile140LinkIndex = 16;
+            Log.Warning("Could not find Mobile140 Link column header, using index {Index}", mobile140LinkIndex);
+        }
+
+        if (mobile140ColorIndex < 0)
+        {
+            // Try to use index 17 as fallback
+            mobile140ColorIndex = 17;
+            Log.Warning("Could not find Mobile140 Color column header, using index {Index}", mobile140ColorIndex);
+        }
+
+        Log.Information("Column indices - SnappShopName: {NameIdx}, Mobile140Link: {LinkIdx}, Mobile140Color: {ColorIdx}",
+            snappShopNameIndex, mobile140LinkIndex, mobile140ColorIndex);
+
+        // Process rows
+        var outputLines = new List<string> { header };
+        var totalRows = 0;
+        var filledCount = 0;
+        var noMatchCount = 0;
+        var skippedCount = 0;
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            var fields = ParseCsvLine(line);
+
+            // Get SnappShop name
+            var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+
+            if (string.IsNullOrWhiteSpace(snappShopName))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            totalRows++;
+
+            // Check if Mobile140 link is already filled
+            var existingLink = fields.Count > mobile140LinkIndex ? fields[mobile140LinkIndex]?.Trim() : null;
+            if (!string.IsNullOrWhiteSpace(existingLink) &&
+                (existingLink.StartsWith("http://") || existingLink.StartsWith("https://")))
+            {
+                skippedCount++;
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Try to match
+            var matchResult = MatchProductMobile140Sitemap(snappShopName, index, minConfidence);
+
+            // Ensure fields list is long enough
+            while (fields.Count <= Math.Max(mobile140LinkIndex, mobile140ColorIndex))
+            {
+                fields.Add("");
+            }
+
+            if (matchResult != null)
+            {
+                // Fill the link and mark with byBot
+                fields[mobile140LinkIndex] = matchResult.Url;
+                fields[mobile140ColorIndex] = "byBot";
+                filledCount++;
+
+                Log.Debug("Matched row {Row}: {Name} -> {Url} (Score: {Score})",
+                    i, snappShopName, matchResult.Url, matchResult.Score);
+            }
+            else
+            {
+                noMatchCount++;
+            }
+
+            outputLines.Add(ToCsvLine(fields));
+
+            if (totalRows % 500 == 0)
+            {
+                Log.Information("Progress: {Total} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    totalRows, filledCount, noMatchCount, skippedCount);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + "_mobile140_sitemap_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines, System.Text.Encoding.UTF8);
+
+        Console.WriteLine();
+        Console.WriteLine("=== Mobile140 Sitemap Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {totalRows}");
+        Console.WriteLine($"Links filled: {filledCount}");
+        Console.WriteLine($"No match found: {noMatchCount}");
+        Console.WriteLine($"Skipped (already filled): {skippedCount}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Mobile140 sitemap link filling terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static Mobile140SitemapMatchResult? MatchProductMobile140Sitemap(string snappShopName, Mobile140SitemapReferenceIndex index, double minConfidence)
+{
+    // Extract source product info (reuse the same extraction logic)
+    var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // ============================================
+    // HARD REJECT RULE 1: Brand must be known
+    // ============================================
+    if (string.IsNullOrEmpty(brand))
+        return null;
+
+    // ============================================
+    // HARD REJECT RULE 2: Category must be known
+    // ============================================
+    if (string.IsNullOrEmpty(category))
+        return null;
+
+    // ============================================
+    // Get candidates by Brand + Category
+    // ============================================
+    var key = $"{brand}|{category}";
+    List<Mobile140SitemapReferenceProduct>? candidates = null;
+
+    if (!index.ByBrandAndCategory.TryGetValue(key, out candidates) || candidates.Count == 0)
+    {
+        if (!index.ByBrand.TryGetValue(brand, out candidates) || candidates.Count == 0)
+            return null;
+
+        candidates = candidates.Where(p =>
+            string.Equals(p.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (candidates.Count == 0)
+            return null;
+    }
+
+    // ============================================
+    // HARD REJECT RULE 3: Model must be extractable and match
+    // ============================================
+    if (string.IsNullOrEmpty(modelNormalized))
+        return null;
+
+    // Score candidates
+    Mobile140SitemapReferenceProduct? bestMatch = null;
+    double bestScore = 0;
+
+    foreach (var candidate in candidates)
+    {
+        if (string.IsNullOrEmpty(candidate.ModelNormalized))
+            continue;
+
+        if (!IsModelMatch(modelNormalized, candidate.ModelNormalized))
+            continue;
+
+        var score = CalculateMatchScoreMobile140Sitemap(storageGb, ramGb, tokens, candidate);
+
+        if (score > bestScore && score >= minConfidence)
+        {
+            bestScore = score;
+            bestMatch = candidate;
+        }
+    }
+
+    if (bestMatch != null)
+    {
+        return new Mobile140SitemapMatchResult
+        {
+            Url = bestMatch.Url,
+            Score = bestScore,
+            ProductSlug = bestMatch.Slug
+        };
+    }
+
+    return null;
+}
+
+static double CalculateMatchScoreMobile140Sitemap(int? storageGb, int? ramGb, List<string> tokens, Mobile140SitemapReferenceProduct candidate)
+{
+    var score = 7.0; // Base score (brand + category + model matched)
+
+    if (storageGb.HasValue && candidate.StorageGb.HasValue && storageGb == candidate.StorageGb)
+        score += 1.5;
+
+    if (ramGb.HasValue && candidate.RamGb.HasValue && ramGb == candidate.RamGb)
+        score += 1.0;
+
+    if (tokens.Count > 0 && candidate.SearchTokens.Count > 0)
+    {
+        var sourceTokensNorm = tokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var candidateTokensNorm = candidate.SearchTokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var overlap = sourceTokensNorm.Intersect(candidateTokensNorm).Count();
+        var total = Math.Max(sourceTokensNorm.Count, candidateTokensNorm.Count);
+
+        if (total > 0 && overlap > 2)
+        {
+            score += Math.Min((double)overlap / total * 1.5, 1.5);
+        }
+    }
+
+    return Math.Min(score, 10.0);
+}
+
+class NineteenKalaMatchResult
+{
+    public string Url { get; set; } = "";
+    public double Score { get; set; }
+    public string ProductSlug { get; set; } = "";
+}
+
+class ZitroMatchResult
+{
+    public string Url { get; set; } = "";
+    public double Score { get; set; }
+    public string ProductId { get; set; } = "";
+    public string ProductSlug { get; set; } = "";
+}
+
+class Mobile140SitemapMatchResult
+{
+    public string Url { get; set; } = "";
+    public double Score { get; set; }
+    public string ProductSlug { get; set; } = "";
 }

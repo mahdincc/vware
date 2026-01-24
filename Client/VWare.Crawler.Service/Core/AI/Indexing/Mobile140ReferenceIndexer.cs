@@ -298,6 +298,17 @@ public class Mobile140ReferenceIndexer
         ["playstation"] = "Console",
         ["xbox"] = "Console",
         ["nintendo"] = "Console",
+
+        // Case / Cover / Screen Protector
+        ["mobile-case"] = "Case",
+        ["mobile-phone-case"] = "Case",
+        ["phone-case"] = "Case",
+        ["cover"] = "Case",
+        ["screen-protector"] = "Case",
+        ["glass"] = "Case",
+        ["گلس"] = "Case",
+        ["قاب"] = "Case",
+        ["کاور"] = "Case",
     };
 
     #endregion
