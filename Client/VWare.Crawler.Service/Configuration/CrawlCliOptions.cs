@@ -277,6 +277,46 @@ namespace VWare.Crawler.Service.Configuration
         /// </summary>
         public bool FillMobile140SitemapLinks { get; set; }
 
+        /// <summary>
+        /// Build Kalatik reference index from sitemap file.
+        /// </summary>
+        public bool BuildKalatikReference { get; set; }
+
+        /// <summary>
+        /// Fill Kalatik links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillKalatikLinks { get; set; }
+
+        /// <summary>
+        /// Build Kalamik reference index from sitemap file.
+        /// </summary>
+        public bool BuildKalamikReference { get; set; }
+
+        /// <summary>
+        /// Fill Kalamik links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillKalamikLinks { get; set; }
+
+        /// <summary>
+        /// Build Lipak reference index from sitemap file.
+        /// </summary>
+        public bool BuildLipakReference { get; set; }
+
+        /// <summary>
+        /// Fill Lipak links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillLipakLinks { get; set; }
+
+        /// <summary>
+        /// Build GooshiOnline reference index from sitemap file.
+        /// </summary>
+        public bool BuildGooshiOnlineReference { get; set; }
+
+        /// <summary>
+        /// Fill GooshiOnline links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillGooshiOnlineLinks { get; set; }
+
         public static CrawlCliOptions Parse(string[] args)
         {
             var options = new CrawlCliOptions();
@@ -706,6 +746,62 @@ namespace VWare.Crawler.Service.Configuration
                     string.Equals(arg, "--fillmobile140sitemaplinks", StringComparison.OrdinalIgnoreCase))
                 {
                     options.FillMobile140SitemapLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-kalatik-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildkalatikref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildKalatikReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-kalatik-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillkalatiklinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillKalatikLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-kalamik-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildkalamikref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildKalamikReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-kalamik-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillkalamiklinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillKalamikLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-lipak-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildlipakref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildLipakReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-lipak-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--filllipaklinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillLipakLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-gooshionline-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildgooshionlineref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildGooshiOnlineReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-gooshionline-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillgooshionlinelinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillGooshiOnlineLinks = true;
                     continue;
                 }
             }

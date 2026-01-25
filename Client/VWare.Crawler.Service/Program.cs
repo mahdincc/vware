@@ -161,6 +161,54 @@ if (cli.FillMobile140SitemapLinks)
     return await RunFillMobile140SitemapLinksAsync(cli);
 }
 
+// Handle build Kalatik reference index
+if (cli.BuildKalatikReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Kalatik);
+}
+
+// Handle fill Kalatik links in CSV
+if (cli.FillKalatikLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Kalatik);
+}
+
+// Handle build Kalamik reference index
+if (cli.BuildKalamikReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Kalamik);
+}
+
+// Handle fill Kalamik links in CSV
+if (cli.FillKalamikLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Kalamik);
+}
+
+// Handle build Lipak reference index
+if (cli.BuildLipakReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Lipak);
+}
+
+// Handle fill Lipak links in CSV
+if (cli.FillLipakLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Lipak);
+}
+
+// Handle build GooshiOnline reference index
+if (cli.BuildGooshiOnlineReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.GooshiOnline);
+}
+
+// Handle fill GooshiOnline links in CSV
+if (cli.FillGooshiOnlineLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.GooshiOnline);
+}
+
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var configuration = BuildConfiguration(environment, cli);
 Mobile140ApiClientOptions.Default = configuration.GetSection("Mobile140").Get<Mobile140ApiClientOptions>() ?? new Mobile140ApiClientOptions();
@@ -4842,6 +4890,381 @@ static Mobile140SitemapMatchResult? MatchProductMobile140Sitemap(string snappSho
 }
 
 static double CalculateMatchScoreMobile140Sitemap(int? storageGb, int? ramGb, List<string> tokens, Mobile140SitemapReferenceProduct candidate)
+{
+    var score = 7.0; // Base score (brand + category + model matched)
+
+    if (storageGb.HasValue && candidate.StorageGb.HasValue && storageGb == candidate.StorageGb)
+        score += 1.5;
+
+    if (ramGb.HasValue && candidate.RamGb.HasValue && ramGb == candidate.RamGb)
+        score += 1.0;
+
+    if (tokens.Count > 0 && candidate.SearchTokens.Count > 0)
+    {
+        var sourceTokensNorm = tokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var candidateTokensNorm = candidate.SearchTokens
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t.ToLowerInvariant(), @"[^a-z0-9]", ""))
+            .Where(t => t.Length >= 2)
+            .ToHashSet();
+
+        var overlap = sourceTokensNorm.Intersect(candidateTokensNorm).Count();
+        var total = Math.Max(sourceTokensNorm.Count, candidateTokensNorm.Count);
+
+        if (total > 0 && overlap > 2)
+        {
+            score += Math.Min((double)overlap / total * 1.5, 1.5);
+        }
+    }
+
+    return Math.Min(score, 10.0);
+}
+
+static async Task<int> RunBuildSupplierReferenceAsync(CrawlCliOptions cli, Shop shop)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var sitemapFile = cli.SitemapFile;
+    var outputFile = cli.IndexFile ?? $"./Data/{shop.ToString().ToLowerInvariant()}_reference.json";
+
+    if (string.IsNullOrWhiteSpace(sitemapFile))
+    {
+        Console.WriteLine($"Error: --sitemap-file is required for building {shop} reference.");
+        Console.WriteLine($"Example: dotnet run -- --build-{shop.ToString().ToLowerInvariant()}-ref --sitemap-file \"path/to/sitemap.txt\"");
+        return 1;
+    }
+
+    if (!File.Exists(sitemapFile))
+    {
+        Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+        return 1;
+    }
+
+    Log.Information("Building {Shop} reference index from sitemap", shop);
+    Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
+    Log.Information("Output file: {OutputFile}", outputFile);
+
+    try
+    {
+        var indexer = new VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierReferenceIndexer();
+        var index = indexer.IndexFromSitemapFile(sitemapFile, shop);
+
+        // Ensure output directory exists
+        var outputDir = Path.GetDirectoryName(outputFile);
+        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        await indexer.SaveIndexAsync(index, outputFile);
+
+        Console.WriteLine();
+        Console.WriteLine($"=== {shop} Reference Index Complete ===");
+        Console.WriteLine($"Total products: {index.TotalProducts}");
+        Console.WriteLine($"Brands found: {index.ByBrand.Count}");
+        Console.WriteLine($"Categories found: {index.ByCategory.Count}");
+        Console.WriteLine($"Models found: {index.ByModel.Count}");
+        Console.WriteLine($"Output file: {outputFile}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "{Shop} reference building terminated unexpectedly.", shop);
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    var indexFile = cli.IndexFile ?? $"./Data/{shop.ToString().ToLowerInvariant()}_reference.json";
+    var minConfidence = cli.MinConfidence;
+
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine($"Error: --input-csv is required for filling {shop} links.");
+        Console.WriteLine($"Example: dotnet run -- --fill-{shop.ToString().ToLowerInvariant()}-links --input-csv \"path/to/data.csv\"");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    if (!File.Exists(indexFile))
+    {
+        Console.WriteLine($"Error: {shop} reference index not found: {indexFile}");
+        Console.WriteLine($"Run --build-{shop.ToString().ToLowerInvariant()}-ref first to build the reference index.");
+        return 1;
+    }
+
+    Log.Information("Filling {Shop} links in CSV", shop);
+    Log.Information("Input CSV: {InputCsv}", inputCsvPath);
+    Log.Information("Reference index: {IndexFile}", indexFile);
+    Log.Information("Min confidence: {MinConfidence}", minConfidence);
+
+    try
+    {
+        // Load index
+        var indexer = new VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierReferenceIndexer();
+        var index = await indexer.LoadIndexAsync(indexFile);
+
+        if (index == null || index.TotalProducts == 0)
+        {
+            Console.WriteLine($"Error: Failed to load {shop} reference index or index is empty.");
+            return 1;
+        }
+
+        Log.Information("Loaded {Count} products from reference index", index.TotalProducts);
+
+        // Read CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath, System.Text.Encoding.UTF8);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: Input CSV is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = ParseCsvLine(header);
+
+        // Find column indices
+        var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var (linkIndex, colorIndex) = GetSupplierColumnIndices(shop, columns);
+
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        if (linkIndex < 0)
+        {
+            Console.WriteLine($"Error: Could not find {shop} Link column in CSV.");
+            return 1;
+        }
+
+        Log.Information("Column indices - SnappShopName: {NameIdx}, {Shop}Link: {LinkIdx}, {Shop}Color: {ColorIdx}",
+            snappShopNameIndex, shop, linkIndex, shop, colorIndex);
+
+        // Process rows
+        var outputLines = new List<string> { header };
+        var totalRows = 0;
+        var filledCount = 0;
+        var noMatchCount = 0;
+        var skippedCount = 0;
+
+        for (var i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            var fields = ParseCsvLine(line);
+
+            var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+
+            if (string.IsNullOrWhiteSpace(snappShopName))
+            {
+                outputLines.Add(line);
+                continue;
+            }
+
+            totalRows++;
+
+            // Check if link is already filled
+            var existingLink = fields.Count > linkIndex ? fields[linkIndex]?.Trim() : null;
+            if (!string.IsNullOrWhiteSpace(existingLink) &&
+                (existingLink.StartsWith("http://") || existingLink.StartsWith("https://")))
+            {
+                skippedCount++;
+                outputLines.Add(line);
+                continue;
+            }
+
+            // Try to match
+            var matchResult = MatchProductSupplier(snappShopName, index, minConfidence);
+
+            // Ensure fields list is long enough
+            while (fields.Count <= Math.Max(linkIndex, colorIndex >= 0 ? colorIndex : 0))
+            {
+                fields.Add("");
+            }
+
+            if (matchResult != null)
+            {
+                fields[linkIndex] = matchResult.Url;
+                if (colorIndex >= 0)
+                {
+                    fields[colorIndex] = "byBot";
+                }
+                filledCount++;
+
+                Log.Debug("Matched row {Row}: {Name} -> {Url} (Score: {Score})",
+                    i, snappShopName, matchResult.Url, matchResult.Score);
+            }
+            else
+            {
+                noMatchCount++;
+            }
+
+            outputLines.Add(ToCsvLine(fields));
+
+            if (totalRows % 500 == 0)
+            {
+                Log.Information("Progress: {Total} rows, {Filled} filled, {NoMatch} no match, {Skipped} skipped",
+                    totalRows, filledCount, noMatchCount, skippedCount);
+            }
+        }
+
+        // Write output
+        var outputPath = Path.Combine(
+            Path.GetDirectoryName(inputCsvPath) ?? ".",
+            Path.GetFileNameWithoutExtension(inputCsvPath) + $"_{shop.ToString().ToLowerInvariant()}_filled.csv");
+
+        await File.WriteAllLinesAsync(outputPath, outputLines, System.Text.Encoding.UTF8);
+
+        Console.WriteLine();
+        Console.WriteLine($"=== {shop} Link Filling Complete ===");
+        Console.WriteLine($"Total rows processed: {totalRows}");
+        Console.WriteLine($"Links filled: {filledCount}");
+        Console.WriteLine($"No match found: {noMatchCount}");
+        Console.WriteLine($"Skipped (already filled): {skippedCount}");
+        Console.WriteLine($"Output file: {outputPath}");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "{Shop} link filling terminated unexpectedly.", shop);
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static (int linkIndex, int colorIndex) GetSupplierColumnIndices(Shop shop, List<string> columns)
+{
+    return shop switch
+    {
+        Shop.Kalatik => (
+            FindColumnIndex(columns, "kalatik link", "kalatik links", "Kalatik Link"),
+            FindColumnIndex(columns, "kalatik color", "Kalatik Color")
+        ),
+        Shop.Kalamik => (
+            FindColumnIndex(columns, "Kalamik Links", "Kalamik Link", "74-Kalamik Links"),
+            FindColumnIndex(columns, "Kalamik Color", "75-Kalamik Color")
+        ),
+        Shop.Lipak => (
+            FindColumnIndex(columns, "Lipak Link", "30-Lipak Link"),
+            FindColumnIndex(columns, "Lipak Color", "31-Lipak Color")
+        ),
+        Shop.GooshiOnline => (
+            FindColumnIndex(columns, "Gooshi Online Links", "54-Gooshi Online Links"),
+            FindColumnIndex(columns, "Gooshi Online Color", "55-Gooshi Online Color")
+        ),
+        _ => (-1, -1)
+    };
+}
+
+static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchProductSupplier(
+    string snappShopName,
+    VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierIndex index,
+    double minConfidence)
+{
+    var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // Hard reject: Brand must be known
+    if (string.IsNullOrEmpty(brand))
+        return null;
+
+    // Hard reject: Category must be known
+    if (string.IsNullOrEmpty(category))
+        return null;
+
+    // Get candidates by Brand + Category
+    var key = $"{brand}|{category}";
+    List<VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierProduct>? candidates = null;
+
+    if (!index.ByBrandAndCategory.TryGetValue(key, out candidates) || candidates.Count == 0)
+    {
+        if (!index.ByBrand.TryGetValue(brand, out candidates) || candidates.Count == 0)
+            return null;
+
+        candidates = candidates.Where(p =>
+            string.Equals(p.Category, category, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (candidates.Count == 0)
+            return null;
+    }
+
+    // Hard reject: Model must be extractable
+    if (string.IsNullOrEmpty(modelNormalized))
+        return null;
+
+    // Score candidates
+    VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierProduct? bestMatch = null;
+    double bestScore = 0;
+
+    foreach (var candidate in candidates)
+    {
+        if (string.IsNullOrEmpty(candidate.ModelNormalized))
+            continue;
+
+        if (!IsModelMatch(modelNormalized, candidate.ModelNormalized))
+            continue;
+
+        var score = CalculateSupplierMatchScore(storageGb, ramGb, tokens, candidate);
+
+        if (score > bestScore && score >= minConfidence)
+        {
+            bestScore = score;
+            bestMatch = candidate;
+        }
+    }
+
+    if (bestMatch != null)
+    {
+        return new VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult
+        {
+            Url = bestMatch.Url,
+            Score = bestScore,
+            ProductId = bestMatch.ProductId,
+            ProductSlug = bestMatch.Slug
+        };
+    }
+
+    return null;
+}
+
+static double CalculateSupplierMatchScore(
+    int? storageGb,
+    int? ramGb,
+    List<string> tokens,
+    VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierProduct candidate)
 {
     var score = 7.0; // Base score (brand + category + model matched)
 
