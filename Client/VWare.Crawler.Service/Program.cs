@@ -215,6 +215,30 @@ if (cli.FillGooshiOnlineLinks)
     return await RunFillSupplierLinksAsync(cli, Shop.GooshiOnline);
 }
 
+// Handle build Farnaa reference index
+if (cli.BuildFarnaaReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Farnaa);
+}
+
+// Handle fill Farnaa links in CSV
+if (cli.FillFarnaaLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Farnaa);
+}
+
+// Handle build TapsiShop reference index
+if (cli.BuildTapsiShopReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.TapsiShop);
+}
+
+// Handle fill TapsiShop links in CSV
+if (cli.FillTapsiShopLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.TapsiShop);
+}
+
 // Handle validate link matcher against manually filled CSV
 if (cli.ValidateLinkMatcher)
 {
@@ -5304,6 +5328,14 @@ static (int linkIndex, int colorIndex) GetSupplierColumnIndices(Shop shop, List<
             FindColumnIndex(columns, "Gooshi Online Links", "54-Gooshi Online Links"),
             FindColumnIndex(columns, "Gooshi Online Color", "55-Gooshi Online Color")
         ),
+        Shop.Farnaa => (
+            FindColumnIndex(columns, "Farnaa Link", "34-Farnaa Link", "Farnaa Links"),
+            FindColumnIndex(columns, "Farnaa Color", "35-Farnaa Color")
+        ),
+        Shop.TapsiShop => (
+            FindColumnIndex(columns, "TapsiShop Link", "Tapsi Shop Link", "TapsiShop Links"),
+            FindColumnIndex(columns, "TapsiShop Color", "Tapsi Shop Color")
+        ),
         _ => (-1, -1)
     };
 }
@@ -5717,6 +5749,12 @@ static string? ExtractProductIdFromUrl(string url, Shop shop)
 
             // GooshiOnline: /slug or /product-id - normalize for comparison
             Shop.GooshiOnline => NormalizeProductSlugForComparison(path.TrimStart('/')),
+
+            // Farnaa: /product/{id}/{category}/{slug} - extract product ID
+            Shop.Farnaa => System.Text.RegularExpressions.Regex.Match(path, @"/product/(\d+)/").Groups[1].Value,
+
+            // TapsiShop: /product/{id}/{slug} - extract product ID
+            Shop.TapsiShop => System.Text.RegularExpressions.Regex.Match(path, @"/product/(\d+)/").Groups[1].Value,
 
             _ => null
         };

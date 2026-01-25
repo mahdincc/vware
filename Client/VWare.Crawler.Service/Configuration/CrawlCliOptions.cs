@@ -324,12 +324,32 @@ namespace VWare.Crawler.Service.Configuration
         public bool FillGooshiOnlineLinks { get; set; }
 
         /// <summary>
+        /// Build Farnaa reference index from sitemap file.
+        /// </summary>
+        public bool BuildFarnaaReference { get; set; }
+
+        /// <summary>
+        /// Fill Farnaa links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillFarnaaLinks { get; set; }
+
+        /// <summary>
+        /// Build TapsiShop reference index from sitemap files.
+        /// </summary>
+        public bool BuildTapsiShopReference { get; set; }
+
+        /// <summary>
+        /// Fill TapsiShop links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillTapsiShopLinks { get; set; }
+
+        /// <summary>
         /// Validate link matcher against manually filled links in CSV.
         /// </summary>
         public bool ValidateLinkMatcher { get; set; }
 
         /// <summary>
-        /// Supplier to validate (Kalatik, Kalamik, Lipak, GooshiOnline, Zitro, or "all").
+        /// Supplier to validate (Kalatik, Kalamik, Lipak, GooshiOnline, Farnaa, TapsiShop, Zitro, or "all").
         /// </summary>
         public string? ValidateSupplier { get; set; }
 
@@ -829,6 +849,34 @@ namespace VWare.Crawler.Service.Configuration
                     string.Equals(arg, "--fillgooshionlinelinks", StringComparison.OrdinalIgnoreCase))
                 {
                     options.FillGooshiOnlineLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-farnaa-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildfarnaaref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildFarnaaReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-farnaa-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillfarnaalinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillFarnaaLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-tapsishop-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildtapsishopref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildTapsiShopReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-tapsishop-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--filltapsishoplinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillTapsiShopLinks = true;
                     continue;
                 }
 

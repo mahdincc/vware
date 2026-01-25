@@ -263,17 +263,14 @@ public class MultiSupplierReferenceIndexer
             return index;
         }
 
-        var lines = File.ReadAllLines(sitemapFilePath);
-        Console.WriteLine($"Processing {lines.Length} lines from sitemap for {shop}...");
+        var content = File.ReadAllText(sitemapFilePath);
+        var urls = ExtractUrlsFromContent(content);
+        Console.WriteLine($"Processing {urls.Count} URLs from sitemap for {shop}...");
 
         var urlPrefix = GetUrlPrefix(shop);
 
-        foreach (var line in lines)
+        foreach (var url in urls)
         {
-            var url = line.Trim();
-            if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("http"))
-                continue;
-
             // Filter by shop URL pattern
             if (!string.IsNullOrEmpty(urlPrefix) && !url.Contains(urlPrefix))
                 continue;
@@ -291,12 +288,52 @@ public class MultiSupplierReferenceIndexer
     }
 
     /// <summary>
+    /// Extracts URLs from content - handles both plain text (one URL per line) and XML sitemap format.
+    /// </summary>
+    private static List<string> ExtractUrlsFromContent(string content)
+    {
+        var urls = new List<string>();
+
+        // Check if it's XML (contains <loc> tags)
+        if (content.Contains("<loc>"))
+        {
+            // Extract URLs from XML <loc> tags
+            var locMatches = Regex.Matches(content, @"<loc>([^<]+)</loc>");
+            foreach (Match match in locMatches)
+            {
+                var url = match.Groups[1].Value.Trim();
+                if (!string.IsNullOrWhiteSpace(url) && url.StartsWith("http"))
+                {
+                    // Decode URL-encoded characters
+                    urls.Add(Uri.UnescapeDataString(url));
+                }
+            }
+        }
+        else
+        {
+            // Plain text format - one URL per line
+            var lines = content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var line in lines)
+            {
+                var url = line.Trim();
+                if (!string.IsNullOrWhiteSpace(url) && url.StartsWith("http"))
+                {
+                    urls.Add(url);
+                }
+            }
+        }
+
+        return urls;
+    }
+
+    /// <summary>
     /// Indexes products from multiple sitemap files.
     /// </summary>
     public MultiSupplierIndex IndexFromSitemapFiles(IEnumerable<string> sitemapFilePaths, Shop shop)
     {
         var index = new MultiSupplierIndex { Shop = shop };
         var urlPrefix = GetUrlPrefix(shop);
+        var existingUrls = new HashSet<string>();
 
         foreach (var sitemapFilePath in sitemapFilePaths)
         {
@@ -306,22 +343,23 @@ public class MultiSupplierReferenceIndexer
                 continue;
             }
 
-            var lines = File.ReadAllLines(sitemapFilePath);
-            Console.WriteLine($"Processing {lines.Length} lines from {Path.GetFileName(sitemapFilePath)}...");
+            var content = File.ReadAllText(sitemapFilePath);
+            var urls = ExtractUrlsFromContent(content);
+            Console.WriteLine($"Processing {urls.Count} URLs from {Path.GetFileName(sitemapFilePath)}...");
 
-            foreach (var line in lines)
+            foreach (var url in urls)
             {
-                var url = line.Trim();
-                if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("http"))
-                    continue;
-
                 if (!string.IsNullOrEmpty(urlPrefix) && !url.Contains(urlPrefix))
                     continue;
 
+                if (existingUrls.Contains(url))
+                    continue;
+
                 var product = ExtractProductFromUrl(url, shop);
-                if (product != null && !index.Products.Any(p => p.Url == product.Url))
+                if (product != null)
                 {
                     index.Products.Add(product);
+                    existingUrls.Add(url);
                 }
             }
         }
@@ -363,6 +401,8 @@ public class MultiSupplierReferenceIndexer
         Shop.Kalamik => "kalamik.com/fa/product/",
         Shop.Lipak => "lipak.com/categories/",
         Shop.GooshiOnline => "gooshi.online/",
+        Shop.Farnaa => "farnaa.com/product/",
+        Shop.TapsiShop => "tapsi.shop/product/",
         _ => ""
     };
 
@@ -376,6 +416,8 @@ public class MultiSupplierReferenceIndexer
                 Shop.Kalamik => ExtractKalamikProduct(url),
                 Shop.Lipak => ExtractLipakProduct(url),
                 Shop.GooshiOnline => ExtractGooshiOnlineProduct(url),
+                Shop.Farnaa => ExtractFarnaaProduct(url),
+                Shop.TapsiShop => ExtractTapsiShopProduct(url),
                 _ => null
             };
 
@@ -494,6 +536,73 @@ public class MultiSupplierReferenceIndexer
         ExtractProductInfo(product, slug);
         return product;
     }
+
+    // Farnaa: https://farnaa.com/product/{id}/{category}/{slug}
+    private MultiSupplierProduct? ExtractFarnaaProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {id}, {category}, {slug}
+        if (pathParts.Length < 4 || pathParts[0] != "product")
+            return null;
+
+        var productId = pathParts[1];
+        var category = pathParts[2];
+        var slug = Uri.UnescapeDataString(pathParts[3]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            ProductId = productId,
+            Slug = slug
+        };
+
+        // Map Farnaa categories
+        product.Category = MapFarnaaCategory(category);
+        ExtractProductInfo(product, slug);
+
+        return product;
+    }
+
+    // TapsiShop: https://tapsi.shop/product/{id}/{slug}
+    private MultiSupplierProduct? ExtractTapsiShopProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {id}, {slug}
+        if (pathParts.Length < 3 || pathParts[0] != "product")
+            return null;
+
+        var productId = pathParts[1];
+        var slug = Uri.UnescapeDataString(pathParts[2]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            ProductId = productId,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    private static string MapFarnaaCategory(string farnaaCategory) => farnaaCategory.ToLowerInvariant() switch
+    {
+        "mobile" => "Mobile",
+        "tablet" => "Tablet",
+        "laptop" => "Laptop",
+        "console" => "Gaming",
+        "headphone" or "handsfree" or "earphone" or "airpod" => "Handsfree",
+        "smartwatch" or "watch" => "Smartwatch",
+        "powerbank" => "PowerBank",
+        "charger" or "adapter" => "Charger",
+        "speaker" => "Speaker",
+        "case" or "cover" => "Case",
+        _ => farnaaCategory
+    };
 
     private static string MapLipakCategory(string lipakCategory) => lipakCategory.ToLowerInvariant() switch
     {
