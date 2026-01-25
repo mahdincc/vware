@@ -165,6 +165,11 @@ namespace VWare.Calculator.Service
                             PrintHelp();
                             return;
 
+                        case "--health":
+                        case "health":
+                            await RunHealthDiagnosticsAsync();
+                            return;
+
                         default:
                             if (command.StartsWith("-"))
                             {
@@ -338,6 +343,7 @@ namespace VWare.Calculator.Service
             Console.WriteLine("                   (Required before first run or after product changes)");
             Console.WriteLine("  --qa             Export QA data to Google Sheets (legacy, SnappShop - Data Model)");
             Console.WriteLine("  --export-qa      Same as --qa");
+            Console.WriteLine("  --health         Generate health diagnostics report for troubleshooting");
             Console.WriteLine("  --help, -h       Show this help message");
             Console.WriteLine();
             Console.WriteLine("Run Modes:");
@@ -350,7 +356,74 @@ namespace VWare.Calculator.Service
             Console.WriteLine("  VWare.Calculator.Service.exe --qa-mode        # Run once in QA mode");
             Console.WriteLine("  VWare.Calculator.Service.exe --sync-products  # Sync products to DB first");
             Console.WriteLine("  VWare.Calculator.Service.exe --qa             # Legacy QA export");
+            Console.WriteLine("  VWare.Calculator.Service.exe --health         # Generate diagnostics");
             Console.WriteLine();
+        }
+
+        /// <summary>
+        /// Generates health diagnostics report for troubleshooting.
+        /// </summary>
+        private static async Task RunHealthDiagnosticsAsync()
+        {
+            Console.WriteLine("VWare Calculator - Generating Health Diagnostics...");
+            Console.WriteLine();
+
+            try
+            {
+                var baseDir = AppContext.BaseDirectory;
+                var version = typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+
+                var collector = new VWare.Diagnostics.Collectors.CalculatorHealthCollector(baseDir, "output", "logs", "input");
+
+                // Collect health report
+                var report = await collector.CollectAsync(version);
+
+                // Collect log tail
+                var logTail = await collector.CollectLogTailAsync();
+
+                // Collect sample failures
+                var failures = await collector.CollectSampleFailuresAsync();
+
+                // Generate text report
+                var textReport = collector.GenerateTextReport(report);
+
+                // Ensure diagnostics directory exists
+                var diagnosticsDir = Path.Combine(baseDir, "diagnostics");
+                Directory.CreateDirectory(diagnosticsDir);
+
+                // Write outputs
+                var jsonPath = Path.Combine(diagnosticsDir, "calculator-health.json");
+                var txtPath = Path.Combine(diagnosticsDir, "calculator-health.txt");
+                var logTailPath = Path.Combine(diagnosticsDir, "calculator-logs-tail.txt");
+                var failuresPath = Path.Combine(diagnosticsDir, "calculator-sample-failures.jsonl");
+
+                var jsonOptions = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
+                await File.WriteAllTextAsync(jsonPath, System.Text.Json.JsonSerializer.Serialize(report, jsonOptions));
+                await File.WriteAllTextAsync(txtPath, textReport);
+                await File.WriteAllTextAsync(logTailPath, logTail);
+
+                if (failures.Count > 0)
+                {
+                    var failuresJson = string.Join(Environment.NewLine,
+                        failures.Select(f => System.Text.Json.JsonSerializer.Serialize(f, jsonOptions)));
+                    await File.WriteAllTextAsync(failuresPath, failuresJson);
+                }
+
+                Console.WriteLine("Health diagnostics generated:");
+                Console.WriteLine($"  {jsonPath}");
+                Console.WriteLine($"  {txtPath}");
+                Console.WriteLine($"  {logTailPath}");
+                if (failures.Count > 0)
+                    Console.WriteLine($"  {failuresPath}");
+
+                Console.WriteLine();
+                Console.WriteLine(textReport);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Error generating health diagnostics");
+                Console.Error.WriteLine($"Error generating health diagnostics: {ex.Message}");
+            }
         }
     }
 }

@@ -38,5 +38,6 @@
     <ProjectReference Include="..\..\Services\Crawler\Crawler.csproj" />
     <ProjectReference Include="..\..\Services\SnappShopAdmin\SnappShopAdmin.csproj" />
     <ProjectReference Include="..\VWare.SnappShop.Client\VWare.SnappShop.Client.csproj" />
+    <ProjectReference Include="..\..\Shared\VWare.Diagnostics\VWare.Diagnostics.csproj" />
   </ItemGroup>
 </Project>
