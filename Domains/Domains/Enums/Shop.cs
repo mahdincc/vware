@@ -25,6 +25,8 @@
         OfflineInput1 = 20,
         OfflineInput2 = 21,
         TapsiShop = 22,
+        NineteenKala = 23,
+        Kalatik = 24,
     }
 
     public enum Delivery : int

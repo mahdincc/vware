@@ -19,26 +19,32 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
 
     private static readonly Dictionary<Shop, string> ShopBaseUrls = new()
     {
-        [Shop.Kalamik] = "https://kalamik.com",
+        [Shop.Kalamik] = "https://www.kalamik.com",
         [Shop.Mobile140] = "https://mobile140.com",
         [Shop.GooshiOnline] = "https://gooshionline.com",
         [Shop.Farnaa] = "https://farnaa.com",
         [Shop.Lipak] = "https://lipak.com",
         [Shop.TechnoLife] = "https://technolife.ir",
         [Shop.SnappShop] = "https://snappshop.ir",
-        [Shop.Digikala] = "https://digikala.com"
+        [Shop.Digikala] = "https://digikala.com",
+        [Shop.NineteenKala] = "https://www.19kala.com",
+        [Shop.Zitro] = "https://zitro.ir",
+        [Shop.Kalatik] = "https://kalatik.com"
     };
 
     private static readonly Dictionary<Shop, string> ShopSearchPatterns = new()
     {
-        [Shop.Kalamik] = "https://kalamik.com/search?q={0}",
+        [Shop.Kalamik] = "https://www.kalamik.com/fa/search?q={0}",
         [Shop.Mobile140] = "https://mobile140.com/search?q={0}",
         [Shop.GooshiOnline] = "https://gooshionline.com/search?q={0}",
         [Shop.Farnaa] = "https://farnaa.com/search/{0}",
-        [Shop.Lipak] = "https://lipak.com/search?q={0}",
+        [Shop.Lipak] = "https://lipak.com/search/?s={0}",
         [Shop.TechnoLife] = "https://technolife.ir/search/{0}",
         [Shop.SnappShop] = "https://snappshop.ir/search?q={0}",
-        [Shop.Digikala] = "https://digikala.com/search/?q={0}"
+        [Shop.Digikala] = "https://digikala.com/search/?q={0}",
+        [Shop.NineteenKala] = "https://www.19kala.com/product/search?search={0}",
+        [Shop.Zitro] = "https://zitro.ir/shop?search={0}",
+        [Shop.Kalatik] = "https://kalatik.com/?s={0}&post_type=product"
     };
 
     public ClaudeLinkMatcher(
@@ -388,14 +394,24 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         // In production, this would use HtmlAgilityPack with shop-specific selectors
         var patterns = shop switch
         {
-            Shop.Kalamik => new[] { @"href=""(/product/[^""]+)""" },
-            Shop.Mobile140 => new[] { @"href=""(/p/[^""]+)""" },
+            // Kalamik: /fa/product/{persian-slug}
+            Shop.Kalamik => new[] { @"href=""(/fa/product/[^""]+)""", @"href=""(https://www\.kalamik\.com/fa/product/[^""]+)""" },
+            // Mobile140: /product-single/{slug} or /p/{slug}
+            Shop.Mobile140 => new[] { @"href=""(/product-single/[^""]+)""", @"href=""(/p/[^""]+)""" },
             Shop.GooshiOnline => new[] { @"href=""(/product/[^""]+)""" },
-            Shop.Farnaa => new[] { @"href=""(/product/[^""]+)""" },
-            Shop.Lipak => new[] { @"href=""(/product/[^""]+)""" },
+            // Farnaa: /product/{id}/{slug}
+            Shop.Farnaa => new[] { @"href=""(/product/\d+/[^""]+)""" },
+            // Lipak: /categories/{category}/{lp-slug}/
+            Shop.Lipak => new[] { @"href=""(/categories/[^/]+/lp-[^""]+)""", @"href=""(https://lipak\.com/categories/[^/]+/lp-[^""]+)""" },
             Shop.TechnoLife => new[] { @"href=""(/product/[^""]+)""" },
             Shop.SnappShop => new[] { @"href=""(/product/[^""]+)""" },
             Shop.Digikala => new[] { @"href=""(/product/dkp-[^""]+)""" },
+            // 19kala: /{slug}.html or /{slug}
+            Shop.NineteenKala => new[] { @"href=""(/[^""]+\.html)""", @"href=""(https://www\.19kala\.com/[^""]+\.html)""" },
+            // Zitro: /products/{id}/{slug}
+            Shop.Zitro => new[] { @"href=""(/products/\d+/[^""]+)""" },
+            // Kalatik: /product/{id}/{slug}
+            Shop.Kalatik => new[] { @"href=""(/product/\d+/[^""]+)""", @"href=""(https://kalatik\.com/product/\d+/[^""]+)""" },
             _ => Array.Empty<string>()
         };
 

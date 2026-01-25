@@ -158,6 +158,8 @@ namespace Domains.Models.Calculator
         public required SanaHamrah_Model SanaHamrah { get; set; }
         public required Kalamik_Model Kalamik { get; set; }
         public required Zitro_Model Zitro { get; set; }
+        public NineteenKala_Model? NineteenKala { get; set; }
+        public Kalatik_Model? Kalatik { get; set; }
     }
 
     #region SnappShop
@@ -430,6 +432,30 @@ namespace Domains.Models.Calculator
 
     #region Zitro
     public class Zitro_Model
+    {
+        public required bool IsActive { get; set; }
+        public required CrawlerMethod Method { get; set; }
+        public required bool ShowChrome { get; set; }
+        public required int NumberCrawlAttempts { get; set; }
+        public required decimal TaskDelay { get; set; }
+        public required int BatchSizeForRunTasks { get; set; }
+    }
+    #endregion
+
+    #region NineteenKala
+    public class NineteenKala_Model
+    {
+        public required bool IsActive { get; set; }
+        public required CrawlerMethod Method { get; set; }
+        public required bool ShowChrome { get; set; }
+        public required int NumberCrawlAttempts { get; set; }
+        public required decimal TaskDelay { get; set; }
+        public required int BatchSizeForRunTasks { get; set; }
+    }
+    #endregion
+
+    #region Kalatik
+    public class Kalatik_Model
     {
         public required bool IsActive { get; set; }
         public required CrawlerMethod Method { get; set; }
