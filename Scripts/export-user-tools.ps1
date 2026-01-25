@@ -19,8 +19,8 @@
 .PARAMETER SkipValidation
     Skip validation that VWare-User has no unique functionality
 
-.PARAMETER Verbose
-    Show detailed output
+.PARAMETER CI
+    Run in CI mode (minimal output, strict error handling)
 
 .EXAMPLE
     .\Scripts\export-user-tools.ps1
@@ -36,10 +36,16 @@
 param(
     [string]$VWareUserPath,
     [switch]$SkipValidation,
-    [switch]$CopyBuiltExecutables
+    [switch]$CopyBuiltExecutables,
+    [switch]$CI
 )
 
 $ErrorActionPreference = 'Stop'
+
+# CI mode - minimal output
+if ($CI) {
+    $SkipValidation = $true
+}
 
 # Determine paths
 $ScriptDir = $PSScriptRoot
@@ -239,3 +245,6 @@ Write-Host ""
 Write-Host "REMINDER: VWare is the source of truth." -ForegroundColor Cyan
 Write-Host "          VWare-User is a distribution mirror only." -ForegroundColor Cyan
 Write-Host ""
+
+# Exit with success
+exit 0

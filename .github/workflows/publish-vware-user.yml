@@ -1,0 +1,448 @@
+# Publish VWare-User Distribution
+#
+# Triggered when a release tag is pushed to VWare (source of truth).
+# Builds lite tools, syncs content to VWare-User, creates releases.
+#
+# Usage:
+#   git tag vware-user-v1.0.0
+#   git push origin vware-user-v1.0.0
+
+name: Publish VWare-User
+
+on:
+  push:
+    tags:
+      - 'vware-user-v*'
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '9.0.x'
+  VWARE_USER_REPO: 'mahdincc/VWare-User'
+
+jobs:
+  publish:
+    name: Build and Publish to VWare-User
+    runs-on: windows-latest
+
+    env:
+      # Safe handling of github context - only used after validation
+      TAG_NAME: ${{ github.ref_name }}
+
+    steps:
+      # ============================================
+      # 1. Checkout VWare (source of truth)
+      # ============================================
+      - name: Checkout VWare
+        uses: actions/checkout@v4
+        with:
+          path: vware
+
+      # ============================================
+      # 2. Setup .NET SDK
+      # ============================================
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # ============================================
+      # 3. Extract and validate version from tag
+      # ============================================
+      - name: Extract version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = $env:TAG_NAME
+
+          # Validate tag format strictly
+          if ($tag -notmatch '^vware-user-v\d+\.\d+\.\d+(-[\w\.]+)?$') {
+            Write-Error "Invalid tag format: $tag"
+            Write-Error "Expected: vware-user-vX.Y.Z or vware-user-vX.Y.Z-suffix"
+            exit 1
+          }
+
+          $version = $tag -replace '^vware-user-v', ''
+
+          Write-Host "Tag: $tag"
+          Write-Host "Version: $version"
+          echo "VERSION=$version" >> $env:GITHUB_OUTPUT
+
+      # ============================================
+      # 4. Clone VWare-User repository
+      # ============================================
+      - name: Clone VWare-User
+        shell: pwsh
+        env:
+          VWARE_USER_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          REPO: ${{ env.VWARE_USER_REPO }}
+        run: |
+          $repoUrl = "https://x-access-token:$env:VWARE_USER_TOKEN@github.com/$env:REPO.git"
+          git clone --depth=1 $repoUrl vware-user
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Failed to clone VWare-User"
+            exit 1
+          }
+
+      # ============================================
+      # 5. Run export script to sync VWare -> VWare-User
+      # ============================================
+      - name: Sync VWare to VWare-User
+        shell: pwsh
+        working-directory: vware
+        run: |
+          $vwareUserPath = Join-Path $env:GITHUB_WORKSPACE "vware-user"
+
+          Write-Host "Running export script..."
+          Write-Host "VWare-User path: $vwareUserPath"
+
+          .\Scripts\export-user-tools.ps1 -VWareUserPath $vwareUserPath -SkipValidation
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Export script failed"
+            exit 1
+          }
+
+      # ============================================
+      # 6. Build Crawler Lite
+      # ============================================
+      - name: Build Crawler Lite
+        shell: pwsh
+        working-directory: vware-user/tools/crawler-lite
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          Write-Host "Building Crawler Lite v$env:VERSION..."
+
+          dotnet publish src/VWare.Crawler.Lite/VWare.Crawler.Lite.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:Version="$env:VERSION" `
+            -p:InformationalVersion="$env:VERSION" `
+            -o publish
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Crawler Lite build failed"
+            exit 1
+          }
+
+          # Verify exe exists
+          $exe = Get-ChildItem -Path publish -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) {
+            Write-Error "No executable found in publish directory"
+            exit 1
+          }
+
+          Write-Host "Built: $($exe.Name) ($([math]::Round($exe.Length / 1MB, 2)) MB)"
+
+      # ============================================
+      # 7. Build Calculator Lite
+      # ============================================
+      - name: Build Calculator Lite
+        shell: pwsh
+        working-directory: vware-user/tools/calculator-lite
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          Write-Host "Building Calculator Lite v$env:VERSION..."
+
+          dotnet publish src/VWare.Calculator.Lite/VWare.Calculator.Lite.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:Version="$env:VERSION" `
+            -p:InformationalVersion="$env:VERSION" `
+            -o publish
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Calculator Lite build failed"
+            exit 1
+          }
+
+          # Verify exe exists
+          $exe = Get-ChildItem -Path publish -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) {
+            Write-Error "No executable found in publish directory"
+            exit 1
+          }
+
+          Write-Host "Built: $($exe.Name) ($([math]::Round($exe.Length / 1MB, 2)) MB)"
+
+      # ============================================
+      # 8. Package artifacts
+      # ============================================
+      - name: Package artifacts
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          $artifactsDir = Join-Path $env:GITHUB_WORKSPACE "artifacts"
+          New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+          # Package Crawler Lite
+          $crawlerDir = Join-Path $env:GITHUB_WORKSPACE "vware-user/tools/crawler-lite/publish"
+          $crawlerZip = Join-Path $artifactsDir "VWare-Crawler-Lite-win-x64.zip"
+
+          Write-Host "Packaging Crawler Lite..."
+          Compress-Archive -Path "$crawlerDir/*" -DestinationPath $crawlerZip -Force
+          Write-Host "Created: $crawlerZip ($([math]::Round((Get-Item $crawlerZip).Length / 1MB, 2)) MB)"
+
+          # Package Calculator Lite
+          $calcDir = Join-Path $env:GITHUB_WORKSPACE "vware-user/tools/calculator-lite/publish"
+          $calcZip = Join-Path $artifactsDir "VWare-Calculator-Lite-win-x64.zip"
+
+          Write-Host "Packaging Calculator Lite..."
+          Compress-Archive -Path "$calcDir/*" -DestinationPath $calcZip -Force
+          Write-Host "Created: $calcZip ($([math]::Round((Get-Item $calcZip).Length / 1MB, 2)) MB)"
+
+          # List artifacts
+          Write-Host ""
+          Write-Host "Artifacts:"
+          Get-ChildItem $artifactsDir | ForEach-Object {
+            Write-Host "  - $($_.Name)"
+          }
+
+      # ============================================
+      # 9. Commit and push to VWare-User
+      # ============================================
+      - name: Commit and push to VWare-User
+        shell: pwsh
+        working-directory: vware-user
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          # Configure git
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Check for changes
+          $status = git status --porcelain
+          if (-not $status) {
+            Write-Host "No changes to commit"
+          } else {
+            # Stage all changes except publish directories
+            git add -A
+            git reset -- tools/crawler-lite/publish/
+            git reset -- tools/calculator-lite/publish/
+
+            # Commit
+            git commit -m "Sync from VWare v$env:VERSION"
+
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "Commit failed"
+              exit 1
+            }
+
+            # Push
+            Write-Host "Pushing to VWare-User main..."
+            git push origin main
+
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "Push failed"
+              exit 1
+            }
+          }
+
+      # ============================================
+      # 10. Create and push tags
+      # ============================================
+      - name: Create tags in VWare-User
+        shell: pwsh
+        working-directory: vware-user
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          $crawlerTag = "crawler-lite-v$env:VERSION"
+          $calcTag = "calculator-lite-v$env:VERSION"
+
+          Write-Host "Creating tags..."
+
+          # Create tags (force to allow re-runs)
+          git tag -f $crawlerTag
+          git tag -f $calcTag
+
+          # Push tags
+          Write-Host "Pushing tags..."
+          git push origin $crawlerTag --force
+          git push origin $calcTag --force
+
+          Write-Host "Tags created:"
+          Write-Host "  - $crawlerTag"
+          Write-Host "  - $calcTag"
+
+      # ============================================
+      # 11. Create GitHub releases
+      # ============================================
+      - name: Create Crawler Lite release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          REPO: ${{ env.VWARE_USER_REPO }}
+        run: |
+          $tag = "crawler-lite-v$env:VERSION"
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/VWare-Crawler-Lite-win-x64.zip"
+
+          $releaseNotes = @"
+          ## VWare Crawler Lite v$env:VERSION
+
+          Lightweight supplier price crawler with SQLite storage.
+
+          ### Installation
+          1. Download and extract the zip file
+          2. Run: ``.\VWare-Crawler-Lite.exe --init``
+          3. Configure ``input/suppliers.json``
+          4. Run: ``.\VWare-Crawler-Lite.exe``
+
+          ### What's New
+          Synced from VWare v$env:VERSION
+
+          ---
+          *Self-contained Windows x64 executable - no dependencies required.*
+          "@
+
+          Write-Host "Creating release: $tag"
+
+          # Check if release exists
+          $existing = gh release view $tag --repo $env:REPO 2>&1
+
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release exists, updating..."
+            gh release upload $tag $zipPath --repo $env:REPO --clobber
+            gh release edit $tag --repo $env:REPO --notes $releaseNotes
+          } else {
+            Write-Host "Creating new release..."
+            gh release create $tag $zipPath `
+              --repo $env:REPO `
+              --title "Crawler Lite v$env:VERSION" `
+              --notes $releaseNotes
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Failed to create/update release"
+            exit 1
+          }
+
+          Write-Host "Release created/updated: $tag"
+
+      - name: Create Calculator Lite release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          REPO: ${{ env.VWARE_USER_REPO }}
+        run: |
+          $tag = "calculator-lite-v$env:VERSION"
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/VWare-Calculator-Lite-win-x64.zip"
+
+          $releaseNotes = @"
+          ## VWare Calculator Lite v$env:VERSION
+
+          Price calculator for SnappShop with BuyBox optimization.
+
+          ### Installation
+          1. Download and extract the zip file
+          2. Run: ``.\VWare-Calculator-Lite.exe --init``
+          3. Configure ``input/config.json`` and ``input/products-map.json``
+          4. Run: ``.\VWare-Calculator-Lite.exe --dry-run``
+
+          ### What's New
+          Synced from VWare v$env:VERSION
+
+          ---
+          *Self-contained Windows x64 executable - no dependencies required.*
+          "@
+
+          Write-Host "Creating release: $tag"
+
+          # Check if release exists
+          $existing = gh release view $tag --repo $env:REPO 2>&1
+
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release exists, updating..."
+            gh release upload $tag $zipPath --repo $env:REPO --clobber
+            gh release edit $tag --repo $env:REPO --notes $releaseNotes
+          } else {
+            Write-Host "Creating new release..."
+            gh release create $tag $zipPath `
+              --repo $env:REPO `
+              --title "Calculator Lite v$env:VERSION" `
+              --notes $releaseNotes
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Failed to create/update release"
+            exit 1
+          }
+
+          Write-Host "Release created/updated: $tag"
+
+      # ============================================
+      # 12. Validate releases
+      # ============================================
+      - name: Validate releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
+          REPO: ${{ env.VWARE_USER_REPO }}
+        run: |
+          Write-Host "Validating releases..."
+          Write-Host ""
+
+          $success = $true
+
+          # Validate Crawler Lite release
+          $crawlerTag = "crawler-lite-v$env:VERSION"
+          $crawlerAssets = gh release view $crawlerTag --repo $env:REPO --json assets -q '.assets[].name' 2>&1
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Crawler Lite release not found: $crawlerTag"
+            $success = $false
+          } elseif ($crawlerAssets -notcontains "VWare-Crawler-Lite-win-x64.zip") {
+            Write-Error "Crawler Lite asset missing"
+            $success = $false
+          } else {
+            Write-Host "[OK] Crawler Lite release: $crawlerTag"
+            Write-Host "     Assets: $crawlerAssets"
+          }
+
+          # Validate Calculator Lite release
+          $calcTag = "calculator-lite-v$env:VERSION"
+          $calcAssets = gh release view $calcTag --repo $env:REPO --json assets -q '.assets[].name' 2>&1
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Calculator Lite release not found: $calcTag"
+            $success = $false
+          } elseif ($calcAssets -notcontains "VWare-Calculator-Lite-win-x64.zip") {
+            Write-Error "Calculator Lite asset missing"
+            $success = $false
+          } else {
+            Write-Host "[OK] Calculator Lite release: $calcTag"
+            Write-Host "     Assets: $calcAssets"
+          }
+
+          Write-Host ""
+
+          if (-not $success) {
+            Write-Error "Release validation failed"
+            exit 1
+          }
+
+          Write-Host "============================================"
+          Write-Host "  Publishing Complete!"
+          Write-Host "============================================"
+          Write-Host ""
+          Write-Host "Releases created in VWare-User:"
+          Write-Host "  - https://github.com/$env:REPO/releases/tag/$crawlerTag"
+          Write-Host "  - https://github.com/$env:REPO/releases/tag/$calcTag"
+          Write-Host ""

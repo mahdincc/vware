@@ -75,3 +75,58 @@ This generates:
 - Sample failures
 
 All sensitive information (tokens, passwords, paths) is automatically redacted.
+
+## Publishing Releases
+
+Releases are published automatically via GitHub Actions when you push a release tag.
+
+### How to Publish
+
+```bash
+# 1. Ensure all changes are committed and pushed
+git status
+
+# 2. Create a release tag (semantic versioning)
+git tag vware-user-v1.0.0
+
+# 3. Push the tag to trigger the workflow
+git push origin vware-user-v1.0.0
+```
+
+### What Happens
+
+When you push a `vware-user-v*` tag, the workflow:
+
+1. **Builds** Crawler Lite and Calculator Lite (win-x64 self-contained executables)
+2. **Syncs** content from VWare to VWare-User using `export-user-tools.ps1`
+3. **Pushes** changes to VWare-User main branch
+4. **Creates tags** in VWare-User: `crawler-lite-vX.Y.Z`, `calculator-lite-vX.Y.Z`
+5. **Creates releases** in VWare-User with the built zip artifacts
+
+### Version Format
+
+Use semantic versioning: `vware-user-vX.Y.Z`
+
+Examples:
+- `vware-user-v1.0.0` - First stable release
+- `vware-user-v1.1.0` - Feature release
+- `vware-user-v1.1.1` - Patch release
+- `vware-user-v2.0.0-beta.1` - Pre-release
+
+### Required Setup
+
+The workflow requires a `VWARE_USER_PUSH_TOKEN` secret with:
+- `contents: write` permission on VWare-User repository
+- Ability to push commits, tags, and create releases
+
+### Re-running a Release
+
+The workflow is idempotent. If you need to re-publish:
+
+```bash
+# Force push the same tag
+git tag -f vware-user-v1.0.0
+git push origin vware-user-v1.0.0 --force
+```
+
+This will update the existing releases with new assets.
