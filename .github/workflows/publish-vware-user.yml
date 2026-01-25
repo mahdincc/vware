@@ -1,7 +1,13 @@
-# Publish VWare-User Distribution
+# Publish VWare-User Distribution (Hardened)
 #
 # Triggered when a release tag is pushed to VWare (source of truth).
 # Builds lite tools, syncs content to VWare-User, creates releases.
+#
+# Security Controls:
+#   1. Tag collision guard - fails if tags already exist in VWare-User
+#   2. Export determinism - fail-fast on any export script errors
+#   3. GH auth validation - verifies token before release operations
+#   4. SHA256 checksums - verifies asset integrity and size thresholds
 #
 # Usage:
 #   git tag vware-user-v1.0.0
@@ -20,6 +26,7 @@ permissions:
 env:
   DOTNET_VERSION: '9.0.x'
   VWARE_USER_REPO: 'mahdincc/VWare-User'
+  MIN_ASSET_SIZE_MB: 1
 
 jobs:
   publish:
@@ -27,7 +34,6 @@ jobs:
     runs-on: windows-latest
 
     env:
-      # Safe handling of github context - only used after validation
       TAG_NAME: ${{ github.ref_name }}
 
     steps:
@@ -79,7 +85,7 @@ jobs:
           REPO: ${{ env.VWARE_USER_REPO }}
         run: |
           $repoUrl = "https://x-access-token:$env:VWARE_USER_TOKEN@github.com/$env:REPO.git"
-          git clone --depth=1 $repoUrl vware-user
+          git clone $repoUrl vware-user
 
           if ($LASTEXITCODE -ne 0) {
             Write-Error "Failed to clone VWare-User"
@@ -87,7 +93,124 @@ jobs:
           }
 
       # ============================================
-      # 5. Run export script to sync VWare -> VWare-User
+      # 5. TAG COLLISION GUARD - Check tags don't exist
+      # ============================================
+      - name: Check for tag collisions
+        shell: pwsh
+        working-directory: vware-user
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: |
+          Write-Host "============================================"
+          Write-Host "  TAG COLLISION GUARD"
+          Write-Host "============================================"
+          Write-Host ""
+
+          $crawlerTag = "crawler-lite-v$env:VERSION"
+          $calcTag = "calculator-lite-v$env:VERSION"
+          $collisions = @()
+
+          # Check Crawler tag
+          Write-Host "Checking for tag: $crawlerTag"
+          $crawlerExists = git ls-remote --tags origin "refs/tags/$crawlerTag" 2>$null
+          if ($crawlerExists) {
+            $collisions += $crawlerTag
+            Write-Host "  [COLLISION] Tag already exists: $crawlerTag" -ForegroundColor Red
+          } else {
+            Write-Host "  [OK] Tag does not exist" -ForegroundColor Green
+          }
+
+          # Check Calculator tag
+          Write-Host "Checking for tag: $calcTag"
+          $calcExists = git ls-remote --tags origin "refs/tags/$calcTag" 2>$null
+          if ($calcExists) {
+            $collisions += $calcTag
+            Write-Host "  [COLLISION] Tag already exists: $calcTag" -ForegroundColor Red
+          } else {
+            Write-Host "  [OK] Tag does not exist" -ForegroundColor Green
+          }
+
+          # Fail if any collisions
+          if ($collisions.Count -gt 0) {
+            Write-Host ""
+            Write-Host "============================================" -ForegroundColor Red
+            Write-Host "  TAG COLLISION DETECTED - ABORTING" -ForegroundColor Red
+            Write-Host "============================================" -ForegroundColor Red
+            Write-Host ""
+            Write-Host "The following tags already exist in VWare-User:" -ForegroundColor Red
+            foreach ($tag in $collisions) {
+              Write-Host "  - $tag" -ForegroundColor Red
+            }
+            Write-Host ""
+            Write-Host "To publish this version, you must either:" -ForegroundColor Yellow
+            Write-Host "  1. Use a different version number" -ForegroundColor Yellow
+            Write-Host "  2. Manually delete the existing tags in VWare-User" -ForegroundColor Yellow
+            Write-Host ""
+            exit 1
+          }
+
+          Write-Host ""
+          Write-Host "[OK] No tag collisions detected" -ForegroundColor Green
+
+      # ============================================
+      # 6. GH AUTH VALIDATION - Before any release operations
+      # ============================================
+      - name: Validate GitHub authentication
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          REPO: ${{ env.VWARE_USER_REPO }}
+        run: |
+          Write-Host "============================================"
+          Write-Host "  GITHUB AUTH VALIDATION"
+          Write-Host "============================================"
+          Write-Host ""
+
+          # Check auth status
+          Write-Host "Checking gh auth status..."
+          $authStatus = gh auth status --hostname github.com 2>&1
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host ""
+            Write-Host "[FAIL] GitHub authentication failed" -ForegroundColor Red
+            Write-Host $authStatus -ForegroundColor Red
+            Write-Host ""
+            Write-Host "Ensure VWARE_USER_PUSH_TOKEN secret is set correctly." -ForegroundColor Yellow
+            exit 1
+          }
+
+          Write-Host "[OK] Auth status verified" -ForegroundColor Green
+
+          # Check API access
+          Write-Host "Checking gh api access..."
+          $apiResult = gh api user --hostname github.com 2>&1
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host ""
+            Write-Host "[FAIL] GitHub API access failed" -ForegroundColor Red
+            Write-Host $apiResult -ForegroundColor Red
+            exit 1
+          }
+
+          Write-Host "[OK] API access verified" -ForegroundColor Green
+
+          # Check repo access
+          Write-Host "Checking repository access..."
+          $repoResult = gh repo view $env:REPO --json name 2>&1
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host ""
+            Write-Host "[FAIL] Cannot access repository: $env:REPO" -ForegroundColor Red
+            Write-Host $repoResult -ForegroundColor Red
+            exit 1
+          }
+
+          Write-Host "[OK] Repository access verified: $env:REPO" -ForegroundColor Green
+          Write-Host ""
+          Write-Host "[OK] All authentication checks passed" -ForegroundColor Green
+
+      # ============================================
+      # 7. Run export script (fail-fast on errors)
       # ============================================
       - name: Sync VWare to VWare-User
         shell: pwsh
@@ -98,15 +221,19 @@ jobs:
           Write-Host "Running export script..."
           Write-Host "VWare-User path: $vwareUserPath"
 
-          .\Scripts\export-user-tools.ps1 -VWareUserPath $vwareUserPath -SkipValidation
+          # Run with CI flag for strict mode
+          .\Scripts\export-user-tools.ps1 -VWareUserPath $vwareUserPath -CI
 
-          if ($LASTEXITCODE -ne 0) {
-            Write-Error "Export script failed"
-            exit 1
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            Write-Host ""
+            Write-Host "Export script failed with exit code: $exitCode" -ForegroundColor Red
+            Write-Host "Exit codes: 10=prereq missing, 20=copy failure, 30=validation failure" -ForegroundColor Yellow
+            exit $exitCode
           }
 
       # ============================================
-      # 6. Build Crawler Lite
+      # 8. Build Crawler Lite
       # ============================================
       - name: Build Crawler Lite
         shell: pwsh
@@ -132,7 +259,6 @@ jobs:
             exit 1
           }
 
-          # Verify exe exists
           $exe = Get-ChildItem -Path publish -Filter "*.exe" | Select-Object -First 1
           if (-not $exe) {
             Write-Error "No executable found in publish directory"
@@ -142,7 +268,7 @@ jobs:
           Write-Host "Built: $($exe.Name) ($([math]::Round($exe.Length / 1MB, 2)) MB)"
 
       # ============================================
-      # 7. Build Calculator Lite
+      # 9. Build Calculator Lite
       # ============================================
       - name: Build Calculator Lite
         shell: pwsh
@@ -168,7 +294,6 @@ jobs:
             exit 1
           }
 
-          # Verify exe exists
           $exe = Get-ChildItem -Path publish -Filter "*.exe" | Select-Object -First 1
           if (-not $exe) {
             Write-Error "No executable found in publish directory"
@@ -178,15 +303,25 @@ jobs:
           Write-Host "Built: $($exe.Name) ($([math]::Round($exe.Length / 1MB, 2)) MB)"
 
       # ============================================
-      # 8. Package artifacts
+      # 10. Package artifacts with SHA256 checksums
       # ============================================
-      - name: Package artifacts
+      - name: Package artifacts with checksums
+        id: package
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
+          MIN_SIZE_MB: ${{ env.MIN_ASSET_SIZE_MB }}
         run: |
+          Write-Host "============================================"
+          Write-Host "  PACKAGING WITH CHECKSUMS"
+          Write-Host "============================================"
+          Write-Host ""
+
           $artifactsDir = Join-Path $env:GITHUB_WORKSPACE "artifacts"
           New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
+
+          $checksumLines = @()
+          $minSizeBytes = [int]$env:MIN_SIZE_MB * 1024 * 1024
 
           # Package Crawler Lite
           $crawlerDir = Join-Path $env:GITHUB_WORKSPACE "vware-user/tools/crawler-lite/publish"
@@ -194,25 +329,77 @@ jobs:
 
           Write-Host "Packaging Crawler Lite..."
           Compress-Archive -Path "$crawlerDir/*" -DestinationPath $crawlerZip -Force
-          Write-Host "Created: $crawlerZip ($([math]::Round((Get-Item $crawlerZip).Length / 1MB, 2)) MB)"
+
+          $crawlerInfo = Get-Item $crawlerZip
+          $crawlerHash = (Get-FileHash -Path $crawlerZip -Algorithm SHA256).Hash
+          $crawlerSizeMB = [math]::Round($crawlerInfo.Length / 1MB, 2)
+
+          Write-Host "  File: $($crawlerInfo.Name)"
+          Write-Host "  Size: $crawlerSizeMB MB ($($crawlerInfo.Length) bytes)"
+          Write-Host "  SHA256: $crawlerHash"
+
+          # Size threshold check
+          if ($crawlerInfo.Length -lt $minSizeBytes) {
+            Write-Error "Crawler Lite zip is below minimum size threshold ($env:MIN_SIZE_MB MB)"
+            Write-Error "Actual size: $crawlerSizeMB MB"
+            exit 1
+          }
+
+          $checksumLines += "$($crawlerInfo.Name)  $($crawlerInfo.Length)  $crawlerHash"
 
           # Package Calculator Lite
           $calcDir = Join-Path $env:GITHUB_WORKSPACE "vware-user/tools/calculator-lite/publish"
           $calcZip = Join-Path $artifactsDir "VWare-Calculator-Lite-win-x64.zip"
 
+          Write-Host ""
           Write-Host "Packaging Calculator Lite..."
           Compress-Archive -Path "$calcDir/*" -DestinationPath $calcZip -Force
-          Write-Host "Created: $calcZip ($([math]::Round((Get-Item $calcZip).Length / 1MB, 2)) MB)"
 
-          # List artifacts
-          Write-Host ""
-          Write-Host "Artifacts:"
-          Get-ChildItem $artifactsDir | ForEach-Object {
-            Write-Host "  - $($_.Name)"
+          $calcInfo = Get-Item $calcZip
+          $calcHash = (Get-FileHash -Path $calcZip -Algorithm SHA256).Hash
+          $calcSizeMB = [math]::Round($calcInfo.Length / 1MB, 2)
+
+          Write-Host "  File: $($calcInfo.Name)"
+          Write-Host "  Size: $calcSizeMB MB ($($calcInfo.Length) bytes)"
+          Write-Host "  SHA256: $calcHash"
+
+          # Size threshold check
+          if ($calcInfo.Length -lt $minSizeBytes) {
+            Write-Error "Calculator Lite zip is below minimum size threshold ($env:MIN_SIZE_MB MB)"
+            Write-Error "Actual size: $calcSizeMB MB"
+            exit 1
           }
 
+          $checksumLines += "$($calcInfo.Name)  $($calcInfo.Length)  $calcHash"
+
+          # Write checksums file
+          $checksumFile = Join-Path $artifactsDir "checksums.txt"
+          $checksumContent = @"
+          # VWare-User Release Checksums
+          # Generated: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss UTC")
+          # Version: $env:VERSION
+          #
+          # Format: filename  size_bytes  sha256
+          #
+
+          $($checksumLines -join "`n")
+          "@
+
+          $checksumContent | Set-Content -Path $checksumFile -Encoding UTF8
+          Write-Host ""
+          Write-Host "Checksums written to: checksums.txt"
+
+          # Output for later steps
+          echo "CRAWLER_SIZE=$($crawlerInfo.Length)" >> $env:GITHUB_OUTPUT
+          echo "CRAWLER_HASH=$crawlerHash" >> $env:GITHUB_OUTPUT
+          echo "CALC_SIZE=$($calcInfo.Length)" >> $env:GITHUB_OUTPUT
+          echo "CALC_HASH=$calcHash" >> $env:GITHUB_OUTPUT
+
+          Write-Host ""
+          Write-Host "[OK] All artifacts packaged and checksums generated" -ForegroundColor Green
+
       # ============================================
-      # 9. Commit and push to VWare-User
+      # 11. Commit and push to VWare-User
       # ============================================
       - name: Commit and push to VWare-User
         shell: pwsh
@@ -220,21 +407,17 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
-          # Configure git
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # Check for changes
           $status = git status --porcelain
           if (-not $status) {
             Write-Host "No changes to commit"
           } else {
-            # Stage all changes except publish directories
             git add -A
             git reset -- tools/crawler-lite/publish/
             git reset -- tools/calculator-lite/publish/
 
-            # Commit
             git commit -m "Sync from VWare v$env:VERSION"
 
             if ($LASTEXITCODE -ne 0) {
@@ -242,7 +425,6 @@ jobs:
               exit 1
             }
 
-            # Push
             Write-Host "Pushing to VWare-User main..."
             git push origin main
 
@@ -253,7 +435,7 @@ jobs:
           }
 
       # ============================================
-      # 10. Create and push tags
+      # 12. Create tags (no --force, collision already checked)
       # ============================================
       - name: Create tags in VWare-User
         shell: pwsh
@@ -266,21 +448,19 @@ jobs:
 
           Write-Host "Creating tags..."
 
-          # Create tags (force to allow re-runs)
-          git tag -f $crawlerTag
-          git tag -f $calcTag
+          git tag $crawlerTag
+          git tag $calcTag
 
-          # Push tags
           Write-Host "Pushing tags..."
-          git push origin $crawlerTag --force
-          git push origin $calcTag --force
+          git push origin $crawlerTag
+          git push origin $calcTag
 
           Write-Host "Tags created:"
           Write-Host "  - $crawlerTag"
           Write-Host "  - $calcTag"
 
       # ============================================
-      # 11. Create GitHub releases
+      # 13. Create Crawler Lite release with checksums
       # ============================================
       - name: Create Crawler Lite release
         shell: pwsh
@@ -288,14 +468,22 @@ jobs:
           GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
+          CRAWLER_HASH: ${{ steps.package.outputs.CRAWLER_HASH }}
+          CRAWLER_SIZE: ${{ steps.package.outputs.CRAWLER_SIZE }}
         run: |
           $tag = "crawler-lite-v$env:VERSION"
           $zipPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/VWare-Crawler-Lite-win-x64.zip"
+          $checksumPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/checksums.txt"
+          $sizeMB = [math]::Round([int]$env:CRAWLER_SIZE / 1MB, 2)
 
           $releaseNotes = @"
           ## VWare Crawler Lite v$env:VERSION
 
           Lightweight supplier price crawler with SQLite storage.
+
+          ### Download
+          - **Size:** $sizeMB MB
+          - **SHA256:** ``$env:CRAWLER_HASH``
 
           ### Installation
           1. Download and extract the zip file
@@ -303,51 +491,55 @@ jobs:
           3. Configure ``input/suppliers.json``
           4. Run: ``.\VWare-Crawler-Lite.exe``
 
-          ### What's New
-          Synced from VWare v$env:VERSION
+          ### Verify Download
+          ``````powershell
+          (Get-FileHash VWare-Crawler-Lite-win-x64.zip -Algorithm SHA256).Hash -eq "$env:CRAWLER_HASH"
+          ``````
 
           ---
           *Self-contained Windows x64 executable - no dependencies required.*
+          *Synced from VWare v$env:VERSION*
           "@
 
           Write-Host "Creating release: $tag"
 
-          # Check if release exists
-          $existing = gh release view $tag --repo $env:REPO 2>&1
-
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release exists, updating..."
-            gh release upload $tag $zipPath --repo $env:REPO --clobber
-            gh release edit $tag --repo $env:REPO --notes $releaseNotes
-          } else {
-            Write-Host "Creating new release..."
-            gh release create $tag $zipPath `
-              --repo $env:REPO `
-              --title "Crawler Lite v$env:VERSION" `
-              --notes $releaseNotes
-          }
+          gh release create $tag $zipPath $checksumPath `
+            --repo $env:REPO `
+            --title "Crawler Lite v$env:VERSION" `
+            --notes $releaseNotes
 
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Failed to create/update release"
+            Write-Error "Failed to create release"
             exit 1
           }
 
-          Write-Host "Release created/updated: $tag"
+          Write-Host "Release created: $tag"
 
+      # ============================================
+      # 14. Create Calculator Lite release with checksums
+      # ============================================
       - name: Create Calculator Lite release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
+          CALC_HASH: ${{ steps.package.outputs.CALC_HASH }}
+          CALC_SIZE: ${{ steps.package.outputs.CALC_SIZE }}
         run: |
           $tag = "calculator-lite-v$env:VERSION"
           $zipPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/VWare-Calculator-Lite-win-x64.zip"
+          $checksumPath = Join-Path $env:GITHUB_WORKSPACE "artifacts/checksums.txt"
+          $sizeMB = [math]::Round([int]$env:CALC_SIZE / 1MB, 2)
 
           $releaseNotes = @"
           ## VWare Calculator Lite v$env:VERSION
 
           Price calculator for SnappShop with BuyBox optimization.
+
+          ### Download
+          - **Size:** $sizeMB MB
+          - **SHA256:** ``$env:CALC_HASH``
 
           ### Installation
           1. Download and extract the zip file
@@ -355,39 +547,32 @@ jobs:
           3. Configure ``input/config.json`` and ``input/products-map.json``
           4. Run: ``.\VWare-Calculator-Lite.exe --dry-run``
 
-          ### What's New
-          Synced from VWare v$env:VERSION
+          ### Verify Download
+          ``````powershell
+          (Get-FileHash VWare-Calculator-Lite-win-x64.zip -Algorithm SHA256).Hash -eq "$env:CALC_HASH"
+          ``````
 
           ---
           *Self-contained Windows x64 executable - no dependencies required.*
+          *Synced from VWare v$env:VERSION*
           "@
 
           Write-Host "Creating release: $tag"
 
-          # Check if release exists
-          $existing = gh release view $tag --repo $env:REPO 2>&1
-
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Release exists, updating..."
-            gh release upload $tag $zipPath --repo $env:REPO --clobber
-            gh release edit $tag --repo $env:REPO --notes $releaseNotes
-          } else {
-            Write-Host "Creating new release..."
-            gh release create $tag $zipPath `
-              --repo $env:REPO `
-              --title "Calculator Lite v$env:VERSION" `
-              --notes $releaseNotes
-          }
+          gh release create $tag $zipPath $checksumPath `
+            --repo $env:REPO `
+            --title "Calculator Lite v$env:VERSION" `
+            --notes $releaseNotes
 
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Failed to create/update release"
+            Write-Error "Failed to create release"
             exit 1
           }
 
-          Write-Host "Release created/updated: $tag"
+          Write-Host "Release created: $tag"
 
       # ============================================
-      # 12. Validate releases
+      # 15. Validate releases with size verification
       # ============================================
       - name: Validate releases
         shell: pwsh
@@ -395,40 +580,83 @@ jobs:
           GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
+          EXPECTED_CRAWLER_SIZE: ${{ steps.package.outputs.CRAWLER_SIZE }}
+          EXPECTED_CALC_SIZE: ${{ steps.package.outputs.CALC_SIZE }}
+          MIN_SIZE_MB: ${{ env.MIN_ASSET_SIZE_MB }}
         run: |
-          Write-Host "Validating releases..."
+          Write-Host "============================================"
+          Write-Host "  RELEASE VALIDATION"
+          Write-Host "============================================"
           Write-Host ""
 
           $success = $true
+          $minSizeBytes = [int]$env:MIN_SIZE_MB * 1024 * 1024
 
           # Validate Crawler Lite release
           $crawlerTag = "crawler-lite-v$env:VERSION"
-          $crawlerAssets = gh release view $crawlerTag --repo $env:REPO --json assets -q '.assets[].name' 2>&1
+          Write-Host "Validating: $crawlerTag"
+
+          $crawlerRelease = gh release view $crawlerTag --repo $env:REPO --json assets 2>&1 | ConvertFrom-Json
 
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Crawler Lite release not found: $crawlerTag"
-            $success = $false
-          } elseif ($crawlerAssets -notcontains "VWare-Crawler-Lite-win-x64.zip") {
-            Write-Error "Crawler Lite asset missing"
+            Write-Error "  [FAIL] Release not found: $crawlerTag"
             $success = $false
           } else {
-            Write-Host "[OK] Crawler Lite release: $crawlerTag"
-            Write-Host "     Assets: $crawlerAssets"
+            $crawlerZip = $crawlerRelease.assets | Where-Object { $_.name -eq "VWare-Crawler-Lite-win-x64.zip" }
+            $crawlerChecksum = $crawlerRelease.assets | Where-Object { $_.name -eq "checksums.txt" }
+
+            if (-not $crawlerZip) {
+              Write-Error "  [FAIL] Asset missing: VWare-Crawler-Lite-win-x64.zip"
+              $success = $false
+            } elseif ($crawlerZip.size -lt $minSizeBytes) {
+              Write-Error "  [FAIL] Asset size below threshold: $($crawlerZip.size) bytes < $minSizeBytes bytes"
+              $success = $false
+            } elseif ($crawlerZip.size -ne [int]$env:EXPECTED_CRAWLER_SIZE) {
+              Write-Error "  [FAIL] Asset size mismatch: $($crawlerZip.size) != $env:EXPECTED_CRAWLER_SIZE"
+              $success = $false
+            } else {
+              Write-Host "  [OK] VWare-Crawler-Lite-win-x64.zip ($($crawlerZip.size) bytes)" -ForegroundColor Green
+            }
+
+            if (-not $crawlerChecksum) {
+              Write-Host "  [WARN] checksums.txt not attached" -ForegroundColor Yellow
+            } else {
+              Write-Host "  [OK] checksums.txt attached" -ForegroundColor Green
+            }
           }
 
           # Validate Calculator Lite release
           $calcTag = "calculator-lite-v$env:VERSION"
-          $calcAssets = gh release view $calcTag --repo $env:REPO --json assets -q '.assets[].name' 2>&1
+          Write-Host ""
+          Write-Host "Validating: $calcTag"
+
+          $calcRelease = gh release view $calcTag --repo $env:REPO --json assets 2>&1 | ConvertFrom-Json
 
           if ($LASTEXITCODE -ne 0) {
-            Write-Error "Calculator Lite release not found: $calcTag"
-            $success = $false
-          } elseif ($calcAssets -notcontains "VWare-Calculator-Lite-win-x64.zip") {
-            Write-Error "Calculator Lite asset missing"
+            Write-Error "  [FAIL] Release not found: $calcTag"
             $success = $false
           } else {
-            Write-Host "[OK] Calculator Lite release: $calcTag"
-            Write-Host "     Assets: $calcAssets"
+            $calcZip = $calcRelease.assets | Where-Object { $_.name -eq "VWare-Calculator-Lite-win-x64.zip" }
+            $calcChecksum = $calcRelease.assets | Where-Object { $_.name -eq "checksums.txt" }
+
+            if (-not $calcZip) {
+              Write-Error "  [FAIL] Asset missing: VWare-Calculator-Lite-win-x64.zip"
+              $success = $false
+            } elseif ($calcZip.size -lt $minSizeBytes) {
+              Write-Error "  [FAIL] Asset size below threshold: $($calcZip.size) bytes < $minSizeBytes bytes"
+              $success = $false
+            } elseif ($calcZip.size -ne [int]$env:EXPECTED_CALC_SIZE) {
+              Write-Error "  [FAIL] Asset size mismatch: $($calcZip.size) != $env:EXPECTED_CALC_SIZE"
+              $success = $false
+            } else {
+              Write-Host "  [OK] VWare-Calculator-Lite-win-x64.zip ($($calcZip.size) bytes)" -ForegroundColor Green
+            }
+
+            if (-not $calcChecksum) {
+              Write-Host "  [WARN] checksums.txt not attached" -ForegroundColor Yellow
+            } else {
+              Write-Host "  [OK] checksums.txt attached" -ForegroundColor Green
+            }
           }
 
           Write-Host ""
@@ -438,9 +666,9 @@ jobs:
             exit 1
           }
 
-          Write-Host "============================================"
-          Write-Host "  Publishing Complete!"
-          Write-Host "============================================"
+          Write-Host "============================================" -ForegroundColor Green
+          Write-Host "  PUBLISHING COMPLETE" -ForegroundColor Green
+          Write-Host "============================================" -ForegroundColor Green
           Write-Host ""
           Write-Host "Releases created in VWare-User:"
           Write-Host "  - https://github.com/$env:REPO/releases/tag/$crawlerTag"

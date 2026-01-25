@@ -10,8 +10,15 @@
 
     This script:
     1. Copies diagnose.ps1 from main VWare to VWare-User/scripts/
-    2. Optionally copies built executables
-    3. Validates no unique functionality exists in VWare-User
+    2. Copies VWare.Diagnostics shared library
+    3. Optionally copies built executables
+    4. Validates no unique functionality exists in VWare-User
+
+    EXIT CODES:
+      0  - Success
+      10 - Prerequisite missing (source/target paths not found)
+      20 - Copy/export failure
+      30 - Unexpected files in target (validation failure)
 
 .PARAMETER VWareUserPath
     Path to VWare-User repository. Default: sibling directory ../VWare-User
@@ -22,11 +29,15 @@
 .PARAMETER CI
     Run in CI mode (minimal output, strict error handling)
 
+.PARAMETER AllowedPaths
+    Comma-separated list of path prefixes allowed to change in VWare-User.
+    Used in CI to validate only expected paths are modified.
+
 .EXAMPLE
     .\Scripts\export-user-tools.ps1
 
 .EXAMPLE
-    .\Scripts\export-user-tools.ps1 -VWareUserPath "C:\repos\VWare-User"
+    .\Scripts\export-user-tools.ps1 -VWareUserPath "C:\repos\VWare-User" -CI
 
 .NOTES
     SOURCE OF TRUTH: Main VWare monorepo
@@ -37,8 +48,15 @@ param(
     [string]$VWareUserPath,
     [switch]$SkipValidation,
     [switch]$CopyBuiltExecutables,
-    [switch]$CI
+    [switch]$CI,
+    [string]$AllowedPaths = "scripts/,shared/,README.md"
 )
+
+# Exit codes
+$EXIT_SUCCESS = 0
+$EXIT_PREREQ_MISSING = 10
+$EXIT_COPY_FAILURE = 20
+$EXIT_VALIDATION_FAILURE = 30
 
 $ErrorActionPreference = 'Stop'
 
@@ -64,22 +82,23 @@ Write-Host "Source (VWare):     $VWareRoot"
 Write-Host "Target (VWare-User): $VWareUserPath"
 Write-Host ""
 
-# Validate paths
+# Validate paths (EXIT_PREREQ_MISSING = 10)
 if (-not (Test-Path $VWareRoot)) {
     Write-Error "VWare root not found: $VWareRoot"
-    exit 1
+    exit $EXIT_PREREQ_MISSING
 }
 
 if (-not (Test-Path $VWareUserPath)) {
     Write-Error "VWare-User not found: $VWareUserPath"
     Write-Host "Expected VWare-User to be at: $VWareUserPath" -ForegroundColor Yellow
     Write-Host "Use -VWareUserPath to specify a different location." -ForegroundColor Yellow
-    exit 1
+    exit $EXIT_PREREQ_MISSING
 }
 
 # Track what we export
 $ExportedFiles = @()
 $SkippedFiles = @()
+$CopyErrors = @()
 
 # === Export diagnose.ps1 ===
 Write-Host "Exporting diagnose.ps1..." -ForegroundColor Yellow
@@ -88,15 +107,21 @@ $SourceDiagnose = Join-Path $VWareRoot "Scripts\diagnose.ps1"
 $TargetDiagnose = Join-Path $VWareUserPath "scripts\diagnose.ps1"
 
 if (Test-Path $SourceDiagnose) {
-    # Ensure target directory exists
-    $TargetDir = Split-Path $TargetDiagnose -Parent
-    if (-not (Test-Path $TargetDir)) {
-        New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
-    }
+    try {
+        # Ensure target directory exists
+        $TargetDir = Split-Path $TargetDiagnose -Parent
+        if (-not (Test-Path $TargetDir)) {
+            New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+        }
 
-    Copy-Item -Path $SourceDiagnose -Destination $TargetDiagnose -Force
-    $ExportedFiles += "scripts/diagnose.ps1"
-    Write-Host "  [OK] diagnose.ps1" -ForegroundColor Green
+        Copy-Item -Path $SourceDiagnose -Destination $TargetDiagnose -Force
+        $ExportedFiles += "scripts/diagnose.ps1"
+        Write-Host "  [OK] diagnose.ps1" -ForegroundColor Green
+    }
+    catch {
+        $CopyErrors += "diagnose.ps1: $_"
+        Write-Host "  [FAIL] diagnose.ps1: $_" -ForegroundColor Red
+    }
 }
 else {
     Write-Host "  [SKIP] diagnose.ps1 not found in source" -ForegroundColor Yellow
@@ -111,27 +136,33 @@ $SourceDiagnosticsDir = Join-Path $VWareRoot "Shared\VWare.Diagnostics"
 $TargetDiagnosticsDir = Join-Path $VWareUserPath "shared\VWare.Diagnostics"
 
 if (Test-Path $SourceDiagnosticsDir) {
-    # Create target directory
-    if (-not (Test-Path $TargetDiagnosticsDir)) {
-        New-Item -ItemType Directory -Path $TargetDiagnosticsDir -Force | Out-Null
-    }
-
-    # Copy all .cs files and .csproj
-    $FilesToCopy = Get-ChildItem -Path $SourceDiagnosticsDir -Recurse -Include "*.cs", "*.csproj" |
-        Where-Object { $_.FullName -notmatch "\\obj\\" -and $_.FullName -notmatch "\\bin\\" }
-
-    foreach ($File in $FilesToCopy) {
-        $RelativePath = $File.FullName.Substring($SourceDiagnosticsDir.Length + 1)
-        $TargetPath = Join-Path $TargetDiagnosticsDir $RelativePath
-        $TargetFileDir = Split-Path $TargetPath -Parent
-
-        if (-not (Test-Path $TargetFileDir)) {
-            New-Item -ItemType Directory -Path $TargetFileDir -Force | Out-Null
+    try {
+        # Create target directory
+        if (-not (Test-Path $TargetDiagnosticsDir)) {
+            New-Item -ItemType Directory -Path $TargetDiagnosticsDir -Force | Out-Null
         }
 
-        Copy-Item -Path $File.FullName -Destination $TargetPath -Force
-        $ExportedFiles += "shared/VWare.Diagnostics/$RelativePath"
-        Write-Host "  [OK] VWare.Diagnostics/$RelativePath" -ForegroundColor Green
+        # Copy all .cs files and .csproj
+        $FilesToCopy = Get-ChildItem -Path $SourceDiagnosticsDir -Recurse -Include "*.cs", "*.csproj" |
+            Where-Object { $_.FullName -notmatch "\\obj\\" -and $_.FullName -notmatch "\\bin\\" }
+
+        foreach ($File in $FilesToCopy) {
+            $RelativePath = $File.FullName.Substring($SourceDiagnosticsDir.Length + 1)
+            $TargetPath = Join-Path $TargetDiagnosticsDir $RelativePath
+            $TargetFileDir = Split-Path $TargetPath -Parent
+
+            if (-not (Test-Path $TargetFileDir)) {
+                New-Item -ItemType Directory -Path $TargetFileDir -Force | Out-Null
+            }
+
+            Copy-Item -Path $File.FullName -Destination $TargetPath -Force
+            $ExportedFiles += "shared/VWare.Diagnostics/$RelativePath"
+            Write-Host "  [OK] VWare.Diagnostics/$RelativePath" -ForegroundColor Green
+        }
+    }
+    catch {
+        $CopyErrors += "VWare.Diagnostics: $_"
+        Write-Host "  [FAIL] VWare.Diagnostics: $_" -ForegroundColor Red
     }
 }
 else {
@@ -145,35 +176,109 @@ if ($CopyBuiltExecutables) {
     Write-Host "Exporting built executables..." -ForegroundColor Yellow
 
     # Crawler Service
-    $CrawlerExe = Join-Path $VWareRoot "Client\VWare.Crawler.Service\bin\Release\net9.0\win-x64\publish\*"
+    $CrawlerPublishDir = Join-Path $VWareRoot "Client\VWare.Crawler.Service\bin\Release\net9.0\win-x64\publish"
     $CrawlerTarget = Join-Path $VWareUserPath "tools\crawler-lite\dist"
 
-    if (Test-Path (Join-Path $VWareRoot "Client\VWare.Crawler.Service\bin\Release\net9.0\win-x64\publish")) {
-        if (-not (Test-Path $CrawlerTarget)) {
-            New-Item -ItemType Directory -Path $CrawlerTarget -Force | Out-Null
+    if (Test-Path $CrawlerPublishDir) {
+        try {
+            if (-not (Test-Path $CrawlerTarget)) {
+                New-Item -ItemType Directory -Path $CrawlerTarget -Force | Out-Null
+            }
+            Copy-Item -Path "$CrawlerPublishDir\*" -Destination $CrawlerTarget -Recurse -Force
+            $ExportedFiles += "tools/crawler-lite/dist/*"
+            Write-Host "  [OK] Crawler Service executables" -ForegroundColor Green
         }
-        Copy-Item -Path $CrawlerExe -Destination $CrawlerTarget -Recurse -Force
-        $ExportedFiles += "tools/crawler-lite/dist/*"
-        Write-Host "  [OK] Crawler Service executables" -ForegroundColor Green
+        catch {
+            $CopyErrors += "Crawler executables: $_"
+            Write-Host "  [FAIL] Crawler executables: $_" -ForegroundColor Red
+        }
     }
     else {
         Write-Host "  [SKIP] Crawler Service not built (run: dotnet publish -c Release)" -ForegroundColor Yellow
     }
 
     # Calculator Service
-    $CalculatorExe = Join-Path $VWareRoot "Client\VWare.Calculator.Service\bin\Release\net9.0\win-x64\publish\*"
+    $CalculatorPublishDir = Join-Path $VWareRoot "Client\VWare.Calculator.Service\bin\Release\net9.0\win-x64\publish"
     $CalculatorTarget = Join-Path $VWareUserPath "tools\calculator-lite\build"
 
-    if (Test-Path (Join-Path $VWareRoot "Client\VWare.Calculator.Service\bin\Release\net9.0\win-x64\publish")) {
-        if (-not (Test-Path $CalculatorTarget)) {
-            New-Item -ItemType Directory -Path $CalculatorTarget -Force | Out-Null
+    if (Test-Path $CalculatorPublishDir) {
+        try {
+            if (-not (Test-Path $CalculatorTarget)) {
+                New-Item -ItemType Directory -Path $CalculatorTarget -Force | Out-Null
+            }
+            Copy-Item -Path "$CalculatorPublishDir\*" -Destination $CalculatorTarget -Recurse -Force
+            $ExportedFiles += "tools/calculator-lite/build/*"
+            Write-Host "  [OK] Calculator Service executables" -ForegroundColor Green
         }
-        Copy-Item -Path $CalculatorExe -Destination $CalculatorTarget -Recurse -Force
-        $ExportedFiles += "tools/calculator-lite/build/*"
-        Write-Host "  [OK] Calculator Service executables" -ForegroundColor Green
+        catch {
+            $CopyErrors += "Calculator executables: $_"
+            Write-Host "  [FAIL] Calculator executables: $_" -ForegroundColor Red
+        }
     }
     else {
         Write-Host "  [SKIP] Calculator Service not built (run: dotnet publish -c Release)" -ForegroundColor Yellow
+    }
+}
+
+# Check for copy errors (EXIT_COPY_FAILURE = 20)
+if ($CopyErrors.Count -gt 0) {
+    Write-Host ""
+    Write-Host "COPY ERRORS:" -ForegroundColor Red
+    foreach ($err in $CopyErrors) {
+        Write-Host "  - $err" -ForegroundColor Red
+    }
+    exit $EXIT_COPY_FAILURE
+}
+
+# === CI Mode: Validate only expected paths changed ===
+if ($CI -and $AllowedPaths) {
+    Write-Host ""
+    Write-Host "Validating changes are in allowed paths..." -ForegroundColor Yellow
+
+    Push-Location $VWareUserPath
+    try {
+        $changedFiles = git status --porcelain 2>$null
+        if ($changedFiles) {
+            $allowedPrefixes = $AllowedPaths -split ','
+            $unexpectedChanges = @()
+
+            foreach ($line in $changedFiles -split "`n") {
+                if ($line -match '^\s*[MADRCU\?]+\s+(.+)$') {
+                    $filePath = $Matches[1].Trim().Trim('"')
+                    $isAllowed = $false
+
+                    foreach ($prefix in $allowedPrefixes) {
+                        if ($filePath -like "$prefix*") {
+                            $isAllowed = $true
+                            break
+                        }
+                    }
+
+                    if (-not $isAllowed) {
+                        $unexpectedChanges += $filePath
+                    }
+                }
+            }
+
+            if ($unexpectedChanges.Count -gt 0) {
+                Write-Host ""
+                Write-Host "UNEXPECTED CHANGES DETECTED:" -ForegroundColor Red
+                foreach ($f in $unexpectedChanges) {
+                    Write-Host "  - $f" -ForegroundColor Red
+                }
+                Write-Host ""
+                Write-Host "Allowed path prefixes: $AllowedPaths" -ForegroundColor Yellow
+                exit $EXIT_VALIDATION_FAILURE
+            }
+
+            Write-Host "  [OK] All changes in allowed paths" -ForegroundColor Green
+        }
+        else {
+            Write-Host "  [OK] No changes detected" -ForegroundColor Green
+        }
+    }
+    finally {
+        Pop-Location
     }
 }
 
@@ -247,4 +352,4 @@ Write-Host "          VWare-User is a distribution mirror only." -ForegroundColo
 Write-Host ""
 
 # Exit with success
-exit 0
+exit $EXIT_SUCCESS
