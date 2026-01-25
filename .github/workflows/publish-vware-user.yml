@@ -81,7 +81,7 @@ jobs:
       - name: Clone VWare-User
         shell: pwsh
         env:
-          VWARE_USER_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          VWARE_USER_TOKEN: ${{ secrets.VWARE_USER_PUBLISHING_TOKEN }}
           REPO: ${{ env.VWARE_USER_REPO }}
         run: |
           $repoUrl = "https://x-access-token:$env:VWARE_USER_TOKEN@github.com/$env:REPO.git"
@@ -158,7 +158,7 @@ jobs:
       - name: Validate GitHub authentication
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUBLISHING_TOKEN }}
           REPO: ${{ env.VWARE_USER_REPO }}
         run: |
           Write-Host "============================================"
@@ -175,7 +175,7 @@ jobs:
             Write-Host "[FAIL] GitHub authentication failed" -ForegroundColor Red
             Write-Host $authStatus -ForegroundColor Red
             Write-Host ""
-            Write-Host "Ensure VWARE_USER_PUSH_TOKEN secret is set correctly." -ForegroundColor Yellow
+            Write-Host "Ensure VWARE_USER_PUBLISHING_TOKEN secret is set correctly." -ForegroundColor Yellow
             exit 1
           }
 
@@ -465,7 +465,7 @@ jobs:
       - name: Create Crawler Lite release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUBLISHING_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
           CRAWLER_HASH: ${{ steps.package.outputs.CRAWLER_HASH }}
@@ -521,7 +521,7 @@ jobs:
       - name: Create Calculator Lite release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUBLISHING_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
           CALC_HASH: ${{ steps.package.outputs.CALC_HASH }}
@@ -577,7 +577,7 @@ jobs:
       - name: Validate releases
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.VWARE_USER_PUSH_TOKEN }}
+          GH_TOKEN: ${{ secrets.VWARE_USER_PUBLISHING_TOKEN }}
           VERSION: ${{ steps.version.outputs.VERSION }}
           REPO: ${{ env.VWARE_USER_REPO }}
           EXPECTED_CRAWLER_SIZE: ${{ steps.package.outputs.CRAWLER_SIZE }}
