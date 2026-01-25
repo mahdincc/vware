@@ -1,0 +1,24 @@
+{
+  "status": true,
+  "data": {
+    "product_id": "prod-missing",
+    "variants": [
+      {
+        "variation_id": "var-001",
+        "vendor": [
+          {
+            "vendor_product_info_id": "vpi-missing-001",
+            "vendor_id": "vendor-unknown",
+            "price": 750000,
+            "stock": 2
+          },
+          {
+            "vendor_id": "vendor-no-vpi",
+            "price": 800000,
+            "stock": 1
+          }
+        ]
+      }
+    ]
+  }
+}

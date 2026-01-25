@@ -1,0 +1,28 @@
+{
+  "status": true,
+  "data": {
+    "product_id": "prod-minimal",
+    "vendors": [
+      { "id": "vendor-001", "title": "Simple Store" }
+    ],
+    "warranties": [],
+    "configurable_attribute": [],
+    "variants": [
+      {
+        "variation_id": "var-001",
+        "attribute_ids": [],
+        "vendor": [
+          {
+            "vendor_product_info_id": "vpi-minimal-001",
+            "vendor_id": "vendor-001",
+            "price": 500000,
+            "stock": 5,
+            "shipment": {
+              "normal": { "enabled": true }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

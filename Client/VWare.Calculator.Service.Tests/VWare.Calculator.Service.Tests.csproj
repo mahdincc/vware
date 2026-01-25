@@ -21,4 +21,10 @@
     <ProjectReference Include="..\\VWare.Calculator.Service\\VWare.Calculator.Service.csproj" />
   </ItemGroup>
 
+  <!-- Copy test fixtures to output directory -->
+  <ItemGroup>
+    <None Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Golden\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,23 @@
+{
+  "testId": "GOLD-001",
+  "description": "Standard BuyBox win scenario - VWare can undercut competitor",
+  "input": {
+    "productKey": {
+      "snappShopProductId": "prod-001",
+      "colorName": null,
+      "variationId": null
+    },
+    "purchaseCost": 500000,
+    "snapshotFixturePath": "full_product.json"
+  },
+  "expected": {
+    "success": true,
+    "reason": "Success",
+    "canWinBuyBox": true,
+    "recommendedPrice": 945000,
+    "minProfitPrice": 701000,
+    "winnerVendorId": "vendor-001",
+    "winnerPrice": 950000,
+    "filteredOffersCount": 4
+  }
+}

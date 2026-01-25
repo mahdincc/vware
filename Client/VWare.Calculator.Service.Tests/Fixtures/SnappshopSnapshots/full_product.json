@@ -1,0 +1,104 @@
+{
+  "status": true,
+  "data": {
+    "product_id": "prod-001",
+    "title": "Test Product",
+    "vendors": [
+      { "id": "vendor-001", "title": "Competitor Store A", "title_en": "Competitor A" },
+      { "id": "vendor-002", "title": "Competitor Store B", "title_en": "Competitor B" },
+      { "id": "vware-001", "title": "کوییک سل", "title_en": "QuickSell" }
+    ],
+    "warranties": [
+      { "id": "warranty-18", "name": "گارانتی 18 ماهه", "duration": "18 ماه" },
+      { "id": "warranty-12", "name": "گارانتی 12 ماهه", "duration": "12 ماه" }
+    ],
+    "configurable_attribute": [
+      {
+        "type": "color",
+        "value": { "id": "color-black", "title": "مشکی" }
+      },
+      {
+        "type": "color",
+        "value": { "id": "color-blue", "title": "آبی" }
+      }
+    ],
+    "variants": [
+      {
+        "variation_id": "var-001",
+        "attribute_ids": [
+          { "attribute_value_id": "color-black" }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "vpi-001",
+            "vendor_id": "vendor-001",
+            "price": 1000000,
+            "special_price": 950000,
+            "special_price_percent_discount": 5,
+            "stock": 10,
+            "vendor_rate": "good",
+            "warranty_id": "warranty-18",
+            "shipment": {
+              "asap": { "enabled": true },
+              "normal": { "enabled": true },
+              "fbm": { "enabled": false, "fbm_percent": 0 }
+            }
+          },
+          {
+            "vendor_product_info_id": "vpi-002",
+            "vendor_id": "vendor-002",
+            "price": 1100000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "stock": 5,
+            "vendor_rate": "very-good",
+            "warranty_id": "warranty-12",
+            "shipment": {
+              "asap": { "enabled": false },
+              "normal": { "enabled": true },
+              "fbm": { "enabled": true, "fbm_percent": 50 }
+            }
+          },
+          {
+            "vendor_product_info_id": "vpi-003",
+            "vendor_id": "vware-001",
+            "price": 1050000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "stock": 20,
+            "vendor_rate": "excellent",
+            "warranty_id": "warranty-18",
+            "shipment": {
+              "asap": { "enabled": true },
+              "normal": { "enabled": true },
+              "fbm": { "enabled": true, "fbm_percent": 80 }
+            }
+          }
+        ]
+      },
+      {
+        "variation_id": "var-002",
+        "attribute_ids": [
+          { "attribute_value_id": "color-blue" }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "vpi-004",
+            "vendor_id": "vendor-001",
+            "price": 1020000,
+            "special_price": 0,
+            "special_price_percent_discount": 0,
+            "stock": 3,
+            "vendor_rate": "good",
+            "warranty_id": "warranty-18",
+            "shipment": {
+              "asap": { "enabled": false },
+              "normal": { "enabled": true },
+              "fbm": { "enabled": false, "fbm_percent": 0 }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
