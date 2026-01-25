@@ -258,6 +258,12 @@ namespace VWare.Crawler.Service.Configuration
         public string? SitemapFile { get; set; }
 
         /// <summary>
+        /// Comma-separated list of sitemap files for building reference index.
+        /// Alternative to --sitemap-file for multi-file scenarios.
+        /// </summary>
+        public string? SitemapFiles { get; set; }
+
+        /// <summary>
         /// Build Zitro reference index from sitemap file.
         /// </summary>
         public bool BuildZitroReference { get; set; }
@@ -316,6 +322,21 @@ namespace VWare.Crawler.Service.Configuration
         /// Fill GooshiOnline links in CSV by matching SnappShop products.
         /// </summary>
         public bool FillGooshiOnlineLinks { get; set; }
+
+        /// <summary>
+        /// Validate link matcher against manually filled links in CSV.
+        /// </summary>
+        public bool ValidateLinkMatcher { get; set; }
+
+        /// <summary>
+        /// Supplier to validate (Kalatik, Kalamik, Lipak, GooshiOnline, Zitro, or "all").
+        /// </summary>
+        public string? ValidateSupplier { get; set; }
+
+        /// <summary>
+        /// Generate health diagnostics report for troubleshooting.
+        /// </summary>
+        public bool Health { get; set; }
 
         public static CrawlCliOptions Parse(string[] args)
         {
@@ -721,6 +742,12 @@ namespace VWare.Crawler.Service.Configuration
                     continue;
                 }
 
+                if (string.Equals(arg, "--sitemap-files", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.SitemapFiles = args[++i];
+                    continue;
+                }
+
                 if (string.Equals(arg, "--build-zitro-ref", StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(arg, "--buildzitroref", StringComparison.OrdinalIgnoreCase))
                 {
@@ -802,6 +829,25 @@ namespace VWare.Crawler.Service.Configuration
                     string.Equals(arg, "--fillgooshionlinelinks", StringComparison.OrdinalIgnoreCase))
                 {
                     options.FillGooshiOnlineLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--validate-linkmatcher", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--validatelinkmatcher", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.ValidateLinkMatcher = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--validate-supplier", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.ValidateSupplier = args[++i];
+                    continue;
+                }
+
+                if (string.Equals(arg, "--health", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Health = true;
                     continue;
                 }
             }

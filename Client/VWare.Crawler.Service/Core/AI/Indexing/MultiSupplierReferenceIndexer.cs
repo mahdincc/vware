@@ -27,6 +27,11 @@ public class MultiSupplierProduct
     public int? StorageGb { get; set; }
     public int? RamGb { get; set; }
 
+    /// <summary>
+    /// Indicates if this product is from a third-party/knockoff brand (e.g., Zilot, Hoco).
+    /// </summary>
+    public bool IsThirdPartyBrand { get; set; }
+
     public List<string> SearchTokens { get; set; } = new();
     public DateTime IndexedAt { get; set; } = DateTime.UtcNow;
 }
@@ -139,6 +144,25 @@ public class MultiSupplierReferenceIndexer
         ["Edifier"] = new[] { "ادیفایر", "edifier" },
         ["Havit"] = new[] { "هویت", "havit" },
         ["Coolpad"] = new[] { "کولپد", "coolpad", "coolcold" },
+    };
+
+    /// <summary>
+    /// Third-party/knockoff brands that should not match main brand products.
+    /// These are brands that make similar-looking products (e.g., "Zilot AirPods").
+    /// </summary>
+    private static readonly HashSet<string> ThirdPartyBrands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Zilot", "زیلوت",
+        "Hoco", "هوکو",
+        "Awei", "آوی",
+        "Lenyes", "لنیس",
+        "Yesido", "یسیدو",
+        "WK", "دبلیو-کی",
+        "Koluman", "کلومن",
+        "Proda", "پرودا",
+        "Earldom", "ارلدام",
+        "Tsco", "تسکو",
+        "Xp", "ایکس-پی",
     };
 
     #endregion
@@ -536,6 +560,18 @@ public class MultiSupplierReferenceIndexer
     {
         var lowerSlug = slug.ToLowerInvariant();
 
+        // Check for third-party/knockoff brands first
+        foreach (var thirdPartyBrand in ThirdPartyBrands)
+        {
+            if (lowerSlug.Contains(thirdPartyBrand.ToLowerInvariant()))
+            {
+                product.BrandCode = thirdPartyBrand;
+                product.IsThirdPartyBrand = true;
+                return;
+            }
+        }
+
+        // Check main brands
         foreach (var (brand, patterns) in BrandPatterns)
         {
             foreach (var pattern in patterns)
@@ -543,6 +579,7 @@ public class MultiSupplierReferenceIndexer
                 if (lowerSlug.Contains(pattern.ToLowerInvariant()))
                 {
                     product.BrandCode = brand;
+                    product.IsThirdPartyBrand = false;
                     return;
                 }
             }

@@ -35,6 +35,12 @@ if (cli.ShowHelp)
     return 0;
 }
 
+// Handle health diagnostics mode
+if (cli.Health)
+{
+    return await RunHealthDiagnosticsAsync();
+}
+
 // Handle link filler mode separately
 if (cli.LinkFiller)
 {
@@ -207,6 +213,12 @@ if (cli.BuildGooshiOnlineReference)
 if (cli.FillGooshiOnlineLinks)
 {
     return await RunFillSupplierLinksAsync(cli, Shop.GooshiOnline);
+}
+
+// Handle validate link matcher against manually filled CSV
+if (cli.ValidateLinkMatcher)
+{
+    return await RunValidateLinkMatcherAsync(cli);
 }
 
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
@@ -676,6 +688,77 @@ static void PrintUsage()
     Console.WriteLine();
     Console.WriteLine("  # Match Digikala products against all suppliers");
     Console.WriteLine("  dotnet run --match-digikala-supplier --digikala-index ./Data/digikala-references --supplier-index ./indexes/suppliers --max 100");
+    Console.WriteLine();
+    Console.WriteLine("DIAGNOSTICS:");
+    Console.WriteLine("  --health                  Generate health diagnostics report for troubleshooting.");
+    Console.WriteLine();
+    Console.WriteLine("  # Generate diagnostics");
+    Console.WriteLine("  dotnet run --health");
+}
+
+static async Task<int> RunHealthDiagnosticsAsync()
+{
+    Console.WriteLine("VWare Crawler - Generating Health Diagnostics...");
+    Console.WriteLine();
+
+    try
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var version = typeof(CrawlCliOptions).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+
+        var collector = new VWare.Diagnostics.Collectors.CrawlerHealthCollector(baseDir, "output", "logs");
+
+        // Collect health report
+        var report = await collector.CollectAsync(version);
+
+        // Collect log tail
+        var logTail = await collector.CollectLogTailAsync();
+
+        // Collect sample failures
+        var failures = await collector.CollectSampleFailuresAsync();
+
+        // Generate text report
+        var textReport = collector.GenerateTextReport(report);
+
+        // Ensure diagnostics directory exists
+        var diagnosticsDir = Path.Combine(baseDir, "diagnostics");
+        Directory.CreateDirectory(diagnosticsDir);
+
+        // Write outputs
+        var jsonPath = Path.Combine(diagnosticsDir, "crawler-health.json");
+        var txtPath = Path.Combine(diagnosticsDir, "crawler-health.txt");
+        var logTailPath = Path.Combine(diagnosticsDir, "crawler-logs-tail.txt");
+        var failuresPath = Path.Combine(diagnosticsDir, "crawler-sample-failures.jsonl");
+
+        var jsonOptions = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
+        await File.WriteAllTextAsync(jsonPath, System.Text.Json.JsonSerializer.Serialize(report, jsonOptions));
+        await File.WriteAllTextAsync(txtPath, textReport);
+        await File.WriteAllTextAsync(logTailPath, logTail);
+
+        if (failures.Count > 0)
+        {
+            var failuresJson = string.Join(Environment.NewLine,
+                failures.Select(f => System.Text.Json.JsonSerializer.Serialize(f, jsonOptions)));
+            await File.WriteAllTextAsync(failuresPath, failuresJson);
+        }
+
+        Console.WriteLine("Health diagnostics generated:");
+        Console.WriteLine($"  {jsonPath}");
+        Console.WriteLine($"  {txtPath}");
+        Console.WriteLine($"  {logTailPath}");
+        if (failures.Count > 0)
+            Console.WriteLine($"  {failuresPath}");
+
+        Console.WriteLine();
+        Console.WriteLine(textReport);
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Error generating health diagnostics: {ex.Message}");
+        return 1;
+    }
 }
 
 static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
@@ -4096,7 +4179,10 @@ static bool IsModelMatch(string sourceModel, string candidateModel)
         return true;
 
     // Define variant suffixes (order matters - check compound suffixes first to avoid double-counting)
-    var variantSuffixes = new[] { "promax", "ultra", "plus", "lite", "mini", "pro", "max", "fe", "se" };
+    var variantSuffixes = new[] {
+        "promax", "ultra", "plus", "lite", "mini", "pro", "max", "fe", "se",
+        "anc", "active", "classic", "standard", "gen2", "gen3", "gen4"
+    };
 
     // Extract which variant suffixes are present in each base
     var sourceSuffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -4931,29 +5017,61 @@ static async Task<int> RunBuildSupplierReferenceAsync(CrawlCliOptions cli, Shop 
         .CreateLogger();
 
     var sitemapFile = cli.SitemapFile;
+    var sitemapFiles = cli.SitemapFiles;
     var outputFile = cli.IndexFile ?? $"./Data/{shop.ToString().ToLowerInvariant()}_reference.json";
 
-    if (string.IsNullOrWhiteSpace(sitemapFile))
+    // Validate: at least one source required
+    if (string.IsNullOrWhiteSpace(sitemapFile) && string.IsNullOrWhiteSpace(sitemapFiles))
     {
-        Console.WriteLine($"Error: --sitemap-file is required for building {shop} reference.");
+        Console.WriteLine($"Error: --sitemap-file or --sitemap-files is required for building {shop} reference.");
         Console.WriteLine($"Example: dotnet run -- --build-{shop.ToString().ToLowerInvariant()}-ref --sitemap-file \"path/to/sitemap.txt\"");
-        return 1;
-    }
-
-    if (!File.Exists(sitemapFile))
-    {
-        Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+        Console.WriteLine($"Or: dotnet run -- --build-{shop.ToString().ToLowerInvariant()}-ref --sitemap-files \"file1.txt,file2.txt\"");
         return 1;
     }
 
     Log.Information("Building {Shop} reference index from sitemap", shop);
-    Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
     Log.Information("Output file: {OutputFile}", outputFile);
 
     try
     {
         var indexer = new VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierReferenceIndexer();
-        var index = indexer.IndexFromSitemapFile(sitemapFile, shop);
+        VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierIndex index;
+
+        if (!string.IsNullOrWhiteSpace(sitemapFiles))
+        {
+            // Multiple files mode
+            var files = sitemapFiles.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(f => f.Trim())
+                .Where(f => !string.IsNullOrEmpty(f))
+                .ToList();
+
+            var missingFiles = files.Where(f => !File.Exists(f)).ToList();
+            if (missingFiles.Any())
+            {
+                Console.WriteLine($"Error: Missing sitemap files:");
+                foreach (var missing in missingFiles)
+                    Console.WriteLine($"  - {missing}");
+                return 1;
+            }
+
+            Log.Information("Using {Count} sitemap files:", files.Count);
+            foreach (var file in files)
+                Log.Information("  - {File}", file);
+
+            index = indexer.IndexFromSitemapFiles(files, shop);
+        }
+        else
+        {
+            // Single file mode (existing behavior)
+            if (!File.Exists(sitemapFile))
+            {
+                Console.WriteLine($"Error: Sitemap file not found: {sitemapFile}");
+                return 1;
+            }
+
+            Log.Information("Sitemap file: {SitemapFile}", sitemapFile);
+            index = indexer.IndexFromSitemapFile(sitemapFile, shop);
+        }
 
         // Ensure output directory exists
         var outputDir = Path.GetDirectoryName(outputFile);
@@ -5234,6 +5352,11 @@ static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchPro
         if (string.IsNullOrEmpty(candidate.ModelNormalized))
             continue;
 
+        // Skip third-party brand products when source is a main brand
+        // (e.g., "Zilot AirPods" should not match "Apple AirPods")
+        if (candidate.IsThirdPartyBrand)
+            continue;
+
         if (!IsModelMatch(modelNormalized, candidate.ModelNormalized))
             continue;
 
@@ -5268,11 +5391,21 @@ static double CalculateSupplierMatchScore(
 {
     var score = 7.0; // Base score (brand + category + model matched)
 
-    if (storageGb.HasValue && candidate.StorageGb.HasValue && storageGb == candidate.StorageGb)
-        score += 1.5;
+    if (storageGb.HasValue && candidate.StorageGb.HasValue)
+    {
+        if (storageGb == candidate.StorageGb)
+            score += 1.5;
+        else
+            score -= 2.0; // Storage mismatch penalty
+    }
 
-    if (ramGb.HasValue && candidate.RamGb.HasValue && ramGb == candidate.RamGb)
-        score += 1.0;
+    if (ramGb.HasValue && candidate.RamGb.HasValue)
+    {
+        if (ramGb == candidate.RamGb)
+            score += 1.0;
+        else
+            score -= 1.5; // RAM mismatch penalty
+    }
 
     if (tokens.Count > 0 && candidate.SearchTokens.Count > 0)
     {
@@ -5296,6 +5429,386 @@ static double CalculateSupplierMatchScore(
     }
 
     return Math.Min(score, 10.0);
+}
+
+static async Task<int> RunValidateLinkMatcherAsync(CrawlCliOptions cli)
+{
+    Log.Logger = new LoggerConfiguration()
+        .MinimumLevel.Information()
+        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .CreateLogger();
+
+    var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
+    var validateSupplier = cli.ValidateSupplier?.ToLowerInvariant() ?? "all";
+    var minConfidence = cli.MinConfidence;
+
+    if (string.IsNullOrWhiteSpace(inputCsvPath))
+    {
+        Console.WriteLine("Error: --input-csv is required for validating link matcher.");
+        Console.WriteLine("Example: dotnet run -- --validate-linkmatcher --input-csv \"path/to/data.csv\" --validate-supplier all");
+        return 1;
+    }
+
+    if (!File.Exists(inputCsvPath))
+    {
+        Console.WriteLine($"Error: Input CSV file not found: {inputCsvPath}");
+        return 1;
+    }
+
+    Log.Information("Validating link matcher against manually filled CSV");
+    Log.Information("Input CSV: {InputCsv}", inputCsvPath);
+    Log.Information("Validate supplier: {Supplier}", validateSupplier);
+    Log.Information("Min confidence: {MinConfidence}", minConfidence);
+
+    try
+    {
+        // Determine which suppliers to validate
+        var suppliersToValidate = new List<(Shop shop, string indexPath)>();
+
+        if (validateSupplier == "all" || validateSupplier == "kalatik")
+        {
+            var indexFile = cli.IndexFile ?? "./Data/kalatik_reference.json";
+            if (File.Exists(indexFile))
+                suppliersToValidate.Add((Shop.Kalatik, indexFile));
+            else
+                Log.Warning("Kalatik index not found at {Path}, skipping", indexFile);
+        }
+
+        if (validateSupplier == "all" || validateSupplier == "kalamik")
+        {
+            var indexFile = "./Data/kalamik_reference.json";
+            if (File.Exists(indexFile))
+                suppliersToValidate.Add((Shop.Kalamik, indexFile));
+            else
+                Log.Warning("Kalamik index not found at {Path}, skipping", indexFile);
+        }
+
+        if (validateSupplier == "all" || validateSupplier == "lipak")
+        {
+            var indexFile = "./Data/lipak_reference.json";
+            if (File.Exists(indexFile))
+                suppliersToValidate.Add((Shop.Lipak, indexFile));
+            else
+                Log.Warning("Lipak index not found at {Path}, skipping", indexFile);
+        }
+
+        if (validateSupplier == "all" || validateSupplier == "gooshionline")
+        {
+            var indexFile = "./Data/gooshionline_reference.json";
+            if (File.Exists(indexFile))
+                suppliersToValidate.Add((Shop.GooshiOnline, indexFile));
+            else
+                Log.Warning("GooshiOnline index not found at {Path}, skipping", indexFile);
+        }
+
+        if (suppliersToValidate.Count == 0)
+        {
+            Console.WriteLine("Error: No supplier indexes found. Build reference indexes first.");
+            return 1;
+        }
+
+        // Read CSV
+        var lines = await File.ReadAllLinesAsync(inputCsvPath, System.Text.Encoding.UTF8);
+        if (lines.Length == 0)
+        {
+            Console.WriteLine("Error: Input CSV is empty.");
+            return 1;
+        }
+
+        var header = lines[0];
+        var columns = ParseCsvLine(header);
+
+        var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        if (snappShopNameIndex < 0)
+        {
+            Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
+            return 1;
+        }
+
+        // Overall results
+        var overallResults = new Dictionary<Shop, ValidationResult>();
+
+        foreach (var (shop, indexPath) in suppliersToValidate)
+        {
+            Log.Information("Validating {Shop}...", shop);
+
+            var indexer = new VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierReferenceIndexer();
+            var index = await indexer.LoadIndexAsync(indexPath);
+
+            if (index == null || index.TotalProducts == 0)
+            {
+                Log.Warning("Failed to load {Shop} index or index is empty", shop);
+                continue;
+            }
+
+            Log.Information("Loaded {Count} products from {Shop} reference index", index.TotalProducts, shop);
+
+            var (linkIndex, colorIndex) = GetSupplierColumnIndices(shop, columns);
+            if (linkIndex < 0)
+            {
+                Log.Warning("Could not find {Shop} link column in CSV", shop);
+                continue;
+            }
+
+            var result = new ValidationResult { Shop = shop };
+            var mismatches = new List<(int row, string snappName, string manualUrl, string? matcherUrl, double score)>();
+
+            for (var i = 1; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                var fields = ParseCsvLine(line);
+                var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+
+                if (string.IsNullOrWhiteSpace(snappShopName))
+                    continue;
+
+                var manualLink = fields.Count > linkIndex ? fields[linkIndex]?.Trim() : null;
+
+                // Skip rows without manual links
+                if (string.IsNullOrWhiteSpace(manualLink) ||
+                    (!manualLink.StartsWith("http://") && !manualLink.StartsWith("https://")))
+                    continue;
+
+                result.TotalWithManualLinks++;
+
+                // Run matcher
+                var matchResult = MatchProductSupplier(snappShopName, index, minConfidence);
+
+                if (matchResult == null)
+                {
+                    result.MatcherNoMatch++;
+                    mismatches.Add((i + 1, snappShopName, manualLink, null, 0));
+                    continue;
+                }
+
+                // Compare URLs (normalize for comparison)
+                var normalizedManual = NormalizeUrlForComparison(manualLink);
+                var normalizedMatcher = NormalizeUrlForComparison(matchResult.Url);
+
+                if (string.Equals(normalizedManual, normalizedMatcher, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.ExactMatches++;
+                }
+                else
+                {
+                    // Check if they point to the same product (different URL variations)
+                    var manualProductId = ExtractProductIdFromUrl(manualLink, shop);
+                    var matcherProductId = ExtractProductIdFromUrl(matchResult.Url, shop);
+
+                    if (!string.IsNullOrEmpty(manualProductId) && !string.IsNullOrEmpty(matcherProductId) &&
+                        string.Equals(manualProductId, matcherProductId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.SameProductDifferentUrl++;
+                    }
+                    else
+                    {
+                        result.Mismatches++;
+                        mismatches.Add((i + 1, snappShopName, manualLink, matchResult.Url, matchResult.Score));
+                    }
+                }
+            }
+
+            overallResults[shop] = result;
+
+            // Print mismatches for this supplier (first 10)
+            if (mismatches.Count > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine($"=== {shop} Mismatches (showing first 10 of {mismatches.Count}) ===");
+                foreach (var mismatch in mismatches.Take(10))
+                {
+                    Console.WriteLine($"Row {mismatch.row}: {mismatch.snappName}");
+                    Console.WriteLine($"  Manual: {mismatch.manualUrl}");
+                    Console.WriteLine($"  Matcher: {mismatch.matcherUrl ?? "(no match)"} (Score: {mismatch.score:F1})");
+                }
+            }
+        }
+
+        // Print summary
+        Console.WriteLine();
+        Console.WriteLine("========================================");
+        Console.WriteLine("       LINK MATCHER VALIDATION SUMMARY");
+        Console.WriteLine("========================================");
+
+        foreach (var (shop, result) in overallResults)
+        {
+            var accuracy = result.TotalWithManualLinks > 0
+                ? (double)(result.ExactMatches + result.SameProductDifferentUrl) / result.TotalWithManualLinks * 100
+                : 0;
+
+            Console.WriteLine();
+            Console.WriteLine($"--- {shop} ---");
+            Console.WriteLine($"Total rows with manual links: {result.TotalWithManualLinks}");
+            Console.WriteLine($"Exact matches:               {result.ExactMatches}");
+            Console.WriteLine($"Same product (URL variant):  {result.SameProductDifferentUrl}");
+            Console.WriteLine($"Mismatches:                  {result.Mismatches}");
+            Console.WriteLine($"Matcher no match:            {result.MatcherNoMatch}");
+            Console.WriteLine($"Accuracy:                    {accuracy:F1}%");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("========================================");
+
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Log.Fatal(ex, "Link matcher validation terminated unexpectedly.");
+        return 1;
+    }
+    finally
+    {
+        Log.CloseAndFlush();
+    }
+}
+
+static string NormalizeUrlForComparison(string url)
+{
+    if (string.IsNullOrEmpty(url))
+        return "";
+
+    // Remove trailing slashes
+    url = url.TrimEnd('/');
+
+    // Remove protocol
+    url = System.Text.RegularExpressions.Regex.Replace(url, @"^https?://", "");
+
+    // Remove www.
+    url = System.Text.RegularExpressions.Regex.Replace(url, @"^www\.", "");
+
+    // URL decode
+    try
+    {
+        url = Uri.UnescapeDataString(url);
+    }
+    catch { }
+
+    // Remove common suffix variations (for URL comparison)
+    url = System.Text.RegularExpressions.Regex.Replace(url, @"-stock$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    url = System.Text.RegularExpressions.Regex.Replace(url, @"-موجود$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    url = System.Text.RegularExpressions.Regex.Replace(url, @"-available$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    return url.ToLowerInvariant();
+}
+
+static string? ExtractProductIdFromUrl(string url, Shop shop)
+{
+    if (string.IsNullOrEmpty(url))
+        return null;
+
+    try
+    {
+        var uri = new Uri(url);
+        var path = uri.AbsolutePath.TrimEnd('/');
+
+        return shop switch
+        {
+            // Kalatik: /product/38682/...
+            Shop.Kalatik => System.Text.RegularExpressions.Regex.Match(path, @"/product/(\d+)/").Groups[1].Value,
+
+            // Kalamik: /fa/product/slug - normalize the slug
+            Shop.Kalamik => NormalizeProductSlugForComparison(path.Split('/').LastOrDefault()),
+
+            // Lipak: Handles both /categories/.../lp-{slug}/ and /product/{slug}/
+            Shop.Lipak => ExtractLipakSlug(path),
+
+            // GooshiOnline: /slug or /product-id - normalize for comparison
+            Shop.GooshiOnline => NormalizeProductSlugForComparison(path.TrimStart('/')),
+
+            _ => null
+        };
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+static string? ExtractLipakSlug(string path)
+{
+    string? slug = null;
+
+    // Pattern 1: /categories/.../lp-{slug}/
+    var categoryMatch = System.Text.RegularExpressions.Regex.Match(path, @"/lp-([^/]+)/?$");
+    if (categoryMatch.Success)
+    {
+        slug = categoryMatch.Groups[1].Value;
+    }
+    else
+    {
+        // Pattern 2: /product/{slug}/
+        var productMatch = System.Text.RegularExpressions.Regex.Match(path, @"/product/([^/]+)/?$");
+        if (productMatch.Success)
+        {
+            slug = productMatch.Groups[1].Value;
+        }
+        else
+        {
+            // Fallback: return last path segment
+            var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            slug = segments.LastOrDefault();
+        }
+    }
+
+    // Normalize the slug for comparison
+    return NormalizeProductSlugForComparison(slug);
+}
+
+/// <summary>
+/// Normalizes a product slug for comparison by removing common variant suffixes
+/// (region, year, stock status) and prefixes.
+/// </summary>
+static string? NormalizeProductSlugForComparison(string? slug)
+{
+    if (string.IsNullOrEmpty(slug))
+        return slug;
+
+    var normalized = slug.ToLowerInvariant();
+
+    // Remove common prefixes
+    var prefixesToRemove = new[] { "mobile-", "laptop-", "tablet-", "lp-" };
+    foreach (var prefix in prefixesToRemove)
+    {
+        if (normalized.StartsWith(prefix))
+        {
+            normalized = normalized.Substring(prefix.Length);
+            break;
+        }
+    }
+
+    // Remove region/origin suffixes
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-vietnam$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-india$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-china$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-global$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-eu$", "");
+
+    // Remove year suffixes (e.g., -2022, -2023, -2024, -2025)
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-20\d{2}$", "");
+
+    // Remove stock/availability suffixes
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-stock$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-موجود$", "");
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-available$", "");
+
+    // Remove trailing numbers that might be variant identifiers (but keep model numbers)
+    // Only remove if preceded by a dash and the number is short (1-2 digits)
+    normalized = System.Text.RegularExpressions.Regex.Replace(normalized, @"-\d{1,2}$", "");
+
+    return normalized;
+}
+
+class ValidationResult
+{
+    public Shop Shop { get; set; }
+    public int TotalWithManualLinks { get; set; }
+    public int ExactMatches { get; set; }
+    public int SameProductDifferentUrl { get; set; }
+    public int Mismatches { get; set; }
+    public int MatcherNoMatch { get; set; }
 }
 
 class NineteenKalaMatchResult
