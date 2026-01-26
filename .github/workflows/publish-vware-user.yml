@@ -410,13 +410,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          $status = git status --porcelain
-          if (-not $status) {
-            Write-Host "No changes to commit"
+          # Stage all files except publish directories
+          git add -A
+          git reset -- tools/crawler-lite/publish/
+          git reset -- tools/calculator-lite/publish/
+
+          # Check if anything is staged after filtering
+          $staged = git diff --cached --name-only
+          if (-not $staged) {
+            Write-Host "No changes to commit (VWare-User already in sync)"
           } else {
-            git add -A
-            git reset -- tools/crawler-lite/publish/
-            git reset -- tools/calculator-lite/publish/
+            Write-Host "Staged files:"
+            $staged | ForEach-Object { Write-Host "  + $_" }
 
             git commit -m "Sync from VWare v$env:VERSION"
 
