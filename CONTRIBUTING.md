@@ -97,11 +97,26 @@ git push origin vware-user-v1.0.0
 
 When you push a `vware-user-v*` tag, the workflow:
 
-1. **Builds** Crawler Lite and Calculator Lite (win-x64 self-contained executables)
-2. **Syncs** content from VWare to VWare-User using `export-user-tools.ps1`
-3. **Pushes** changes to VWare-User main branch
-4. **Creates tags** in VWare-User: `crawler-lite-vX.Y.Z`, `calculator-lite-vX.Y.Z`
-5. **Creates releases** in VWare-User with the built zip artifacts
+1. **Validates** tag doesn't already exist in VWare-User (collision guard)
+2. **Validates** GitHub authentication before any release operations
+3. **Syncs** content from VWare to VWare-User using `export-user-tools.ps1`
+4. **Builds** Crawler Lite and Calculator Lite (win-x64 self-contained executables)
+5. **Packages** artifacts with SHA256 checksums and size verification (>1MB threshold)
+6. **Pushes** changes to VWare-User main branch
+7. **Creates tags** in VWare-User: `crawler-lite-vX.Y.Z`, `calculator-lite-vX.Y.Z`
+8. **Creates releases** in VWare-User with zip artifacts and checksums.txt
+9. **Validates** releases exist with correct asset sizes
+
+### Security Controls
+
+The publishing pipeline includes 4 hardening controls:
+
+| Control | Description |
+|---------|-------------|
+| **Tag Collision Guard** | Fails if `crawler-lite-vX.Y.Z` or `calculator-lite-vX.Y.Z` tags already exist |
+| **Auth Validation** | Verifies `VWARE_USER_PUSH_TOKEN` has proper access before release operations |
+| **Export Determinism** | Fails fast on export script errors with documented exit codes |
+| **SHA256 Checksums** | Generates checksums, verifies asset sizes exceed 1MB threshold |
 
 ### Version Format
 
@@ -121,12 +136,50 @@ The workflow requires a `VWARE_USER_PUSH_TOKEN` secret with:
 
 ### Re-running a Release
 
-The workflow is idempotent. If you need to re-publish:
+Due to the tag collision guard, you **cannot** re-publish the same version. Options:
 
+**Option A: Use a new version (recommended)**
 ```bash
-# Force push the same tag
+# Increment the patch version
+git tag vware-user-v1.0.1
+git push origin vware-user-v1.0.1
+```
+
+**Option B: Delete existing tags first (manual)**
+```bash
+# In VWare-User repository, delete the tags
+git tag -d crawler-lite-v1.0.0 calculator-lite-v1.0.0
+git push origin :refs/tags/crawler-lite-v1.0.0 :refs/tags/calculator-lite-v1.0.0
+
+# Then re-run in VWare
 git tag -f vware-user-v1.0.0
 git push origin vware-user-v1.0.0 --force
 ```
 
-This will update the existing releases with new assets.
+### Export Script Exit Codes
+
+The `export-user-tools.ps1` script returns specific exit codes:
+
+| Code | Meaning |
+|------|---------|
+| 0 | Success |
+| 10 | Prerequisite missing (source/target paths not found) |
+| 20 | Copy/export failure |
+| 30 | Validation failure (unexpected files in target) |
+
+### Troubleshooting
+
+**Auth validation fails:**
+- Verify `VWARE_USER_PUSH_TOKEN` secret exists in repository settings
+- Ensure the PAT has `contents: write` permission on VWare-User
+
+**Tag collision detected:**
+- Use a new version number, or manually delete existing tags in VWare-User
+
+**Asset size below threshold:**
+- Build may have failed silently; check the build logs
+- Minimum asset size is 1MB to catch corrupted builds
+
+**Export script fails:**
+- Check exit code to identify the issue (10/20/30)
+- Run locally to debug: `.\Scripts\export-user-tools.ps1 -VWareUserPath ..\VWare-User`
