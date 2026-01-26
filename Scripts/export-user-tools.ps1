@@ -10,9 +10,11 @@
 
     This script:
     1. Copies diagnose.ps1 from main VWare to VWare-User/scripts/
-    2. Copies VWare.Diagnostics shared library
-    3. Optionally copies built executables
-    4. Validates no unique functionality exists in VWare-User
+    2. Copies vware-ui.ps1 from main VWare to VWare-User/scripts/
+    3. Copies VWare.Diagnostics shared library
+    4. Copies Presentation/index.html to VWare-User/presentation/
+    5. Optionally copies built executables
+    6. Validates no unique functionality exists in VWare-User
 
     EXIT CODES:
       0  - Success
@@ -49,7 +51,7 @@ param(
     [switch]$SkipValidation,
     [switch]$CopyBuiltExecutables,
     [switch]$CI,
-    [string]$AllowedPaths = "scripts/,shared/,README.md"
+    [string]$AllowedPaths = "scripts/,shared/,presentation/,README.md"
 )
 
 # Exit codes
@@ -128,6 +130,35 @@ else {
     $SkippedFiles += "diagnose.ps1"
 }
 
+# === Export vware-ui.ps1 ===
+Write-Host ""
+Write-Host "Exporting vware-ui.ps1..." -ForegroundColor Yellow
+
+$SourceVWareUI = Join-Path $VWareRoot "Scripts\vware-ui.ps1"
+$TargetVWareUI = Join-Path $VWareUserPath "scripts\vware-ui.ps1"
+
+if (Test-Path $SourceVWareUI) {
+    try {
+        # Ensure target directory exists
+        $TargetDir = Split-Path $TargetVWareUI -Parent
+        if (-not (Test-Path $TargetDir)) {
+            New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+        }
+
+        Copy-Item -Path $SourceVWareUI -Destination $TargetVWareUI -Force
+        $ExportedFiles += "scripts/vware-ui.ps1"
+        Write-Host "  [OK] vware-ui.ps1" -ForegroundColor Green
+    }
+    catch {
+        $CopyErrors += "vware-ui.ps1: $_"
+        Write-Host "  [FAIL] vware-ui.ps1: $_" -ForegroundColor Red
+    }
+}
+else {
+    Write-Host "  [SKIP] vware-ui.ps1 not found in source" -ForegroundColor Yellow
+    $SkippedFiles += "vware-ui.ps1"
+}
+
 # === Export VWare.Diagnostics shared library (source code) ===
 Write-Host ""
 Write-Host "Exporting VWare.Diagnostics shared library..." -ForegroundColor Yellow
@@ -168,6 +199,35 @@ if (Test-Path $SourceDiagnosticsDir) {
 else {
     Write-Host "  [SKIP] VWare.Diagnostics not found" -ForegroundColor Yellow
     $SkippedFiles += "VWare.Diagnostics"
+}
+
+# === Export Presentation/index.html (Help Desk UI) ===
+Write-Host ""
+Write-Host "Exporting Presentation/index.html..." -ForegroundColor Yellow
+
+$SourceIndexHtml = Join-Path $VWareRoot "Presentation\index.html"
+$TargetIndexHtml = Join-Path $VWareUserPath "presentation\index.html"
+
+if (Test-Path $SourceIndexHtml) {
+    try {
+        # Ensure target directory exists
+        $TargetDir = Split-Path $TargetIndexHtml -Parent
+        if (-not (Test-Path $TargetDir)) {
+            New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+        }
+
+        Copy-Item -Path $SourceIndexHtml -Destination $TargetIndexHtml -Force
+        $ExportedFiles += "presentation/index.html"
+        Write-Host "  [OK] index.html" -ForegroundColor Green
+    }
+    catch {
+        $CopyErrors += "index.html: $_"
+        Write-Host "  [FAIL] index.html: $_" -ForegroundColor Red
+    }
+}
+else {
+    Write-Host "  [SKIP] index.html not found in source" -ForegroundColor Yellow
+    $SkippedFiles += "index.html"
 }
 
 # === Optionally export built executables ===
@@ -307,6 +367,26 @@ if (-not $SkipValidation) {
 
         if ($SourceHash -ne $TargetHash) {
             $Warnings += "diagnose.ps1 in VWare-User differs from source! Was just overwritten."
+        }
+    }
+
+    # Check for vware-ui.ps1 modifications (compare hash)
+    if ((Test-Path $SourceVWareUI) -and (Test-Path $TargetVWareUI)) {
+        $SourceHash = (Get-FileHash $SourceVWareUI -Algorithm SHA256).Hash
+        $TargetHash = (Get-FileHash $TargetVWareUI -Algorithm SHA256).Hash
+
+        if ($SourceHash -ne $TargetHash) {
+            $Warnings += "vware-ui.ps1 in VWare-User differs from source! Was just overwritten."
+        }
+    }
+
+    # Check for index.html modifications (compare hash)
+    if ((Test-Path $SourceIndexHtml) -and (Test-Path $TargetIndexHtml)) {
+        $SourceHash = (Get-FileHash $SourceIndexHtml -Algorithm SHA256).Hash
+        $TargetHash = (Get-FileHash $TargetIndexHtml -Algorithm SHA256).Hash
+
+        if ($SourceHash -ne $TargetHash) {
+            $Warnings += "index.html in VWare-User differs from source! Was just overwritten."
         }
     }
 

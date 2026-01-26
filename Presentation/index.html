@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VWare Help Desk - Training & Documentation</title>
+  <title>VWare Control Panel - User Dashboard</title>
   <style>
     :root {
       --ink: #0b0d10;
@@ -39,225 +39,284 @@
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 24px;
+      padding: 10px 20px;
       backdrop-filter: blur(14px);
-      background: rgba(247, 248, 251, 0.85);
+      background: rgba(247, 248, 251, 0.9);
       border-bottom: 1px solid var(--line);
     }
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; }
-    .brand img { width: 32px; height: 32px; border-radius: 10px; box-shadow: var(--shadow); }
-    .brand-title { font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; }
-    .brand-sub { font-size: 11px; color: rgba(11, 13, 16, 0.6); margin-top: 2px; }
-    .controls { display: flex; gap: 8px; align-items: center; }
-    .ghost {
-      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6);
-      padding: 6px 12px; border-radius: 999px; font-size: 11px;
-      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .ghost:hover { transform: translateY(-1px); box-shadow: var(--shadow); background: white; }
-    .ghost.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; box-shadow: var(--shadow); }
+    .brand-title { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .controls { display: flex; gap: 6px; align-items: center; }
 
     .search-box { position: relative; display: flex; align-items: center; }
     .search-box input {
-      width: 200px; padding: 8px 12px 8px 32px; border: 1px solid var(--line);
+      width: 180px; padding: 7px 10px 7px 30px; border: 1px solid var(--line);
       border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.8);
       transition: all 0.2s;
     }
-    .search-box input:focus { outline: none; border-color: var(--accent); width: 280px; }
+    .search-box input:focus { outline: none; border-color: var(--accent); width: 240px; }
     .search-box svg { position: absolute; left: 10px; width: 14px; height: 14px; color: rgba(11,13,16,0.4); }
     .search-results {
-      position: absolute; top: 100%; left: 0; right: 0; margin-top: 8px;
+      position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px;
       background: white; border-radius: 12px; box-shadow: var(--shadow);
-      max-height: 300px; overflow-y: auto; display: none; z-index: 1000;
+      max-height: 280px; overflow-y: auto; display: none; z-index: 1000;
     }
     .search-results.show { display: block; }
-    .search-result {
-      padding: 10px 14px; cursor: pointer; border-bottom: 1px solid var(--line);
-      font-size: 13px;
-    }
+    .search-result { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--line); font-size: 12px; }
     .search-result:hover { background: rgba(15,109,106,0.08); }
     .search-result:last-child { border-bottom: none; }
-    .search-result .section { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
+    .search-result .route { font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
 
-    .progress { position: fixed; top: 60px; left: 0; right: 0; height: 3px; background: rgba(11, 13, 16, 0.06); z-index: 99; }
-    .progress span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-3)); transition: width 0.4s ease; }
+    .env-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(15,109,106,0.1); color: var(--accent);
+      font-size: 10px; letter-spacing: 0.05em;
+    }
+    .env-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-6); }
 
-    .section-nav {
-      position: fixed; top: 63px; left: 0; right: 0; z-index: 98;
-      display: flex; justify-content: center; gap: 4px;
-      padding: 10px 20px;
+    .main-nav {
+      position: fixed; top: 48px; left: 0; right: 0; z-index: 98;
+      display: flex; justify-content: center; gap: 2px;
+      padding: 8px 16px;
       backdrop-filter: blur(10px);
-      background: rgba(247, 248, 251, 0.7);
+      background: rgba(247, 248, 251, 0.8);
       border-bottom: 1px solid var(--line);
       overflow-x: auto;
     }
-    .section-btn {
-      padding: 6px 14px; border: none; background: transparent;
-      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    .nav-btn {
+      padding: 6px 12px; border: none; background: transparent;
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
       border-radius: 999px; cursor: pointer; color: rgba(11,13,16,0.6);
       transition: all 0.2s; white-space: nowrap;
+      display: flex; align-items: center; gap: 6px;
     }
-    .section-btn:hover { background: rgba(15,109,106,0.1); color: var(--accent); }
-    .section-btn.active { background: var(--accent); color: white; }
+    .nav-btn:hover { background: rgba(15,109,106,0.1); color: var(--accent); }
+    .nav-btn.active { background: var(--accent); color: white; }
+    .nav-btn svg { width: 14px; height: 14px; }
 
-    #deck { position: relative; height: 100vh; z-index: 1; }
-    .page {
+    #app { position: relative; height: 100vh; z-index: 1; }
+    .route-page {
       position: absolute; inset: 0;
-      padding: 140px 60px 100px;
+      padding: 100px 40px 60px;
       opacity: 0; pointer-events: none;
-      transform: scale(0.985);
-      transition: opacity 0.4s ease, transform 0.4s ease;
+      transform: translateY(8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
       overflow-y: auto;
     }
-    .page.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+    .route-page.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
     .page-inner { max-width: var(--maxw); margin: 0 auto; }
 
-    .kicker { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(11, 13, 16, 0.6); margin-bottom: 8px; }
-    h1, h2, h3, h4 { margin: 0 0 16px; font-weight: 600; }
-    h1 { font-size: clamp(36px, 5vw, 60px); letter-spacing: -0.02em; }
-    h2 { font-size: clamp(26px, 3.4vw, 42px); letter-spacing: -0.01em; }
-    h3 { font-size: clamp(18px, 2.2vw, 26px); }
-    h4 { font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(11,13,16,0.7); }
-    p { margin: 0 0 14px; font-size: 15px; line-height: 1.65; color: rgba(11, 13, 16, 0.78); }
+    .kicker { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(11, 13, 16, 0.5); margin-bottom: 6px; }
+    h1, h2, h3, h4 { margin: 0 0 12px; font-weight: 600; }
+    h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.02em; }
+    h2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.01em; }
+    h3 { font-size: clamp(16px, 2vw, 22px); }
+    h4 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(11,13,16,0.6); }
+    p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: rgba(11, 13, 16, 0.75); }
 
-    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .span-3 { grid-column: span 3; }
     .span-4 { grid-column: span 4; }
     .span-5 { grid-column: span 5; }
     .span-6 { grid-column: span 6; }
     .span-7 { grid-column: span 7; }
     .span-8 { grid-column: span 8; }
+    .span-9 { grid-column: span 9; }
     .span-12 { grid-column: span 12; }
 
     .card {
       background: var(--glass); border-radius: var(--radius);
       border: 1px solid rgba(255, 255, 255, 0.7);
-      box-shadow: var(--shadow); padding: 20px;
+      box-shadow: var(--shadow); padding: 16px;
     }
     .card.dark { background: linear-gradient(135deg, rgba(11, 13, 16, 0.88), rgba(11, 13, 16, 0.75)); color: white; }
-    .card.dark p { color: rgba(255, 255, 255, 0.78); }
+    .card.dark p { color: rgba(255, 255, 255, 0.75); }
     .card.accent { background: linear-gradient(135deg, var(--accent), #0a5a58); color: white; }
     .card.accent p { color: rgba(255, 255, 255, 0.85); }
     .card.warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
     .card.danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
     .card.success { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
 
-    .pill {
-      display: inline-flex; gap: 8px; align-items: center;
-      padding: 6px 12px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6);
-      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-    }
-
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 18px; }
-    .metric { background: rgba(255, 255, 255, 0.6); border-radius: 14px; padding: 14px; border: 1px solid var(--line); }
-    .metric .value { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-    .metric .label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(11, 13, 16, 0.55); margin-top: 4px; }
-
-    .icon { width: 24px; height: 24px; color: var(--accent); }
-    .icon.large { width: 32px; height: 32px; }
-    .icon.xl { width: 48px; height: 48px; }
-    .split { display: flex; flex-direction: column; gap: 16px; }
-    .list { margin: 0; padding-left: 18px; font-size: 14px; color: rgba(11, 13, 16, 0.78); line-height: 1.8; }
-
-    .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
-    .stage {
-      background: rgba(255, 255, 255, 0.7); border: 1px solid var(--line);
-      border-radius: 16px; padding: 14px; position: relative;
-    }
-    .stage h4 { margin: 6px 0; font-size: 13px; }
-    .stage p { font-size: 13px; margin: 0; }
-
     .tag {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 10px; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 9px; padding: 3px 8px; border-radius: 999px;
       background: rgba(15, 109, 106, 0.12); color: var(--accent);
-      letter-spacing: 0.1em; text-transform: uppercase;
+      letter-spacing: 0.08em; text-transform: uppercase;
     }
     .tag.warning { background: rgba(245,158,11,0.15); color: #b45309; }
     .tag.danger { background: rgba(239,68,68,0.15); color: #dc2626; }
     .tag.success { background: rgba(34,197,94,0.15); color: #16a34a; }
-    .tag.purple { background: rgba(139,92,246,0.15); color: #7c3aed; }
+
+    .pill {
+      display: inline-flex; gap: 6px; align-items: center;
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6);
+      font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+    .metric { background: rgba(255, 255, 255, 0.6); border-radius: 12px; padding: 12px; border: 1px solid var(--line); }
+    .metric .value { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .metric .label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(11, 13, 16, 0.5); margin-top: 2px; }
+
+    .icon { width: 20px; height: 20px; color: var(--accent); }
+    .icon.large { width: 28px; height: 28px; }
+    .icon.xl { width: 40px; height: 40px; }
+    .icon.white { color: white; }
+
+    .list { margin: 0; padding-left: 16px; font-size: 13px; color: rgba(11, 13, 16, 0.75); line-height: 1.7; }
 
     .code {
       font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
-      font-size: 13px; background: rgba(11, 13, 16, 0.06);
-      padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+      font-size: 12px; background: rgba(11, 13, 16, 0.06);
+      padding: 12px; border-radius: 10px; border: 1px solid var(--line);
       white-space: pre-wrap; overflow-x: auto; line-height: 1.5;
+      position: relative;
     }
     .code.dark { background: #1e1e2e; color: #cdd6f4; border: none; }
-
-    .pager {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 6px; padding: 8px 12px;
-      border-radius: 999px; background: rgba(255, 255, 255, 0.8);
-      border: 1px solid var(--line); backdrop-filter: blur(12px); z-index: 99;
-      max-width: 90vw; overflow-x: auto;
+    .code-copy {
+      position: absolute; top: 8px; right: 8px;
+      padding: 4px 8px; border: none; border-radius: 6px;
+      background: rgba(255,255,255,0.2); color: inherit;
+      font-size: 10px; cursor: pointer; opacity: 0.7;
+      transition: opacity 0.2s;
     }
-    .pager button {
-      border: none; background: transparent; font-size: 10px;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      padding: 5px 8px; border-radius: 999px; cursor: pointer;
-      color: rgba(11, 13, 16, 0.5); transition: all 0.2s; white-space: nowrap;
+    .code-copy:hover { opacity: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border: none; border-radius: 10px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: all 0.2s;
     }
-    .pager button.active { background: rgba(15, 109, 106, 0.15); color: var(--accent); }
-    .pager button:hover { background: rgba(15, 109, 106, 0.1); }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #0a5a58; transform: translateY(-1px); }
+    .btn-secondary { background: rgba(11,13,16,0.08); color: var(--ink); }
+    .btn-secondary:hover { background: rgba(11,13,16,0.15); }
+    .btn-success { background: var(--accent-6); color: white; }
+    .btn-warning { background: var(--accent-2); color: white; }
+    .btn-danger { background: var(--accent-5); color: white; }
+    .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn svg { width: 14px; height: 14px; }
 
-    .status { position: fixed; bottom: 20px; left: 20px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(11, 13, 16, 0.5); z-index: 99; }
-    .hint { position: fixed; bottom: 20px; right: 20px; font-size: 11px; color: rgba(11, 13, 16, 0.5); z-index: 99; cursor: pointer; }
-    .hint:hover { color: var(--accent); }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(11,13,16,0.6); margin-bottom: 4px; }
+    .form-input, .form-textarea, .form-select {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--line);
+      border-radius: 8px; font-size: 13px; background: rgba(255,255,255,0.8);
+      font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+    .form-textarea { min-height: 100px; resize: vertical; }
 
-    .reveal { opacity: 0; transform: translateY(12px); transition: opacity 0.45s ease, transform 0.45s ease; }
-    .reveal.in { opacity: 1; transform: translateY(0); }
+    .service-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 14px;
+    }
+    .service-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .service-status { width: 8px; height: 8px; border-radius: 50%; }
+    .service-status.unknown { background: var(--accent-2); }
+    .service-name { font-weight: 600; font-size: 14px; }
+    .service-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-    .panel { padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.7); }
-    .panel h4 { margin: 8px 0 6px; }
-    .panel p { font-size: 13px; margin: 0; }
-    .panel.clickable { cursor: pointer; transition: all 0.2s; }
-    .panel.clickable:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--accent); }
-
-    .timeline { display: grid; gap: 10px; }
-    .timeline-item { display: grid; grid-template-columns: 16px 1fr; gap: 12px; align-items: start; }
-    .timeline-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--accent-2); box-shadow: 0 0 0 4px rgba(217, 164, 65, 0.18); }
-    .timeline-content { border-left: 2px solid rgba(11, 13, 16, 0.08); padding-left: 14px; }
-    .timeline-content h4 { margin: 0 0 4px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); }
-    .timeline-content p { font-size: 13px; }
-
-    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .badge {
-      padding: 6px 10px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.65);
-      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    .cmd-card {
+      background: var(--glass); border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 14px;
+      margin-bottom: 12px;
+    }
+    .cmd-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .cmd-card-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .cmd-card-desc { font-size: 12px; color: rgba(11,13,16,0.6); margin-bottom: 10px; }
+    .cmd-output {
+      background: #1e1e2e; color: #cdd6f4; padding: 10px;
+      border-radius: 8px; font-family: monospace; font-size: 11px;
+      max-height: 200px; overflow-y: auto; white-space: pre-wrap;
     }
 
-    .divider { height: 1px; background: var(--line); margin: 16px 0; }
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .tool-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 16px;
+      transition: all 0.2s;
+    }
+    .tool-card:hover { transform: translateY(-2px); box-shadow: 0 30px 70px rgba(10, 12, 18, 0.2); }
+    .tool-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(15,109,106,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .tool-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .tool-desc { font-size: 12px; color: rgba(11,13,16,0.6); margin-bottom: 12px; }
+
+    .health-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 16px;
+    }
+    .health-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .health-metric { background: rgba(255,255,255,0.5); padding: 8px; border-radius: 8px; }
+    .health-metric-value { font-size: 16px; font-weight: 600; }
+    .health-metric-label { font-size: 10px; color: rgba(11,13,16,0.5); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .tab-btn {
+      padding: 6px 12px; border: none; background: transparent;
+      font-size: 12px; cursor: pointer; color: rgba(11,13,16,0.6);
+      border-radius: 8px 8px 0 0; transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--accent); }
+    .tab-btn.active { background: rgba(15,109,106,0.1); color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .accordion { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+    .accordion-header {
+      padding: 12px 14px; background: rgba(255,255,255,0.7);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 500; transition: all 0.2s;
+    }
+    .accordion-header:hover { background: rgba(255,255,255,0.9); }
+    .accordion-header svg { width: 14px; height: 14px; transition: transform 0.2s; }
+    .accordion.open .accordion-header svg { transform: rotate(180deg); }
+    .accordion-body { padding: 0 14px; max-height: 0; overflow: hidden; transition: all 0.3s; }
+    .accordion.open .accordion-body { padding: 12px 14px; max-height: 1000px; }
 
     .steps { counter-reset: step; }
-    .step { display: flex; gap: 16px; margin-bottom: 20px; align-items: flex-start; }
+    .step { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-start; }
     .step-num {
       counter-increment: step; flex-shrink: 0;
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: var(--accent); color: white;
       display: flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: 600;
+      font-size: 12px; font-weight: 600;
     }
     .step-num::before { content: counter(step); }
     .step-content { flex: 1; }
-    .step-content h4 { margin: 4px 0 6px; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 15px; }
-    .step-content p { margin: 0; font-size: 13px; }
+    .step-content h4 { margin: 2px 0 4px; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 14px; }
+    .step-content p { margin: 0; font-size: 12px; }
 
-    .accordion { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
-    .accordion-header {
-      padding: 14px 16px; background: rgba(255,255,255,0.7);
-      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-      font-size: 14px; font-weight: 500; transition: all 0.2s;
+    .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .table th, .table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+    .table th { background: rgba(15,109,106,0.08); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .table code { background: rgba(11,13,16,0.06); padding: 2px 5px; border-radius: 4px; font-size: 11px; }
+
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--ink); color: white;
+      font-size: 12px; box-shadow: var(--shadow);
+      animation: toastIn 0.3s ease;
     }
-    .accordion-header:hover { background: rgba(255,255,255,0.9); }
-    .accordion-header svg { width: 16px; height: 16px; transition: transform 0.2s; }
-    .accordion.open .accordion-header svg { transform: rotate(180deg); }
-    .accordion-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: all 0.3s; }
-    .accordion.open .accordion-body { padding: 14px 16px; max-height: 1000px; }
+    .toast.success { background: var(--accent-6); }
+    .toast.error { background: var(--accent-5); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.5);
@@ -266,254 +325,60 @@
     }
     .modal-overlay.show { display: flex; }
     .modal {
-      background: white; border-radius: 20px; padding: 30px;
+      background: white; border-radius: 18px; padding: 24px;
       max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
       box-shadow: 0 25px 80px rgba(0,0,0,0.3);
     }
-    .modal h2 { margin-top: 0; }
-    .shortcut-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .modal h2 { margin-top: 0; font-size: 20px; }
+    .shortcut-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
     .shortcut-row:last-child { border-bottom: none; }
     .shortcut-key {
-      background: rgba(11,13,16,0.08); padding: 4px 10px;
-      border-radius: 6px; font-family: monospace; font-size: 13px;
+      background: rgba(11,13,16,0.08); padding: 3px 8px;
+      border-radius: 5px; font-family: monospace; font-size: 11px;
     }
 
-    .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .toc-section {
-      background: rgba(255,255,255,0.8); border-radius: 16px;
-      padding: 20px; border: 1px solid var(--line);
-      transition: all 0.2s;
-    }
-    .toc-section:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
-    .toc-section h3 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
-    .toc-link {
-      display: block; padding: 8px 0; color: rgba(11,13,16,0.7);
-      text-decoration: none; font-size: 13px; border-bottom: 1px solid var(--line);
-      transition: all 0.2s; cursor: pointer;
-    }
-    .toc-link:last-child { border-bottom: none; }
-    .toc-link:hover { color: var(--accent); padding-left: 8px; }
+    .hint { position: fixed; bottom: 16px; right: 16px; font-size: 10px; color: rgba(11, 13, 16, 0.4); z-index: 99; cursor: pointer; }
+    .hint:hover { color: var(--accent); }
 
-    .cmd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .cmd-table th, .cmd-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
-    .cmd-table th { background: rgba(15,109,106,0.08); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
-    .cmd-table code { background: rgba(11,13,16,0.06); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
-
-    /* Mobile menu toggle button */
-    .menu-toggle {
-      display: none;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.6);
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .menu-toggle:hover { background: white; }
-    .menu-toggle.active { background: var(--accent); color: white; border-color: var(--accent); }
-
-    /* Tablet: 960px and below */
     @media (max-width: 960px) {
-      .topbar { padding: 12px 16px; }
-      .controls { flex-wrap: wrap; gap: 6px; }
-      .search-box input { width: 160px; }
-      .search-box input:focus { width: 220px; }
-      .section-nav { justify-content: flex-start; padding: 8px 12px; }
-      .page { padding: 140px 24px 100px; }
-      .grid { gap: 16px; }
-      .span-4, .span-5 { grid-column: span 6; }
-      .span-6, .span-7, .span-8 { grid-column: span 12; }
-      .pager { max-width: 95vw; }
-      h1 { font-size: clamp(32px, 5vw, 48px); }
-      h2 { font-size: clamp(24px, 3.4vw, 36px); }
-      .card { padding: 18px; }
-      .panel-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-      .toc-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+      .topbar { padding: 8px 14px; }
+      .main-nav { padding: 6px 12px; }
+      .route-page { padding: 95px 24px 50px; }
+      .grid { gap: 12px; }
+      .span-3, .span-4 { grid-column: span 6; }
+      .span-5, .span-6, .span-7, .span-8, .span-9 { grid-column: span 12; }
     }
 
-    /* Small tablet / large phone: 768px and below */
     @media (max-width: 768px) {
-      .topbar { flex-direction: column; gap: 10px; align-items: stretch; }
-      .brand { justify-content: center; }
-      .controls { width: 100%; justify-content: center; }
-      .search-box { flex: 1; max-width: 250px; }
-      .search-box input { width: 100%; }
-      .search-box input:focus { width: 100%; }
-      .section-nav { gap: 2px; padding: 6px 10px; }
-      .section-btn { padding: 5px 10px; font-size: 10px; }
-      .page { padding: 170px 20px 90px; }
+      .topbar { flex-wrap: wrap; gap: 8px; }
+      .brand-title { font-size: 11px; }
+      .env-pill { display: none; }
+      .main-nav { gap: 1px; }
+      .nav-btn { padding: 5px 8px; font-size: 10px; }
+      .nav-btn svg { display: none; }
+      .route-page { padding: 90px 16px 50px; }
       .grid { grid-template-columns: 1fr; }
-      .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
-      .pipeline { grid-template-columns: 1fr; }
-      .stage { padding: 12px; }
-      .metrics { grid-template-columns: repeat(2, 1fr); }
-      .metric .value { font-size: 20px; }
-      .pager button { padding: 4px 6px; font-size: 9px; }
-      .status, .hint { font-size: 10px; }
-      .code { font-size: 12px; padding: 12px; }
-      .cmd-table { font-size: 12px; }
-      .cmd-table th, .cmd-table td { padding: 8px 10px; }
-    }
-
-    /* Mobile: 640px and below */
-    @media (max-width: 640px) {
-      .menu-toggle { display: block; }
-      .section-nav {
-        position: fixed;
-        top: auto;
-        bottom: 70px;
-        left: 10px;
-        right: 10px;
-        flex-direction: column;
-        gap: 4px;
-        padding: 12px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.95);
-        box-shadow: var(--shadow);
-        max-height: 50vh;
-        overflow-y: auto;
-        transform: translateY(20px);
-        opacity: 0;
-        pointer-events: none;
-        transition: all 0.3s ease;
-        z-index: 101;
-      }
-      .section-nav.show {
-        transform: translateY(0);
-        opacity: 1;
-        pointer-events: auto;
-      }
-      .section-btn { width: 100%; text-align: center; padding: 10px 14px; }
-      .topbar { padding: 10px 12px; }
-      .brand-title { font-size: 12px; }
-      .brand-sub { font-size: 10px; }
-      .brand img { width: 28px; height: 28px; }
-      .controls { gap: 4px; }
-      .ghost { padding: 5px 10px; font-size: 10px; }
-      .search-box { max-width: 100%; flex: 1; }
-      .progress { top: auto; top: 56px; }
-      .page { padding: 80px 16px 100px; }
-      h1 { font-size: clamp(26px, 6vw, 36px); margin-bottom: 12px; }
-      h2 { font-size: clamp(22px, 5vw, 30px); margin-bottom: 10px; }
-      h3 { font-size: clamp(16px, 4vw, 22px); }
-      p { font-size: 14px; line-height: 1.6; }
-      .kicker { font-size: 10px; letter-spacing: 0.25em; }
-      .card { padding: 16px; border-radius: 16px; }
-      .card h3 { font-size: 16px; }
-      .metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .metric { padding: 12px; }
-      .metric .value { font-size: 18px; }
-      .metric .label { font-size: 10px; }
-      .badge-row { gap: 6px; }
-      .badge { font-size: 10px; padding: 4px 8px; }
-      .tag { font-size: 9px; padding: 3px 8px; }
-      .list { font-size: 13px; padding-left: 16px; line-height: 1.7; }
-      .steps .step { gap: 12px; margin-bottom: 16px; }
-      .step-num { width: 28px; height: 28px; font-size: 12px; }
-      .step-content h4 { font-size: 14px; }
-      .step-content p { font-size: 12px; }
-      .panel-grid { grid-template-columns: 1fr; gap: 12px; }
-      .panel { padding: 14px; }
-      .panel h4 { font-size: 13px; }
-      .panel p { font-size: 12px; }
-      .toc-grid { grid-template-columns: 1fr; gap: 12px; }
-      .toc-section { padding: 16px; }
-      .toc-section h3 { font-size: 14px; }
-      .toc-link { font-size: 12px; padding: 6px 0; }
-      .pager {
-        bottom: 10px;
-        padding: 6px 10px;
-        gap: 4px;
-        border-radius: 12px;
-      }
-      .pager button { padding: 6px 8px; font-size: 9px; }
-      .status { bottom: 14px; left: 14px; font-size: 9px; display: none; }
-      .hint { bottom: 14px; right: 14px; font-size: 9px; }
-      .modal { padding: 20px; border-radius: 16px; }
-      .modal h2 { font-size: 20px; }
-      .shortcut-row { padding: 8px 0; font-size: 13px; }
-      .shortcut-key { font-size: 12px; padding: 3px 8px; }
-      .accordion-header { padding: 12px 14px; font-size: 13px; }
-      .accordion-body { padding: 0 14px; }
-      .accordion.open .accordion-body { padding: 12px 14px; }
-      .timeline-item { grid-template-columns: 12px 1fr; gap: 10px; }
-      .timeline-dot { width: 6px; height: 6px; margin-top: 5px; }
-      .timeline-content { padding-left: 12px; }
-      .timeline-content h4 { font-size: 13px; }
-      .timeline-content p { font-size: 12px; }
-      .code { font-size: 11px; padding: 10px; border-radius: 10px; }
-      .cmd-table { font-size: 11px; }
-      .cmd-table th, .cmd-table td { padding: 6px 8px; }
-      .cmd-table code { font-size: 10px; padding: 2px 4px; }
-      .orb.one { width: 300px; height: 300px; top: -100px; left: -80px; }
-      .orb.two { width: 250px; height: 250px; bottom: -80px; right: -60px; }
-      .orb.three { width: 200px; height: 200px; }
-    }
-
-    /* Small mobile: 480px and below */
-    @media (max-width: 480px) {
-      .topbar { padding: 8px 10px; }
-      .brand { gap: 8px; }
-      .brand img { width: 24px; height: 24px; border-radius: 8px; }
-      .brand-title { font-size: 11px; letter-spacing: 0.08em; }
-      .brand-sub { display: none; }
-      .controls { justify-content: space-between; }
-      .ghost { padding: 4px 8px; font-size: 9px; }
-      #tocBtn { display: none; }
-      .search-box input { font-size: 11px; padding: 6px 10px 6px 28px; }
-      .search-box svg { width: 12px; height: 12px; left: 8px; }
-      .page { padding: 70px 12px 90px; }
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8, .span-9 { grid-column: span 12; }
+      .tool-grid { grid-template-columns: 1fr; }
       h1 { font-size: 24px; }
       h2 { font-size: 20px; }
-      h3 { font-size: 16px; }
-      p { font-size: 13px; }
-      .card { padding: 14px; border-radius: 14px; }
-      .metrics { grid-template-columns: 1fr; }
-      .metric .value { font-size: 20px; }
-      .badge { font-size: 9px; padding: 3px 6px; }
-      .pager {
-        left: 8px;
-        right: 8px;
-        transform: none;
-        justify-content: center;
-      }
-      .pager button {
-        flex: 0 0 auto;
-        min-width: 24px;
-        padding: 5px 6px;
-      }
-      .hint { display: none; }
-      .icon.xl { width: 36px; height: 36px; }
-      .icon.large { width: 24px; height: 24px; }
     }
 
-    /* Handle notch/safe areas on modern phones */
-    @supports (padding: max(0px)) {
-      .topbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
-      .page { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-      .pager { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-    }
-
-    /* Landscape phone orientation */
-    @media (max-width: 840px) and (max-height: 500px) and (orientation: landscape) {
-      .page { padding-top: 70px; padding-bottom: 70px; }
-      .section-nav { top: 50px; padding: 4px 8px; }
-      .section-btn { padding: 4px 8px; font-size: 9px; }
-      .progress { top: 46px; }
-      .pager { bottom: 8px; }
-      h1 { font-size: 28px; }
-      h2 { font-size: 22px; }
+    @media (max-width: 640px) {
+      .search-box { display: none; }
+      .nav-btn { padding: 4px 6px; font-size: 9px; }
+      .route-page { padding: 85px 12px 40px; }
+      .card { padding: 12px; border-radius: 14px; }
+      .btn { padding: 6px 10px; font-size: 11px; }
     }
 
     @media print {
-      .topbar, .section-nav, .progress, .pager, .status, .hint, .modal-overlay, .menu-toggle { display: none !important; }
-      .page { position: relative; opacity: 1; pointer-events: auto; transform: none; padding: 20px; page-break-after: always; }
+      .topbar, .main-nav, .modal-overlay, .toast-container, .hint { display: none !important; }
+      .route-page { position: relative; opacity: 1; pointer-events: auto; transform: none; padding: 20px; }
       body { overflow: visible; background: white; }
-      #deck { height: auto; }
+      #app { height: auto; }
     }
+
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
@@ -525,72 +390,29 @@
   </div>
 
   <svg width="0" height="0" style="position: absolute">
-    <symbol id="icon-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="3" width="8" height="8"></rect><rect x="13" y="3" width="8" height="8"></rect>
-      <rect x="3" y="13" width="8" height="8"></rect><rect x="13" y="13" width="8" height="8"></rect>
+    <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
     </symbol>
-    <symbol id="icon-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 12c2.5-2.5 5.5-2.5 8 0s5.5 2.5 10 0"></path>
-      <path d="M3 18c2.5-2.5 5.5-2.5 8 0s5.5 2.5 10 0"></path>
-      <path d="M3 6c2.5-2.5 5.5-2.5 8 0s5.5 2.5 10 0"></path>
-    </symbol>
-    <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-2 2"></path>
-      <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l2-2"></path>
-    </symbol>
-    <symbol id="icon-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"></path>
-    </symbol>
-    <symbol id="icon-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="7" y="7" width="10" height="10" rx="2"></rect>
-      <path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"></path>
-    </symbol>
-    <symbol id="icon-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 12h4l2-4 4 8 2-4h6"></path>
-    </symbol>
-    <symbol id="icon-graph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 18V6"></path><path d="M10 18V10"></path><path d="M16 18V3"></path><path d="M22 18H2"></path>
-    </symbol>
-    <symbol id="icon-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="4" y="7" width="16" height="12" rx="4"></rect>
-      <path d="M12 7V4"></path><circle cx="9" cy="13" r="1"></circle><circle cx="15" cy="13" r="1"></circle><path d="M8 17h8"></path>
+    <symbol id="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="5 3 19 12 5 21 5 3"></polygon>
     </symbol>
     <symbol id="icon-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-    </symbol>
-    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="3"></circle>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-    </symbol>
-    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
-    </symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="20 6 9 17 4 12"></polyline>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
     </symbol>
     <symbol id="icon-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>
     </symbol>
-    <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+    <symbol id="icon-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
     </symbol>
-    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+    <symbol id="icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
     </symbol>
-    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
-      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+    <symbol id="icon-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
     </symbol>
-    <symbol id="icon-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-      <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-    </symbol>
-    <symbol id="icon-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-    </symbol>
-    <symbol id="icon-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line>
+    <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>
     </symbol>
     <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -598,202 +420,195 @@
     <symbol id="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="6 9 12 15 18 9"></polyline>
     </symbol>
-    <symbol id="icon-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
-      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
     </symbol>
-    <symbol id="icon-telegram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21.2 4.8L2.4 11.5c-.5.2-.5.9.1 1l4.8 1.3 1.8 5.8c.1.4.6.5.9.3l2.6-2.1 5.1 3.7c.4.3 1 .1 1.1-.4l3.2-14.2c.2-.6-.4-1.1-1-1z"></path>
-      <path d="M9 13l8-6"></path>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+    </symbol>
+    <symbol id="icon-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+    </symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+    </symbol>
+    <symbol id="icon-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12h4l2-4 4 8 2-4h6"></path>
+    </symbol>
+    <symbol id="icon-graph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 18V6"></path><path d="M10 18V10"></path><path d="M16 18V3"></path><path d="M22 18H2"></path>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
     </symbol>
   </svg>
 
   <header class="topbar">
     <div class="brand">
-      <img src="../v.png" alt="VWare" />
-      <div>
-        <div class="brand-title">VWare Help Desk</div>
-        <div class="brand-sub">Training & Documentation Center</div>
-      </div>
+      <img src="../v.png" alt="VWare" onerror="this.style.display='none'" />
+      <span class="brand-title">VWare Control Panel</span>
     </div>
     <div class="controls">
       <div class="search-box">
         <svg><use href="#icon-search"></use></svg>
-        <input type="text" id="searchInput" placeholder="Search docs..." />
+        <input type="text" id="searchInput" placeholder="Search... (/ or Ctrl+K)" />
         <div class="search-results" id="searchResults"></div>
       </div>
-      <button class="ghost" id="prevBtn">Prev</button>
-      <button class="ghost" id="nextBtn">Next</button>
-      <button class="ghost" id="tocBtn">TOC</button>
-      <button class="ghost" id="fsBtn">Full</button>
-      <button class="menu-toggle" id="menuToggle">Menu</button>
+      <div class="env-pill" id="envPill">
+        <span class="dot"></span>
+        <span id="envInfo">Windows</span>
+      </div>
     </div>
   </header>
 
-  <div class="progress"><span id="progressBar"></span></div>
-
-  <nav class="section-nav" id="sectionNav">
-    <button class="section-btn active" data-section="overview">Overview</button>
-    <button class="section-btn" data-section="services">Services</button>
-    <button class="section-btn" data-section="crawler">Crawler</button>
-    <button class="section-btn" data-section="calculator">Calculator</button>
-    <button class="section-btn" data-section="tapsi">TapsiShop</button>
-    <button class="section-btn" data-section="snapp">SnappShop</button>
-    <button class="section-btn" data-section="ai">AI Tools</button>
-    <button class="section-btn" data-section="ops">Operations</button>
-    <button class="section-btn" data-section="trouble">Troubleshooting</button>
-    <button class="section-btn" data-section="faq">FAQ</button>
+  <nav class="main-nav" id="mainNav">
+    <button class="nav-btn active" data-route="home"><svg><use href="#icon-home"></use></svg> Home</button>
+    <button class="nav-btn" data-route="start"><svg><use href="#icon-play"></use></svg> Start</button>
+    <button class="nav-btn" data-route="userpanel"><svg><use href="#icon-user"></use></svg> Panel</button>
+    <button class="nav-btn" data-route="health"><svg><use href="#icon-heart"></use></svg> Health</button>
+    <button class="nav-btn" data-route="tools"><svg><use href="#icon-tool"></use></svg> Tools</button>
+    <button class="nav-btn" data-route="helpdesk"><svg><use href="#icon-book"></use></svg> Docs</button>
+    <button class="nav-btn" data-route="howtorun"><svg><use href="#icon-terminal"></use></svg> How To</button>
+    <button class="nav-btn" data-route="about"><svg><use href="#icon-info"></use></svg> About</button>
   </nav>
 
-  <main id="deck">
-    <!-- OVERVIEW SECTION -->
-    <section class="page" data-page="welcome" data-section="overview" data-title="Welcome to VWare">
+  <main id="app">
+    <!-- HOME -->
+    <section class="route-page active" data-route="home">
       <div class="page-inner">
         <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">Welcome</div>
-            <h1 class="reveal">VWare Help Desk</h1>
-            <p class="reveal">Your comprehensive guide to the VWare omnichannel pricing automation platform. Learn how to use each service, troubleshoot issues, and master the system.</p>
-            <div class="badge-row reveal">
-              <div class="badge">Training</div>
-              <div class="badge">Documentation</div>
-              <div class="badge">Best Practices</div>
-              <div class="badge">Troubleshooting</div>
+          <div class="span-7">
+            <div class="kicker">Welcome</div>
+            <h1>VWare Control Panel</h1>
+            <p>Your unified dashboard for managing VWare tools, running diagnostics, and accessing documentation.</p>
+            <div class="metrics">
+              <div class="metric"><div class="value">2</div><div class="label">Lite Tools</div></div>
+              <div class="metric"><div class="value">4</div><div class="label">Health Checks</div></div>
+              <div class="metric"><div class="value">8</div><div class="label">Pages</div></div>
             </div>
-            <div class="metrics reveal">
-              <div class="metric">
-                <div class="value" data-count="6" data-suffix=" services">0 services</div>
-                <div class="label">Core platform</div>
-              </div>
-              <div class="metric">
-                <div class="value" data-count="2" data-suffix=" marketplaces">0 marketplaces</div>
-                <div class="label">SnappShop & TapsiShop</div>
-              </div>
-              <div class="metric">
-                <div class="value" data-count="25" data-suffix="+ pages">0+ pages</div>
-                <div class="label">Documentation</div>
-              </div>
+            <div style="margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="navigateTo('start')"><svg><use href="#icon-play"></use></svg> Get Started</button>
+              <button class="btn btn-secondary" onclick="navigateTo('userpanel')"><svg><use href="#icon-user"></use></svg> Open Panel</button>
+              <button class="btn btn-ghost" onclick="navigateTo('health')"><svg><use href="#icon-heart"></use></svg> Health Check</button>
             </div>
           </div>
           <div class="span-5">
-            <div class="card accent reveal">
-              <svg class="icon xl"><use href="#icon-book"></use></svg>
-              <h3>Quick Navigation</h3>
-              <p>Use the section tabs above to jump to specific topics, or press <strong>?</strong> for keyboard shortcuts.</p>
+            <div class="card accent">
+              <svg class="icon xl white"><use href="#icon-zap"></use></svg>
+              <h3>Quick Actions</h3>
+              <p>Press <strong>?</strong> for shortcuts. Use <strong>Shift+U</strong> for User Panel, <strong>Shift+H</strong> for Health.</p>
               <div class="divider" style="background: rgba(255,255,255,0.2);"></div>
-              <p style="font-size: 13px; margin: 0;">Press <strong>G</strong> to jump to Table of Contents</p>
+              <p style="font-size: 12px; margin: 0;">All commands can be copied and run in PowerShell.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider" style="margin: 24px 0;"></div>
+
+        <h3>Quick Navigation</h3>
+        <div class="grid">
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('start')">
+              <svg class="icon large"><use href="#icon-play"></use></svg>
+              <h4 style="margin-top: 8px;">Step-by-Step</h4>
+              <p style="font-size: 12px; margin: 0;">Guided onboarding flow</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('userpanel')">
+              <svg class="icon large"><use href="#icon-user"></use></svg>
+              <h4 style="margin-top: 8px;">User Panel</h4>
+              <p style="font-size: 12px; margin: 0;">Service dashboard</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('health')">
+              <svg class="icon large"><use href="#icon-heart"></use></svg>
+              <h4 style="margin-top: 8px;">Health Check</h4>
+              <p style="font-size: 12px; margin: 0;">Run diagnostics</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('tools')">
+              <svg class="icon large"><use href="#icon-tool"></use></svg>
+              <h4 style="margin-top: 8px;">Tools Runner</h4>
+              <p style="font-size: 12px; margin: 0;">Execute VWare tools</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="page" data-page="toc" data-section="overview" data-title="Table of Contents">
+    <!-- START -->
+    <section class="route-page" data-route="start">
       <div class="page-inner">
-        <div class="kicker reveal">Navigation</div>
-        <h2 class="reveal">Table of Contents</h2>
-        <p class="reveal">Click any topic to jump directly to that section.</p>
-        <div class="toc-grid reveal">
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-book"></use></svg> Getting Started</h3>
-            <a class="toc-link" data-goto="welcome">Welcome & Overview</a>
-            <a class="toc-link" data-goto="architecture">Platform Architecture</a>
-            <a class="toc-link" data-goto="quickstart">Quick Start Guide</a>
-            <a class="toc-link" data-goto="services-overview">Services Overview</a>
-          </div>
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-pulse"></use></svg> Crawler Service</h3>
-            <a class="toc-link" data-goto="crawler-intro">Introduction</a>
-            <a class="toc-link" data-goto="crawler-setup">Setup & Configuration</a>
-            <a class="toc-link" data-goto="crawler-usage">Running Crawls</a>
-            <a class="toc-link" data-goto="crawler-parsers">Writing Parsers</a>
-            <a class="toc-link" data-goto="crawler-qa">QA & Validation</a>
-          </div>
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-graph"></use></svg> Calculator Service</h3>
-            <a class="toc-link" data-goto="calc-intro">Introduction</a>
-            <a class="toc-link" data-goto="calc-formula">Pricing Formula</a>
-            <a class="toc-link" data-goto="calc-config">Configuration</a>
-            <a class="toc-link" data-goto="calc-buybox">BuyBox Strategy</a>
-            <a class="toc-link" data-goto="calc-qa">QA Exports</a>
-          </div>
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-cart"></use></svg> Marketplaces</h3>
-            <a class="toc-link" data-goto="tapsi-intro">TapsiShop Overview</a>
-            <a class="toc-link" data-goto="tapsi-setup">TapsiShop Setup</a>
-            <a class="toc-link" data-goto="snapp-intro">SnappShop Overview</a>
-            <a class="toc-link" data-goto="snapp-setup">SnappShop Setup</a>
-          </div>
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-bot"></use></svg> AI & Automation</h3>
-            <a class="toc-link" data-goto="ai-intro">AI Link Filler</a>
-            <a class="toc-link" data-goto="ai-matching">Product Matching</a>
-            <a class="toc-link" data-goto="ops-bot">Telegram Bot</a>
-          </div>
-          <div class="toc-section">
-            <h3><svg class="icon"><use href="#icon-alert"></use></svg> Support</h3>
-            <a class="toc-link" data-goto="trouble-common">Common Issues</a>
-            <a class="toc-link" data-goto="trouble-errors">Error Reference</a>
-            <a class="toc-link" data-goto="faq-general">FAQ</a>
-            <a class="toc-link" data-goto="glossary">Glossary</a>
-          </div>
-        </div>
-      </div>
-    </section>
+        <div class="kicker">Getting Started</div>
+        <h1>Step-by-Step Setup</h1>
+        <p>Follow these steps to get VWare tools running on your system.</p>
 
-    <section class="page" data-page="architecture" data-section="overview" data-title="Platform Architecture">
-      <div class="page-inner">
-        <div class="kicker reveal">Architecture</div>
-        <h2 class="reveal">VWare Platform Overview</h2>
-        <p class="reveal">Understanding how data flows through the system from source to marketplace.</p>
-        <div class="pipeline reveal">
-          <div class="stage">
-            <div class="tag">Source</div>
-            <h4>Robot Data Model</h4>
-            <p>Google Sheets with product variants, supplier links, and marketplace targets.</p>
-          </div>
-          <div class="stage">
-            <div class="tag">Crawl</div>
-            <h4>Crawler Service</h4>
-            <p>Fetches supplier prices, normalizes warranties, colors, availability.</p>
-          </div>
-          <div class="stage">
-            <div class="tag">Store</div>
-            <h4>SupplierOffers DB</h4>
-            <p>Cleaned competitive data stored for audit and pricing decisions.</p>
-          </div>
-          <div class="stage">
-            <div class="tag">Calculate</div>
-            <h4>Calculator Service</h4>
-            <p>Applies margin rules, BuyBox strategy, and guardrails.</p>
-          </div>
-          <div class="stage">
-            <div class="tag success">Publish</div>
-            <h4>Marketplace API</h4>
-            <p>Updates TapsiShop & SnappShop with audit trails.</p>
-          </div>
-        </div>
-        <div class="divider"></div>
-        <div class="grid reveal">
-          <div class="span-6">
-            <div class="card">
-              <h3>Tech Stack</h3>
-              <div class="badge-row">
-                <div class="badge">.NET 9</div>
-                <div class="badge">C# 13</div>
-                <div class="badge">Google Sheets API</div>
-                <div class="badge">Claude AI</div>
-                <div class="badge">Telegram Bot</div>
+        <div class="grid">
+          <div class="span-8">
+            <div class="steps">
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Download the Latest Release</h4>
+                  <p>Get the latest VWare tools from the releases page.</p>
+                  <div class="code dark" id="step1Code"># Visit: https://github.com/mahdincc/VWare-User/releases
+# Download: VWare-Crawler-Lite-win-x64.zip
+# Download: VWare-Calculator-Lite-win-x64.zip</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step1Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Extract to a Folder</h4>
+                  <p>Extract the ZIP files to a convenient location.</p>
+                  <div class="code dark" id="step2Code"># Example extraction
+Expand-Archive -Path "VWare-Crawler-Lite-win-x64.zip" -DestinationPath "C:\Tools\VWare\Crawler"</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step2Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Initialize Workspace</h4>
+                  <p>Run the tool with --init to create the required folder structure.</p>
+                  <div class="code dark" id="step3Code">cd C:\Tools\VWare\Crawler
+.\VWare-Crawler-Lite.exe --init</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step3Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Configure and Run</h4>
+                  <p>Edit config files in input/ folder, then run with --dry-run first.</p>
+                  <div class="code dark" id="step4Code">.\VWare-Crawler-Lite.exe --help
+.\VWare-Crawler-Lite.exe --dry-run</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step4Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
               </div>
             </div>
           </div>
-          <div class="span-6">
-            <div class="card">
-              <h3>Key Principles</h3>
-              <ul class="list">
-                <li>No silent logic - everything is traceable</li>
-                <li>No magic numbers - all configs in sheets</li>
-                <li>Audit-first - every decision logged</li>
+          <div class="span-4">
+            <div class="card warning">
+              <svg class="icon large white"><use href="#icon-alert"></use></svg>
+              <h3>Prerequisites</h3>
+              <ul class="list" style="color: rgba(255,255,255,0.9);">
+                <li>Windows 10/11 (x64)</li>
+                <li>PowerShell 5.1+</li>
+                <li>Internet connection</li>
+                <li>API token (for live mode)</li>
               </ul>
             </div>
           </div>
@@ -801,1081 +616,835 @@
       </div>
     </section>
 
-    <section class="page" data-page="quickstart" data-section="overview" data-title="Quick Start Guide">
+    <!-- USER PANEL -->
+    <section class="route-page" data-route="userpanel">
       <div class="page-inner">
-        <div class="kicker reveal">Getting Started</div>
-        <h2 class="reveal">Quick Start Guide</h2>
-        <p class="reveal">Get up and running with VWare in 5 steps.</p>
-        <div class="grid">
-          <div class="span-7">
-            <div class="steps reveal">
-              <div class="step">
-                <div class="step-num"></div>
-                <div class="step-content">
-                  <h4>Clone the Repository</h4>
-                  <p>Get the latest code from the VWare repository.</p>
-                  <div class="code dark">git clone https://github.com/viravin/vware.git
-cd vware</div>
+        <div class="kicker">Dashboard</div>
+        <h1>User Panel</h1>
+        <p>Manage VWare services and run quick actions.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="services">Services</button>
+          <button class="tab-btn" data-tab="quickactions">Quick Actions</button>
+          <button class="tab-btn" data-tab="output">Output</button>
+        </div>
+
+        <div class="tab-content active" data-tab="services">
+          <div class="grid">
+            <div class="span-6">
+              <div class="service-card">
+                <div class="service-header">
+                  <div class="service-status unknown"></div>
+                  <span class="service-name">VWare Crawler Lite</span>
+                  <span class="tag">Tool</span>
+                </div>
+                <p style="font-size: 12px; margin-bottom: 10px;">Lightweight supplier price crawler with SQLite storage.</p>
+                <div class="service-actions">
+                  <button class="btn btn-success" onclick="generateCmd('start', 'crawler')"><svg><use href="#icon-play"></use></svg> Start</button>
+                  <button class="btn btn-ghost" onclick="generateCmd('health', 'crawler')"><svg><use href="#icon-heart"></use></svg> Health</button>
                 </div>
               </div>
-              <div class="step">
-                <div class="step-num"></div>
-                <div class="step-content">
-                  <h4>Configure Google Sheets Access</h4>
-                  <p>Place your credentials.json in the project root and set up OAuth.</p>
+            </div>
+            <div class="span-6">
+              <div class="service-card">
+                <div class="service-header">
+                  <div class="service-status unknown"></div>
+                  <span class="service-name">VWare Calculator Lite</span>
+                  <span class="tag">Tool</span>
                 </div>
-              </div>
-              <div class="step">
-                <div class="step-num"></div>
-                <div class="step-content">
-                  <h4>Set Environment Variables</h4>
-                  <p>Configure API keys and sheet IDs in your environment or appsettings.</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-num"></div>
-                <div class="step-content">
-                  <h4>Run the Crawler</h4>
-                  <p>Start with a test crawl to verify setup.</p>
-                  <div class="code dark">dotnet run --project Client/VWare.Crawler.Service -- --shop Mobile140 --qa</div>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-num"></div>
-                <div class="step-content">
-                  <h4>Check QA Output</h4>
-                  <p>Review the generated QA sheet to verify crawl results.</p>
+                <p style="font-size: 12px; margin-bottom: 10px;">Price calculator with BuyBox optimization for SnappShop.</p>
+                <div class="service-actions">
+                  <button class="btn btn-success" onclick="generateCmd('start', 'calculator')"><svg><use href="#icon-play"></use></svg> Start</button>
+                  <button class="btn btn-ghost" onclick="generateCmd('health', 'calculator')"><svg><use href="#icon-heart"></use></svg> Health</button>
                 </div>
               </div>
             </div>
           </div>
-          <div class="span-5">
-            <div class="card warning reveal">
-              <svg class="icon large"><use href="#icon-alert"></use></svg>
-              <h3>Before You Begin</h3>
-              <ul class="list">
-                <li>.NET 9 SDK installed</li>
-                <li>Google Cloud project with Sheets API enabled</li>
-                <li>Access to Robot Data Model sheet</li>
-                <li>Marketplace API credentials (for live updates)</li>
-              </ul>
+
+          <div class="divider"></div>
+
+          <h3>Generated Command</h3>
+          <div class="cmd-card">
+            <div class="cmd-card-header">
+              <span class="cmd-card-title"><svg class="icon"><use href="#icon-terminal"></use></svg> PowerShell Command</span>
+              <button class="btn btn-secondary" onclick="copyGeneratedCmd()"><svg><use href="#icon-copy"></use></svg> Copy</button>
+            </div>
+            <div class="code dark" id="generatedCmd"># Select an action above to generate a command</div>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="quickactions">
+          <div class="grid">
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-refresh"></use></svg> Run Status Check</div>
+                <div class="cmd-card-desc">Check status of all VWare tools</div>
+                <button class="btn btn-primary" onclick="generateCmd('status', 'all')">Generate Command</button>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-heart"></use></svg> Run Health Check</div>
+                <div class="cmd-card-desc">Run health diagnostics for all services</div>
+                <button class="btn btn-primary" onclick="generateCmd('health', 'all')">Generate Command</button>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-folder"></use></svg> Run Diagnostics</div>
+                <div class="cmd-card-desc">Generate unified diagnostics package</div>
+                <button class="btn btn-primary" onclick="generateCmd('diagnose', 'all')">Generate Command</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="page" data-page="services-overview" data-section="services" data-title="Services Overview">
-      <div class="page-inner">
-        <div class="kicker reveal">Services</div>
-        <h2 class="reveal">Core VWare Services</h2>
-        <p class="reveal">Six modular services working together to automate pricing across marketplaces.</p>
-        <div class="panel-grid reveal">
-          <div class="panel clickable" data-goto="crawler-intro">
-            <svg class="icon large"><use href="#icon-pulse"></use></svg>
-            <h4>Crawler Service</h4>
-            <p>Fetches and normalizes supplier prices from multiple sources with QA validation.</p>
-            <div class="tag" style="margin-top: 10px;">Core</div>
-          </div>
-          <div class="panel clickable" data-goto="calc-intro">
-            <svg class="icon large"><use href="#icon-graph"></use></svg>
-            <h4>Calculator Service</h4>
-            <p>Computes optimal selling prices with margin protection and BuyBox awareness.</p>
-            <div class="tag" style="margin-top: 10px;">Core</div>
-          </div>
-          <div class="panel clickable" data-goto="tapsi-intro">
-            <svg class="icon large"><use href="#icon-cart"></use></svg>
-            <h4>TapsiShop Service</h4>
-            <p>Automated pricing and inventory updates for TapsiShop marketplace.</p>
-            <div class="tag purple" style="margin-top: 10px;">Marketplace</div>
-          </div>
-          <div class="panel clickable" data-goto="snapp-intro">
-            <svg class="icon large"><use href="#icon-grid"></use></svg>
-            <h4>SnappShop Service</h4>
-            <p>Stock orchestration and price automation for SnappShop platform.</p>
-            <div class="tag purple" style="margin-top: 10px;">Marketplace</div>
-          </div>
-          <div class="panel clickable" data-goto="ai-intro">
-            <svg class="icon large"><use href="#icon-bot"></use></svg>
-            <h4>AI Link Filler</h4>
-            <p>Claude-powered product matching to fill missing supplier links.</p>
-            <div class="tag success" style="margin-top: 10px;">AI</div>
-          </div>
-          <div class="panel clickable" data-goto="ops-bot">
-            <svg class="icon large"><use href="#icon-telegram"></use></svg>
-            <h4>Ops Telegram Bot</h4>
-            <p>Operator controls for status checks, logins, and manual overrides.</p>
-            <div class="tag warning" style="margin-top: 10px;">Ops</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CRAWLER SECTION -->
-    <section class="page" data-page="crawler-intro" data-section="crawler" data-title="Crawler Introduction">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">Crawler Service</div>
-            <h2 class="reveal">Introduction to Crawling</h2>
-            <p class="reveal">The Crawler Service is the data collection backbone of VWare. It fetches prices from supplier websites, normalizes the data, and stores it for pricing decisions.</p>
+        <div class="tab-content" data-tab="output">
+          <div class="card">
+            <h4>Command Output</h4>
+            <p style="font-size: 12px;">Paste command output here to view it (redacted for security).</p>
+            <div class="form-group">
+              <textarea class="form-textarea" id="outputPaste" placeholder="Paste command output here..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="renderOutput()">Render Output</button>
             <div class="divider"></div>
-            <h3 class="reveal">Key Features</h3>
-            <ul class="list reveal">
-              <li><strong>Multi-shop support</strong> - GooshiOnline, Mobile140, Lipak, Farnaa, TechnoLife, and more</li>
-              <li><strong>Data normalization</strong> - Consistent warranty, color, and availability parsing</li>
-              <li><strong>Retry with backoff</strong> - Resilient against network failures</li>
-              <li><strong>QA exports</strong> - Every crawl produces auditable output</li>
-              <li><strong>HAR replay</strong> - Test parsers offline with recorded sessions</li>
-            </ul>
+            <div class="cmd-output" id="renderedOutput">Output will appear here (redacted)...</div>
           </div>
-          <div class="span-5">
-            <div class="card dark reveal">
-              <div class="tag">Architecture</div>
-              <h3>Single Pipeline Design</h3>
-              <p>All crawl modes (live, HAR replay, QA) flow through the same execution path ensuring consistency.</p>
-              <div class="divider" style="background: rgba(255,255,255,0.15);"></div>
-              <div class="code" style="background: rgba(0,0,0,0.3); color: #a6e3a1; border: none;">CrawlStart -> AttemptStart ->
-  Fetch -> Parse -> Normalize ->
-AttemptEnd -> CrawlEnd</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="route-page" data-route="health">
+      <div class="page-inner">
+        <div class="kicker">Diagnostics</div>
+        <h1>Health Check</h1>
+        <p>Run health checks and view diagnostic reports for VWare services.</p>
+
+        <div class="grid">
+          <div class="span-8">
+            <div class="card">
+              <h3>Run Health Checks</h3>
+              <div class="grid" style="margin-top: 12px;">
+                <div class="span-4">
+                  <button class="btn btn-primary" style="width: 100%;" onclick="runHealthCmd('crawler')">
+                    <svg><use href="#icon-pulse"></use></svg> Crawler --health
+                  </button>
+                </div>
+                <div class="span-4">
+                  <button class="btn btn-primary" style="width: 100%;" onclick="runHealthCmd('calculator')">
+                    <svg><use href="#icon-graph"></use></svg> Calculator --health
+                  </button>
+                </div>
+                <div class="span-4">
+                  <button class="btn btn-warning" style="width: 100%;" onclick="runHealthCmd('diagnose')">
+                    <svg><use href="#icon-folder"></use></svg> Unified Diagnose
+                  </button>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <h4>Generated Health Command</h4>
+              <div class="code dark" id="healthCmd"># Click a button above to generate the health check command</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('healthCmd')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+
+              <div style="margin-top: 12px;">
+                <h4>Expected Output Files</h4>
+                <ul class="list">
+                  <li><code>output/health-report.json</code> - Machine-readable diagnostics</li>
+                  <li><code>output/health-report.txt</code> - Human-readable summary</li>
+                  <li><code>output/logs-tail.txt</code> - Recent log entries</li>
+                  <li><code>output/diagnostics-*.zip</code> - Full diagnostics package</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 16px;">
+              <h3>Parse Health Report</h3>
+              <p style="font-size: 12px;">Paste the contents of health-report.json here to render a summary.</p>
+              <div class="form-group">
+                <textarea class="form-textarea" id="healthJsonPaste" placeholder='Paste health-report.json contents here...'></textarea>
+              </div>
+              <button class="btn btn-primary" onclick="parseHealthJson()">Parse &amp; Render</button>
+              <div id="healthReport" style="margin-top: 16px;"></div>
+            </div>
+          </div>
+
+          <div class="span-4">
+            <div class="card">
+              <h4>Crawler Stats</h4>
+              <div class="health-metrics">
+                <div class="health-metric"><div class="health-metric-value" id="crawlerLastRun">--</div><div class="health-metric-label">Last Run</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerVariants">--</div><div class="health-metric-label">Variants</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerSuccess">--</div><div class="health-metric-label">Success</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerFailed">--</div><div class="health-metric-label">Failed</div></div>
+              </div>
+              <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 8px;">Data from health report (if available)</p>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h4>Calculator Stats</h4>
+              <div class="health-metrics">
+                <div class="health-metric"><div class="health-metric-value" id="calcVariants">--</div><div class="health-metric-label">Calculated</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcBlocked">--</div><div class="health-metric-label">Margin Blocked</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcBuybox">--</div><div class="health-metric-label">BuyBox Decisions</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcLastSync">--</div><div class="health-metric-label">Last Sync</div></div>
+              </div>
+              <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 8px;">Data from health report (if available)</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="page" data-page="crawler-setup" data-section="crawler" data-title="Crawler Setup">
+    <!-- TOOLS -->
+    <section class="route-page" data-route="tools">
       <div class="page-inner">
-        <div class="kicker reveal">Crawler Service</div>
-        <h2 class="reveal">Setup & Configuration</h2>
-        <p class="reveal">Configure the Crawler Service for your environment.</p>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Required Configuration</h3>
-              <table class="cmd-table">
-                <tr><th>Setting</th><th>Description</th></tr>
-                <tr><td><code>RobotSheetId</code></td><td>Google Sheet ID for Robot Data Model</td></tr>
-                <tr><td><code>CredentialsPath</code></td><td>Path to Google OAuth credentials</td></tr>
-                <tr><td><code>OutputPath</code></td><td>Directory for QA exports</td></tr>
-                <tr><td><code>UserAgent</code></td><td>Browser user agent for requests</td></tr>
-              </table>
+        <div class="kicker">Tools Runner</div>
+        <h1>VWare Tools</h1>
+        <p>Generate commands to run VWare-User tools with common configurations.</p>
+
+        <div class="tool-grid">
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-pulse"></use></svg></div>
+            <div class="tool-name">VWare Crawler Lite</div>
+            <div class="tool-desc">Lightweight supplier price crawler with SQLite storage.</div>
+            <div class="form-group">
+              <label class="form-label">Arguments (optional)</label>
+              <input type="text" class="form-input" id="crawlerArgs" placeholder="--help, --dry-run, --input file.csv">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('crawler-lite')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('crawler-lite')">Example</button>
             </div>
           </div>
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Supported Shops</h3>
-              <div class="badge-row">
-                <div class="badge">Mobile140</div>
-                <div class="badge">GooshiOnline</div>
-                <div class="badge">Lipak</div>
-                <div class="badge">Farnaa</div>
-                <div class="badge">TechnoLife</div>
-                <div class="badge">Digikala</div>
-                <div class="badge">MobilePlus</div>
-                <div class="badge">Torob</div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-graph"></use></svg></div>
+            <div class="tool-name">VWare Calculator Lite</div>
+            <div class="tool-desc">Price calculator for SnappShop with BuyBox optimization.</div>
+            <div class="form-group">
+              <label class="form-label">Arguments (optional)</label>
+              <input type="text" class="form-input" id="calculatorArgs" placeholder="--dry-run, --confirm-live, --max-updates 10">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('calculator-lite')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('calculator-lite')">Example</button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-folder"></use></svg></div>
+            <div class="tool-name">Unified Diagnostics</div>
+            <div class="tool-desc">Generate comprehensive diagnostics package (ZIP) for support.</div>
+            <div class="form-group">
+              <label class="form-label">Output Path (optional)</label>
+              <input type="text" class="form-input" id="diagnoseOutput" placeholder="Default: output/diagnostics-*.zip">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('diagnose')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('diagnose')">Example</button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-terminal"></use></svg></div>
+            <div class="tool-name">VWare UI Helper</div>
+            <div class="tool-desc">Command-line helper for common VWare operations.</div>
+            <div class="form-group">
+              <label class="form-label">Command</label>
+              <select class="form-select" id="uiHelperCmd">
+                <option value="status">status - Show service status</option>
+                <option value="run-health">run-health - Run health checks</option>
+                <option value="run-diagnose">run-diagnose - Run diagnostics</option>
+                <option value="help">help - Show help</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('ui-helper')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('ui-helper')">Example</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion" style="margin-top: 20px;">
+          <div class="accordion-header">
+            <span>Advanced Tools (Maintainers Only)</span>
+            <svg><use href="#icon-chevron"></use></svg>
+          </div>
+          <div class="accordion-body">
+            <div class="tool-card" style="margin-top: 12px;">
+              <div class="tool-icon" style="background: rgba(239,68,68,0.1);"><svg class="icon" style="color: var(--accent-5);"><use href="#icon-settings"></use></svg></div>
+              <div class="tool-name">Export User Tools</div>
+              <div class="tool-desc">Sync changes from VWare to VWare-User repository.</div>
+              <div class="tag danger" style="margin-bottom: 10px;">Maintainers Only</div>
+              <div class="form-group">
+                <label class="form-label">VWare-User Path</label>
+                <input type="text" class="form-input" id="exportPath" placeholder="../VWare-User">
+              </div>
+              <button class="btn btn-danger" onclick="generateToolCmd('export')">Generate Command</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+          <h3>Generated Tool Command</h3>
+          <div class="code dark" id="toolCmd"># Select a tool above and click Generate</div>
+          <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('toolCmd')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELPDESK -->
+    <section class="route-page" data-route="helpdesk">
+      <div class="page-inner">
+        <div class="kicker">Documentation</div>
+        <h1>Help Desk</h1>
+        <p>Documentation, FAQ, and troubleshooting guides for VWare.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="docs">Documentation</button>
+          <button class="tab-btn" data-tab="faq">FAQ</button>
+          <button class="tab-btn" data-tab="troubleshooting">Troubleshooting</button>
+        </div>
+
+        <div class="tab-content active" data-tab="docs">
+          <div class="grid">
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('start')">
+                <svg class="icon large"><use href="#icon-play"></use></svg>
+                <h4 style="margin-top: 8px;">Getting Started</h4>
+                <p style="font-size: 12px; margin: 0;">Step-by-step setup guide</p>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('howtorun')">
+                <svg class="icon large"><use href="#icon-terminal"></use></svg>
+                <h4 style="margin-top: 8px;">How to Run</h4>
+                <p style="font-size: 12px; margin: 0;">Minimal steps to run tools</p>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('health')">
+                <svg class="icon large"><use href="#icon-heart"></use></svg>
+                <h4 style="margin-top: 8px;">Health Checks</h4>
+                <p style="font-size: 12px; margin: 0;">Run and understand diagnostics</p>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <section class="page" data-page="crawler-usage" data-section="crawler" data-title="Running Crawls">
-      <div class="page-inner">
-        <div class="kicker reveal">Crawler Service</div>
-        <h2 class="reveal">Running Crawls</h2>
-        <p class="reveal">Command-line options for different crawl scenarios.</p>
-        <div class="card reveal">
-          <h3>CLI Commands</h3>
-          <table class="cmd-table">
-            <tr><th>Command</th><th>Description</th></tr>
-            <tr><td><code>--shop &lt;name&gt;</code></td><td>Target shop to crawl (required)</td></tr>
-            <tr><td><code>--qa</code></td><td>Run in QA mode with sheet export</td></tr>
-            <tr><td><code>--har &lt;path&gt;</code></td><td>Replay from HAR file instead of live</td></tr>
-            <tr><td><code>--limit &lt;n&gt;</code></td><td>Limit crawl to first N products</td></tr>
-            <tr><td><code>--variant &lt;id&gt;</code></td><td>Crawl specific variant only</td></tr>
-            <tr><td><code>--dry-run</code></td><td>Parse only, don't write to DB</td></tr>
-            <tr><td><code>--verbose</code></td><td>Enable detailed logging</td></tr>
-          </table>
-        </div>
-        <div class="divider"></div>
-        <div class="panel-grid reveal">
-          <div class="panel">
-            <h4>Full QA Crawl</h4>
-            <div class="code dark" style="font-size: 12px;">dotnet run -- --shop Mobile140 --qa</div>
-          </div>
-          <div class="panel">
-            <h4>Test Single Product</h4>
-            <div class="code dark" style="font-size: 12px;">dotnet run -- --shop Lipak --variant V123</div>
-          </div>
-          <div class="panel">
-            <h4>HAR Replay</h4>
-            <div class="code dark" style="font-size: 12px;">dotnet run -- --shop Farnaa --har ./test.har</div>
+          <div class="divider"></div>
+
+          <h3>VWare Architecture</h3>
+          <div class="card">
+            <p>VWare follows a <strong>monorepo</strong> architecture where all functionality lives in the main VWare repository. VWare-User is a <strong>distribution mirror</strong> for end users.</p>
+            <p><strong>Keyboard Shortcuts:</strong> Press <strong>?</strong> for shortcuts. <strong>Shift+U</strong> = User Panel, <strong>Shift+H</strong> = Health, <strong>Shift+S</strong> = Start.</p>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section class="page" data-page="crawler-parsers" data-section="crawler" data-title="Writing Parsers">
-      <div class="page-inner">
-        <div class="kicker reveal">Crawler Service</div>
-        <h2 class="reveal">Writing & Testing Parsers</h2>
-        <p class="reveal">Each shop has a dedicated parser that extracts and normalizes product data.</p>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Parser Structure</h3>
-              <div class="code dark">public class Mobile140Parser : IShopParser
-{
-    public ParseResult Parse(HtmlDocument doc)
-    {
-        var price = ExtractPrice(doc);
-        var warranty = NormalizeWarranty(doc);
-        var stock = CheckAvailability(doc);
-
-        return new ParseResult
-        {
-            Price = price,
-            Warranty = warranty,
-            InStock = stock
-        };
-    }
-}</div>
-            </div>
-          </div>
-          <div class="span-6">
-            <div class="card warning reveal">
-              <h3>Parser Best Practices</h3>
-              <ul class="list">
-                <li>Always normalize warranties to standard format</li>
-                <li>Handle missing elements gracefully - return null, don't throw</li>
-                <li>Extract color from title or dedicated field consistently</li>
-                <li>Log extraction failures with context for debugging</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="crawler-qa" data-section="crawler" data-title="Crawler QA">
-      <div class="page-inner">
-        <div class="kicker reveal">Crawler Service</div>
-        <h2 class="reveal">QA & Validation</h2>
-        <p class="reveal">Every crawl produces auditable output for review and debugging.</p>
-        <div class="grid">
-          <div class="span-7">
-            <div class="card reveal">
-              <h3>QA Sheet Columns</h3>
-              <table class="cmd-table">
-                <tr><th>Column</th><th>Description</th></tr>
-                <tr><td>VariantId</td><td>Robot Data Model variant identifier</td></tr>
-                <tr><td>SourceUrl</td><td>Crawled URL</td></tr>
-                <tr><td>Price</td><td>Extracted price in Toman</td></tr>
-                <tr><td>Warranty</td><td>Normalized warranty string</td></tr>
-                <tr><td>InStock</td><td>Availability status</td></tr>
-                <tr><td>ParseStatus</td><td>Success/Error/NotFound</td></tr>
-                <tr><td>CrawlTime</td><td>Timestamp of extraction</td></tr>
-              </table>
-            </div>
-          </div>
-          <div class="span-5">
-            <div class="card success reveal">
-              <svg class="icon large"><use href="#icon-check"></use></svg>
-              <h3>Validation Checks</h3>
-              <ul class="list">
-                <li>Price within expected range</li>
-                <li>Warranty format matches known patterns</li>
-                <li>No duplicate entries per variant</li>
-                <li>All required fields populated</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CALCULATOR SECTION -->
-    <section class="page" data-page="calc-intro" data-section="calculator" data-title="Calculator Introduction">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">Calculator Service</div>
-            <h2 class="reveal">Introduction to Pricing</h2>
-            <p class="reveal">The Calculator Service is the pricing brain of VWare. It takes crawled supplier data and computes optimal selling prices while protecting margins.</p>
-            <div class="divider"></div>
-            <h3 class="reveal">Core Responsibilities</h3>
-            <ul class="list reveal">
-              <li><strong>Supplier selection</strong> - Choose best offer based on priority rules</li>
-              <li><strong>Price calculation</strong> - Apply markup, commissions, and fixed costs</li>
-              <li><strong>Margin protection</strong> - Enforce minimum margin guardrails</li>
-              <li><strong>BuyBox optimization</strong> - Competitive pricing within constraints</li>
-              <li><strong>Audit logging</strong> - Record every pricing decision</li>
-            </ul>
-          </div>
-          <div class="span-5">
-            <div class="card dark reveal">
-              <div class="tag">Formula</div>
-              <h3>Canonical Pricing</h3>
-              <div class="code" style="background: rgba(0,0,0,0.3); color: #fab387; border: none; font-size: 14px;">FinalPrice =
-  (PurchasePrice * (1 + Markup) + Fixed)
-  / (1 - Commission)</div>
-              <div class="divider" style="background: rgba(255,255,255,0.15);"></div>
-              <p style="font-size: 13px;">Every price is traceable back to this formula with logged inputs.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="calc-formula" data-section="calculator" data-title="Pricing Formula">
-      <div class="page-inner">
-        <div class="kicker reveal">Calculator Service</div>
-        <h2 class="reveal">Understanding the Pricing Formula</h2>
-        <p class="reveal">A transparent, auditable formula that turns purchase costs into selling prices.</p>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Formula Components</h3>
-              <table class="cmd-table">
-                <tr><th>Variable</th><th>Description</th><th>Source</th></tr>
-                <tr><td><code>PurchasePrice</code></td><td>Supplier's price</td><td>Crawler</td></tr>
-                <tr><td><code>Markup</code></td><td>Desired profit %</td><td>Config sheet</td></tr>
-                <tr><td><code>Fixed</code></td><td>Fixed costs</td><td>Config sheet</td></tr>
-                <tr><td><code>Commission</code></td><td>Marketplace %</td><td>Marketplace</td></tr>
-              </table>
-            </div>
-          </div>
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Example Calculation</h3>
-              <div class="code dark">// Inputs
-PurchasePrice = 10,000,000  // Toman
-Markup = 0.08  // 8%
-Fixed = 50,000  // Shipping
-Commission = 0.12  // 12%
-
-// Result
-FinalPrice = 12,329,545 Toman</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="calc-config" data-section="calculator" data-title="Calculator Configuration">
-      <div class="page-inner">
-        <div class="kicker reveal">Calculator Service</div>
-        <h2 class="reveal">Configuration</h2>
-        <p class="reveal">Pricing rules are configured in Google Sheets for transparency and easy updates.</p>
-        <div class="panel-grid reveal">
-          <div class="panel">
-            <svg class="icon"><use href="#icon-settings"></use></svg>
-            <h4>Markup Rules</h4>
-            <p>Per-category or per-brand markup percentages.</p>
-          </div>
-          <div class="panel">
-            <svg class="icon"><use href="#icon-shield"></use></svg>
-            <h4>Margin Guards</h4>
-            <p>Minimum margin thresholds that cannot be violated.</p>
-          </div>
-          <div class="panel">
-            <svg class="icon"><use href="#icon-graph"></use></svg>
-            <h4>Commission Rates</h4>
-            <p>Per-marketplace commission percentages.</p>
-          </div>
-          <div class="panel">
-            <svg class="icon"><use href="#icon-zap"></use></svg>
-            <h4>BuyBox Settings</h4>
-            <p>Competitive pricing rules per delivery type.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="calc-buybox" data-section="calculator" data-title="BuyBox Strategy">
-      <div class="page-inner">
-        <div class="kicker reveal">Calculator Service</div>
-        <h2 class="reveal">BuyBox Strategy</h2>
-        <p class="reveal">Competitive pricing to win the BuyBox while protecting margins.</p>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Strategy Options</h3>
-              <div class="accordion">
-                <div class="accordion-header">Match Lowest <svg><use href="#icon-chevron"></use></svg></div>
-                <div class="accordion-body"><p>Match the lowest competitor price when margins allow.</p></div>
-              </div>
-              <div class="accordion">
-                <div class="accordion-header">Undercut by X% <svg><use href="#icon-chevron"></use></svg></div>
-                <div class="accordion-body"><p>Price slightly below competitor for aggressive BuyBox winning.</p></div>
-              </div>
-              <div class="accordion">
-                <div class="accordion-header">Hold Position <svg><use href="#icon-chevron"></use></svg></div>
-                <div class="accordion-body"><p>Maintain current price for premium positioning.</p></div>
-              </div>
-            </div>
-          </div>
-          <div class="span-6">
-            <div class="card warning reveal">
-              <h3>Guardrail Priority</h3>
-              <p>BuyBox strategy is always constrained by minimum margin thresholds. The system will never price below margin guards.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="calc-qa" data-section="calculator" data-title="Calculator QA">
-      <div class="page-inner">
-        <div class="kicker reveal">Calculator Service</div>
-        <h2 class="reveal">QA & Audit Exports</h2>
-        <p class="reveal">Every pricing decision is logged and exportable for review.</p>
-        <div class="card reveal">
-          <h3>QA Export Columns</h3>
-          <table class="cmd-table">
-            <tr><th>Column</th><th>Description</th></tr>
-            <tr><td>VariantId</td><td>Product variant identifier</td></tr>
-            <tr><td>SelectedSupplier</td><td>Which supplier was chosen and why</td></tr>
-            <tr><td>PurchasePrice</td><td>Supplier price used</td></tr>
-            <tr><td>CalculatedPrice</td><td>Output selling price</td></tr>
-            <tr><td>Margin</td><td>Actual margin percentage</td></tr>
-            <tr><td>BuyBoxStatus</td><td>Win/Lose/Unknown</td></tr>
-            <tr><td>RuleApplied</td><td>Which markup/margin rule was used</td></tr>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAPSI SECTION -->
-    <section class="page" data-page="tapsi-intro" data-section="tapsi" data-title="TapsiShop Introduction">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">TapsiShop Service</div>
-            <h2 class="reveal">TapsiShop Integration</h2>
-            <p class="reveal">Automated pricing and inventory management for TapsiShop marketplace.</p>
-            <ul class="list reveal">
-              <li><strong>Automatic price updates</strong> - Push calculated prices to TapsiShop catalog</li>
-              <li><strong>Inventory sync</strong> - Update stock levels based on availability</li>
-              <li><strong>Token management</strong> - Automatic refresh of authentication tokens</li>
-              <li><strong>QA exports</strong> - Log all API calls and responses</li>
-            </ul>
-          </div>
-          <div class="span-5">
-            <div class="card accent reveal">
-              <svg class="icon xl"><use href="#icon-cart"></use></svg>
-              <h3>Integration Flow</h3>
-              <p>Calculator Output -> TapsiShop API -> QA Log</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="tapsi-setup" data-section="tapsi" data-title="TapsiShop Setup">
-      <div class="page-inner">
-        <div class="kicker reveal">TapsiShop Service</div>
-        <h2 class="reveal">Setup & Configuration</h2>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Required Settings</h3>
-              <table class="cmd-table">
-                <tr><th>Setting</th><th>Description</th></tr>
-                <tr><td><code>ApiBaseUrl</code></td><td>TapsiShop API endpoint</td></tr>
-                <tr><td><code>ClientId</code></td><td>OAuth client identifier</td></tr>
-                <tr><td><code>ClientSecret</code></td><td>OAuth client secret</td></tr>
-                <tr><td><code>StoreId</code></td><td>Your TapsiShop store ID</td></tr>
-              </table>
-            </div>
-          </div>
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>CLI Commands</h3>
-              <table class="cmd-table">
-                <tr><th>Command</th><th>Description</th></tr>
-                <tr><td><code>--update-prices</code></td><td>Push calculated prices</td></tr>
-                <tr><td><code>--sync-inventory</code></td><td>Update stock levels</td></tr>
-                <tr><td><code>--qa</code></td><td>Export QA sheet</td></tr>
-                <tr><td><code>--dry-run</code></td><td>Simulate without updating</td></tr>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SNAPP SECTION -->
-    <section class="page" data-page="snapp-intro" data-section="snapp" data-title="SnappShop Introduction">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">SnappShop Service</div>
-            <h2 class="reveal">SnappShop Integration</h2>
-            <p class="reveal">Stock orchestration and price automation for the SnappShop marketplace.</p>
-            <ul class="list reveal">
-              <li><strong>Automated stock toggle</strong> - Enable/disable based on availability</li>
-              <li><strong>Price sync</strong> - Update prices from Calculator output</li>
-              <li><strong>Bulk operations</strong> - Process entire catalog efficiently</li>
-              <li><strong>Safety guards</strong> - Prevent accidental stock-outs</li>
-            </ul>
-          </div>
-          <div class="span-5">
-            <div class="card dark reveal">
-              <svg class="icon xl"><use href="#icon-grid"></use></svg>
-              <h3>Stock Management</h3>
-              <p>Focuses on stock availability. Monitors supplier inventory and automatically toggles product visibility.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="snapp-setup" data-section="snapp" data-title="SnappShop Setup">
-      <div class="page-inner">
-        <div class="kicker reveal">SnappShop Service</div>
-        <h2 class="reveal">Setup & Configuration</h2>
-        <div class="grid">
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>Configuration</h3>
-              <table class="cmd-table">
-                <tr><th>Setting</th><th>Description</th></tr>
-                <tr><td><code>ApiEndpoint</code></td><td>SnappShop API URL</td></tr>
-                <tr><td><code>ApiKey</code></td><td>Authentication key</td></tr>
-                <tr><td><code>SellerId</code></td><td>Your seller identifier</td></tr>
-              </table>
-            </div>
-          </div>
-          <div class="span-6">
-            <div class="card reveal">
-              <h3>CLI Commands</h3>
-              <table class="cmd-table">
-                <tr><th>Command</th><th>Description</th></tr>
-                <tr><td><code>--sync-stock</code></td><td>Update stock status</td></tr>
-                <tr><td><code>--sync-prices</code></td><td>Update prices</td></tr>
-                <tr><td><code>--disable-oos</code></td><td>Disable out-of-stock</td></tr>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- AI SECTION -->
-    <section class="page" data-page="ai-intro" data-section="ai" data-title="AI Link Filler">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">AI Link Filler</div>
-            <h2 class="reveal">Claude-Powered Product Matching</h2>
-            <p class="reveal">When supplier links are missing from the Robot Data Model, the AI Link Filler uses Claude to intelligently match products.</p>
-            <ul class="list reveal">
-              <li><strong>Feature extraction</strong> - Parse brand, model, storage, RAM, color</li>
-              <li><strong>Candidate search</strong> - Find potential matches in supplier catalogs</li>
-              <li><strong>AI matching</strong> - Claude evaluates candidates for exact match</li>
-              <li><strong>Human review</strong> - All AI matches tagged "byBot" for verification</li>
-            </ul>
-          </div>
-          <div class="span-5">
-            <div class="card success reveal">
-              <svg class="icon xl"><use href="#icon-bot"></use></svg>
-              <h3>Safety First</h3>
-              <p>AI never auto-approves links. Every match is tagged and requires human verification.</p>
-              <div class="badge-row">
-                <div class="badge">byBot tag</div>
-                <div class="badge">Review queue</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="ai-matching" data-section="ai" data-title="AI Matching Process">
-      <div class="page-inner">
-        <div class="kicker reveal">AI Link Filler</div>
-        <h2 class="reveal">Matching Process</h2>
-        <div class="steps reveal">
-          <div class="step">
-            <div class="step-num"></div>
-            <div class="step-content">
-              <h4>Identify Missing Links</h4>
-              <p>Scan Robot Data Model for variants without supplier links.</p>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step-num"></div>
-            <div class="step-content">
-              <h4>Extract Product Features</h4>
-              <p>Parse variant name: brand, model, storage, RAM, network, color.</p>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step-num"></div>
-            <div class="step-content">
-              <h4>Search Supplier Catalog</h4>
-              <p>Query supplier's product list for potential matches.</p>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step-num"></div>
-            <div class="step-content">
-              <h4>AI Evaluation</h4>
-              <p>Claude compares candidates, only high-confidence matches accepted.</p>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step-num"></div>
-            <div class="step-content">
-              <h4>Tag and Queue</h4>
-              <p>Matched links written with "byBot" tag for human review.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- OPS SECTION -->
-    <section class="page" data-page="ops-bot" data-section="ops" data-title="Telegram Bot">
-      <div class="page-inner">
-        <div class="grid">
-          <div class="span-7 split">
-            <div class="kicker reveal">Operations</div>
-            <h2 class="reveal">Telegram Ops Bot</h2>
-            <p class="reveal">A lightweight operator interface for monitoring and control via Telegram.</p>
-            <table class="cmd-table reveal">
-              <tr><th>Command</th><th>Description</th></tr>
-              <tr><td><code>/status</code></td><td>Check system health</td></tr>
-              <tr><td><code>/crawl &lt;shop&gt;</code></td><td>Trigger a crawl</td></tr>
-              <tr><td><code>/calc</code></td><td>Run pricing calculation</td></tr>
-              <tr><td><code>/sync tapsi</code></td><td>Push to TapsiShop</td></tr>
-              <tr><td><code>/sync snapp</code></td><td>Push to SnappShop</td></tr>
-              <tr><td><code>/pause</code></td><td>Pause automated updates</td></tr>
-              <tr><td><code>/resume</code></td><td>Resume updates</td></tr>
-            </table>
-          </div>
-          <div class="span-5">
-            <div class="card dark reveal">
-              <svg class="icon xl"><use href="#icon-telegram"></use></svg>
-              <h3>Quick Access</h3>
-              <p>The bot provides quick operational control without needing CLI access. Useful for mobile monitoring.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TROUBLESHOOTING SECTION -->
-    <section class="page" data-page="trouble-common" data-section="trouble" data-title="Common Issues">
-      <div class="page-inner">
-        <div class="kicker reveal">Troubleshooting</div>
-        <h2 class="reveal">Common Issues & Solutions</h2>
-        <div class="split reveal">
-          <div class="accordion">
-            <div class="accordion-header">Google Sheets API Error: "Quota exceeded" <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p><strong>Solution:</strong> Wait 1-2 minutes and retry. Consider batching operations.</p></div>
-          </div>
-          <div class="accordion">
-            <div class="accordion-header">Crawler returns empty results <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p><strong>Solution:</strong> Check if site is accessible. Review parser selectors. Try with --verbose flag.</p></div>
-          </div>
-          <div class="accordion">
-            <div class="accordion-header">Authentication token expired <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p><strong>Solution:</strong> Run /login command via Telegram bot or restart the service.</p></div>
-          </div>
-          <div class="accordion">
-            <div class="accordion-header">Price calculation returns zero <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p><strong>Solution:</strong> Check QA export for supplier selection status. Verify crawler data exists.</p></div>
-          </div>
-          <div class="accordion">
-            <div class="accordion-header">Marketplace update rejected <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p><strong>Solution:</strong> Check QA log for exact error. Verify product exists in marketplace catalog.</p></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="page" data-page="trouble-errors" data-section="trouble" data-title="Error Reference">
-      <div class="page-inner">
-        <div class="kicker reveal">Troubleshooting</div>
-        <h2 class="reveal">Error Reference</h2>
-        <div class="card reveal">
-          <table class="cmd-table">
-            <tr><th>Error Code</th><th>Meaning</th><th>Resolution</th></tr>
-            <tr><td><code>PARSE_FAILED</code></td><td>HTML structure not recognized</td><td>Update parser selectors</td></tr>
-            <tr><td><code>TIMEOUT</code></td><td>Request took too long</td><td>Increase timeout or check network</td></tr>
-            <tr><td><code>HTTP_403</code></td><td>Access forbidden</td><td>Rotate user agent</td></tr>
-            <tr><td><code>HTTP_404</code></td><td>Product page not found</td><td>Mark link as invalid</td></tr>
-            <tr><td><code>HTTP_429</code></td><td>Rate limited</td><td>Increase delay between requests</td></tr>
-            <tr><td><code>NO_SUPPLIER</code></td><td>No supplier offers</td><td>Run crawler first</td></tr>
-            <tr><td><code>MARGIN_BLOCKED</code></td><td>Price violates margin guard</td><td>Review margin rules</td></tr>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ SECTION -->
-    <section class="page" data-page="faq-general" data-section="faq" data-title="FAQ">
-      <div class="page-inner">
-        <div class="kicker reveal">FAQ</div>
-        <h2 class="reveal">Frequently Asked Questions</h2>
-        <div class="split reveal">
+        <div class="tab-content" data-tab="faq">
           <div class="accordion">
             <div class="accordion-header">How often should I run crawls? <svg><use href="#icon-chevron"></use></svg></div>
             <div class="accordion-body"><p>For competitive categories, every 2-4 hours. For stable categories, daily crawls are sufficient.</p></div>
           </div>
           <div class="accordion">
-            <div class="accordion-header">Can I add a new supplier shop? <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p>Yes! Create a new parser class implementing IShopParser, add HAR fixtures, and register in shop configuration.</p></div>
+            <div class="accordion-header">What is dry-run mode? <svg><use href="#icon-chevron"></use></svg></div>
+            <div class="accordion-body"><p>Dry-run mode simulates the operation without making any actual changes. Use it to preview what would happen before running live.</p></div>
           </div>
           <div class="accordion">
-            <div class="accordion-header">How do I change markup rules? <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p>Update the MarkupRules sheet in Google Sheets. Changes take effect on the next calculation cycle.</p></div>
+            <div class="accordion-header">Where are logs stored? <svg><use href="#icon-chevron"></use></svg></div>
+            <div class="accordion-body"><p>Logs are stored in the <code>logs/</code> folder within each tool's directory. Health reports go to <code>output/</code>.</p></div>
           </div>
-          <div class="accordion">
-            <div class="accordion-header">What happens if a supplier runs out of stock? <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p>Calculator falls back to the next available supplier. If none have stock, the product can be auto-disabled.</p></div>
-          </div>
-          <div class="accordion">
-            <div class="accordion-header">How do I review AI-matched links? <svg><use href="#icon-chevron"></use></svg></div>
-            <div class="accordion-body"><p>Filter the Robot Data Model for "byBot" entries. Verify each match, then remove the tag to activate.</p></div>
+        </div>
+
+        <div class="tab-content" data-tab="troubleshooting">
+          <div class="card">
+            <h4>Common Error Codes</h4>
+            <table class="table">
+              <tr><th>Error</th><th>Meaning</th><th>Resolution</th></tr>
+              <tr><td><code>PARSE_FAILED</code></td><td>HTML structure not recognized</td><td>Update parser selectors</td></tr>
+              <tr><td><code>TIMEOUT</code></td><td>Request took too long</td><td>Increase timeout or check network</td></tr>
+              <tr><td><code>HTTP_403</code></td><td>Access forbidden</td><td>Rotate user agent</td></tr>
+              <tr><td><code>HTTP_429</code></td><td>Rate limited</td><td>Increase delay between requests</td></tr>
+              <tr><td><code>MARGIN_BLOCKED</code></td><td>Price violates margin guard</td><td>Review margin rules</td></tr>
+            </table>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="page" data-page="glossary" data-section="faq" data-title="Glossary">
+    <!-- HOW TO RUN -->
+    <section class="route-page" data-route="howtorun">
       <div class="page-inner">
-        <div class="kicker reveal">Reference</div>
-        <h2 class="reveal">Glossary of Terms</h2>
+        <div class="kicker">Quick Reference</div>
+        <h1>How to Run</h1>
+        <p>Minimal steps to get VWare tools running.</p>
+
         <div class="grid">
           <div class="span-6">
-            <div class="card reveal">
-              <table class="cmd-table">
-                <tr><th>Term</th><th>Definition</th></tr>
-                <tr><td><strong>Robot Data Model</strong></td><td>Master Google Sheet with all product variants</td></tr>
-                <tr><td><strong>Variant</strong></td><td>Specific product configuration (model + storage + color)</td></tr>
-                <tr><td><strong>BuyBox</strong></td><td>Featured seller position on marketplace</td></tr>
-                <tr><td><strong>Margin Guard</strong></td><td>Minimum profit margin threshold</td></tr>
-              </table>
+            <div class="card">
+              <h3>Crawler Lite</h3>
+              <div class="code dark" id="crawlerRunCode"># 1. Initialize workspace
+.\VWare-Crawler-Lite.exe --init
+
+# 2. Configure suppliers
+notepad input\suppliers.json
+
+# 3. Run dry-run first
+.\VWare-Crawler-Lite.exe --dry-run
+
+# 4. Run actual crawl
+.\VWare-Crawler-Lite.exe</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('crawlerRunCode')"><svg><use href="#icon-copy"></use></svg> Copy</button>
             </div>
           </div>
+
           <div class="span-6">
-            <div class="card reveal">
-              <table class="cmd-table">
-                <tr><th>Term</th><th>Definition</th></tr>
-                <tr><td><strong>byBot</strong></td><td>Tag for AI-matched links needing review</td></tr>
-                <tr><td><strong>HAR File</strong></td><td>HTTP Archive for offline testing</td></tr>
-                <tr><td><strong>QA Export</strong></td><td>Detailed output for auditing</td></tr>
-                <tr><td><strong>Commission</strong></td><td>Marketplace fee percentage</td></tr>
-              </table>
+            <div class="card">
+              <h3>Calculator Lite</h3>
+              <div class="code dark" id="calcRunCode"># 1. Initialize workspace
+.\VWare-Calculator-Lite.exe --init
+
+# 2. Set API token (for live mode)
+$env:SNAPPSHOP_TOKEN = "your_token"
+
+# 3. Run dry-run first
+.\VWare-Calculator-Lite.exe --dry-run
+
+# 4. Run with live updates
+.\VWare-Calculator-Lite.exe --confirm-live --max-updates 10</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('calcRunCode')"><svg><use href="#icon-copy"></use></svg> Copy</button>
             </div>
           </div>
+        </div>
+
+        <div class="card warning" style="margin-top: 16px;">
+          <h4>Important Safety Notes</h4>
+          <ul class="list" style="color: rgba(255,255,255,0.9);">
+            <li>Always use <code>--dry-run</code> first to preview changes</li>
+            <li>Never commit API tokens to git - use environment variables</li>
+            <li>Use <code>--max-updates</code> to limit live updates during testing</li>
+            <li>Run health checks after any operation to verify success</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <section class="page" data-page="shortcuts" data-section="faq" data-title="Keyboard Shortcuts">
+    <!-- ABOUT -->
+    <section class="route-page" data-route="about">
       <div class="page-inner">
-        <div class="kicker reveal">Reference</div>
-        <h2 class="reveal">Keyboard Shortcuts</h2>
+        <div class="kicker">Information</div>
+        <h1>About VWare</h1>
+        <p>Version information, links, and support resources.</p>
+
         <div class="grid">
           <div class="span-6">
-            <div class="card reveal">
-              <h3>Navigation</h3>
-              <div class="shortcut-row"><span>Next slide</span><span class="shortcut-key">Arrow Right / Space</span></div>
-              <div class="shortcut-row"><span>Previous slide</span><span class="shortcut-key">Arrow Left</span></div>
-              <div class="shortcut-row"><span>First slide</span><span class="shortcut-key">Home</span></div>
-              <div class="shortcut-row"><span>Last slide</span><span class="shortcut-key">End</span></div>
+            <div class="card">
+              <h3>VWare Control Panel</h3>
+              <table class="table">
+                <tr><td><strong>Version</strong></td><td>1.0.0</td></tr>
+                <tr><td><strong>Build</strong></td><td>2026.01</td></tr>
+                <tr><td><strong>Platform</strong></td><td>Web (Single-file HTML)</td></tr>
+              </table>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h3>Links</h3>
+              <ul class="list">
+                <li><a href="https://github.com/mahdincc/VWare-User" target="_blank">VWare-User Repository</a></li>
+                <li><a href="https://github.com/mahdincc/VWare-User/releases" target="_blank">Download Latest Releases</a></li>
+                <li><a href="https://github.com/mahdincc/VWare-User/issues" target="_blank">Report Issues</a></li>
+              </ul>
             </div>
           </div>
+
           <div class="span-6">
-            <div class="card reveal">
-              <h3>Actions</h3>
-              <div class="shortcut-row"><span>Table of Contents</span><span class="shortcut-key">G</span></div>
-              <div class="shortcut-row"><span>Search</span><span class="shortcut-key">/ or Ctrl+K</span></div>
-              <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
-              <div class="shortcut-row"><span>Help</span><span class="shortcut-key">?</span></div>
+            <div class="card accent">
+              <h3>Source of Truth</h3>
+              <p>VWare follows a monorepo architecture:</p>
+              <ul class="list" style="color: rgba(255,255,255,0.9);">
+                <li><strong>VWare</strong> - Main development repository (source of truth)</li>
+                <li><strong>VWare-User</strong> - Distribution mirror for end users</li>
+              </ul>
+              <p style="font-size: 12px; margin-top: 10px;">All functionality is developed in VWare and synced to VWare-User via <code>export-user-tools.ps1</code>.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
-
   </main>
 
-  <div class="pager" id="pager"></div>
-  <div class="status" id="pageCount">1 / 1</div>
-  <div class="hint" id="hintBtn">Press ? for help</div>
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="hint" id="hintBtn">Press ? for shortcuts</div>
 
   <div class="modal-overlay" id="helpModal">
     <div class="modal">
       <h2>Keyboard Shortcuts</h2>
-      <div class="shortcut-row"><span>Next slide</span><span class="shortcut-key">Arrow Right / Space</span></div>
-      <div class="shortcut-row"><span>Previous slide</span><span class="shortcut-key">Arrow Left</span></div>
-      <div class="shortcut-row"><span>Table of Contents</span><span class="shortcut-key">G</span></div>
       <div class="shortcut-row"><span>Search</span><span class="shortcut-key">/ or Ctrl+K</span></div>
-      <div class="shortcut-row"><span>Fullscreen</span><span class="shortcut-key">F</span></div>
+      <div class="shortcut-row"><span>Global TOC</span><span class="shortcut-key">G</span></div>
+      <div class="shortcut-row"><span>User Panel</span><span class="shortcut-key">Shift+U</span></div>
+      <div class="shortcut-row"><span>Health Check</span><span class="shortcut-key">Shift+H</span></div>
+      <div class="shortcut-row"><span>Start Guide</span><span class="shortcut-key">Shift+S</span></div>
+      <div class="shortcut-row"><span>Home</span><span class="shortcut-key">1</span></div>
       <div class="shortcut-row"><span>Close modal</span><span class="shortcut-key">Esc</span></div>
       <div class="divider"></div>
-      <p style="font-size: 13px; color: rgba(11,13,16,0.6);">Click anywhere outside or press Escape to close.</p>
+      <p style="font-size: 12px; color: rgba(11,13,16,0.6);">Click outside or press Escape to close.</p>
     </div>
   </div>
 
+  <div class="modal-overlay" id="tocModal">
+    <div class="modal" id="tocModalContent"></div>
+  </div>
+
   <script>
-    const pages = Array.from(document.querySelectorAll(".page"));
-    const progressBar = document.getElementById("progressBar");
-    const pageCount = document.getElementById("pageCount");
-    const pager = document.getElementById("pager");
-    const searchInput = document.getElementById("searchInput");
-    const searchResults = document.getElementById("searchResults");
-    const sectionNav = document.getElementById("sectionNav");
-    const sectionBtns = Array.from(sectionNav.querySelectorAll(".section-btn"));
-    const helpModal = document.getElementById("helpModal");
-    const hintBtn = document.getElementById("hintBtn");
-
-    let index = 0;
-    const pageIndexByName = new Map(pages.map((p, i) => [p.dataset.page, i]));
-
-    // Build pager buttons safely
-    pages.forEach((page, i) => {
-      const btn = document.createElement("button");
-      btn.textContent = page.dataset.title || page.dataset.page;
-      btn.dataset.page = page.dataset.page;
-      btn.addEventListener("click", () => activate(i));
-      pager.appendChild(btn);
-    });
-    const pagerBtns = Array.from(pager.querySelectorAll("button"));
-
-    // Search index
-    const searchIndex = pages.map((p, i) => ({
-      index: i,
-      page: p.dataset.page,
-      title: p.dataset.title || p.dataset.page,
-      section: p.dataset.section,
-      text: p.textContent.toLowerCase()
-    }));
-
-    function runReveal(page) {
-      const reveals = Array.from(page.querySelectorAll(".reveal"));
-      reveals.forEach(el => el.classList.remove("in"));
-      reveals.forEach((el, i) => setTimeout(() => el.classList.add("in"), 60 + i * 70));
-    }
-
-    function runCounters(page) {
-      const counters = Array.from(page.querySelectorAll("[data-count]"));
-      counters.forEach(el => {
-        const target = parseInt(el.dataset.count, 10);
-        if (!Number.isFinite(target)) return;
-        const suffix = el.dataset.suffix || "";
-        const prefix = el.dataset.prefix || "";
-        const start = performance.now();
-        const duration = 800;
-        function tick(now) {
-          const progress = Math.min(1, (now - start) / duration);
-          el.textContent = prefix + Math.floor(progress * target) + suffix;
-          if (progress < 1) requestAnimationFrame(tick);
+    // REDACTION ENGINE
+    const RedactionEngine = {
+      patterns: [
+        { regex: /Bearer\s+[A-Za-z0-9\-_\.]+/gi, replacement: 'Bearer [REDACTED]' },
+        { regex: /Authorization:\s*[^\s\n]+/gi, replacement: 'Authorization: [REDACTED]' },
+        { regex: /token[=:]\s*["']?[A-Za-z0-9\-_\.]{20,}["']?/gi, replacement: 'token=[REDACTED]' },
+        { regex: /api[_-]?key[=:]\s*["']?[A-Za-z0-9\-_\.]{16,}["']?/gi, replacement: 'api_key=[REDACTED]' },
+        { regex: /password[=:]\s*["']?[^\s"'\n]+["']?/gi, replacement: 'password=[REDACTED]' },
+        { regex: /SNAPPSHOP_TOKEN[=:]\s*["']?[^\s"'\n]+["']?/gi, replacement: 'SNAPPSHOP_TOKEN=[REDACTED]' },
+        { regex: /eyJ[A-Za-z0-9\-_]+\.eyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g, replacement: '[JWT_REDACTED]' },
+      ],
+      redact(text) {
+        if (!text) return '';
+        let result = text;
+        for (const p of this.patterns) {
+          result = result.replace(p.regex, p.replacement);
         }
-        requestAnimationFrame(tick);
+        const userMatch = result.match(/C:\\Users\\[^\\]+/i);
+        if (userMatch) {
+          result = result.split(userMatch[0]).join('[USER_HOME]');
+        }
+        result = result.replace(/\?[^\s\n"']+/g, '?[QUERY_REDACTED]');
+        return result;
+      }
+    };
+
+    // ROUTING
+    const routes = ['home', 'start', 'userpanel', 'health', 'tools', 'helpdesk', 'howtorun', 'about'];
+    const routePages = document.querySelectorAll('.route-page');
+    const navBtns = document.querySelectorAll('.nav-btn');
+
+    function navigateTo(route) {
+      if (!routes.includes(route)) route = 'home';
+      history.replaceState(null, '', '#' + route);
+      routePages.forEach(page => {
+        page.classList.toggle('active', page.dataset.route === route);
+      });
+      navBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.route === route);
       });
     }
 
-    function activate(nextIndex, fromHash) {
-      const clamped = Math.max(0, Math.min(nextIndex, pages.length - 1));
-      index = clamped;
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.route));
+    });
 
-      pages.forEach((page, i) => page.classList.toggle("active", i === index));
-      pagerBtns.forEach((btn, i) => btn.classList.toggle("active", i === index));
+    window.addEventListener('hashchange', () => {
+      const route = location.hash.replace('#', '') || 'home';
+      navigateTo(route);
+    });
 
-      const currentPage = pages[index];
-      const section = currentPage.dataset.section;
-      sectionBtns.forEach(btn => btn.classList.toggle("active", btn.dataset.section === section));
-
-      progressBar.style.width = ((index + 1) / pages.length * 100) + "%";
-      pageCount.textContent = (index + 1) + " / " + pages.length;
-
-      if (!fromHash) history.replaceState(null, "", "#" + currentPage.dataset.page);
-
-      runReveal(currentPage);
-      runCounters(currentPage);
-    }
-
-    function nextPage() { activate(index + 1); }
-    function prevPage() { activate(index - 1); }
-
-    sectionBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        const section = btn.dataset.section;
-        const firstPage = pages.findIndex(p => p.dataset.section === section);
-        if (firstPage !== -1) activate(firstPage);
+    // TABS
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabGroup = btn.closest('.route-page');
+        const tabName = btn.dataset.tab;
+        tabGroup.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        tabGroup.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.dataset.tab === tabName));
       });
     });
 
-    document.querySelectorAll("[data-goto]").forEach(el => {
-      el.addEventListener("click", () => {
-        const target = pageIndexByName.get(el.dataset.goto);
-        if (target !== undefined) activate(target);
+    // ACCORDIONS
+    document.querySelectorAll('.accordion-header').forEach(header => {
+      header.addEventListener('click', () => {
+        header.parentElement.classList.toggle('open');
       });
     });
 
-    // Search - using safe DOM methods
-    searchInput.addEventListener("input", () => {
+    // SEARCH
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const searchIndex = [];
+    routePages.forEach(page => {
+      const route = page.dataset.route;
+      const text = page.textContent.toLowerCase();
+      searchIndex.push({ route, title: route.charAt(0).toUpperCase() + route.slice(1), text });
+    });
+
+    searchInput.addEventListener('input', () => {
       const query = searchInput.value.toLowerCase().trim();
       if (query.length < 2) {
-        searchResults.classList.remove("show");
+        searchResults.classList.remove('show');
         return;
       }
-      const matches = searchIndex.filter(p => p.text.includes(query) || p.title.toLowerCase().includes(query)).slice(0, 8);
+      const matches = searchIndex.filter(item => item.text.includes(query)).slice(0, 6);
       if (matches.length === 0) {
-        searchResults.classList.remove("show");
+        searchResults.classList.remove('show');
         return;
       }
-      // Clear existing results safely
-      while (searchResults.firstChild) {
-        searchResults.removeChild(searchResults.firstChild);
-      }
-      // Build results using DOM methods
+      while (searchResults.firstChild) searchResults.removeChild(searchResults.firstChild);
       matches.forEach(m => {
-        const div = document.createElement("div");
-        div.className = "search-result";
-        div.dataset.index = m.index;
-
-        const sectionSpan = document.createElement("div");
-        sectionSpan.className = "section";
-        sectionSpan.textContent = m.section;
-
-        const titleDiv = document.createElement("div");
+        const div = document.createElement('div');
+        div.className = 'search-result';
+        const routeSpan = document.createElement('div');
+        routeSpan.className = 'route';
+        routeSpan.textContent = m.route;
+        const titleDiv = document.createElement('div');
         titleDiv.textContent = m.title;
-
-        div.appendChild(sectionSpan);
+        div.appendChild(routeSpan);
         div.appendChild(titleDiv);
-        div.addEventListener("click", () => {
-          activate(parseInt(div.dataset.index, 10));
-          searchResults.classList.remove("show");
-          searchInput.value = "";
+        div.addEventListener('click', () => {
+          navigateTo(m.route);
+          searchResults.classList.remove('show');
+          searchInput.value = '';
           searchInput.blur();
         });
         searchResults.appendChild(div);
       });
-      searchResults.classList.add("show");
+      searchResults.classList.add('show');
     });
 
-    searchInput.addEventListener("blur", () => setTimeout(() => searchResults.classList.remove("show"), 200));
+    searchInput.addEventListener('blur', () => {
+      setTimeout(() => searchResults.classList.remove('show'), 200);
+    });
 
-    document.querySelectorAll(".accordion-header").forEach(header => {
-      header.addEventListener("click", () => {
-        header.parentElement.classList.toggle("open");
+    // TOAST
+    function showToast(message, type = 'default') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // COPY
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to clipboard!', 'success');
+      }).catch(() => {
+        showToast('Failed to copy', 'error');
       });
-    });
+    }
 
-    function showHelp() { helpModal.classList.add("show"); }
-    function hideHelp() { helpModal.classList.remove("show"); }
-    hintBtn.addEventListener("click", showHelp);
-    helpModal.addEventListener("click", e => { if (e.target === helpModal) hideHelp(); });
+    function copyCodeBlock(id) {
+      const el = document.getElementById(id);
+      if (el) copyToClipboard(el.textContent);
+    }
 
-    document.getElementById("prevBtn").addEventListener("click", prevPage);
-    document.getElementById("nextBtn").addEventListener("click", nextPage);
-    document.getElementById("tocBtn").addEventListener("click", () => {
-      const tocIndex = pageIndexByName.get("toc");
-      if (tocIndex !== undefined) activate(tocIndex);
-    });
-    document.getElementById("fsBtn").addEventListener("click", () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen();
-    });
+    function copyGeneratedCmd() {
+      const el = document.getElementById('generatedCmd');
+      if (el) copyToClipboard(el.textContent);
+    }
 
-    window.addEventListener("keydown", e => {
-      if (helpModal.classList.contains("show")) {
-        if (e.key === "Escape") hideHelp();
+    // COMMAND GENERATION
+    function generateCmd(action, target) {
+      let cmd = '';
+      const toolPath = '.\\VWare-';
+      switch (action) {
+        case 'start':
+          if (target === 'crawler') cmd = toolPath + 'Crawler-Lite.exe';
+          else if (target === 'calculator') cmd = toolPath + 'Calculator-Lite.exe';
+          else cmd = '# Start all tools\n' + toolPath + 'Crawler-Lite.exe\n' + toolPath + 'Calculator-Lite.exe';
+          break;
+        case 'status':
+          cmd = '.\\Scripts\\vware-ui.ps1 status';
+          break;
+        case 'health':
+          if (target === 'crawler') cmd = toolPath + 'Crawler-Lite.exe --health';
+          else if (target === 'calculator') cmd = toolPath + 'Calculator-Lite.exe --health';
+          else cmd = '# Run health checks\n' + toolPath + 'Crawler-Lite.exe --health\n' + toolPath + 'Calculator-Lite.exe --health';
+          break;
+        case 'diagnose':
+          cmd = '.\\Scripts\\diagnose.ps1';
+          break;
+      }
+      document.getElementById('generatedCmd').textContent = cmd;
+    }
+
+    function generateToolCmd(tool) {
+      let cmd = '';
+      switch (tool) {
+        case 'crawler-lite':
+          const crawlerArgs = document.getElementById('crawlerArgs').value.trim();
+          cmd = '.\\VWare-Crawler-Lite.exe ' + crawlerArgs;
+          break;
+        case 'calculator-lite':
+          const calcArgs = document.getElementById('calculatorArgs').value.trim();
+          cmd = '.\\VWare-Calculator-Lite.exe ' + calcArgs;
+          break;
+        case 'diagnose':
+          cmd = '.\\Scripts\\diagnose.ps1';
+          break;
+        case 'ui-helper':
+          const uiCmd = document.getElementById('uiHelperCmd').value;
+          cmd = '.\\Scripts\\vware-ui.ps1 ' + uiCmd;
+          break;
+        case 'export':
+          const exportPath = document.getElementById('exportPath').value.trim() || '../VWare-User';
+          cmd = '.\\Scripts\\export-user-tools.ps1 -VWareUserPath "' + exportPath + '"';
+          break;
+      }
+      document.getElementById('toolCmd').textContent = cmd.trim();
+    }
+
+    function showToolExample(tool) {
+      let example = '';
+      switch (tool) {
+        case 'crawler-lite':
+          example = '# Examples:\n.\\VWare-Crawler-Lite.exe --help\n.\\VWare-Crawler-Lite.exe --init\n.\\VWare-Crawler-Lite.exe --dry-run';
+          break;
+        case 'calculator-lite':
+          example = '# Examples:\n.\\VWare-Calculator-Lite.exe --help\n.\\VWare-Calculator-Lite.exe --dry-run\n.\\VWare-Calculator-Lite.exe --confirm-live --max-updates 10';
+          break;
+        case 'diagnose':
+          example = '# Run unified diagnostics:\n.\\Scripts\\diagnose.ps1\n\n# Output: output/diagnostics-*.zip';
+          break;
+        case 'ui-helper':
+          example = '# UI Helper examples:\n.\\Scripts\\vware-ui.ps1 help\n.\\Scripts\\vware-ui.ps1 status\n.\\Scripts\\vware-ui.ps1 run-health -Service all';
+          break;
+      }
+      document.getElementById('toolCmd').textContent = example;
+    }
+
+    // HEALTH
+    function runHealthCmd(target) {
+      let cmd = '';
+      switch (target) {
+        case 'crawler': cmd = '.\\VWare-Crawler-Lite.exe --health'; break;
+        case 'calculator': cmd = '.\\VWare-Calculator-Lite.exe --health'; break;
+        case 'diagnose': cmd = '.\\Scripts\\diagnose.ps1'; break;
+      }
+      document.getElementById('healthCmd').textContent = cmd;
+    }
+
+    function parseHealthJson() {
+      const jsonText = document.getElementById('healthJsonPaste').value.trim();
+      if (!jsonText) {
+        showToast('Please paste JSON content first', 'error');
         return;
       }
-      if (e.target.tagName === "INPUT") {
-        if (e.key === "Escape") { e.target.blur(); searchResults.classList.remove("show"); }
-        return;
-      }
+      try {
+        const data = JSON.parse(jsonText);
+        const reportDiv = document.getElementById('healthReport');
+        while (reportDiv.firstChild) reportDiv.removeChild(reportDiv.firstChild);
 
-      if (e.code === "ArrowRight" || e.code === "PageDown" || e.code === "Space") { e.preventDefault(); nextPage(); }
-      else if (e.code === "ArrowLeft" || e.code === "PageUp") { e.preventDefault(); prevPage(); }
-      else if (e.code === "Home") { e.preventDefault(); activate(0); }
-      else if (e.code === "End") { e.preventDefault(); activate(pages.length - 1); }
-      else if (e.key === "g" || e.key === "G") { const toc = pageIndexByName.get("toc"); if (toc !== undefined) activate(toc); }
-      else if (e.key === "/" || (e.ctrlKey && e.key === "k")) { e.preventDefault(); searchInput.focus(); }
-      else if (e.key === "f" || e.key === "F") {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-        else document.exitFullscreen();
-      }
-      else if (e.key === "?") showHelp();
-      else if (e.key >= "1" && e.key <= "9") {
-        const num = parseInt(e.key, 10) - 1;
-        if (num < pages.length) activate(num);
-      }
-      else if (e.key === "Escape") hideHelp();
-    });
+        const status = data.status || data.Status || 'unknown';
+        const statusText = document.createElement('p');
+        statusText.textContent = 'Status: ' + RedactionEngine.redact(status);
+        statusText.style.fontWeight = 'bold';
+        statusText.style.color = status.toLowerCase() === 'healthy' ? 'green' : 'orange';
+        reportDiv.appendChild(statusText);
 
-    let touchStartX = null;
-    window.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].clientX; });
-    window.addEventListener("touchend", e => {
-      if (touchStartX === null) return;
-      const deltaX = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(deltaX) > 60) {
-        if (deltaX < 0) nextPage();
-        if (deltaX > 0) prevPage();
-      }
-      touchStartX = null;
-    });
-
-    window.addEventListener("hashchange", () => {
-      const name = location.hash.replace("#", "");
-      const target = pageIndexByName.get(name);
-      if (target !== undefined) activate(target, true);
-    });
-
-    // Mobile menu toggle
-    const menuToggle = document.getElementById("menuToggle");
-    menuToggle.addEventListener("click", () => {
-      sectionNav.classList.toggle("show");
-      menuToggle.classList.toggle("active");
-      menuToggle.textContent = sectionNav.classList.contains("show") ? "Close" : "Menu";
-    });
-
-    // Close mobile menu when a section is selected
-    sectionBtns.forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (window.innerWidth <= 640) {
-          sectionNav.classList.remove("show");
-          menuToggle.classList.remove("active");
-          menuToggle.textContent = "Menu";
+        if (data.crawlerStats || data.crawler_stats) {
+          const stats = data.crawlerStats || data.crawler_stats;
+          document.getElementById('crawlerLastRun').textContent = stats.lastRun || stats.last_run || '--';
+          document.getElementById('crawlerVariants').textContent = stats.variants || stats.total_variants || '--';
+          document.getElementById('crawlerSuccess').textContent = stats.success || '--';
+          document.getElementById('crawlerFailed').textContent = stats.failed || '--';
         }
+
+        if (data.calculatorStats || data.calculator_stats) {
+          const stats = data.calculatorStats || data.calculator_stats;
+          document.getElementById('calcVariants').textContent = stats.calculated || '--';
+          document.getElementById('calcBlocked').textContent = stats.marginBlocked || stats.margin_blocked || '--';
+          document.getElementById('calcBuybox').textContent = stats.buyboxDecisions || stats.buybox_decisions || '--';
+          document.getElementById('calcLastSync').textContent = stats.lastSync || stats.last_sync || '--';
+        }
+
+        showToast('Health report parsed successfully', 'success');
+      } catch (e) {
+        showToast('Failed to parse JSON: ' + e.message, 'error');
+      }
+    }
+
+    function renderOutput() {
+      const raw = document.getElementById('outputPaste').value;
+      const redacted = RedactionEngine.redact(raw);
+      document.getElementById('renderedOutput').textContent = redacted || 'No output to display';
+    }
+
+    // MODALS
+    const helpModal = document.getElementById('helpModal');
+    const tocModal = document.getElementById('tocModal');
+
+    function showHelp() { helpModal.classList.add('show'); }
+    function hideHelp() { helpModal.classList.remove('show'); }
+    function showToc() {
+      const content = document.getElementById('tocModalContent');
+      while (content.firstChild) content.removeChild(content.firstChild);
+      const h2 = document.createElement('h2');
+      h2.textContent = 'Navigation';
+      content.appendChild(h2);
+      const container = document.createElement('div');
+      container.style.display = 'grid';
+      container.style.gap = '8px';
+      routes.forEach(route => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-ghost';
+        btn.style.width = '100%';
+        btn.style.justifyContent = 'flex-start';
+        btn.textContent = route.charAt(0).toUpperCase() + route.slice(1);
+        btn.addEventListener('click', () => { navigateTo(route); hideToc(); });
+        container.appendChild(btn);
       });
-    });
+      content.appendChild(container);
+      tocModal.classList.add('show');
+    }
+    function hideToc() { tocModal.classList.remove('show'); }
 
-    // Close mobile menu when clicking outside
-    document.addEventListener("click", (e) => {
-      if (window.innerWidth <= 640 &&
-          sectionNav.classList.contains("show") &&
-          !sectionNav.contains(e.target) &&
-          !menuToggle.contains(e.target)) {
-        sectionNav.classList.remove("show");
-        menuToggle.classList.remove("active");
-        menuToggle.textContent = "Menu";
+    document.getElementById('hintBtn').addEventListener('click', showHelp);
+    helpModal.addEventListener('click', e => { if (e.target === helpModal) hideHelp(); });
+    tocModal.addEventListener('click', e => { if (e.target === tocModal) hideToc(); });
+
+    // KEYBOARD SHORTCUTS
+    window.addEventListener('keydown', e => {
+      if (helpModal.classList.contains('show') || tocModal.classList.contains('show')) {
+        if (e.key === 'Escape') { hideHelp(); hideToc(); }
+        return;
       }
-    });
-
-    // Handle window resize
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 640) {
-        sectionNav.classList.remove("show");
-        menuToggle.classList.remove("active");
-        menuToggle.textContent = "Menu";
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        if (e.key === 'Escape') { e.target.blur(); searchResults.classList.remove('show'); }
+        return;
       }
+      if (e.key === '?') { e.preventDefault(); showHelp(); }
+      else if (e.key === '/' || (e.ctrlKey && e.key === 'k')) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'g' || e.key === 'G') { showToc(); }
+      else if (e.shiftKey && e.key === 'U') { navigateTo('userpanel'); }
+      else if (e.shiftKey && e.key === 'H') { navigateTo('health'); }
+      else if (e.shiftKey && e.key === 'S') { navigateTo('start'); }
+      else if (e.key === '1') { navigateTo('home'); }
+      else if (e.key === '2') { navigateTo('start'); }
+      else if (e.key === '3') { navigateTo('userpanel'); }
+      else if (e.key === '4') { navigateTo('health'); }
+      else if (e.key === '5') { navigateTo('tools'); }
+      else if (e.key === 'Escape') { hideHelp(); hideToc(); }
     });
 
-    const initialHash = location.hash.replace("#", "");
-    const initialIndex = pageIndexByName.get(initialHash) || 0;
-    activate(initialIndex, true);
+    // ENVIRONMENT
+    function detectEnvironment() {
+      const info = [];
+      const platform = navigator.platform || 'Unknown';
+      if (platform.includes('Win')) info.push('Windows');
+      else if (platform.includes('Mac')) info.push('macOS');
+      else if (platform.includes('Linux')) info.push('Linux');
+      else info.push(platform);
+      const now = new Date();
+      const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      info.push(time);
+      document.getElementById('envInfo').textContent = info.join(' | ');
+    }
+
+    detectEnvironment();
+    setInterval(detectEnvironment, 60000);
+
+    const initialRoute = location.hash.replace('#', '') || 'home';
+    navigateTo(initialRoute);
   </script>
 </body>
 </html>
