@@ -41,6 +41,12 @@ if (cli.Health)
     return await RunHealthDiagnosticsAsync();
 }
 
+// Handle chat API server mode
+if (cli.ChatServer)
+{
+    return await RunChatServerAsync(cli);
+}
+
 // Handle link filler mode separately
 if (cli.LinkFiller)
 {
@@ -454,6 +460,23 @@ try
             services.Configure<ClaudeOptions>(configuration.GetSection(ClaudeOptions.SectionName));
             services.AddSingleton<IClaudeClient, ClaudeClient>();
             services.AddSingleton<ILinkMatcher, ClaudeLinkMatcher>();
+
+            // GapGPT API integration (OpenAI-compatible proxy for Claude/GPT models)
+            services.Configure<GapGptOptions>(configuration.GetSection(GapGptOptions.SectionName));
+            services.AddHttpClient("GapGptClient", (sp, client) =>
+            {
+                var options = sp.GetRequiredService<IOptions<GapGptOptions>>().Value;
+                client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                MaxConnectionsPerServer = 10,
+                EnableMultipleHttp2Connections = true
+            });
+            services.AddSingleton<IGapGptClient, GapGptClient>();
+
             services.AddSingleton<ICrawlerQaExporter>(sp =>
             {
                 var options = sp.GetRequiredService<IOptions<CrawlersQaOptions>>().Value;
@@ -790,6 +813,16 @@ static void PrintUsage()
     Console.WriteLine();
     Console.WriteLine("  # Generate diagnostics");
     Console.WriteLine("  dotnet run --health");
+    Console.WriteLine();
+    Console.WriteLine("CHAT SERVER:");
+    Console.WriteLine("  --chat-server             Start the chat API server for the dashboard chatbot.");
+    Console.WriteLine("  --chat-port <port>        Port for the chat server (default: 5177).");
+    Console.WriteLine();
+    Console.WriteLine("  # Start chat server on default port");
+    Console.WriteLine("  dotnet run --chat-server");
+    Console.WriteLine();
+    Console.WriteLine("  # Start chat server on custom port");
+    Console.WriteLine("  dotnet run --chat-server --chat-port 8080");
 }
 
 static async Task<int> RunHealthDiagnosticsAsync()
@@ -853,6 +886,91 @@ static async Task<int> RunHealthDiagnosticsAsync()
     catch (Exception ex)
     {
         Console.Error.WriteLine($"Error generating health diagnostics: {ex.Message}");
+        return 1;
+    }
+}
+
+static async Task<int> RunChatServerAsync(CrawlCliOptions cli)
+{
+    var port = cli.ChatServerPort;
+    Console.WriteLine($"VWare Chat API Server starting on port {port}...");
+    Console.WriteLine();
+
+    try
+    {
+        var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = environment
+        });
+
+        // Add configuration
+        builder.Configuration
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
+            .AddEnvironmentVariables();
+
+        // Configure Serilog
+        Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(builder.Configuration)
+            .Enrich.FromLogContext()
+            .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+            .CreateLogger();
+
+        builder.Host.UseSerilog();
+
+        // Register HttpClient factory (required by GapGptClient)
+        builder.Services.AddHttpClient();
+
+        // Register GapGPT client
+        builder.Services.Configure<GapGptOptions>(builder.Configuration.GetSection(GapGptOptions.SectionName));
+        builder.Services.AddSingleton<IGapGptClient, GapGptClient>();
+
+        // Add controllers
+        builder.Services.AddControllers();
+
+        // Configure CORS for dashboard
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy("DashboardPolicy", policy =>
+            {
+                policy.AllowAnyOrigin()
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
+            });
+        });
+
+        // Configure Kestrel
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.ListenAnyIP(port);
+        });
+
+        var app = builder.Build();
+
+        // Enable CORS
+        app.UseCors("DashboardPolicy");
+
+        // Map controllers
+        app.MapControllers();
+
+        Console.WriteLine($"Chat API server is running at http://localhost:{port}");
+        Console.WriteLine("Endpoints:");
+        Console.WriteLine($"  POST http://localhost:{port}/api/chat/message - Send a message");
+        Console.WriteLine($"  GET  http://localhost:{port}/api/chat/status  - Check status");
+        Console.WriteLine();
+        Console.WriteLine("Press Ctrl+C to stop the server.");
+        Console.WriteLine();
+
+        await app.RunAsync();
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Error running chat server: {ex.Message}");
+        Log.Error(ex, "Chat server failed");
         return 1;
     }
 }

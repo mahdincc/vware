@@ -344,6 +344,66 @@ namespace VWare.Crawler.Service.Configuration
         public bool FillTapsiShopLinks { get; set; }
 
         /// <summary>
+        /// Build Avaneed reference index from sitemap files.
+        /// </summary>
+        public bool BuildAvaneedReference { get; set; }
+
+        /// <summary>
+        /// Fill Avaneed links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillAvaneedLinks { get; set; }
+
+        /// <summary>
+        /// Build Barsam reference index from sitemap file.
+        /// </summary>
+        public bool BuildBarsamReference { get; set; }
+
+        /// <summary>
+        /// Fill Barsam links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillBarsamLinks { get; set; }
+
+        /// <summary>
+        /// Build GooshiPlaza reference index from sitemap files.
+        /// </summary>
+        public bool BuildGooshiPlazaReference { get; set; }
+
+        /// <summary>
+        /// Fill GooshiPlaza links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillGooshiPlazaLinks { get; set; }
+
+        /// <summary>
+        /// Build GooshiShop reference index from sitemap files.
+        /// </summary>
+        public bool BuildGooshiShopReference { get; set; }
+
+        /// <summary>
+        /// Fill GooshiShop links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillGooshiShopLinks { get; set; }
+
+        /// <summary>
+        /// Build HamrahSeeb reference index from sitemap file.
+        /// </summary>
+        public bool BuildHamrahSeebReference { get; set; }
+
+        /// <summary>
+        /// Fill HamrahSeeb links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillHamrahSeebLinks { get; set; }
+
+        /// <summary>
+        /// Build TechnoLife reference index from sitemap files.
+        /// </summary>
+        public bool BuildTechnoLifeReference { get; set; }
+
+        /// <summary>
+        /// Fill TechnoLife links in CSV by matching SnappShop products.
+        /// </summary>
+        public bool FillTechnoLifeLinks { get; set; }
+
+        /// <summary>
         /// Validate link matcher against manually filled links in CSV.
         /// </summary>
         public bool ValidateLinkMatcher { get; set; }
@@ -357,6 +417,16 @@ namespace VWare.Crawler.Service.Configuration
         /// Generate health diagnostics report for troubleshooting.
         /// </summary>
         public bool Health { get; set; }
+
+        /// <summary>
+        /// Run the chat API server for the dashboard chatbot.
+        /// </summary>
+        public bool ChatServer { get; set; }
+
+        /// <summary>
+        /// Port for the chat API server (default: 5177).
+        /// </summary>
+        public int ChatServerPort { get; set; } = 5177;
 
         public static CrawlCliOptions Parse(string[] args)
         {
@@ -880,6 +950,90 @@ namespace VWare.Crawler.Service.Configuration
                     continue;
                 }
 
+                if (string.Equals(arg, "--build-avaneed-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildavaneedref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildAvaneedReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-avaneed-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillavaneedlinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillAvaneedLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-barsam-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildbarsamref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildBarsamReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-barsam-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillbarsamlinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillBarsamLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-gooshiplaza-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildgooshiplazaref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildGooshiPlazaReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-gooshiplaza-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillgooshiplazalinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillGooshiPlazaLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-gooshishop-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildgooshishopref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildGooshiShopReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-gooshishop-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillgooshishoplinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillGooshiShopLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-hamrahseeb-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildhamrahseebref", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildHamrahSeebReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-hamrahseeb-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--fillhamrahseeblinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillHamrahSeebLinks = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--build-technolife-ref", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--buildtechnoliferef", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.BuildTechnoLifeReference = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--fill-technolife-links", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--filltechnolifelinks", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.FillTechnoLifeLinks = true;
+                    continue;
+                }
+
                 if (string.Equals(arg, "--validate-linkmatcher", StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(arg, "--validatelinkmatcher", StringComparison.OrdinalIgnoreCase))
                 {
@@ -896,6 +1050,22 @@ namespace VWare.Crawler.Service.Configuration
                 if (string.Equals(arg, "--health", StringComparison.OrdinalIgnoreCase))
                 {
                     options.Health = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--chat-server", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "--chatserver", StringComparison.OrdinalIgnoreCase))
+                {
+                    options.ChatServer = true;
+                    continue;
+                }
+
+                if (string.Equals(arg, "--chat-port", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    if (int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var port))
+                    {
+                        options.ChatServerPort = port;
+                    }
                     continue;
                 }
             }

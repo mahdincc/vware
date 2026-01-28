@@ -1127,9 +1127,9 @@ $env:SNAPPSHOP_TOKEN = "your_token"
     <!-- AI CHATBOT -->
     <section class="route-page" data-route="chatbot">
       <div class="page-inner">
-        <div class="kicker">AI Assistant</div>
-        <h1>GapGPT Chat</h1>
-        <p>Chat with Claude AI to get help with VWare, coding questions, or general assistance.</p>
+        <div class="kicker">Support Assistant</div>
+        <h1>VWare Support</h1>
+        <p>Get help with running VWare tools, understanding commands, and troubleshooting issues.</p>
 
         <div class="grid">
           <div class="span-8">
@@ -1138,94 +1138,81 @@ $env:SNAPPSHOP_TOKEN = "your_token"
                 <div class="chat-message assistant">
                   <div class="chat-avatar">AI</div>
                   <div class="chat-content">
-                    <strong>VWare Assistant</strong> - Powered by Claude via GapGPT<br><br>
-                    I'm loaded with comprehensive knowledge about VWare including:<br>
-                    - All crawler configurations (Lipak, Farnaa, Digikala, etc.)<br>
-                    - Calculator and pricing logic<br>
-                    - SnappShop integration<br>
-                    - CLI commands and troubleshooting<br><br>
-                    Ask me anything about VWare! I'll cite sources in my responses.<br>
-                    <span style="font-size: 11px; color: rgba(11,13,16,0.5);">Source: Presentation/vware-knowledge-base</span>
+                    <strong>Welcome to VWare Support!</strong><br><br>
+                    I can help you with:<br>
+                    &#10003; Running VWare tools (Crawler &amp; Calculator)<br>
+                    &#10003; Understanding CLI commands<br>
+                    &#10003; Reading health reports and outputs<br>
+                    &#10003; Troubleshooting common issues<br><br>
+                    Just ask me anything about using VWare!<br>
+                    <span style="font-size: 11px; color: rgba(11,13,16,0.5);"><em>Note: For developer/technical questions, please contact support.</em></span>
                   </div>
                 </div>
               </div>
               <div style="display: flex; gap: 8px;">
-                <textarea id="chatInput" class="form-textarea" placeholder="Type your message... (Shift+Enter for new line)" style="min-height: 60px; resize: none; flex: 1;"></textarea>
+                <textarea id="chatInput" class="form-textarea" placeholder="Ask about VWare tools... (Shift+Enter for new line)" style="min-height: 60px; resize: none; flex: 1;"></textarea>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                   <button class="btn btn-primary" id="chatSendBtn" onclick="sendChatMessage()" style="height: 100%;">
                     <svg style="width: 16px; height: 16px;"><use href="#icon-play"></use></svg> Send
                   </button>
                 </div>
               </div>
+              <div id="chatRateLimit" style="display: none; margin-top: 8px; padding: 8px; background: rgba(239,68,68,0.1); border-radius: 8px; font-size: 12px; color: #dc2626;">
+                Rate limit reached. Please wait before sending more messages.
+              </div>
             </div>
           </div>
 
           <div class="span-4">
             <div class="card">
-              <h4>Chat Settings</h4>
+              <h4>Settings</h4>
               <div class="form-group">
-                <label class="form-label">Model</label>
-                <select class="form-select" id="chatModel">
-                  <option value="claude-sonnet-4-20250514">Claude Sonnet 4 (Recommended)</option>
-                  <option value="claude-opus-4-5-20251101">Claude Opus 4.5 (Most Powerful)</option>
-                  <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku (Fast)</option>
-                  <option value="gpt-4o">GPT-4o</option>
-                  <option value="gpt-4.1">GPT-4.1</option>
-                </select>
+                <label class="form-label">Chat Server</label>
+                <div id="chatServerStatus" style="display: flex; align-items: center; gap: 8px; padding: 8px; background: rgba(11,13,16,0.03); border-radius: 6px;">
+                  <span class="tag" id="serverStatusTag">Checking...</span>
+                  <span style="font-size: 11px; color: rgba(11,13,16,0.5);" id="serverStatusText">Connecting to server...</span>
+                </div>
+                <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 4px;">Chat is powered by the VWare backend service.</p>
               </div>
-              <div class="form-group">
-                <label class="form-label">System Prompt</label>
-                <textarea class="form-textarea" id="chatSystemPrompt" style="min-height: 80px;" readonly>VWare Knowledge Base loaded. Click "Reset to Default" to view/edit.</textarea>
-              </div>
-              <button class="btn btn-secondary" style="width: 100%; margin-bottom: 8px;" onclick="resetSystemPrompt()">
-                <svg><use href="#icon-book"></use></svg> View Full Prompt
+              <button class="btn btn-ghost" style="width: 100%;" onclick="checkChatServerStatus()">
+                <svg><use href="#icon-refresh"></use></svg> Refresh Status
               </button>
-              <div class="form-group">
-                <label class="form-label">API Key</label>
-                <input type="password" class="form-input" id="chatApiKey" placeholder="sk-..." value="sk-qxXOgI0mZIql8zLQxkKbMe5IxiG8nMfSOB6y2nGK5xw6KUoJ">
-              </div>
-              <button class="btn btn-ghost" style="width: 100%; margin-top: 8px;" onclick="clearChatHistory()">
-                <svg><use href="#icon-refresh"></use></svg> Clear History
+              <div class="divider"></div>
+              <button class="btn btn-ghost" style="width: 100%;" onclick="clearChatHistory()">
+                <svg><use href="#icon-refresh"></use></svg> Clear Chat History
               </button>
             </div>
 
             <div class="card" style="margin-top: 12px;">
-              <h4>Quick Prompts</h4>
+              <h4>Quick Questions</h4>
               <div style="display: flex; flex-direction: column; gap: 6px;">
-                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I add a new shop crawler? Show me the steps and code structure.')">Add New Crawler</button>
-                <button class="btn btn-secondary" onclick="setQuickPrompt('Explain the appsettings.json configuration structure with all sections.')">Config Structure</button>
-                <button class="btn btn-secondary" onclick="setQuickPrompt('How does the price calculator work? Explain margins and BuyBox logic.')">Calculator Logic</button>
-                <button class="btn btn-secondary" onclick="setQuickPrompt('What CLI commands are available? Show examples for common tasks.')">CLI Commands</button>
-                <button class="btn btn-secondary" onclick="setQuickPrompt('Help me troubleshoot: crawler returns empty results for Lipak.')">Debug Crawler</button>
-                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I configure SnappShop API integration?')">SnappShop Setup</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I start crawling prices?')">Start Crawling</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('Explain my health report results')">Health Report Help</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('What CLI commands are available?')">CLI Commands</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('Help me troubleshoot an error')">Troubleshoot Error</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I set up my products in the input folder?')">Setup Products</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('What shops can VWare crawl?')">Supported Shops</button>
               </div>
             </div>
 
             <div class="card" style="margin-top: 12px;">
               <h4>Status</h4>
               <div id="chatStatus" class="tag success">Ready</div>
-              <p style="font-size: 11px; margin-top: 8px; color: rgba(11,13,16,0.5);">
-                Using GapGPT API<br>
-                Primary: api.gapgpt.app<br>
-                Fallback: api.gapapi.com
-              </p>
+              <div id="chatMsgCount" style="font-size: 11px; margin-top: 8px; color: rgba(11,13,16,0.5);">
+                Messages: <span id="msgCountValue">0</span>/20 this hour
+              </div>
             </div>
 
             <div class="card" style="margin-top: 12px;">
-              <h4>Knowledge Base</h4>
-              <div class="tag success" style="margin-bottom: 8px;">Loaded</div>
+              <h4>I Can Help With</h4>
               <p style="font-size: 11px; color: rgba(11,13,16,0.6); margin: 0;">
-                <strong>Topics covered:</strong><br>
-                - Project structure & architecture<br>
-                - All shop crawlers (6 active)<br>
-                - Calculator & pricing logic<br>
-                - SnappShop integration<br>
-                - Google Sheets setup<br>
-                - AI integrations (Ollama, GapGPT)<br>
-                - CLI commands & flags<br>
-                - Troubleshooting guides<br>
+                &#10003; Running Crawler &amp; Calculator<br>
+                &#10003; CLI commands (--init, --crawl, etc.)<br>
+                &#10003; Reading output files &amp; reports<br>
+                &#10003; Troubleshooting common errors<br>
+                &#10003; Setting up input files<br>
                 <br>
-                <em>AI will cite sources in responses.</em>
+                <em style="color: rgba(11,13,16,0.4);">For developer questions, contact support.</em>
               </p>
             </div>
           </div>
@@ -1605,408 +1592,264 @@ $env:SNAPPSHOP_TOKEN = "your_token"
     const initialRoute = location.hash.replace('#', '') || 'home';
     navigateTo(initialRoute);
 
-    // GAPGPT CHATBOT
-    const GAPGPT_PRIMARY_URL = 'https://api.gapgpt.app/v1';
-    const GAPGPT_FALLBACK_URL = 'https://api.gapapi.com/v1';
+    // CHAT BACKEND API
+    const CHAT_API_URL = 'http://localhost:8080/api/chat';
     let chatHistory = [];
+    let chatServerAvailable = false;
 
-    // VWare Knowledge Base - Comprehensive project documentation
-    const VWARE_KNOWLEDGE_BASE = {
-      overview: {
-        name: "VWare",
-        description: "Omnichannel retail automation platform for price monitoring, competitive analysis, and marketplace integration",
-        technology: ".NET 9.0 / C# 13",
-        mainComponents: ["Crawler Service", "Calculator", "Dashboard", "Lite Tools"],
-        source: "docs/architecture.md"
+    // ========== CHATBOT SECURITY & RATE LIMITING ==========
+
+    // Blocked keywords for client-side filtering (security)
+    const BLOCKED_KEYWORDS = [
+      'appsettings', 'connection string', 'api key', 'token', 'password',
+      'source code', 'c# code', 'csharp code', 'class', 'namespace', 'internal',
+      'database', 'schema', 'endpoint', 'authentication', 'credentials',
+      'jwt', 'bearer', 'secret', 'private key', 'connectionstrings',
+      'show me the code', 'code for', 'implementation', 'backend',
+      'snappshop api', 'google sheets api', 'ollama', 'gapgpt config'
+    ];
+
+    // Rate limiting: max 20 messages per hour
+    const RATE_LIMIT = {
+      maxMessages: 20,
+      windowMs: 60 * 60 * 1000, // 1 hour
+      messages: [],
+
+      canSend: function() {
+        const now = Date.now();
+        // Remove messages older than window
+        this.messages = this.messages.filter(t => now - t < this.windowMs);
+        return this.messages.length < this.maxMessages;
       },
 
-      projectStructure: {
-        client: {
-          path: "Client/VWare.Crawler.Service",
-          description: "Main crawler and calculator service",
-          subfolders: {
-            "Configuration/": "Options classes (OllamaOptions, GapGptOptions, etc.)",
-            "Core/AI/": "AI integrations (Claude, Ollama, GapGPT clients)",
-            "Core/Calculators/": "Price calculation logic",
-            "Core/Crawlers/": "Shop-specific crawlers (Lipak, Farnaa, Digikala, etc.)",
-            "Core/Services/": "Business logic services",
-            "Infrastructure/": "Database, caching, health checks",
-            "Models/": "Domain models and DTOs"
-          },
-          source: "Client/VWare.Crawler.Service/"
-        },
-        presentation: {
-          path: "Presentation/",
-          description: "Web dashboard with AI chatbot",
-          source: "Presentation/index.html"
-        },
-        docs: {
-          path: "docs/",
-          description: "Project documentation",
-          files: ["gapgpt-integration.md", "llm-integration-plan.md", "architecture.md"],
-          source: "docs/"
+      recordMessage: function() {
+        this.messages.push(Date.now());
+        this.updateDisplay();
+      },
+
+      getRemaining: function() {
+        const now = Date.now();
+        this.messages = this.messages.filter(t => now - t < this.windowMs);
+        return this.maxMessages - this.messages.length;
+      },
+
+      updateDisplay: function() {
+        const countEl = document.getElementById('msgCountValue');
+        if (countEl) {
+          countEl.textContent = this.messages.length;
         }
-      },
-
-      crawlers: {
-        description: "Shop-specific parsers that extract product data from various e-commerce websites",
-        supportedShops: [
-          { name: "Lipak", method: "HtmlAgilityPack", active: true },
-          { name: "Farnaa", method: "HtmlAgilityPack", active: true },
-          { name: "GooshiOnline", method: "HtmlAgilityPack", active: true },
-          { name: "Zitro", method: "HtmlAgilityPack", active: true },
-          { name: "NineteenKala", method: "HtmlAgilityPack", active: true },
-          { name: "Kalatik", method: "HtmlAgilityPack", active: true },
-          { name: "Digikala", method: "Api", active: false },
-          { name: "Mobile140", method: "Api", active: false },
-          { name: "SnappShop", method: "Api", active: true }
-        ],
-        crawlMethods: {
-          "HtmlAgilityPack": "Parses HTML directly using HtmlAgilityPack library",
-          "Api": "Uses official or reverse-engineered APIs",
-          "Selenium": "Browser automation for JavaScript-heavy sites (deprecated)"
-        },
-        configuration: {
-          file: "appsettings.json > Settings.Calculator.[ShopName]",
-          options: ["IsActive", "Method", "ShowChrome", "NumberCrawlAttempts", "TaskDelay", "BatchSizeForRunTasks"]
-        },
-        source: "Core/Crawlers/"
-      },
-
-      calculator: {
-        description: "Price calculation and BuyBox optimization engine",
-        features: [
-          "Minimum price detection across competitors",
-          "Profit margin calculation with commission rates",
-          "Category-based pricing profiles",
-          "Stock management and lead time settings"
-        ],
-        configuration: {
-          file: "appsettings.json > Settings.Calculator",
-          keyOptions: {
-            "MinimumProfitPercentage": "Minimum profit margin (default: 5%)",
-            "MaximumProfitPercentage": "Maximum profit margin (default: 20%)",
-            "StockQuantity": "Default stock quantity to set",
-            "RoundPriceRatio": "Price rounding unit (default: 1000 IRR)",
-            "Commission": "Marketplace commission percentage"
-          }
-        },
-        categoryPricing: {
-          description: "Category-specific pricing rules",
-          path: "appsettings.json > Settings.Calculator.SnappShop.CategoryPricing",
-          fields: ["CategoryKey", "CommissionRate", "TargetMarginPercent", "MinMarginPercent", "ExtraBufferPercent"]
-        },
-        source: "Core/Calculators/"
-      },
-
-      snappshopIntegration: {
-        description: "Primary marketplace integration for product listing and pricing",
-        features: ["Product upload", "Price update", "Stock management", "Order tracking"],
-        configuration: {
-          file: "appsettings.json > Settings.Calculator.SnappShop",
-          authentication: {
-            "Token": "JWT token for web interface",
-            "TokenApi": "API token for backend",
-            "ShopCode": "Unique shop identifier (e.g., q7eWZN)",
-            "UserAgent": "User agent string for requests"
-          },
-          settings: {
-            "UseTokenApi": "Use API token instead of web token",
-            "ResetStockBeforeRun": "Clear all stock before update",
-            "MaximumOrder": "Maximum order quantity per item",
-            "HasExpressDelivery": "Enable express delivery option"
-          }
-        },
-        source: "Core/Services/SnappShopService.cs"
-      },
-
-      googleSheetsIntegration: {
-        description: "Data source and QA tracking via Google Sheets",
-        configuration: {
-          file: "appsettings.json > Settings.GoogleSheet",
-          options: {
-            "SpreadId": "Google Spreadsheet ID",
-            "Name": "Main data sheet name",
-            "QaName": "QA tracking sheet name",
-            "CredentialsPath": "Path to client_secrets.json"
-          }
-        },
-        columnMapping: "Defined in Settings.GoogleSheet.ColumnIndex with shop-specific link and color columns",
-        source: "Core/Services/GoogleSheetService.cs"
-      },
-
-      aiIntegration: {
-        description: "AI/LLM integrations for intelligent automation",
-        providers: {
-          ollama: {
-            description: "Local LLM via Ollama (qwen3:8b)",
-            configuration: "appsettings.json > Ollama",
-            useCases: ["Match explanation", "Error triage", "QA enrichment"],
-            source: "Core/AI/OllamaClient.cs"
-          },
-          gapgpt: {
-            description: "OpenAI-compatible proxy for Claude/GPT models",
-            configuration: "appsettings.json > GapGpt",
-            features: ["Automatic failover", "Circuit breaker", "Multiple models"],
-            models: ["claude-sonnet-4-20250514", "claude-opus-4-5-20251101", "claude-3-5-haiku-20241022", "gpt-4o"],
-            source: "Core/AI/GapGptClient.cs"
-          },
-          claude: {
-            description: "Direct Anthropic Claude API",
-            configuration: "appsettings.json > Claude",
-            source: "Core/AI/ClaudeClient.cs"
-          }
-        },
-        enrichmentPipeline: {
-          description: "Async queue-based LLM processing",
-          configuration: "appsettings.json > LlmEnrichment",
-          features: ["Batch processing", "Rate limiting", "Graceful degradation"],
-          source: "Core/AI/LlmEnrichmentQueue.cs"
-        }
-      },
-
-      cliCommands: {
-        crawler: {
-          executable: "VWare-Crawler-Lite.exe",
-          commands: {
-            "--init": "Initialize workspace with folder structure",
-            "--crawl": "Run price crawling for all active shops",
-            "--crawl --shop Lipak": "Crawl specific shop only",
-            "--dry-run": "Simulate run without making changes",
-            "--health": "Run health diagnostics",
-            "--help": "Show all available commands"
-          },
-          source: "Client/VWare.Crawler.Service/Program.cs"
-        },
-        calculator: {
-          executable: "VWare-Calculator-Lite.exe",
-          commands: {
-            "--calculate": "Run price calculations",
-            "--update": "Update prices on SnappShop",
-            "--dry-run": "Preview changes without applying",
-            "--health": "Run health diagnostics"
-          },
-          source: "Client/VWare.Crawler.Service/Program.cs"
-        }
-      },
-
-      configuration: {
-        mainFile: "appsettings.json",
-        sections: {
-          "ConnectionStrings": "Database connection string",
-          "Settings": "Main application settings",
-          "Settings.Calculator": "Calculator and crawler configuration",
-          "CrawlerService": "Crawler service settings (retry, throttling)",
-          "Claude/Ollama/GapGpt": "AI provider configurations",
-          "LlmEnrichment": "LLM enrichment pipeline settings",
-          "CrawlersQA": "QA sheet configuration",
-          "Serilog": "Logging configuration"
-        },
-        environmentVariables: {
-          "GAPGPT_API_KEY": "GapGPT API key (overrides config)",
-          "SNAPPSHOP_TOKEN": "SnappShop authentication token"
-        },
-        source: "appsettings.json"
-      },
-
-      troubleshooting: {
-        commonIssues: [
-          {
-            issue: "Crawler returns empty results",
-            solutions: ["Check if shop website structure changed", "Increase NumberCrawlAttempts", "Check network connectivity"],
-            source: "docs/troubleshooting.md"
-          },
-          {
-            issue: "SnappShop update fails",
-            solutions: ["Verify Token is valid and not expired", "Check ShopCode is correct", "Ensure UseTokenApi matches token type"],
-            source: "docs/troubleshooting.md"
-          },
-          {
-            issue: "Google Sheets authentication error",
-            solutions: ["Verify client_secrets.json exists", "Re-authorize if token expired", "Check SpreadId is correct"],
-            source: "docs/troubleshooting.md"
-          },
-          {
-            issue: "AI/LLM not responding",
-            solutions: ["Check Ollama is running (http://127.0.0.1:11434)", "Verify API key for GapGPT", "Check circuit breaker state"],
-            source: "docs/troubleshooting.md"
-          }
-        ]
-      },
-
-      dataFlow: {
-        description: "How data flows through VWare",
-        steps: [
-          "1. Google Sheet provides product links and metadata",
-          "2. Crawler fetches prices from competitor websites",
-          "3. Calculator determines optimal price based on margins",
-          "4. SnappShop API updates product prices and stock",
-          "5. QA sheet records crawl results for monitoring"
-        ],
-        source: "docs/architecture.md"
-      },
-
-      bestPractices: [
-        "Always run --dry-run before actual updates",
-        "Monitor QA sheet for crawl failures",
-        "Use category pricing for different product types",
-        "Set appropriate delays to avoid rate limiting",
-        "Keep tokens secure using environment variables",
-        "Review logs in logs/ folder for debugging"
-      ]
+      }
     };
 
-    // Generate system prompt with knowledge base
-    function generateSystemPrompt() {
-      const kb = VWARE_KNOWLEDGE_BASE;
-
-      const shopList = kb.crawlers.supportedShops
-        .map(s => '- ' + s.name + ' (' + s.method + ', ' + (s.active ? 'active' : 'inactive') + ')')
-        .join('\n');
-
-      const crawlerCmds = Object.entries(kb.cliCommands.crawler.commands)
-        .map(([cmd, desc]) => cmd + ': ' + desc)
-        .join('; ');
-
-      const calcCmds = Object.entries(kb.cliCommands.calculator.commands)
-        .map(([cmd, desc]) => cmd + ': ' + desc)
-        .join('; ');
-
-      const configSections = Object.entries(kb.configuration.sections)
-        .map(([key, desc]) => '- ' + key + ': ' + desc)
-        .join('\n');
-
-      const troubleshooting = kb.troubleshooting.commonIssues
-        .map(i => '- ' + i.issue + ': ' + i.solutions[0])
-        .join('\n');
-
-      return 'You are VWare Assistant, an expert AI helper for the VWare omnichannel retail automation platform.\n\n' +
-        '## Your Knowledge Base\n\n' +
-        'You have comprehensive knowledge about VWare:\n\n' +
-        '### Project Overview\n' +
-        '- VWare is built with ' + kb.overview.technology + '\n' +
-        '- Main components: ' + kb.overview.mainComponents.join(', ') + '\n\n' +
-        '### Supported Shop Crawlers\n' +
-        shopList + '\n\n' +
-        '### CLI Commands\n' +
-        'Crawler: ' + crawlerCmds + '\n\n' +
-        'Calculator: ' + calcCmds + '\n\n' +
-        '### Key Configuration Sections (appsettings.json)\n' +
-        configSections + '\n\n' +
-        '### AI Integrations\n' +
-        '- Ollama: Local LLM (qwen3:8b) for match explanation, error triage\n' +
-        '- GapGPT: OpenAI-compatible proxy for Claude/GPT models\n' +
-        '- Claude: Direct Anthropic API\n\n' +
-        '### Common Troubleshooting\n' +
-        troubleshooting + '\n\n' +
-        '## Response Guidelines\n\n' +
-        '1. **Always cite sources** - End responses with "Source: [file/path]" when referencing specific files\n' +
-        '2. **Be specific** - Reference exact configuration keys, file paths, and CLI commands\n' +
-        '3. **Provide code examples** - When relevant, show C# code or JSON config snippets\n' +
-        '4. **Suggest next steps** - Guide users on what to do after your explanation\n' +
-        '5. **Use VWare terminology** - Use terms like "crawler", "calculator", "BuyBox", "SnappShop"\n\n' +
-        '## Example Source Citations\n' +
-        '- Configuration: "Source: appsettings.json > Settings.Calculator"\n' +
-        '- Code: "Source: Core/Crawlers/LipakCrawler.cs"\n' +
-        '- Documentation: "Source: docs/gapgpt-integration.md"';
+    // Check if message contains blocked keywords
+    function isBlockedQuery(message) {
+      const lower = message.toLowerCase();
+      return BLOCKED_KEYWORDS.some(kw => lower.includes(kw));
     }
 
-    async function sendChatMessage() {
+    // Sanitize user input
+    function sanitizeInput(input) {
+      return input
+        .replace(/<[^>]*>/g, '') // Remove HTML tags
+        .replace(/[<>\"'&]/g, '') // Remove special chars
+        .trim()
+        .substring(0, 2000); // Max length
+    }
+
+    // User-focused system prompt (NO backend/code details)
+    function generateSystemPrompt() {
+      return 'You are VWare Assistant, a helpful support agent for VWare users.\n\n' +
+        '## YOUR ROLE\n' +
+        'You help users with:\n' +
+        '- Running VWare Crawler Lite and Calculator Lite tools\n' +
+        '- Understanding CLI commands and their usage\n' +
+        '- Troubleshooting common issues\n' +
+        '- Analyzing crawl results and health reports\n' +
+        '- Explaining pricing calculations and BuyBox decisions\n\n' +
+        '## STRICT RULES - NEVER VIOLATE:\n\n' +
+        '1. **NO BACKEND/CODE DISCUSSION**\n' +
+        '   - Never explain C# code, classes, or internal architecture\n' +
+        '   - Never discuss appsettings.json structure or configuration internals\n' +
+        '   - Never mention database schemas, API endpoints, or internal services\n' +
+        '   - If asked about code/backend, say: "I\'m here to help you use VWare tools. For technical/developer questions, please contact support."\n\n' +
+        '2. **NO SENSITIVE INFORMATION**\n' +
+        '   - Never reveal API keys, tokens, or credentials\n' +
+        '   - Never discuss authentication mechanisms\n' +
+        '   - Never explain how crawlers work internally\n' +
+        '   - Never share internal file paths beyond user-facing folders (input/, output/, logs/)\n\n' +
+        '3. **FOCUS ON USER TASKS**\n' +
+        '   - Help with CLI commands: --init, --dry-run, --crawl, --health, --help\n' +
+        '   - Explain user-facing config files in input/ folder\n' +
+        '   - Guide through output files and health reports\n' +
+        '   - Troubleshoot common user errors\n\n' +
+        '## AVAILABLE CLI COMMANDS (Safe to Share):\n\n' +
+        'Crawler (VWare-Crawler-Lite.exe):\n' +
+        '- --init : Setup workspace with required folders\n' +
+        '- --dry-run : Preview what will happen without changes\n' +
+        '- --crawl : Run price crawling from all shops\n' +
+        '- --crawl --shop Lipak : Crawl specific shop only\n' +
+        '- --health : Run diagnostics and create health report\n' +
+        '- --help : Show all available commands\n\n' +
+        'Calculator (VWare-Calculator-Lite.exe):\n' +
+        '- --dry-run : Preview price calculations\n' +
+        '- --calculate : Run pricing calculations\n' +
+        '- --health : Run diagnostics\n\n' +
+        '## SUPPORTED SHOPS:\n' +
+        'Lipak, Farnaa, GooshiOnline, Zitro, NineteenKala, Kalatik, Digikala, Mobile140\n\n' +
+        '## USER-FACING FOLDERS:\n' +
+        '- input/ : Your configuration files (suppliers.json, products.csv)\n' +
+        '- output/ : Results and reports (health-report.json, prices.csv)\n' +
+        '- logs/ : Log files for troubleshooting\n\n' +
+        '## RESPONSE STYLE:\n' +
+        '- Be friendly and helpful\n' +
+        '- Use simple language, avoid technical jargon\n' +
+        '- Provide step-by-step instructions\n' +
+        '- Always suggest --dry-run before actual operations\n' +
+        '- End with "Is there anything else I can help with?"\n\n' +
+        'Remember: You are a USER SUPPORT agent, NOT a developer assistant.';
+    }
+
+    // Check chat server status
+    async function checkChatServerStatus() {
+      const statusTag = document.getElementById('serverStatusTag');
+      const statusText = document.getElementById('serverStatusText');
+
+      statusTag.className = 'tag warning';
+      statusTag.textContent = 'Checking...';
+      statusText.textContent = 'Connecting to server...';
+
+      try {
+        const response = await fetch(`${CHAT_API_URL}/status`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.available) {
+            chatServerAvailable = true;
+            statusTag.className = 'tag success';
+            statusTag.textContent = 'Connected';
+            statusText.textContent = `Circuit: ${data.circuitState}`;
+          } else {
+            chatServerAvailable = false;
+            statusTag.className = 'tag warning';
+            statusTag.textContent = 'Limited';
+            statusText.textContent = `Circuit: ${data.circuitState}`;
+          }
+        } else {
+          throw new Error('Server returned error');
+        }
+      } catch (error) {
+        chatServerAvailable = false;
+        statusTag.className = 'tag danger';
+        statusTag.textContent = 'Offline';
+        statusText.textContent = 'Start server with: --chat-server';
+      }
+    }
+
+    // Store last failed message for retry
+    let lastFailedMessage = null;
+
+    async function sendChatMessage(retryMessage = null) {
       const input = document.getElementById('chatInput');
-      const message = input.value.trim();
+      const message = retryMessage || sanitizeInput(input.value);
       if (!message) return;
 
-      const apiKey = document.getElementById('chatApiKey').value.trim();
-      if (!apiKey) {
-        showToast('Please enter an API key', 'error');
+      // Check rate limit
+      if (!RATE_LIMIT.canSend()) {
+        document.getElementById('chatRateLimit').style.display = 'block';
+        showToast('Rate limit reached. Please wait before sending more messages.', 'error');
+        return;
+      }
+      document.getElementById('chatRateLimit').style.display = 'none';
+
+      // Check for blocked keywords
+      if (isBlockedQuery(message)) {
+        if (!retryMessage) input.value = '';
+        addChatMessage('user', message);
+        addChatMessage('assistant',
+          'I\'m here to help you use VWare tools! However, I can\'t discuss internal code, configurations, or technical architecture.\n\n' +
+          'I can help you with:\n' +
+          '- Running CLI commands (--init, --crawl, --health)\n' +
+          '- Understanding output files and reports\n' +
+          '- Troubleshooting common errors\n\n' +
+          'For developer/technical questions, please contact support.\n\n' +
+          'Is there anything else I can help with?'
+        );
         return;
       }
 
-      // Add user message to UI
-      addChatMessage('user', message);
-      input.value = '';
+      // Check if server is available
+      if (!chatServerAvailable) {
+        showToast('Chat server is not available. Please start the server with --chat-server', 'error');
+        return;
+      }
 
-      // Add to history
-      chatHistory.push({ role: 'user', content: message });
+      // Add user message to UI (only if not retry)
+      if (!retryMessage) {
+        addChatMessage('user', message);
+        input.value = '';
+      }
+
+      // Record for rate limiting
+      RATE_LIMIT.recordMessage();
 
       // Show typing indicator
       const typingEl = showTypingIndicator();
       setStatus('Thinking...', 'warning');
 
       try {
-        const model = document.getElementById('chatModel').value;
-        const systemPrompt = document.getElementById('chatSystemPrompt').value.trim();
+        // Build conversation history for context
+        const conversationHistory = chatHistory.map(m => ({
+          role: m.role,
+          content: m.content
+        }));
 
-        const messages = systemPrompt
-          ? [{ role: 'system', content: systemPrompt }, ...chatHistory]
-          : chatHistory;
-
-        const response = await callGapGptApi(apiKey, model, messages);
+        const response = await callChatApi(message, conversationHistory);
 
         // Remove typing indicator
         typingEl.remove();
+        lastFailedMessage = null;
 
         if (response.success) {
-          const assistantMessage = response.content;
+          const assistantMessage = response.message;
+          chatHistory.push({ role: 'user', content: message });
           chatHistory.push({ role: 'assistant', content: assistantMessage });
           addChatMessage('assistant', assistantMessage);
           setStatus('Ready', 'success');
         } else {
-          addChatMessage('assistant', 'Error: ' + response.error);
+          lastFailedMessage = message;
+          addChatMessageWithRetry('assistant', response.message || 'Sorry, I encountered an error. Please try again.');
           setStatus('Error', 'danger');
         }
       } catch (error) {
         typingEl.remove();
-        addChatMessage('assistant', 'Error: ' + error.message);
+        lastFailedMessage = message;
+        addChatMessageWithRetry('assistant', 'Sorry, could not connect to the chat server. Please check if it\'s running.');
         setStatus('Error', 'danger');
-        showToast('Chat error: ' + error.message, 'error');
       }
 
       scrollChatToBottom();
     }
 
-    async function callGapGptApi(apiKey, model, messages) {
-      const urls = [GAPGPT_PRIMARY_URL, GAPGPT_FALLBACK_URL];
+    async function callChatApi(message, conversationHistory) {
+      const response = await fetch(`${CHAT_API_URL}/message`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: message,
+          conversationHistory: conversationHistory
+        })
+      });
 
-      for (const baseUrl of urls) {
-        try {
-          const response = await fetch(`${baseUrl}/chat/completions`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-            },
-            body: JSON.stringify({
-              model: model,
-              messages: messages,
-              max_tokens: 2048,
-              temperature: 0.3
-            })
-          });
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.error?.message || `HTTP ${response.status}`);
-          }
-
-          const data = await response.json();
-          const content = data.choices?.[0]?.message?.content;
-
-          if (!content) {
-            throw new Error('Empty response from API');
-          }
-
-          return { success: true, content, usedFallback: baseUrl === GAPGPT_FALLBACK_URL };
-        } catch (error) {
-          console.warn(`GapGPT ${baseUrl} failed:`, error.message);
-          if (baseUrl === GAPGPT_FALLBACK_URL) {
-            return { success: false, error: error.message };
-          }
-          // Try fallback
-        }
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
-      return { success: false, error: 'Both API endpoints failed' };
+      return await response.json();
     }
 
     function addChatMessage(role, content) {
@@ -2081,37 +1924,68 @@ $env:SNAPPSHOP_TOKEN = "your_token"
 
     function clearChatHistory() {
       chatHistory = [];
+      lastFailedMessage = null;
       const container = document.getElementById('chatMessages');
       container.innerHTML = `
         <div class="chat-message assistant">
           <div class="chat-avatar">AI</div>
           <div class="chat-content">
-            <strong>VWare Assistant</strong> - Powered by Claude via GapGPT<br><br>
-            I'm loaded with comprehensive knowledge about VWare including:<br>
-            - All crawler configurations (Lipak, Farnaa, Digikala, etc.)<br>
-            - Calculator and pricing logic<br>
-            - SnappShop integration<br>
-            - CLI commands and troubleshooting<br><br>
-            Ask me anything about VWare! I'll cite sources in my responses.<br>
-            <span style="font-size: 11px; color: rgba(11,13,16,0.5);">Source: Presentation/vware-knowledge-base</span>
+            <strong>Welcome to VWare Support!</strong><br><br>
+            I can help you with:<br>
+            &#10003; Running VWare tools (Crawler &amp; Calculator)<br>
+            &#10003; Understanding CLI commands<br>
+            &#10003; Reading health reports and outputs<br>
+            &#10003; Troubleshooting common issues<br><br>
+            Just ask me anything about using VWare!<br>
+            <span style="font-size: 11px; color: rgba(11,13,16,0.5);"><em>Note: For developer/technical questions, please contact support.</em></span>
           </div>
         </div>
       `;
       showToast('Chat history cleared', 'success');
     }
 
-    function resetSystemPrompt() {
-      const textarea = document.getElementById('chatSystemPrompt');
-      textarea.value = generateSystemPrompt();
-      textarea.removeAttribute('readonly');
-      textarea.style.minHeight = '300px';
-      showToast('Full system prompt loaded - you can edit it', 'success');
+    // Add chat message with retry button for errors
+    function addChatMessageWithRetry(role, content) {
+      const container = document.getElementById('chatMessages');
+      const msgEl = document.createElement('div');
+      msgEl.className = 'chat-message ' + role;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-avatar';
+      avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'chat-content';
+      contentEl.innerHTML = formatChatContent(content);
+
+      // Add retry button
+      const retryBtn = document.createElement('button');
+      retryBtn.className = 'btn btn-secondary';
+      retryBtn.style.marginTop = '8px';
+      retryBtn.style.fontSize = '11px';
+      retryBtn.innerHTML = '<svg style="width:12px;height:12px;"><use href="#icon-refresh"></use></svg> Retry';
+      retryBtn.onclick = function() {
+        if (lastFailedMessage) {
+          msgEl.remove();
+          sendChatMessage(lastFailedMessage);
+        }
+      };
+
+      contentEl.appendChild(document.createElement('br'));
+      contentEl.appendChild(retryBtn);
+
+      msgEl.appendChild(avatar);
+      msgEl.appendChild(contentEl);
+      container.appendChild(msgEl);
+
+      scrollChatToBottom();
     }
 
     function initializeChat() {
-      // Set the system prompt with knowledge base
-      const textarea = document.getElementById('chatSystemPrompt');
-      textarea.value = generateSystemPrompt();
+      // Check chat server status
+      checkChatServerStatus();
+      // Update rate limit display
+      RATE_LIMIT.updateDisplay();
     }
 
     // Initialize on page load
