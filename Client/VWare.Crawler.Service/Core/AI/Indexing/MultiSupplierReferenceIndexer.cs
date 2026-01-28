@@ -133,8 +133,18 @@ public class MultiSupplierReferenceIndexer
         ["QCY"] = new[] { "کیو-سی-وای", "qcy" },
         ["Haylou"] = new[] { "هایلو", "haylou" },
         ["Amazfit"] = new[] { "امیزفیت", "amazfit" },
-        ["GreenLion"] = new[] { "گرین-لاین", "green-lion", "greenlion" },
+        ["Mibro"] = new[] { "میبرو", "mibro" },
+        ["GreenLion"] = new[] { "گرین-لاین", "green-lion", "greenlion", "گرین لاین" },
+        ["Kieslect"] = new[] { "کیسلکت", "kieslect" },
         ["Baseus"] = new[] { "باسئوس", "baseus" },
+        ["Glorimi"] = new[] { "گلوریمی", "glorimi" },
+        ["iMiki"] = new[] { "آی-میکی", "ایمیکی", "imiki", "i-miki" },
+        ["Promate"] = new[] { "پرومیت", "promate" },
+        ["Skmei"] = new[] { "اسکمی", "skmei" },
+        ["Joyroom"] = new[] { "جوی-روم", "joyroom" },
+        ["Sventi"] = new[] { "سوِنتی-می", "سونتی-می", "sventi", "seventy" },
+        ["Borofone"] = new[] { "بروفون", "borofone" },
+        ["Haynoteco"] = new[] { "هاینوتکو", "haynoteco", "hynoteco" },
         ["Ugreen"] = new[] { "یوگرین", "ugreen" },
         ["Hiska"] = new[] { "هیسکا", "hiska" },
         ["Oraimo"] = new[] { "اورایمو", "oraimo" },
@@ -172,14 +182,15 @@ public class MultiSupplierReferenceIndexer
     private static readonly Dictionary<string, string[]> CategoryPatterns = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Case"] = new[] { "قاب", "کاور", "case", "cover", "محافظ", "گلس", "glass" },
-        ["Handsfree"] = new[] { "airpod", "ایرپاد", "buds", "بادز", "هندزفری", "handsfree", "هدفون", "headphone", "earphone", "هدست", "headset" },
-        ["Smartwatch"] = new[] { "ساعت-هوشمند", "smartwatch", "smart-watch", "apple-watch", "اپل-واچ", "galaxy-watch", "می-واچ", "مچ-بند", "mi-band" },
+        ["Handsfree"] = new[] { "airpod", "ایرپاد", "buds", "بادز", "هندزفری", "handsfree", "هدفون", "headphone", "earphone", "هدست", "headset", "ایرفون" },
+        ["Smartwatch"] = new[] { "ساعت-هوشمند", "ساعت هوشمند", "smartwatch", "smart-watch", "apple-watch", "اپل-واچ", "galaxy-watch", "می-واچ", "مچ-بند", "مچ بند", "mi-band" },
         ["Tablet"] = new[] { "tablet", "تبلت", "tab", "ipad", "آیپد", "galaxy-tab" },
-        ["Laptop"] = new[] { "laptop", "لپ-تاپ", "لپتاپ", "notebook", "macbook", "مک-بوک" },
-        ["Gaming"] = new[] { "پلی-استیشن", "playstation", "ps5", "ps4", "کنسول", "console", "xbox", "nintendo" },
-        ["PowerBank"] = new[] { "powerbank", "پاوربانک", "power-bank", "شارژر-همراه" },
-        ["Speaker"] = new[] { "اسپیکر", "speaker", "بلوتوثی" },
-        ["Charger"] = new[] { "شارژر", "charger", "آداپتور", "adapter" },
+        ["Laptop"] = new[] { "laptop", "لپ-تاپ", "لپ تاپ", "لپتاپ", "notebook", "macbook", "مک-بوک", "مک بوک" },
+        ["Gaming"] = new[] { "پلی-استیشن", "پلی استیشن", "playstation", "ps5", "ps4", "کنسول", "console", "xbox", "nintendo" },
+        ["PowerBank"] = new[] { "powerbank", "پاوربانک", "power-bank", "شارژر-همراه", "شارژر همراه" },
+        ["Speaker"] = new[] { "اسپیکر", "speaker", "بلندگو", "بلوتوثی", "بلندگو بلوتوثی" },
+        ["Charger"] = new[] { "شارژر", "charger", "آداپتور", "adapter", "شارژر موبایل", "شارژر تبلت" },
+        ["Cable"] = new[] { "کابل", "cable", "تبدیل", "مبدل", "converter" },
         ["Mobile"] = new[] { "phone", "فون", "موبایل", "mobile", "گوشی", "smartphone" }
     };
 
@@ -203,8 +214,14 @@ public class MultiSupplierReferenceIndexer
         {
             (@"iphone[-\s]*(\d{1,2}[-\s]*(?:pro[-\s]*max|pro|plus|mini)?)", "iPhone "),
             (@"آیفون[-\s]*(\d{1,2}[-\s]*(?:پرو[-\s]*مکس|پرو|پلاس|مینی)?)", "iPhone "),
-            (@"airpods?[-\s]*(pro[-\s]*\d*|max|\d+|)", "AirPods "),
+            (@"airpods?[-\s]*pro[-\s]*(\d+)(?:st|nd|rd|th)?[-\s]*(?:gen|generation)?", "AirPods Pro "),
+            (@"airpods?[-\s]*(pro[-\s]*(?:max)?)", "AirPods "),
+            (@"airpods?[-\s]*max", "AirPods Max"),
+            (@"airpods?[-\s]*(\d+)", "AirPods "),
             (@"ایرپاد[-\s]*(پرو[-\s]*\d*|مکس|\d+|)", "AirPods "),
+            (@"ایرفون.*اپل.*airpods?[-\s]*pro[-\s]*(\d+)", "AirPods Pro "),
+            (@"ایرفون.*اپل.*airpods?[-\s]*(\d+)", "AirPods "),
+            (@"هدفون.*اپل.*airpods?[-\s]*(\d+)", "AirPods "),
             (@"apple[-\s]*watch[-\s]*(ultra[-\s]*\d*|se[-\s]*\d*|series[-\s]*\d+|\d+)", "Apple Watch "),
             (@"ipad[-\s]*(pro[-\s]*\d*|air[-\s]*\d*|mini[-\s]*\d*|\d+)", "iPad "),
         },
@@ -243,6 +260,29 @@ public class MultiSupplierReferenceIndexer
         ["Google"] = new[]
         {
             (@"pixel[-\s]*(\d[-\s]*(?:a|xl|pro)?)", "Pixel "),
+        },
+        ["Amazfit"] = new[]
+        {
+            (@"amazfit[-\s]*(gts[-\s]*\d*[-\s]*(?:mini|pro|se)?)", "Amazfit "),
+            (@"amazfit[-\s]*(gtr[-\s]*\d*[-\s]*(?:mini|pro|se)?)", "Amazfit "),
+            (@"amazfit[-\s]*(bip[-\s]*\d*[-\s]*(?:u|s|lite|pro)?)", "Amazfit "),
+            (@"amazfit[-\s]*(t-rex[-\s]*\d*[-\s]*(?:ultra|pro)?)", "Amazfit "),
+            (@"amazfit[-\s]*(balance|cheetah|falcon|active|verge)", "Amazfit "),
+        },
+        ["Mibro"] = new[]
+        {
+            (@"mibro[-\s]*(lite[-\s]*\d*)", "Mibro "),
+            (@"mibro[-\s]*(air|watch|color)", "Mibro "),
+        },
+        ["Kieslect"] = new[]
+        {
+            (@"kieslect[-\s]*(kr[-\s]*\d+)", "Kieslect "),
+            (@"kieslect[-\s]*(ks[-\s]*\d+)", "Kieslect "),
+            (@"kieslect[-\s]*(calling[-\s]*\d*)", "Kieslect "),
+        },
+        ["GreenLion"] = new[]
+        {
+            (@"green[-\s]*lion[-\s]*(smart[-\s]*watch[-\s]*\d*)", "GreenLion "),
         },
     };
 
@@ -403,6 +443,12 @@ public class MultiSupplierReferenceIndexer
         Shop.GooshiOnline => "gooshi.online/",
         Shop.Farnaa => "farnaa.com/product/",
         Shop.TapsiShop => "tapsi.shop/product/",
+        Shop.Avaneed => "avaneed.com/product/",
+        Shop.Barsam => "barsamgd.com/product/",
+        Shop.GooshiPlaza => "gooshiplaza.com/product/",
+        Shop.GooshiShop => "gooshishop.com/gsp-",
+        Shop.HamrahSeeb => "hamrahseeb.net/product/",
+        Shop.TechnoLife => "technolife.com/product-",
         _ => ""
     };
 
@@ -418,6 +464,12 @@ public class MultiSupplierReferenceIndexer
                 Shop.GooshiOnline => ExtractGooshiOnlineProduct(url),
                 Shop.Farnaa => ExtractFarnaaProduct(url),
                 Shop.TapsiShop => ExtractTapsiShopProduct(url),
+                Shop.Avaneed => ExtractAvaneedProduct(url),
+                Shop.Barsam => ExtractBarsamProduct(url),
+                Shop.GooshiPlaza => ExtractGooshiPlazaProduct(url),
+                Shop.GooshiShop => ExtractGooshiShopProduct(url),
+                Shop.HamrahSeeb => ExtractHamrahSeebProduct(url),
+                Shop.TechnoLife => ExtractTechnoLifeProduct(url),
                 _ => null
             };
 
@@ -577,6 +629,150 @@ public class MultiSupplierReferenceIndexer
 
         var productId = pathParts[1];
         var slug = Uri.UnescapeDataString(pathParts[2]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            ProductId = productId,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // Avaneed: https://avaneed.com/product/{slug}/
+    private MultiSupplierProduct? ExtractAvaneedProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {slug}
+        if (pathParts.Length < 2 || pathParts[0] != "product")
+            return null;
+
+        var slug = Uri.UnescapeDataString(pathParts[1]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // Barsam: https://barsamgd.com/product/{slug}/
+    private MultiSupplierProduct? ExtractBarsamProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {slug}
+        if (pathParts.Length < 2 || pathParts[0] != "product")
+            return null;
+
+        var slug = Uri.UnescapeDataString(pathParts[1]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // GooshiPlaza: https://gooshiplaza.com/product/{slug}/
+    private MultiSupplierProduct? ExtractGooshiPlazaProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {slug}
+        if (pathParts.Length < 2 || pathParts[0] != "product")
+            return null;
+
+        var slug = Uri.UnescapeDataString(pathParts[1]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // GooshiShop: https://gooshishop.com/gsp-{id}/{slug}
+    private MultiSupplierProduct? ExtractGooshiShopProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: gsp-{id}, {slug}
+        if (pathParts.Length < 2)
+            return null;
+
+        var gspIdPart = pathParts[0];
+        if (!gspIdPart.StartsWith("gsp-"))
+            return null;
+
+        var productId = gspIdPart.Substring(4); // Remove "gsp-" prefix
+        var slug = Uri.UnescapeDataString(pathParts[1]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            ProductId = productId,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // HamrahSeeb: https://hamrahseeb.net/product/{slug}/
+    private MultiSupplierProduct? ExtractHamrahSeebProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product, {slug}
+        if (pathParts.Length < 2 || pathParts[0] != "product")
+            return null;
+
+        var slug = Uri.UnescapeDataString(pathParts[1]);
+
+        var product = new MultiSupplierProduct
+        {
+            Url = url,
+            Slug = slug
+        };
+
+        ExtractProductInfo(product, slug);
+        return product;
+    }
+
+    // TechnoLife: https://www.technolife.com/product-{id}/{slug}
+    private MultiSupplierProduct? ExtractTechnoLifeProduct(string url)
+    {
+        var uri = new Uri(url);
+        var pathParts = uri.AbsolutePath.TrimStart('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        // Expect: product-{id}, {slug}
+        if (pathParts.Length < 2)
+            return null;
+
+        var productIdPart = pathParts[0];
+        if (!productIdPart.StartsWith("product-"))
+            return null;
+
+        var productId = productIdPart.Substring(8); // Remove "product-" prefix
+        var slug = Uri.UnescapeDataString(pathParts[1]);
 
         var product = new MultiSupplierProduct
         {

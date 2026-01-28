@@ -165,6 +165,20 @@ namespace VWare.Crawler.Service.Core.AI.Indexing
             return result;
         }
 
+        private static double GetMinConfidenceForCategory(string? category)
+        {
+            if (string.IsNullOrEmpty(category))
+                return 7.0; // Default for unknown categories
+
+            // Lower threshold for accessories - these have less specificity and higher variety
+            var accessoryCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Handsfree", "PowerBank", "Speaker", "Charger", "Cable", "Case"
+            };
+
+            return accessoryCategories.Contains(category) ? 5.0 : 7.0;
+        }
+
         private IndexedMatch? FindBestMatch(
             string productName,
             string? category,
@@ -179,6 +193,14 @@ namespace VWare.Crawler.Service.Core.AI.Indexing
             brand ??= sourceFeatures.Brand;
             category ??= sourceFeatures.Category ?? "Mobile";
 
+            // Use category-aware confidence threshold
+            var effectiveMinConfidence = GetMinConfidenceForCategory(category);
+            if (effectiveMinConfidence == 7.0)
+            {
+                // Not an accessory category, use CLI-provided threshold
+                effectiveMinConfidence = minConfidence;
+            }
+
             // Find candidates with same category + brand
             var candidates = index.FindByBrandCategory(category, brand);
             if (candidates.Count == 0)
@@ -192,7 +214,7 @@ namespace VWare.Crawler.Service.Core.AI.Indexing
             {
                 var score = CalculateMatchScore(sourceFeatures, candidate, productName);
 
-                if (score >= minConfidence && (bestMatch == null || score > bestMatch.Score))
+                if (score >= effectiveMinConfidence && (bestMatch == null || score > bestMatch.Score))
                 {
                     bestMatch = new IndexedMatch
                     {

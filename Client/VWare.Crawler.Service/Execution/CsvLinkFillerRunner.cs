@@ -118,6 +118,14 @@ public sealed class CsvLinkFillerRunner
 
             result.TotalRows++;
 
+            // Use category-aware confidence threshold
+            var effectiveMinConfidence = GetMinConfidenceForCategory(category);
+            if (effectiveMinConfidence == 7.0)
+            {
+                // Not an accessory category, use CLI-provided threshold
+                effectiveMinConfidence = minConfidence;
+            }
+
             // Try to find a match using smart matching
             var matchResult = FindSmartMatch(
                 productName, category, brand, trainingByKey, minConfidence);
@@ -129,7 +137,7 @@ public sealed class CsvLinkFillerRunner
                 continue;
             }
 
-            if (matchResult.Score < minConfidence)
+            if (matchResult.Score < effectiveMinConfidence)
             {
                 _logger.LogDebug("Row {Row}: Score {Score:F1} below threshold for '{Name}'",
                     rowNumber, matchResult.Score, TruncateForLog(productName));
@@ -193,6 +201,20 @@ public sealed class CsvLinkFillerRunner
         return lookup;
     }
 
+    private static double GetMinConfidenceForCategory(string? category)
+    {
+        if (string.IsNullOrEmpty(category))
+            return 7.0; // Default for unknown categories
+
+        // Lower threshold for accessories - these have less specificity and higher variety
+        var accessoryCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Handsfree", "PowerBank", "Speaker", "Charger", "Cable", "Case"
+        };
+
+        return accessoryCategories.Contains(category) ? 5.0 : 7.0;
+    }
+
     /// <summary>
     /// Finds the best matching link using smart matching rules:
     /// 1. Category + Brand must match exactly
@@ -206,6 +228,13 @@ public sealed class CsvLinkFillerRunner
         Dictionary<string, List<VerifiedProductMapping>> trainingByKey,
         double minConfidence)
     {
+        // Use category-aware confidence threshold
+        var effectiveMinConfidence = GetMinConfidenceForCategory(category);
+        if (effectiveMinConfidence == 7.0)
+        {
+            // Not an accessory category, use CLI-provided threshold
+            effectiveMinConfidence = minConfidence;
+        }
         // Build lookup key
         var key = $"{category?.Trim()}|{brand?.Trim()}";
 
@@ -230,7 +259,7 @@ public sealed class CsvLinkFillerRunner
             // Calculate match score
             var score = CalculateMatchScore(sourceFeatures, candidateFeatures);
 
-            if (score >= minConfidence && (bestMatch == null || score > bestMatch.Score))
+            if (score >= effectiveMinConfidence && (bestMatch == null || score > bestMatch.Score))
             {
                 bestMatch = new SmartMatchResult
                 {

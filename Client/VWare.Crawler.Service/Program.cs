@@ -239,6 +239,78 @@ if (cli.FillTapsiShopLinks)
     return await RunFillSupplierLinksAsync(cli, Shop.TapsiShop);
 }
 
+// Handle build Avaneed reference index
+if (cli.BuildAvaneedReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Avaneed);
+}
+
+// Handle fill Avaneed links in CSV
+if (cli.FillAvaneedLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Avaneed);
+}
+
+// Handle build Barsam reference index
+if (cli.BuildBarsamReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.Barsam);
+}
+
+// Handle fill Barsam links in CSV
+if (cli.FillBarsamLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.Barsam);
+}
+
+// Handle build GooshiPlaza reference index
+if (cli.BuildGooshiPlazaReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.GooshiPlaza);
+}
+
+// Handle fill GooshiPlaza links in CSV
+if (cli.FillGooshiPlazaLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.GooshiPlaza);
+}
+
+// Handle build GooshiShop reference index
+if (cli.BuildGooshiShopReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.GooshiShop);
+}
+
+// Handle fill GooshiShop links in CSV
+if (cli.FillGooshiShopLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.GooshiShop);
+}
+
+// Handle build HamrahSeeb reference index
+if (cli.BuildHamrahSeebReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.HamrahSeeb);
+}
+
+// Handle fill HamrahSeeb links in CSV
+if (cli.FillHamrahSeebLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.HamrahSeeb);
+}
+
+// Handle build TechnoLife reference index
+if (cli.BuildTechnoLifeReference)
+{
+    return await RunBuildSupplierReferenceAsync(cli, Shop.TechnoLife);
+}
+
+// Handle fill TechnoLife links in CSV
+if (cli.FillTechnoLifeLinks)
+{
+    return await RunFillSupplierLinksAsync(cli, Shop.TechnoLife);
+}
+
 // Handle validate link matcher against manually filled CSV
 if (cli.ValidateLinkMatcher)
 {
@@ -3926,6 +3998,22 @@ static (string? Brand, string? Category, string? Model, string? ModelNormalized,
         ["Google"] = new[] { "گوگل", "google", "پیکسل", "pixel" },
         ["Asus"] = new[] { "ایسوس", "asus", "زنفون", "zenfone" },
         ["Lenovo"] = new[] { "لنوو", "lenovo" },
+        ["Amazfit"] = new[] { "امیزفیت", "amazfit" },
+        ["Mibro"] = new[] { "میبرو", "mibro" },
+        ["GreenLion"] = new[] { "گرین لاین", "green lion", "greenlion" },
+        ["Kieslect"] = new[] { "کیسلکت", "kieslect" },
+        ["Anker"] = new[] { "انکر", "anker", "soundcore" },
+        ["JBL"] = new[] { "جی بی ال", "jbl" },
+        ["QCY"] = new[] { "کیو سی وای", "qcy" },
+        ["Baseus"] = new[] { "باسئوس", "baseus" },
+        ["Glorimi"] = new[] { "گلوریمی", "glorimi" },
+        ["iMiki"] = new[] { "آی میکی", "ایمیکی", "imiki", "i miki" },
+        ["Promate"] = new[] { "پرومیت", "promate" },
+        ["Skmei"] = new[] { "اسکمی", "skmei" },
+        ["Joyroom"] = new[] { "جوی روم", "joyroom" },
+        ["Sventi"] = new[] { "سوِنتی می", "سونتی می", "sventi", "seventy" },
+        ["Borofone"] = new[] { "بروفون", "borofone" },
+        ["Haynoteco"] = new[] { "هاینوتکو", "haynoteco", "hynoteco" },
     };
 
     // Extract brand
@@ -3945,14 +4033,20 @@ static (string? Brand, string? Category, string? Model, string? ModelNormalized,
     // Category patterns (inline)
     var categoryPatterns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Handsfree"] = new[] { "هندزفری", "handsfree", "هدفون", "headphone", "ایرپاد", "airpod", "buds", "بادز", "earphone", "هدست", "headset" },
-        ["Smartwatch"] = new[] { "ساعت", "watch", "واچ", "smart watch", "اسمارت واچ" },
+        ["Handsfree"] = new[] { "هندزفری", "handsfree", "هدفون", "headphone", "ایرپاد", "airpod", "buds", "بادز", "earphone", "هدست", "headset", "ایرفون" },
+        ["Smartwatch"] = new[] { "ساعت هوشمند", "ساعت", "watch", "واچ", "smart watch", "smartwatch", "اسمارت واچ", "مچ بند", "mi band" },
         ["Tablet"] = new[] { "تبلت", "tablet", "تب", "tab", "آیپد", "ipad" },
         ["PowerBank"] = new[] { "پاوربانک", "powerbank", "power bank", "شارژر همراه" },
+        ["Speaker"] = new[] { "اسپیکر", "speaker", "بلندگو", "بلوتوثی" },
+        ["Charger"] = new[] { "شارژر", "charger", "آداپتور", "adapter", "شارژر موبایل", "شارژر تبلت" },
+        ["Cable"] = new[] { "کابل", "cable", "تبدیل", "مبدل", "converter" },
+        ["Case"] = new[] { "قاب", "کاور", "case", "cover", "محافظ", "گلس", "glass" },
+        ["Laptop"] = new[] { "لپ تاپ", "لپتاپ", "laptop", "notebook", "مک بوک", "macbook" },
+        ["Gaming"] = new[] { "پلی استیشن", "playstation", "ps5", "ps4", "کنسول", "console", "xbox" },
     };
 
-    // Extract category
-    var categoryOrder = new[] { "Handsfree", "Smartwatch", "Tablet", "PowerBank" };
+    // Extract category (order matters - check specific categories first)
+    var categoryOrder = new[] { "Smartwatch", "Handsfree", "Tablet", "PowerBank", "Speaker", "Charger", "Cable", "Case", "Laptop", "Gaming" };
     foreach (var cat in categoryOrder)
     {
         if (categoryPatterns.TryGetValue(cat, out var patterns))
@@ -4005,8 +4099,14 @@ static (string? Brand, string? Category, string? Model, string? ModelNormalized,
         {
             (@"iphone\s*(\d{1,2}\s*(?:pro\s*max|pro|plus|mini)?)", "iPhone "),
             (@"آیفون\s*(\d{1,2}\s*(?:پرو\s*مکس|پرو|پلاس|مینی)?)", "iPhone "),
-            (@"airpods?\s*(pro\s*\d*|max|\d+)?", "AirPods "),
+            (@"airpods?\s*pro\s*(\d+)(?:st|nd|rd|th)?\s*(?:gen|generation)?", "AirPods Pro "),
+            (@"airpods?\s*(pro\s*(?:max)?)", "AirPods "),
+            (@"airpods?\s*max", "AirPods Max"),
+            (@"airpods?\s*(\d+)", "AirPods "),
             (@"ایرپاد\s*(پرو\s*\d*|مکس|\d+)?", "AirPods "),
+            (@"ایرفون.*اپل.*airpods?\s*pro\s*(\d+)", "AirPods Pro "),
+            (@"ایرفون.*اپل.*airpods?\s*(\d+)", "AirPods "),
+            (@"هدفون.*اپل.*airpods?\s*(\d+)", "AirPods "),
             (@"apple\s*watch\s*(ultra\s*\d*|se\s*\d*|series\s*\d+|\d+)?", "Apple Watch "),
         },
         ["Xiaomi"] = new[]
@@ -4023,6 +4123,10 @@ static (string? Brand, string? Category, string? Model, string? ModelNormalized,
         ["OnePlus"] = new[] { (@"oneplus\s*(\d{1,2}\s*(?:t|pro|r)?)", "OnePlus ") },
         ["Motorola"] = new[] { (@"moto\s*([gxez]\s*\d*\s*(?:plus|play|power)?)", "Moto ") },
         ["Realme"] = new[] { (@"realme\s*(\d{1,2}\s*(?:pro|i)?)", "Realme "), (@"realme\s*(gt\s*\d*\s*(?:neo)?)", "Realme "), (@"realme\s*(c\d{1,2})", "Realme ") },
+        ["Amazfit"] = new[] { (@"amazfit\s*(gts\s*\d*\s*(?:mini|pro|se)?)", "Amazfit "), (@"amazfit\s*(gtr\s*\d*\s*(?:mini|pro|se)?)", "Amazfit "), (@"amazfit\s*(bip\s*\d*\s*(?:u|s|lite|pro)?)", "Amazfit "), (@"amazfit\s*(t-rex\s*\d*\s*(?:ultra|pro)?)", "Amazfit "), (@"amazfit\s*(balance|cheetah|falcon|active)", "Amazfit ") },
+        ["Mibro"] = new[] { (@"mibro\s*(lite\s*\d*)", "Mibro "), (@"mibro\s*(air|watch|color)", "Mibro ") },
+        ["Kieslect"] = new[] { (@"kieslect\s*(kr\s*\d+)", "Kieslect "), (@"kieslect\s*(ks\s*\d+)", "Kieslect "), (@"kieslect\s*(calling\s*\d*)", "Kieslect ") },
+        ["GreenLion"] = new[] { (@"green\s*lion\s*(smart\s*watch\s*\d*)", "GreenLion ") },
     };
 
     // Extract model
@@ -5336,8 +5440,46 @@ static (int linkIndex, int colorIndex) GetSupplierColumnIndices(Shop shop, List<
             FindColumnIndex(columns, "TapsiShop Link", "Tapsi Shop Link", "TapsiShop Links"),
             FindColumnIndex(columns, "TapsiShop Color", "Tapsi Shop Color")
         ),
+        Shop.Avaneed => (
+            FindColumnIndex(columns, "Avaneed Link", "Avaneed Links"),
+            FindColumnIndex(columns, "Avaneed Color")
+        ),
+        Shop.Barsam => (
+            FindColumnIndex(columns, "Barsam Link", "Barsam Links", "BarsamGd Link"),
+            FindColumnIndex(columns, "Barsam Color", "BarsamGd Color")
+        ),
+        Shop.GooshiPlaza => (
+            FindColumnIndex(columns, "GooshiPlaza Link", "Gooshi Plaza Link", "GooshiPlaza Links"),
+            FindColumnIndex(columns, "GooshiPlaza Color", "Gooshi Plaza Color")
+        ),
+        Shop.GooshiShop => (
+            FindColumnIndex(columns, "GooshiShop Link", "Gooshi Shop Link", "GooshiShop Links"),
+            FindColumnIndex(columns, "GooshiShop Color", "Gooshi Shop Color")
+        ),
+        Shop.HamrahSeeb => (
+            FindColumnIndex(columns, "HamrahSeeb Link", "Hamrah Seeb Link", "HamrahSeeb Links"),
+            FindColumnIndex(columns, "HamrahSeeb Color", "Hamrah Seeb Color")
+        ),
+        Shop.TechnoLife => (
+            FindColumnIndex(columns, "TechnoLife Link", "TechnoLife Links"),
+            FindColumnIndex(columns, "TechnoLife Color")
+        ),
         _ => (-1, -1)
     };
+}
+
+static double GetMinConfidenceForCategory(string? category)
+{
+    if (string.IsNullOrEmpty(category))
+        return 7.0; // Default for unknown categories
+
+    // Lower threshold for accessories - these have less specificity and higher variety
+    var accessoryCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Handsfree", "PowerBank", "Speaker", "Charger", "Cable", "Case"
+    };
+
+    return accessoryCategories.Contains(category) ? 5.0 : 7.0;
 }
 
 static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchProductSupplier(
@@ -5346,6 +5488,15 @@ static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchPro
     double minConfidence)
 {
     var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // Use category-aware confidence threshold
+    // For accessories, use lower threshold (5.0); for others, use CLI-provided threshold
+    var effectiveMinConfidence = GetMinConfidenceForCategory(category);
+    if (effectiveMinConfidence == 7.0)
+    {
+        // Not an accessory category, use CLI-provided threshold
+        effectiveMinConfidence = minConfidence;
+    }
 
     // Hard reject: Brand must be known
     if (string.IsNullOrEmpty(brand))
@@ -5394,7 +5545,7 @@ static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchPro
 
         var score = CalculateSupplierMatchScore(storageGb, ramGb, tokens, candidate);
 
-        if (score > bestScore && score >= minConfidence)
+        if (score > bestScore && score >= effectiveMinConfidence)
         {
             bestScore = score;
             bestMatch = candidate;
@@ -5755,6 +5906,24 @@ static string? ExtractProductIdFromUrl(string url, Shop shop)
 
             // TapsiShop: /product/{id}/{slug} - extract product ID
             Shop.TapsiShop => System.Text.RegularExpressions.Regex.Match(path, @"/product/(\d+)/").Groups[1].Value,
+
+            // Avaneed: /product/{slug} - normalize the slug
+            Shop.Avaneed => NormalizeProductSlugForComparison(path.Split('/').LastOrDefault()),
+
+            // Barsam: /product/{slug} - normalize the slug
+            Shop.Barsam => NormalizeProductSlugForComparison(path.Split('/').LastOrDefault()),
+
+            // GooshiPlaza: /product/{slug} - normalize the slug
+            Shop.GooshiPlaza => NormalizeProductSlugForComparison(path.Split('/').LastOrDefault()),
+
+            // GooshiShop: /gsp-{id}/{slug} - extract product ID
+            Shop.GooshiShop => System.Text.RegularExpressions.Regex.Match(path, @"/gsp-(\d+)/").Groups[1].Value,
+
+            // HamrahSeeb: /product/{slug} - normalize the slug
+            Shop.HamrahSeeb => NormalizeProductSlugForComparison(path.Split('/').LastOrDefault()),
+
+            // TechnoLife: /product-{id}/{slug} - extract product ID
+            Shop.TechnoLife => System.Text.RegularExpressions.Regex.Match(path, @"/product-(\d+)/").Groups[1].Value,
 
             _ => null
         };
