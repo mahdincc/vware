@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: brand*
+Disallow: order*
+Disallow: publicFilter*
+Disallow: search=*
+Disallow: /productCompare
+Disallow: /card
+Disallow: /dashboard
+Disallow: /login
+Disallow: /archive
+
+Sitemap: https://zitro.ir/sitemap.xml

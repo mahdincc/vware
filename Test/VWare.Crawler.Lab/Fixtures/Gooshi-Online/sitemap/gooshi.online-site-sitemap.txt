@@ -1,0 +1,5 @@
+https://gooshi.online/site/sitemap/pages
+https://gooshi.online/site/sitemap/posts?page=1
+https://gooshi.online/site/sitemap/tags?page=1
+https://gooshi.online/site/sitemap/products?page=1
+https://gooshi.online/site/sitemap/products?page=2

@@ -1,0 +1,32 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Disallow: /search*
+Disallow: /deals*
+Disallow: /api/*
+Disallow: /checkout/*
+Disallow: /payment/*
+Disallow: /profile*
+Disallow: /logout
+Disallow: /login*
+Disallow: *?*
+Disallow: */?amp
+Disallow: */?noamp
+disallow: *utm_*
+Disallow: /academy*
+Disallow: /plus/wp-admin/
+Disallow: */feed/
+Disallow: /*.json$
+Disallow: /*_buildManifest.js$
+Disallow: /*_middlewareManifest.js$
+Disallow: /*_ssgManifest.js$
+
+Allow: /plus/wp-content/*.css?*
+Allow: /plus/wp-content/*.js?*
+
+Allow: /plus/wp-admin/admin-ajax.php
+
+# Sitemaps
+Sitemap: https://snappshop.ir/sitemap.xml
+Sitemap: https://snappshop.ir/sitemap/v1/static_0.xml
+Sitemap: https://snappshop.ir/plus/sitemap_index.xml

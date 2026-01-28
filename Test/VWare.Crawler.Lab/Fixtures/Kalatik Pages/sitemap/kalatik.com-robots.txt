@@ -1,0 +1,4 @@
+# Sitemap
+Sitemap:https://kalatik.com/sitemap/0/sitemap_products_1.xml
+Sitemap:https://kalatik.com/sitemap/0/sitemap_products_cats.xml
+Sitemap:https://kalatik.com/sitemap/0/sitemap_products_tags_1.xml

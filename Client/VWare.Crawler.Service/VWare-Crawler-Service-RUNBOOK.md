@@ -381,3 +381,79 @@ The `--optimize` flag analyzes multiple fixtures to identify patterns and sugges
 - Analyzes up to 10 fixture files
 - Generates prioritized suggestions: High, Medium, Low
 - Suggests alternative selectors, stock detection improvements, price parsing fixes
+
+---
+
+## Data Quality and Link Corrections
+
+### Quality Control Reports
+
+Quality control reports are generated to track supplier link coverage and identify data quality issues:
+
+**Generate QC Report:**
+```python
+python generate_qc_report.py
+```
+
+**Output:** `Data/QC_REPORT_supplier_links.txt` containing:
+- Overall coverage statistics by supplier
+- Coverage distribution (products with 0-14 supplier links)
+- Category-level coverage analysis
+- Brand-level coverage analysis
+- Zero-coverage categories and brands
+
+### Link Corrections
+
+When incorrect supplier link mappings are identified, corrections should be documented and tracked:
+
+**Correction Process:**
+1. Create backup of data file with timestamp
+2. Identify affected products and incorrect links
+3. Apply corrections (typically clearing incorrect links)
+4. Generate verification report
+5. Document fixes in detailed report
+6. Update QC report
+
+**Example Corrections:**
+- **2026-01-28**: Fixed 19 incorrect Gooshi Online links
+  - AirPods 3 products incorrectly mapped to AirPods Pro URLs (9 rows)
+  - iPhone 16 CH products incorrectly mapped to iPhone 16E URLs (10 rows)
+  - See: `docs/supplier-link-corrections-2026-01-28.md`
+
+### Data Files Location
+
+All data files are stored in `Data/` directory (excluded from git):
+- `supplier_links_matched_snappshop.csv` - Main supplier links dataset
+- `QC_REPORT_supplier_links.txt` - Latest QC report
+- `LINK_FIX_REPORT.txt` - Latest correction report
+- `supplier_links_matched_snappshop_backup_*.csv` - Timestamped backups
+
+**Note:** Data files are excluded from version control per `.gitignore`. Only documentation about data quality work is committed to git.
+
+### Common Data Quality Issues
+
+1. **Variant Confusion**: Products matched to wrong variant URLs
+   - Example: Standard product → Pro variant URL
+   - Fix: Clear incorrect links, re-run matcher with better variant detection
+
+2. **Model Mismatch**: Products matched to different model URLs
+   - Example: Model 16 → Model 16E URL
+   - Fix: Clear incorrect links, improve model number validation
+
+3. **Region Code Mismatch**: Products matched to different region URLs
+   - Example: CH region → ZA region URL
+   - Fix: Add region code validation in matcher
+
+4. **Low Coverage**: Categories with 0% supplier link coverage
+   - Review supplier product availability for those categories
+   - Consider adding category-specific suppliers
+   - Check if products exist in supplier catalogs
+
+### Best Practices
+
+- Always create timestamped backups before bulk corrections
+- Document all corrections in `docs/` with detailed reports
+- Verify fixes programmatically before considering complete
+- Update QC reports after corrections
+- Track data quality metrics over time
+- Review validation logic in link matcher when patterns emerge

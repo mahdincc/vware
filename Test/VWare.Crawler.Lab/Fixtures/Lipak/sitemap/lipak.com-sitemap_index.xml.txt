@@ -1,0 +1,4 @@
+https://lipak.com/__sitemap__/products-sitemap.xml	
+https://lipak.com/__sitemap__/categories-sitemap.xml	
+https://lipak.com/__sitemap__/pricelist-sitemap.xml	
+https://lipak.com/__sitemap__/pages-sitemap.xml	

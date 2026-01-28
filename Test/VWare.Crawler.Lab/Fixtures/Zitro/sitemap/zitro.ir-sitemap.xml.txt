@@ -1,0 +1,5 @@
+zitro.ir/product-sitemap.xml
+https://zitro.ir/category-sitemap.xml
+https://zitro.ir/page-sitemap.xml
+https://zitro.ir/blog-sitemap.xml
+https://zitro.ir/brand-sitemap.xml
