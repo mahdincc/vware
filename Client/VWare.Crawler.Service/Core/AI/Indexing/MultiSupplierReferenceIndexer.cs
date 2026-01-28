@@ -906,7 +906,7 @@ public class MultiSupplierReferenceIndexer
                 {
                     if (lowerSlug.Contains(pattern.ToLowerInvariant()))
                     {
-                        product.Category = category;
+                        product.Category = MapPersianCategoryToEnglish(category) ?? category;
                         return;
                     }
                 }
@@ -923,7 +923,7 @@ public class MultiSupplierReferenceIndexer
                 !lowerSlug.Contains("book") && !lowerSlug.Contains("قاب") && !lowerSlug.Contains("کاور") &&
                 !lowerSlug.Contains("case") && !lowerSlug.Contains("هندزفری") && !lowerSlug.Contains("هدفون"))
             {
-                product.Category = "Mobile";
+                product.Category = MapPersianCategoryToEnglish("Mobile") ?? "Mobile";
             }
         }
     }
@@ -1037,6 +1037,56 @@ public class MultiSupplierReferenceIndexer
     private static bool ContainsPersian(string text)
     {
         return Regex.IsMatch(text, @"[\u0600-\u06FF]");
+    }
+
+    private static string? MapPersianCategoryToEnglish(string? persianCategory)
+    {
+        if (string.IsNullOrEmpty(persianCategory))
+            return null;
+
+        var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["هدفون، هدست و هندزفری"] = "Handsfree",
+            ["شارژر موبایل و تبلت"] = "Charger",
+            ["پاوربانک (شارژر همراه)"] = "PowerBank",
+            ["کابل و تبدیل"] = "Cable",
+            ["اسپیکر (بلندگو)"] = "Speaker",
+            ["ساعت هوشمند"] = "Smartwatch",
+            ["تبلت"] = "Tablet",
+            ["موبایل"] = "Mobile",
+            ["لپ تاپ"] = "Laptop",
+            ["پلی استیشن"] = "Gaming",
+            ["کاور و قاب"] = "Case",
+            ["USB هاب"] = "Accessory",
+            ["پایه، استند و گیمبال"] = "Accessory",
+            ["مبدل"] = "Cable",
+            ["کابل صوتی و تصویری"] = "Cable",
+            ["سایر لوازم جانبی موبایل و تبلت"] = "Accessory",
+            ["میکروفون"] = "Accessory",
+            ["جارو رباتیک"] = "Accessory",
+            ["کالای خواب و استراحت طبی"] = "Accessory",
+            ["لوازم جانبی گجت های پوشیدنی"] = "Accessory",
+            ["ترازو"] = "Accessory",
+            // English categories (pass through)
+            ["SmartWatch"] = "Smartwatch",
+            ["Mobile"] = "Mobile",
+            ["Handsfree"] = "Handsfree",
+            ["Tablet"] = "Tablet",
+            ["Laptop"] = "Laptop",
+            ["Gaming"] = "Gaming",
+            ["Case"] = "Case",
+            ["PowerBank"] = "PowerBank",
+            ["Speaker"] = "Speaker",
+            ["Charger"] = "Charger",
+            ["Cable"] = "Cable",
+            ["Accessory"] = "Accessory",
+        };
+
+        if (categoryMap.TryGetValue(persianCategory, out var englishCategory))
+            return englishCategory;
+
+        // If no mapping found, return original
+        return persianCategory;
     }
 
     private void PrintIndexStats(MultiSupplierIndex index)
