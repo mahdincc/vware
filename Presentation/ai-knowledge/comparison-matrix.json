@@ -1,0 +1,91 @@
+{
+  "comparisonTable": {
+    "headers": ["ویژگی", "VWare", "استاربات", "مارکیتو", "موبیشا", "زیترون", "سیگی‌کالا", "ابریران"],
+    "rows": [
+      {
+        "feature": "پشتیبانی اسنپ‌شاپ",
+        "featureEn": "SnappShop Support",
+        "values": ["✅", "❌", "❌", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "پشتیبانی دیجی‌کالا",
+        "featureEn": "Digikala Support",
+        "values": ["🔄 در حال توسعه", "✅", "✅", "✅", "✅", "✅", "✅"],
+        "vwareAdvantage": false
+      },
+      {
+        "feature": "نصب محلی (بدون SaaS)",
+        "featureEn": "Local Installation",
+        "values": ["✅", "❌", "❌", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "بدون هزینه ماهانه",
+        "featureEn": "No Monthly Fee",
+        "values": ["✅", "❌", "❌", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "کراول چند فروشگاه",
+        "featureEn": "Multi-store Crawling",
+        "values": ["✅ 6+", "✅", "✅", "❌", "✅", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "هوش مصنوعی داخلی",
+        "featureEn": "Built-in AI",
+        "values": ["✅", "❌", "❌", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "کنترل داده‌ها",
+        "featureEn": "Data Control",
+        "values": ["✅ محلی", "❌ سرور", "❌ سرور", "❌ سرور", "❌ سرور", "❌ سرور", "❌ سرور"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "قابلیت سفارشی‌سازی",
+        "featureEn": "Customizable",
+        "values": ["✅", "❌", "❌", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": true
+      },
+      {
+        "feature": "یکپارچه با حسابداری",
+        "featureEn": "Accounting Integration",
+        "values": ["❌", "✅", "✅", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": false
+      },
+      {
+        "feature": "اپلیکیشن موبایل",
+        "featureEn": "Mobile App",
+        "values": ["❌", "❌", "✅", "❌", "❌", "❌", "❌"],
+        "vwareAdvantage": false
+      }
+    ]
+  },
+  
+  "summary": {
+    "vwareWins": 7,
+    "competitorWins": 3,
+    "conclusion": "VWare در 7 از 10 ویژگی کلیدی برتری دارد، به خصوص در پشتیبانی اسنپ‌شاپ که هیچ رقیبی ندارد."
+  },
+
+  "competitorWeaknesses": {
+    "starbot": ["فقط دیجی‌کالا", "هزینه ماهانه", "SaaS وابسته"],
+    "markito": ["بدون اسنپ‌شاپ", "هزینه بالا", "SaaS وابسته"],
+    "mobisha": ["فقط دیجی‌کالا", "امکانات محدود", "SaaS وابسته"],
+    "zitron": ["بدون اسنپ‌شاپ", "امکانات محدود"],
+    "sigikala": ["امکانات بسیار محدود", "بدون اسنپ‌شاپ"],
+    "abriron": ["امکانات محدود", "بدون اسنپ‌شاپ"]
+  },
+
+  "vwareExclusiveFeatures": [
+    "تنها ربات با پشتیبانی اسنپ‌شاپ در ایران",
+    "نصب محلی بدون وابستگی به سرور",
+    "بدون هزینه اشتراک ماهانه",
+    "دستیار هوشمند AI داخلی",
+    "کنترل کامل روی داده‌ها",
+    "قابلیت سفارشی‌سازی و توسعه"
+  ]
+}

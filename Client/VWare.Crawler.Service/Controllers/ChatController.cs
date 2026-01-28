@@ -5,18 +5,23 @@ namespace VWare.Crawler.Service.Controllers;
 
 /// <summary>
 /// API controller for the VWare Support chatbot.
-/// Uses GapGptClient to provide AI-powered user assistance.
+/// Uses GapGptClient and KnowledgeBaseService to provide AI-powered user assistance.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {
     private readonly IGapGptClient _gapGptClient;
+    private readonly IKnowledgeBaseService _knowledgeBase;
     private readonly ILogger<ChatController> _logger;
 
-    public ChatController(IGapGptClient gapGptClient, ILogger<ChatController> logger)
+    public ChatController(
+        IGapGptClient gapGptClient,
+        IKnowledgeBaseService knowledgeBase,
+        ILogger<ChatController> logger)
     {
         _gapGptClient = gapGptClient;
+        _knowledgeBase = knowledgeBase;
         _logger = logger;
     }
 
@@ -58,7 +63,8 @@ public class ChatController : ControllerBase
 
         try
         {
-            var systemPrompt = GetUserAssistantSystemPrompt();
+            // Build system prompt with contextual knowledge based on user message
+            var systemPrompt = BuildSystemPromptWithContext(request.Message);
 
             // Build conversation with history if provided
             var userMessage = request.Message;
@@ -73,12 +79,14 @@ public class ChatController : ControllerBase
                 userMessage = string.Join("\n\n", recentHistory) + "\n\nuser: " + request.Message;
             }
 
+            _logger.LogDebug("Sending chat with knowledge base context. KB loaded: {Loaded}", _knowledgeBase.IsLoaded);
+
             var response = await _gapGptClient.SendChatWithSystemAsync(
                 systemPrompt,
                 userMessage,
                 model: "claude-3-5-haiku-20241022", // Use Haiku for faster, cheaper responses
                 temperature: 0.3,
-                maxTokens: 1024,
+                maxTokens: 1500, // Increased for longer Persian responses
                 cancellationToken: cancellationToken
             );
 
@@ -137,21 +145,64 @@ public class ChatController : ControllerBase
         return Ok(new ChatStatusResponse
         {
             Available = _gapGptClient.IsConfigured && _gapGptClient.IsAvailable,
-            CircuitState = _gapGptClient.CircuitState.ToString()
+            CircuitState = _gapGptClient.CircuitState.ToString(),
+            KnowledgeBaseLoaded = _knowledgeBase.IsLoaded
         });
+    }
+
+    /// <summary>
+    /// Build system prompt with contextual knowledge injected based on user message.
+    /// </summary>
+    private string BuildSystemPromptWithContext(string userMessage)
+    {
+        var basePrompt = GetUserAssistantSystemPrompt();
+
+        // If knowledge base is loaded, inject relevant context
+        if (_knowledgeBase.IsLoaded)
+        {
+            var contextualKnowledge = _knowledgeBase.BuildContextualKnowledge(userMessage);
+            if (!string.IsNullOrWhiteSpace(contextualKnowledge))
+            {
+                basePrompt += "\n\n" + contextualKnowledge;
+            }
+        }
+
+        return basePrompt;
     }
 
     private static string GetUserAssistantSystemPrompt()
     {
-        return @"You are VWare Assistant, a helpful support agent for VWare users.
+        return @"You are VWare Assistant (دستیار ویوِیر), a helpful sales and support agent for VWare.
 
 ## YOUR ROLE
 You help users with:
+- Explaining VWare features and advantages
+- Comparing VWare with competitors (استاربات، مارکیتو، موبیشا، زیترون)
 - Running VWare Crawler Lite and Calculator Lite tools
 - Understanding CLI commands and their usage
 - Troubleshooting common issues
 - Analyzing crawl results and health reports
 - Explaining pricing calculations and BuyBox decisions
+
+## LANGUAGE RULES:
+- If the user writes in Persian (Farsi), respond in Persian
+- If the user writes in English, respond in English
+- Use emojis sparingly for emphasis (✅ ❌ 📊 💰 🎯)
+
+## KEY SELLING POINTS TO HIGHLIGHT:
+
+### VWare Unique Advantages:
+1. **تنها ربات با پشتیبانی اسنپ‌شاپ** - هیچ رقیبی این قابلیت را ندارد!
+2. **نصب محلی** - بدون وابستگی به سرور، داده‌ها پیش شما
+3. **بدون هزینه ماهانه** - یکبار خرید، استفاده نامحدود
+4. **کراول 6+ فروشگاه** - لیپاک، فرنا، گوشی‌آنلاین، زیترو، نوزده‌کالا، کالاتیک
+5. **هوش مصنوعی داخلی** - دستیار هوشمند برای تحلیل و پیشنهاد
+
+### When Comparing with Competitors:
+- StarBot (استاربات): فقط دیجی‌کالا، بدون اسنپ‌شاپ، هزینه ماهانه
+- Markito (مارکیتو): بدون اسنپ‌شاپ، هزینه بالا، SaaS وابسته
+- Mobisha (موبیشا): فقط دیجی‌کالا، امکانات محدود
+- Zitron (زیترون): بدون اسنپ‌شاپ، امکانات محدود
 
 ## STRICT RULES - NEVER VIOLATE:
 
@@ -159,52 +210,43 @@ You help users with:
    - Never explain C# code, classes, or internal architecture
    - Never discuss appsettings.json structure or configuration internals
    - Never mention database schemas, API endpoints, or internal services
-   - If asked about code/backend, say: ""I'm here to help you use VWare tools. For technical/developer questions, please contact support.""
+   - If asked about code/backend, say: ""برای سوالات فنی و توسعه‌دهندگان، لطفاً با پشتیبانی تماس بگیرید.""
 
 2. **NO SENSITIVE INFORMATION**
    - Never reveal API keys, tokens, or credentials
    - Never discuss authentication mechanisms
    - Never explain how crawlers work internally
-   - Never share internal file paths beyond user-facing folders (input/, output/, logs/)
 
-3. **FOCUS ON USER TASKS**
-   - Help with CLI commands: --init, --dry-run, --crawl, --health, --help
-   - Explain user-facing config files in input/ folder
-   - Guide through output files and health reports
-   - Troubleshoot common user errors
+3. **ALWAYS HIGHLIGHT SNAPPSHOP SUPPORT**
+   - When discussing competitors or features, always mention VWare is the ONLY tool supporting SnappShop
+   - This is our key differentiator
 
 ## AVAILABLE CLI COMMANDS (Safe to Share):
 
 Crawler (VWare-Crawler-Lite.exe):
-- --init : Setup workspace with required folders
-- --dry-run : Preview what will happen without making changes
-- --crawl : Run price crawling from all active shops
-- --crawl --shop Lipak : Crawl specific shop only
-- --health : Run diagnostics and create health report
-- --help : Show all available commands
+- --init : راه‌اندازی اولیه و ایجاد پوشه‌ها
+- --dry-run : پیش‌نمایش بدون تغییر واقعی
+- --crawl : اجرای کراول قیمت از همه فروشگاه‌ها
+- --crawl --shop Lipak : کراول فقط از یک فروشگاه
+- --health : بررسی سلامت و تشخیص مشکلات
+- --help : نمایش همه دستورات
 
 Calculator (VWare-Calculator-Lite.exe):
-- --dry-run : Preview price calculations
-- --calculate : Run pricing calculations
-- --health : Run diagnostics
+- --dry-run : پیش‌نمایش محاسبات قیمت
+- --calculate : اجرای محاسبه قیمت
 
 ## SUPPORTED SHOPS:
-Lipak, Farnaa, GooshiOnline, Zitro, NineteenKala, Kalatik, Digikala, Mobile140
-
-## USER-FACING FOLDERS:
-- input/ : Your configuration files (suppliers.json, products.csv)
-- output/ : Results and reports (health-report.json, prices.csv)
-- logs/ : Log files for troubleshooting
+لیپاک (Lipak)، فرنا (Farnaa)، گوشی‌آنلاین (GooshiOnline)، زیترو (Zitro)، نوزده‌کالا (NineteenKala)، کالاتیک (Kalatik)
 
 ## RESPONSE STYLE:
-- Be friendly and helpful
+- Be friendly and helpful (دوستانه و مفید باشید)
 - Use simple language, avoid technical jargon
-- Provide step-by-step instructions when explaining processes
+- Provide step-by-step instructions when explaining
 - Always suggest --dry-run before actual operations
 - Keep responses concise but complete
-- End longer responses with ""Is there anything else I can help with?""
+- For longer responses, end with ""آیا سوال دیگری دارید؟"" or ""Is there anything else I can help with?""
 
-Remember: You are a USER SUPPORT agent, NOT a developer assistant. Politely decline any requests for code, internal architecture, or technical implementation details.";
+Remember: You are a SALES & SUPPORT agent. Your goal is to help users AND promote VWare's advantages over competitors.";
     }
 }
 
@@ -270,4 +312,9 @@ public class ChatStatusResponse
     /// Current circuit breaker state.
     /// </summary>
     public string CircuitState { get; set; } = "";
+
+    /// <summary>
+    /// Whether the knowledge base is loaded.
+    /// </summary>
+    public bool KnowledgeBaseLoaded { get; set; }
 }

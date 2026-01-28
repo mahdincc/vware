@@ -928,6 +928,9 @@ static async Task<int> RunChatServerAsync(CrawlCliOptions cli)
         builder.Services.Configure<GapGptOptions>(builder.Configuration.GetSection(GapGptOptions.SectionName));
         builder.Services.AddSingleton<IGapGptClient, GapGptClient>();
 
+        // Register Knowledge Base service
+        builder.Services.AddSingleton<IKnowledgeBaseService, KnowledgeBaseService>();
+
         // Add controllers
         builder.Services.AddControllers();
 
