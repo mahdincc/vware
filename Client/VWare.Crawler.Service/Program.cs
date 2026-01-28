@@ -5294,6 +5294,7 @@ static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
 
         // Find column indices
         var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var categoryIndex = FindColumnIndex(columns, "Category", "3-Category", "category");
         var (linkIndex, colorIndex) = GetSupplierColumnIndices(shop, columns);
 
         if (snappShopNameIndex < 0)
@@ -5308,8 +5309,8 @@ static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
             return 1;
         }
 
-        Log.Information("Column indices - SnappShopName: {NameIdx}, {Shop}Link: {LinkIdx}, {Shop}Color: {ColorIdx}",
-            snappShopNameIndex, shop, linkIndex, shop, colorIndex);
+        Log.Information("Column indices - SnappShopName: {NameIdx}, Category: {CatIdx}, {Shop}Link: {LinkIdx}, {Shop}Color: {ColorIdx}",
+            snappShopNameIndex, categoryIndex, shop, linkIndex, shop, colorIndex);
 
         // Process rows
         var outputLines = new List<string> { header };
@@ -5330,6 +5331,7 @@ static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
             var fields = ParseCsvLine(line);
 
             var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+            var csvCategory = categoryIndex >= 0 && fields.Count > categoryIndex ? fields[categoryIndex]?.Trim() : null;
 
             if (string.IsNullOrWhiteSpace(snappShopName))
             {
@@ -5349,8 +5351,8 @@ static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
                 continue;
             }
 
-            // Try to match
-            var matchResult = MatchProductSupplier(snappShopName, index, minConfidence);
+            // Try to match (pass CSV category if available)
+            var matchResult = MatchProductSupplier(snappShopName, index, minConfidence, csvCategory);
 
             // Ensure fields list is long enough
             while (fields.Count <= Math.Max(linkIndex, colorIndex >= 0 ? colorIndex : 0))
@@ -5468,6 +5470,57 @@ static (int linkIndex, int colorIndex) GetSupplierColumnIndices(Shop shop, List<
     };
 }
 
+static string? MapPersianCategoryToEnglish(string? persianCategory)
+{
+    if (string.IsNullOrEmpty(persianCategory))
+        return null;
+
+    // Map Persian category names from CSV to English categories
+    var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        // Persian names from CSV
+        ["هدفون، هدست و هندزفری"] = "Handsfree",
+        ["شارژر موبایل و تبلت"] = "Charger",
+        ["پاوربانک (شارژر همراه)"] = "PowerBank",
+        ["کابل و تبدیل"] = "Cable",
+        ["اسپیکر (بلندگو)"] = "Speaker",
+        ["ساعت هوشمند"] = "Smartwatch",
+        ["تبلت"] = "Tablet",
+        ["موبایل"] = "Mobile",
+        ["لپ تاپ"] = "Laptop",
+        ["پلی استیشن"] = "Gaming",
+
+        // English names (already in English, pass through)
+        ["SmartWatch"] = "Smartwatch",
+        ["Mobile"] = "Mobile",
+        ["Handsfree"] = "Handsfree",
+        ["Tablet"] = "Tablet",
+        ["PowerBank"] = "PowerBank",
+        ["Speaker"] = "Speaker",
+        ["Charger"] = "Charger",
+        ["Cable"] = "Cable",
+        ["Case"] = "Case",
+        ["Laptop"] = "Laptop",
+        ["Gaming"] = "Gaming",
+
+        // Other variations
+        ["Accessory"] = "Case",
+        ["USB هاب"] = "Cable",
+        ["لوازم جانبی گجت های پوشیدنی"] = "Case",
+        ["پایه، استند و گیمبال"] = "Case",
+        ["مبدل"] = "Cable",
+        ["کابل صوتی و تصویری"] = "Cable",
+        ["سایر لوازم جانبی موبایل و تبلت"] = "Case",
+        ["میکروفون"] = "Case",
+    };
+
+    if (categoryMap.TryGetValue(persianCategory, out var englishCategory))
+        return englishCategory;
+
+    // If not found in map, return original (might already be English)
+    return persianCategory;
+}
+
 static double GetMinConfidenceForCategory(string? category)
 {
     if (string.IsNullOrEmpty(category))
@@ -5485,9 +5538,24 @@ static double GetMinConfidenceForCategory(string? category)
 static VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierMatchResult? MatchProductSupplier(
     string snappShopName,
     VWare.Crawler.Service.Core.AI.Indexing.MultiSupplierIndex index,
-    double minConfidence)
+    double minConfidence,
+    string? csvCategory = null)
 {
-    var (brand, category, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+    var (brand, extractedCategory, model, modelNormalized, storageGb, ramGb, tokens) = ExtractSourceProductInfo(snappShopName);
+
+    // Use CSV category if provided, otherwise use extracted category
+    string? category = null;
+    if (!string.IsNullOrEmpty(csvCategory))
+    {
+        // Map Persian category to English
+        category = MapPersianCategoryToEnglish(csvCategory);
+    }
+
+    // Fall back to extracted category if CSV category not available or mapped
+    if (string.IsNullOrEmpty(category))
+    {
+        category = extractedCategory;
+    }
 
     // Use category-aware confidence threshold
     // For accessories, use lower threshold (5.0); for others, use CLI-provided threshold
@@ -5702,6 +5770,8 @@ static async Task<int> RunValidateLinkMatcherAsync(CrawlCliOptions cli)
         var columns = ParseCsvLine(header);
 
         var snappShopNameIndex = FindColumnIndex(columns, "Snappshop Name", "SnappShop Name", "8-Snappshop Name");
+        var categoryIndex = FindColumnIndex(columns, "Category", "3-Category", "category");
+
         if (snappShopNameIndex < 0)
         {
             Console.WriteLine("Error: Could not find SnappShop Name column in CSV.");
@@ -5744,6 +5814,7 @@ static async Task<int> RunValidateLinkMatcherAsync(CrawlCliOptions cli)
 
                 var fields = ParseCsvLine(line);
                 var snappShopName = fields.Count > snappShopNameIndex ? fields[snappShopNameIndex]?.Trim() : null;
+                var csvCategory = categoryIndex >= 0 && fields.Count > categoryIndex ? fields[categoryIndex]?.Trim() : null;
 
                 if (string.IsNullOrWhiteSpace(snappShopName))
                     continue;
@@ -5757,8 +5828,8 @@ static async Task<int> RunValidateLinkMatcherAsync(CrawlCliOptions cli)
 
                 result.TotalWithManualLinks++;
 
-                // Run matcher
-                var matchResult = MatchProductSupplier(snappShopName, index, minConfidence);
+                // Run matcher (pass CSV category if available)
+                var matchResult = MatchProductSupplier(snappShopName, index, minConfidence, csvCategory);
 
                 if (matchResult == null)
                 {
