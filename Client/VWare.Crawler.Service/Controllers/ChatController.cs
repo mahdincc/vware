@@ -84,9 +84,9 @@ public class ChatController : ControllerBase
             var response = await _gapGptClient.SendChatWithSystemAsync(
                 systemPrompt,
                 userMessage,
-                model: "claude-3-5-haiku-20241022", // Use Haiku for faster, cheaper responses
+                model: "claude-opus-4-5-20251101", // Use Opus 4.5 for better quality responses
                 temperature: 0.3,
-                maxTokens: 1500, // Increased for longer Persian responses
+                maxTokens: 2048, // Increased for detailed responses
                 cancellationToken: cancellationToken
             );
 
