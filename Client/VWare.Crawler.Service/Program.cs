@@ -931,6 +931,9 @@ static async Task<int> RunChatServerAsync(CrawlCliOptions cli)
         // Register Knowledge Base service
         builder.Services.AddSingleton<IKnowledgeBaseService, KnowledgeBaseService>();
 
+        // Register Pipeline Monitor (AI-powered pipeline health analysis)
+        builder.Services.AddPipelineMonitor(builder.Configuration);
+
         // Add controllers
         builder.Services.AddControllers();
 
@@ -963,6 +966,9 @@ static async Task<int> RunChatServerAsync(CrawlCliOptions cli)
         Console.WriteLine("Endpoints:");
         Console.WriteLine($"  POST http://localhost:{port}/api/chat/message - Send a message");
         Console.WriteLine($"  GET  http://localhost:{port}/api/chat/status  - Check status");
+        Console.WriteLine($"  GET  http://localhost:{port}/api/pipelinemonitor/ready  - Pipeline Monitor readiness");
+        Console.WriteLine($"  GET  http://localhost:{port}/api/pipelinemonitor/status - Pipeline status");
+        Console.WriteLine($"  POST http://localhost:{port}/api/pipelinemonitor/analyze - Run AI analysis");
         Console.WriteLine();
         Console.WriteLine("Press Ctrl+C to stop the server.");
         Console.WriteLine();
