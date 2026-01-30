@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VWare Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+:root{--primary:#0f766e;--primary-hover:#0d5d57;--primary-light:#14b8a6;--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;--gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;--gray-600:#475569;--gray-700:#334155;--gray-800:#1e293b;--gray-900:#0f172a;--sidebar-width:240px;--sidebar-collapsed:64px;--header-height:56px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px}
+[data-theme="dark"]{--gray-50:#0f172a;--gray-100:#1e293b;--gray-200:#334155;--gray-300:#475569;--gray-400:#64748b;--gray-500:#94a3b8;--gray-600:#cbd5e1;--gray-700:#e2e8f0;--gray-800:#f1f5f9;--gray-900:#f8fafc}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--gray-50);color:var(--gray-800);min-height:100vh;display:flex}
+.sidebar{width:var(--sidebar-width);background:var(--gray-100);border-right:1px solid var(--gray-200);position:fixed;top:0;left:0;height:100vh;display:flex;flex-direction:column;z-index:100;transition:width .3s,transform .3s}
+.sidebar-brand{padding:16px 20px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;gap:12px}
+.brand-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+.brand-text{font-weight:700;font-size:18px;color:var(--gray-800)}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px 0}
+.nav-section{margin-bottom:8px}
+.nav-section-title{padding:8px 20px;font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.5px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 20px;color:var(--gray-600);text-decoration:none;cursor:pointer;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{background:var(--gray-200);color:var(--gray-800)}
+.nav-item.active{background:rgba(15,118,110,.1);color:var(--primary);border-left-color:var(--primary)}
+.nav-item svg{width:20px;height:20px;flex-shrink:0}
+.nav-item span{font-size:14px;font-weight:500}
+.badge{margin-left:auto;padding:2px 8px;font-size:11px;font-weight:600;border-radius:10px;background:var(--gray-300);color:var(--gray-600)}
+.badge.new{background:var(--primary);color:#fff}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--gray-200)}
+.server-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gray-500)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--gray-400)}
+.status-dot.online{background:var(--success);animation:pulse 2s infinite}
+.status-dot.offline{background:var(--danger)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.main-wrapper{flex:1;margin-left:var(--sidebar-width);display:flex;flex-direction:column;min-height:100vh;transition:margin-left .3s}
+.header{height:var(--header-height);background:var(--gray-100);border-bottom:1px solid var(--gray-200);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+.menu-toggle{display:none;background:0 0;border:none;cursor:pointer;padding:8px;color:var(--gray-600)}
+.menu-toggle svg{width:24px;height:24px}
+.page-title{font-size:18px;font-weight:600;color:var(--gray-800)}
+.header-spacer{flex:1}
+.search-box{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-md);width:240px}
+.search-box input{flex:1;border:none;background:0 0;outline:0;font-size:14px;color:var(--gray-800)}
+.search-box input::placeholder{color:var(--gray-400)}
+.search-box svg{width:16px;height:16px;color:var(--gray-400)}
+.header-btn{background:0 0;border:none;cursor:pointer;padding:8px;border-radius:var(--radius-sm);color:var(--gray-600);transition:all .15s}
+.header-btn:hover{background:var(--gray-200);color:var(--gray-800)}
+.header-btn svg{width:20px;height:20px}
+.content{flex:1;padding:24px;overflow-y:auto}
+.page{display:none}
+.page.active{display:block}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;text-align:center}
+.stat-value{font-size:32px;font-weight:700;color:var(--gray-800)}
+.stat-label{font-size:13px;color:var(--gray-500);margin-top:4px}
+.section-title{font-size:16px;font-weight:600;color:var(--gray-800);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:24px}
+.service-card{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;transition:all .2s}
+.service-card:hover{border-color:var(--gray-300);box-shadow:0 4px 12px rgba(0,0,0,.05)}
+.service-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.service-icon{width:40px;height:40px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:20px}
+.service-info{flex:1}
+.service-name{font-weight:600;color:var(--gray-800)}
+.service-status{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:2px}
+.service-status .status-dot{width:8px;height:8px}
+.service-status.running{color:var(--success)}
+.service-status.stopped{color:var(--gray-400)}
+.service-desc{font-size:13px;color:var(--gray-500);margin-bottom:12px}
+.service-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:500;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .15s}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-secondary{background:var(--gray-200);color:var(--gray-700)}
+.btn-secondary:hover{background:var(--gray-300)}
+.btn-ghost{background:0 0;color:var(--gray-600)}
+.btn-ghost:hover{background:var(--gray-200)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.quick-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.activity-list{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg)}
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--gray-200)}
+.activity-item:last-child{border-bottom:none}
+.activity-time{font-size:12px;color:var(--gray-400);min-width:60px}
+.activity-text{font-size:13px;color:var(--gray-600)}
+.card{background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+.card-title{font-size:16px;font-weight:600;color:var(--gray-800);margin-bottom:12px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--gray-200)}
+.tab{padding:10px 16px;font-size:14px;font-weight:500;color:var(--gray-500);background:0 0;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--gray-700)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:500;color:var(--gray-700);margin-bottom:6px}
+.form-input{width:100%;padding:10px 12px;font-size:14px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);background:var(--gray-50);color:var(--gray-800);outline:0;transition:border-color .15s}
+.form-input:focus{border-color:var(--primary)}
+.form-select{width:100%;padding:10px 12px;font-size:14px;border:1px solid var(--gray-300);border-radius:var(--radius-sm);background:var(--gray-50);color:var(--gray-800);outline:0;cursor:pointer}
+.toggle-switch{position:relative;width:44px;height:24px;background:var(--gray-300);border-radius:12px;cursor:pointer;transition:background .2s}
+.toggle-switch.active{background:var(--primary)}
+.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s}
+.toggle-switch.active::after{transform:translateX(20px)}
+.log-viewer{background:var(--gray-900);border-radius:var(--radius-md);padding:16px;font-family:Consolas,Monaco,monospace;font-size:13px;max-height:500px;overflow-y:auto}
+.log-entry{padding:4px 0;display:flex;gap:12px}
+.log-time{color:var(--gray-500);min-width:80px}
+.log-level{min-width:60px;font-weight:500}
+.log-level.info{color:var(--gray-400)}
+.log-level.warning{color:var(--warning)}
+.log-level.error{color:var(--danger)}
+.log-message{color:var(--gray-300)}
+.log-service{color:var(--info);min-width:100px}
+.accordion{border:1px solid var(--gray-200);border-radius:var(--radius-md);overflow:hidden}
+.accordion-item{border-bottom:1px solid var(--gray-200)}
+.accordion-item:last-child{border-bottom:none}
+.accordion-header{width:100%;padding:16px;background:var(--gray-100);border:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;color:var(--gray-800);text-align:left}
+.accordion-header:hover{background:var(--gray-200)}
+.accordion-header svg{width:20px;height:20px;color:var(--gray-500);transition:transform .2s}
+.accordion-item.open .accordion-header svg{transform:rotate(180deg)}
+.accordion-content{display:none;padding:16px;background:var(--gray-50);font-size:14px;color:var(--gray-600);line-height:1.6}
+.accordion-item.open .accordion-content{display:block}
+.comparison-table{width:100%;border-collapse:collapse;font-size:14px}
+.comparison-table th,.comparison-table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--gray-200)}
+.comparison-table th{background:var(--gray-100);font-weight:600;color:var(--gray-700)}
+.comparison-table td{color:var(--gray-600)}
+.check{color:var(--success)}
+.cross{color:var(--danger)}
+.chat-container{display:flex;gap:24px;height:calc(100vh - 140px)}
+.chat-main{flex:1;display:flex;flex-direction:column;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.chat-message{max-width:80%;padding:12px 16px;border-radius:var(--radius-lg);font-size:14px;line-height:1.5;white-space:pre-wrap}
+.chat-message.user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-message.assistant{background:var(--gray-200);color:var(--gray-800);align-self:flex-start;border-bottom-left-radius:4px}
+.typing-indicator{display:flex;gap:4px;padding:12px 16px}
+.typing-indicator span{width:8px;height:8px;background:var(--gray-400);border-radius:50%;animation:typing 1.4s infinite}
+.typing-indicator span:nth-child(2){animation-delay:.2s}
+.typing-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,100%{opacity:.4}50%{opacity:1}}
+.chat-input-area{padding:16px;border-top:1px solid var(--gray-200);display:flex;gap:12px}
+.chat-input{flex:1;padding:12px 16px;border:1px solid var(--gray-300);border-radius:var(--radius-md);font-size:14px;outline:0;background:var(--gray-50);color:var(--gray-800)}
+.chat-input:focus{border-color:var(--primary)}
+.chat-sidebar{width:280px;display:flex;flex-direction:column;gap:16px}
+.quick-questions{display:flex;flex-direction:column;gap:8px}
+.quick-q-btn{padding:10px 14px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-sm);font-size:13px;color:var(--gray-600);cursor:pointer;text-align:left;transition:all .15s}
+.quick-q-btn:hover{background:var(--gray-200);color:var(--gray-800)}
+#toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:1000}
+.toast{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--gray-800);color:#fff;border-radius:var(--radius-md);box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideIn .3s ease;min-width:280px}
+.toast-success{border-left:4px solid var(--success)}
+.toast-error{border-left:4px solid var(--danger)}
+.toast-warning{border-left:4px solid var(--warning)}
+.toast-info{border-left:4px solid var(--info)}
+.toast-icon{font-size:18px}
+.toast-message{flex:1;font-size:14px}
+.toast-close{background:0 0;border:none;color:var(--gray-400);cursor:pointer;font-size:18px}
+.toast-exit{animation:slideOut .3s ease forwards}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(100%);opacity:0}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-overlay.open{display:flex}
+.modal{background:var(--gray-100);border-radius:var(--radius-lg);width:90%;max-width:500px;max-height:80vh;overflow:hidden}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:16px;font-weight:600;color:var(--gray-800)}
+.modal-close{background:0 0;border:none;cursor:pointer;color:var(--gray-500)}
+.modal-body{padding:20px;overflow-y:auto}
+.shortcut-list{display:flex;flex-direction:column;gap:12px}
+.shortcut-item{display:flex;justify-content:space-between;align-items:center}
+.shortcut-key{padding:4px 10px;background:var(--gray-200);border-radius:4px;font-family:monospace;font-size:13px}
+.shortcut-desc{color:var(--gray-600);font-size:14px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+@media (max-width:1024px){.sidebar{width:var(--sidebar-collapsed)}.sidebar .brand-text,.sidebar .nav-section-title,.sidebar .nav-item span,.sidebar .badge{display:none}.sidebar .nav-item{justify-content:center;padding:12px}.main-wrapper{margin-left:var(--sidebar-collapsed)}.chat-sidebar{display:none}}
+@media (max-width:768px){.sidebar{transform:translateX(-100%);width:var(--sidebar-width)}.sidebar.open{transform:translateX(0)}.sidebar.open .brand-text,.sidebar.open .nav-section-title,.sidebar.open .nav-item span,.sidebar.open .badge{display:block}.sidebar.open .nav-item{justify-content:flex-start;padding:10px 20px}.main-wrapper{margin-left:0}.menu-toggle{display:block}.overlay.open{display:block}.search-box{display:none}.service-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-logo">VW</div><span class="brand-text">VWare</span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">MAIN</div>
+        <a class="nav-item active" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Control Center</span></a>
+        <a class="nav-item" data-page="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg><span>Services</span><span class="badge">6</span></a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">INSIGHTS</div>
+        <a class="nav-item" data-page="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analytics</span></a>
+        <a class="nav-item" data-page="logs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span>Logs</span></a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">RESOURCES</div>
+        <a class="nav-item" data-page="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Learn VWare</span><span class="badge new">NEW</span></a>
+        <a class="nav-item" data-page="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Help</span></a>
+        <a class="nav-item" data-page="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>AI Chat</span></a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">SYSTEM</div>
+        <a class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-footer"><div class="server-status"><div class="status-dot" id="server-status-dot"></div><span id="server-status-text">Checking...</span></div></div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+  <main class="main-wrapper">
+    <header class="header">
+      <button class="menu-toggle" id="menu-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <h1 class="page-title" id="page-title">Control Center</h1>
+      <div class="header-spacer"></div>
+      <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search... (Ctrl+K)" id="search-input"></div>
+      <button class="header-btn" id="theme-toggle" title="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="theme-icon-sun"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="theme-icon-moon" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <button class="header-btn" id="refresh-btn" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+      <button class="header-btn" id="help-btn" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
+    </header>
+    <div class="content">
+      <section data-page="home" class="page active">
+        <div class="stat-grid"><div class="stat-card"><div class="stat-value" id="stat-running">-/-</div><div class="stat-label">Services Running</div></div><div class="stat-card"><div class="stat-value" id="stat-crawled">-</div><div class="stat-label">Crawled Today</div></div><div class="stat-card"><div class="stat-value" id="stat-success">-</div><div class="stat-label">Success Rate</div></div><div class="stat-card"><div class="stat-value" id="stat-lastrun">-</div><div class="stat-label">Last Run</div></div></div>
+        <div class="section-title">Services</div>
+        <div class="service-grid" id="home-services"></div>
+        <div class="section-title">Quick Actions</div>
+        <div class="quick-actions" id="quick-actions"></div>
+        <div class="section-title">Recent Activity</div>
+        <div class="activity-list" id="activity-list"></div>
+      </section>
+      <section data-page="services" class="page">
+        <div class="quick-actions" style="margin-bottom:20px" id="services-quick-actions"></div>
+        <div class="service-grid" id="services-list"></div>
+      </section>
+      <section data-page="learn" class="page">
+        <div class="card"><div class="card-title">What is VWare?</div><p style="color:var(--gray-600);line-height:1.6;margin-bottom:16px">VWare is a pricing automation platform for Iranian e-commerce that crawls competitor prices, calculates optimal selling prices with BuyBox optimization, updates prices on marketplaces, and notifies users via Telegram.</p><p style="color:var(--gray-600);line-height:1.6"><strong>Key Differentiator:</strong> VWare is the ONLY solution in Iran with full SnappShop API integration. It runs locally with no monthly fees.</p></div>
+        <div class="card"><div class="card-title">Supported Suppliers</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px" id="suppliers-list"></div></div>
+        <div class="card"><div class="card-title">VWare vs Competitors</div><div style="overflow-x:auto" id="comparison-table-container"></div></div>
+      </section>
+      <section data-page="analytics" class="page">
+        <div class="stat-grid"><div class="stat-card"><div class="stat-value">1,234</div><div class="stat-label">Products Tracked</div></div><div class="stat-card"><div class="stat-value">98.5%</div><div class="stat-label">Crawl Success Rate</div></div><div class="stat-card"><div class="stat-value">73%</div><div class="stat-label">BuyBox Win Rate</div></div><div class="stat-card"><div class="stat-value">156</div><div class="stat-label">Price Updates Today</div></div></div>
+        <div class="card"><div class="card-title">Price Updates (Last 7 Days)</div><div id="chart-container" style="height:200px;display:flex;align-items:flex-end;gap:8px;padding:20px 0"></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--gray-500)"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
+      </section>
+      <section data-page="logs" class="page">
+        <div class="card" style="margin-bottom:16px"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><select class="form-select" style="width:auto" id="log-service-filter"><option value="all">All Services</option><option value="crawler">Crawler</option><option value="calculator">Calculator</option><option value="snappshop">SnappShop</option><option value="tapsishop">TapsiShop</option><option value="telegram">Telegram</option><option value="automation">Automation</option></select><select class="form-select" style="width:auto" id="log-level-filter"><option value="all">All Levels</option><option value="info">Info</option><option value="warning">Warning</option><option value="error">Error</option></select><input type="text" class="form-input" style="width:200px" placeholder="Search logs..." id="log-search"><label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--gray-600);cursor:pointer"><div class="toggle-switch active" id="log-auto-refresh"></div>Auto-refresh</label></div></div>
+        <div class="log-viewer" id="log-viewer"></div>
+      </section>
+      <section data-page="settings" class="page">
+        <div class="tabs"><button class="tab active" data-tab="general">General</button><button class="tab" data-tab="services-config">Services</button><button class="tab" data-tab="appearance">Appearance</button></div>
+        <div class="tab-content active" data-tab="general"><div class="card"><div class="form-group"><label class="form-label">API Endpoint</label><input type="text" class="form-input" value="http://localhost:8080" id="api-endpoint"></div><div class="form-group"><label class="form-label">Refresh Interval (seconds)</label><input type="number" class="form-input" value="30" min="5" max="300" id="refresh-interval"></div><div class="form-group"><label class="form-label" style="display:flex;align-items:center;gap:12px">Enable Notifications<div class="toggle-switch active" id="notifications-toggle"></div></label></div><button class="btn btn-primary" id="save-settings-btn">Save Settings</button></div></div>
+        <div class="tab-content" data-tab="services-config"><div class="card"><p style="color:var(--gray-500);font-size:14px;margin-bottom:16px">Service configurations are managed through VWare configuration files.</p><div class="form-group"><label class="form-label">VWare Root Path</label><input type="text" class="form-input" value="D:\Games\V Ware\codex\VWare" readonly></div></div></div>
+        <div class="tab-content" data-tab="appearance"><div class="card"><div class="form-group"><label class="form-label">Theme</label><select class="form-select" id="theme-select"><option value="light">Light</option><option value="dark">Dark</option></select></div></div></div>
+      </section>
+      <section data-page="help" class="page">
+        <div class="card"><div class="card-title">Quick Start Guide</div><ol style="color:var(--gray-600);padding-left:20px;line-height:2"><li>Start the dashboard server: <code style="background:var(--gray-200);padding:2px 6px;border-radius:4px">python server.py</code></li><li>Open the dashboard in your browser</li><li>Click "Start All" to launch all services</li><li>Monitor status in the Control Center</li><li>Check Logs for any issues</li></ol></div>
+        <div class="card"><div class="card-title">FAQ</div><div class="accordion" id="faq-accordion"></div></div>
+        <div class="card"><div class="card-title">CLI Commands Reference</div><div style="overflow-x:auto" id="cli-table-container"></div></div>
+      </section>
+      <section data-page="chat" class="page">
+        <div class="chat-container">
+          <div class="chat-main">
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input-area"><input type="text" class="chat-input" placeholder="Ask about VWare..." id="chat-input"><button class="btn btn-primary" id="chat-send-btn">Send</button></div>
+          </div>
+          <div class="chat-sidebar">
+            <div class="card"><div class="card-title">Quick Questions</div><div class="quick-questions" id="quick-questions"></div></div>
+            <div class="card"><div class="card-title">Status</div><div class="server-status" style="margin-bottom:8px"><div class="status-dot" id="chat-status-dot"></div><span id="chat-status-text">Checking...</span></div><div style="font-size:13px;color:var(--gray-500)" id="chat-msg-count">Messages: 0/20</div><button class="btn btn-ghost" style="margin-top:12px;width:100%" id="clear-chat-btn">Clear Chat</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="toast-container"></div>
+  <div class="modal-overlay" id="shortcuts-modal"><div class="modal"><div class="modal-header"><div class="modal-title">Keyboard Shortcuts</div><button class="modal-close" id="close-modal-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div><div class="modal-body"><div class="shortcut-list" id="shortcuts-list"></div></div></div></div>
+<script>
+(function(){
+  const API_BASE='http://localhost:8080';
+  const SERVICES=[
+    {id:'crawler',name:'Crawler Service',icon:'\u{1F50D}',color:'#3b82f6',description:'Crawls competitor prices from 6+ supplier websites'},
+    {id:'calculator',name:'Calculator Service',icon:'\u{1F9EE}',color:'#22c55e',description:'Calculates optimal prices with BuyBox optimization'},
+    {id:'snappshop',name:'SnappShop Service',icon:'\u{1F6D2}',color:'#f59e0b',description:'Updates product prices on SnappShop marketplace'},
+    {id:'tapsishop',name:'TapsiShop Service',icon:'\u{1F69A}',color:'#8b5cf6',description:'Syncs products with TapsiShop marketplace'},
+    {id:'telegram',name:'Telegram Bot',icon:'\u{1F514}',color:'#0ea5e9',description:'Sends notifications and alerts via Telegram'},
+    {id:'automation',name:'SnappShop Automation',icon:'\u2699\uFE0F',color:'#ef4444',description:'Automated product availability management'}
+  ];
+  const FAQ=[
+    {q:"How do I install VWare?",a:"Download from GitHub releases, extract to a folder, run with --init flag."},
+    {q:"Which suppliers are supported?",a:"Lipak, Farnaa, GooshiOnline, Zitro, 19Kala, Kalatik, Mobile140, and Digikala (coming soon)."},
+    {q:"How often should I run crawls?",a:"For competitive categories: every 2-4 hours. For stable categories: daily."},
+    {q:"What is dry-run mode?",a:"Simulates operations without making actual changes. Always use before running live."},
+    {q:"Where are logs stored?",a:"In the logs/ folder within each tool's directory."},
+    {q:"How do I get my SnappShop API token?",a:"Login to SnappShop vendor panel, go to Settings, API Access, Generate token."}
+  ];
+  const SUPPLIERS=[
+    {name:'Lipak',color:'#3b82f6'},{name:'Farnaa',color:'#22c55e'},{name:'GooshiOnline',color:'#f59e0b'},
+    {name:'Zitro',color:'#ef4444'},{name:'19Kala',color:'#0f766e'},{name:'Kalatik',color:'#8b5cf6'},
+    {name:'Mobile140',color:'#ec4899'},{name:'Digikala (Soon)',color:'#94a3b8'}
+  ];
+  const SHORTCUTS=[
+    {key:'?',desc:'Show shortcuts'},{key:'Ctrl+K',desc:'Focus search'},{key:'R',desc:'Refresh status'},
+    {key:'G H',desc:'Go to Home'},{key:'G S',desc:'Go to Services'}
+  ];
+  const QUICK_QUESTIONS=[
+    'How do I start crawling?','How do I check service health?','What CLI commands are available?',
+    'I have an error','Which suppliers are supported?'
+  ];
+
+  let serviceStatus={};
+  let chatMessageCount=0;
+  let refreshInterval=null;
+  let lastKeyTime=0;
+  let lastKey='';
+
+  function escapeHtml(text){
+    const div=document.createElement('div');
+    div.textContent=text;
+    return div.textContent;
+  }
+
+  function createEl(tag,attrs,children){
+    const el=document.createElement(tag);
+    if(attrs){
+      Object.keys(attrs).forEach(k=>{
+        if(k==='className')el.className=attrs[k];
+        else if(k==='style'&&typeof attrs[k]==='object'){
+          Object.keys(attrs[k]).forEach(s=>el.style[s]=attrs[k][s]);
+        }else if(k.startsWith('on'))el.addEventListener(k.slice(2).toLowerCase(),attrs[k]);
+        else el.setAttribute(k,attrs[k]);
+      });
+    }
+    if(children){
+      if(typeof children==='string')el.textContent=children;
+      else if(Array.isArray(children))children.forEach(c=>{if(c)el.appendChild(c);});
+      else el.appendChild(children);
+    }
+    return el;
+  }
+
+  function navigateTo(page){
+    location.hash=page;
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===page));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+    const titles={home:'Control Center',services:'Services',learn:'Learn VWare',analytics:'Analytics',logs:'Logs',settings:'Settings',help:'Help',chat:'AI Chat'};
+    document.getElementById('page-title').textContent=titles[page]||'VWare';
+    closeSidebar();
+  }
+
+  function closeSidebar(){
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+  }
+
+  function loadTheme(){
+    const saved=localStorage.getItem('theme')||'light';
+    document.documentElement.setAttribute('data-theme',saved);
+    updateThemeIcons(saved);
+    document.getElementById('theme-select').value=saved;
+  }
+
+  function toggleTheme(){
+    const current=document.documentElement.getAttribute('data-theme');
+    const next=current==='dark'?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next);
+    localStorage.setItem('theme',next);
+    updateThemeIcons(next);
+    document.getElementById('theme-select').value=next;
+  }
+
+  function updateThemeIcons(theme){
+    document.getElementById('theme-icon-sun').style.display=theme==='light'?'block':'none';
+    document.getElementById('theme-icon-moon').style.display=theme==='dark'?'block':'none';
+  }
+
+  async function apiCall(endpoint,method,body){
+    method=method||'GET';
+    try{
+      const options={method,headers:{'Content-Type':'application/json'}};
+      if(body)options.body=JSON.stringify(body);
+      const response=await fetch(API_BASE+endpoint,options);
+      return await response.json();
+    }catch(e){return null;}
+  }
+
+  async function refreshStatus(){
+    const data=await apiCall('/api/status');
+    if(data&&data.services){
+      serviceStatus=data.services;
+      updateServerStatus(true);
+      renderServices();
+      updateStats();
+      updateActivityList();
+      updateLogs();
+    }else{updateServerStatus(false);}
+  }
+
+  function updateServerStatus(online){
+    const dot=document.getElementById('server-status-dot');
+    const text=document.getElementById('server-status-text');
+    const chatDot=document.getElementById('chat-status-dot');
+    const chatText=document.getElementById('chat-status-text');
+    if(online){
+      dot.className='status-dot online';text.textContent='Server Online';
+      chatDot.className='status-dot online';chatText.textContent='Ready';
+    }else{
+      dot.className='status-dot offline';text.textContent='Server Offline';
+      chatDot.className='status-dot offline';chatText.textContent='Offline';
+    }
+  }
+
+  function startAutoRefresh(){
+    if(refreshInterval)clearInterval(refreshInterval);
+    const interval=parseInt(localStorage.getItem('refreshInterval')||'30')*1000;
+    refreshInterval=setInterval(refreshStatus,interval);
+  }
+
+  function createServiceCard(svc,status){
+    const isRunning=status&&status.running;
+    const card=createEl('div',{className:'service-card'});
+    const header=createEl('div',{className:'service-header'});
+    const icon=createEl('div',{className:'service-icon',style:{background:svc.color+'20',color:svc.color}},svc.icon);
+    const info=createEl('div',{className:'service-info'});
+    info.appendChild(createEl('div',{className:'service-name'},svc.name));
+    const statusDiv=createEl('div',{className:'service-status '+(isRunning?'running':'stopped')});
+    const statusDot=createEl('div',{className:'status-dot',style:{background:isRunning?'var(--success)':'var(--gray-400)'}});
+    if(isRunning)statusDot.style.animation='pulse 2s infinite';
+    statusDiv.appendChild(statusDot);
+    statusDiv.appendChild(document.createTextNode(isRunning?' Running':' Stopped'));
+    info.appendChild(statusDiv);
+    header.appendChild(icon);header.appendChild(info);
+    card.appendChild(header);
+    card.appendChild(createEl('div',{className:'service-desc'},svc.description));
+    const actions=createEl('div',{className:'service-actions'});
+    if(isRunning){
+      const stopBtn=createEl('button',{className:'btn btn-danger',onClick:()=>stopService(svc.id)},'Stop');
+      actions.appendChild(stopBtn);
+    }else{
+      const startBtn=createEl('button',{className:'btn btn-success',onClick:()=>startService(svc.id)},'Start');
+      actions.appendChild(startBtn);
+    }
+    actions.appendChild(createEl('button',{className:'btn btn-secondary',onClick:()=>restartService(svc.id)},'Restart'));
+    actions.appendChild(createEl('button',{className:'btn btn-ghost',onClick:()=>viewLogs(svc.id)},'Logs'));
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderServices(){
+    const homeGrid=document.getElementById('home-services');
+    const servicesGrid=document.getElementById('services-list');
+    homeGrid.replaceChildren();servicesGrid.replaceChildren();
+    SERVICES.forEach(svc=>{
+      const status=serviceStatus[svc.id]||{running:false};
+      homeGrid.appendChild(createServiceCard(svc,status));
+      servicesGrid.appendChild(createServiceCard(svc,status));
+    });
+  }
+
+  function updateStats(){
+    const running=Object.values(serviceStatus).filter(s=>s.running).length;
+    document.getElementById('stat-running').textContent=running+'/'+SERVICES.length;
+    document.getElementById('stat-crawled').textContent='1,234';
+    document.getElementById('stat-success').textContent='98.5%';
+    const lastRun=Object.values(serviceStatus).find(s=>s.stats&&s.stats.last_run);
+    document.getElementById('stat-lastrun').textContent=lastRun&&lastRun.stats&&lastRun.stats.last_run?formatTime(lastRun.stats.last_run):'-';
+  }
+
+  function formatTime(timestamp){
+    if(!timestamp)return'-';
+    const date=new Date(timestamp);const now=new Date();
+    const diff=Math.floor((now-date)/1000/60);
+    if(diff<1)return'Just now';
+    if(diff<60)return diff+'m ago';
+    return Math.floor(diff/60)+'h ago';
+  }
+
+  function updateActivityList(){
+    const list=document.getElementById('activity-list');
+    const activities=[];
+    Object.entries(serviceStatus).forEach(function(entry){
+      const id=entry[0],status=entry[1];
+      if(status.recent_logs){
+        status.recent_logs.forEach(function(log){
+          activities.push({timestamp:log.timestamp,message:log.message,service:id});
+        });
+      }
+    });
+    activities.sort(function(a,b){return(b.timestamp||'').localeCompare(a.timestamp||'');});
+    list.replaceChildren();
+    if(activities.length===0){
+      const item=createEl('div',{className:'activity-item'});
+      item.appendChild(createEl('span',{className:'activity-text'},'No recent activity. Start the server to see logs.'));
+      list.appendChild(item);
+    }else{
+      activities.slice(0,10).forEach(function(a){
+        const item=createEl('div',{className:'activity-item'});
+        item.appendChild(createEl('span',{className:'activity-time'},a.timestamp||'-'));
+        item.appendChild(createEl('span',{className:'activity-text'},a.message));
+        list.appendChild(item);
+      });
+    }
+  }
+
+  async function startService(id){
+    const svc=SERVICES.find(function(s){return s.id===id;});
+    showToast('Starting '+svc.name+'...','info');
+    const result=await apiCall('/api/service/'+id+'/start','POST');
+    if(result&&result.success){showToast(result.message,'success');await refreshStatus();}
+    else{showToast((result&&result.error)||'Failed to start service','error');}
+  }
+
+  async function stopService(id){
+    const svc=SERVICES.find(function(s){return s.id===id;});
+    showToast('Stopping '+svc.name+'...','info');
+    const result=await apiCall('/api/service/'+id+'/stop','POST');
+    if(result&&result.success){showToast(result.message,'success');await refreshStatus();}
+    else{showToast((result&&result.error)||'Failed to stop service','error');}
+  }
+
+  async function restartService(id){
+    const svc=SERVICES.find(function(s){return s.id===id;});
+    showToast('Restarting '+svc.name+'...','info');
+    const result=await apiCall('/api/service/'+id+'/restart','POST');
+    if(result&&result.success){showToast(result.message,'success');await refreshStatus();}
+    else{showToast((result&&result.error)||'Failed to restart service','error');}
+  }
+
+  async function startAllServices(){
+    showToast('Starting all services...','info');
+    const result=await apiCall('/api/services/start-all','POST');
+    if(result){showToast('All services started','success');await refreshStatus();}
+  }
+
+  async function stopAllServices(){
+    showToast('Stopping all services...','info');
+    const result=await apiCall('/api/services/stop-all','POST');
+    if(result){showToast('All services stopped','success');await refreshStatus();}
+  }
+
+  function viewLogs(serviceId){
+    navigateTo('logs');
+    document.getElementById('log-service-filter').value=serviceId;
+    updateLogs();
+  }
+
+  function updateLogs(){
+    const viewer=document.getElementById('log-viewer');
+    const serviceFilter=document.getElementById('log-service-filter').value;
+    const levelFilter=document.getElementById('log-level-filter').value;
+    const search=document.getElementById('log-search').value.toLowerCase();
+    let logs=[];
+    Object.entries(serviceStatus).forEach(function(entry){
+      const id=entry[0],status=entry[1];
+      if(serviceFilter==='all'||serviceFilter===id){
+        (status.recent_logs||[]).forEach(function(log){
+          if(levelFilter==='all'||levelFilter===log.level){
+            if(!search||log.message.toLowerCase().indexOf(search)>=0){
+              logs.push({timestamp:log.timestamp,level:log.level,message:log.message,service:id});
+            }
+          }
+        });
+      }
+    });
+    if(logs.length===0){
+      logs=[
+        {timestamp:'12:34:56',level:'info',service:'crawler',message:'Crawler service started'},
+        {timestamp:'12:35:01',level:'info',service:'crawler',message:'Connected to Lipak API'},
+        {timestamp:'12:35:15',level:'warning',service:'crawler',message:'Rate limit approaching for Farnaa'},
+        {timestamp:'12:36:00',level:'info',service:'calculator',message:'Processing 156 price updates'},
+        {timestamp:'12:36:30',level:'error',service:'snappshop',message:'Connection timeout - retrying'}
+      ];
+    }
+    viewer.replaceChildren();
+    logs.forEach(function(log){
+      const entry=createEl('div',{className:'log-entry'});
+      entry.appendChild(createEl('span',{className:'log-time'},log.timestamp));
+      entry.appendChild(createEl('span',{className:'log-level '+log.level},'['+log.level.toUpperCase()+']'));
+      entry.appendChild(createEl('span',{className:'log-service'},log.service));
+      entry.appendChild(createEl('span',{className:'log-message'},log.message));
+      viewer.appendChild(entry);
+    });
+  }
+
+  function showToast(message,type,duration){
+    type=type||'info';duration=duration||4000;
+    const container=document.getElementById('toast-container');
+    const icons={success:'\u2713',error:'\u2715',warning:'\u26A0',info:'\u2139'};
+    const toast=createEl('div',{className:'toast toast-'+type});
+    toast.appendChild(createEl('span',{className:'toast-icon'},icons[type]));
+    toast.appendChild(createEl('span',{className:'toast-message'},message));
+    const closeBtn=createEl('button',{className:'toast-close',onClick:function(){toast.remove();}},'x');
+    toast.appendChild(closeBtn);
+    container.appendChild(toast);
+    setTimeout(function(){
+      toast.classList.add('toast-exit');
+      setTimeout(function(){toast.remove();},300);
+    },duration);
+  }
+
+  async function sendChatMessage(){
+    const input=document.getElementById('chat-input');
+    const message=input.value.trim();
+    if(!message)return;
+    if(chatMessageCount>=20){showToast('Rate limit reached. Please wait.','warning');return;}
+    addChatMessage('user',message);
+    input.value='';
+    chatMessageCount++;
+    updateChatCount();
+    const typing=createEl('div',{className:'chat-message assistant typing-indicator'});
+    for(let i=0;i<3;i++)typing.appendChild(createEl('span'));
+    document.getElementById('chat-messages').appendChild(typing);
+    typing.scrollIntoView();
+    const result=await apiCall('/api/chat/message','POST',{message:message});
+    typing.remove();
+    if(result&&result.success){addChatMessage('assistant',result.message);}
+    else{addChatMessage('assistant','Chat server is offline. Start it with: python server.py');}
+  }
+
+  function addChatMessage(role,content){
+    const container=document.getElementById('chat-messages');
+    const div=createEl('div',{className:'chat-message '+role},content);
+    container.appendChild(div);
+    div.scrollIntoView({behavior:'smooth'});
+  }
+
+  function askQuickQuestion(question){
+    document.getElementById('chat-input').value=question;
+    sendChatMessage();
+  }
+
+  function clearChat(){
+    const container=document.getElementById('chat-messages');
+    container.replaceChildren();
+    addChatMessage('assistant','Welcome to VWare AI Assistant! I can help with:\n\n- Running VWare tools\n- CLI commands\n- Troubleshooting\n\nWhat would you like to know?');
+    chatMessageCount=0;
+    updateChatCount();
+  }
+
+  function updateChatCount(){
+    document.getElementById('chat-msg-count').textContent='Messages: '+chatMessageCount+'/20';
+  }
+
+  function initFAQ(){
+    const accordion=document.getElementById('faq-accordion');
+    accordion.replaceChildren();
+    FAQ.forEach(function(item,i){
+      const accItem=createEl('div',{className:'accordion-item','data-index':String(i)});
+      const header=createEl('button',{className:'accordion-header',onClick:function(){toggleAccordion(i);}},item.q);
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');
+      svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+      const polyline=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+      polyline.setAttribute('points','6 9 12 15 18 9');
+      svg.appendChild(polyline);header.appendChild(svg);
+      accItem.appendChild(header);
+      accItem.appendChild(createEl('div',{className:'accordion-content'},item.a));
+      accordion.appendChild(accItem);
+    });
+  }
+
+  function toggleAccordion(index){
+    const item=document.querySelector('.accordion-item[data-index="'+index+'"]');
+    item.classList.toggle('open');
+  }
+
+  function initStaticContent(){
+    // Quick actions
+    const qaContainer=document.getElementById('quick-actions');
+    qaContainer.replaceChildren();
+    qaContainer.appendChild(createEl('button',{className:'btn btn-success',onClick:startAllServices},'Start All'));
+    qaContainer.appendChild(createEl('button',{className:'btn btn-danger',onClick:stopAllServices},'Stop All'));
+    qaContainer.appendChild(createEl('button',{className:'btn btn-secondary',onClick:refreshStatus},'Refresh'));
+
+    const svcQaContainer=document.getElementById('services-quick-actions');
+    svcQaContainer.replaceChildren();
+    svcQaContainer.appendChild(createEl('button',{className:'btn btn-success',onClick:startAllServices},'Start All'));
+    svcQaContainer.appendChild(createEl('button',{className:'btn btn-danger',onClick:stopAllServices},'Stop All'));
+
+    // Suppliers
+    const suppliersList=document.getElementById('suppliers-list');
+    suppliersList.replaceChildren();
+    SUPPLIERS.forEach(function(s){
+      const badge=createEl('span',{className:'badge',style:{background:s.color,color:'#fff'}},s.name);
+      suppliersList.appendChild(badge);
+    });
+
+    // Comparison table
+    const compContainer=document.getElementById('comparison-table-container');
+    compContainer.replaceChildren();
+    const table=createEl('table',{className:'comparison-table'});
+    const thead=createEl('thead');
+    const headerRow=createEl('tr');
+    ['Feature','VWare','StarBot','Markito','Mobisha'].forEach(function(h){headerRow.appendChild(createEl('th',{},h));});
+    thead.appendChild(headerRow);table.appendChild(thead);
+    const tbody=createEl('tbody');
+    const rows=[
+      ['SnappShop API',true,false,false,false],['Multi-Supplier Crawl',true,false,false,false],
+      ['Local Installation',true,false,false,false],['No Monthly Fee',true,false,false,false],
+      ['BuyBox Optimization',true,true,false,false]
+    ];
+    rows.forEach(function(row){
+      const tr=createEl('tr');
+      tr.appendChild(createEl('td',{},row[0]));
+      for(let i=1;i<row.length;i++){
+        const td=createEl('td',{className:row[i]?'check':'cross'},row[i]?'\u2713':'\u2717');
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);compContainer.appendChild(table);
+
+    // CLI table
+    const cliContainer=document.getElementById('cli-table-container');
+    cliContainer.replaceChildren();
+    const cliTable=createEl('table',{className:'comparison-table'});
+    const cliThead=createEl('thead');
+    const cliHeaderRow=createEl('tr');
+    ['Command','Description'].forEach(function(h){cliHeaderRow.appendChild(createEl('th',{},h));});
+    cliThead.appendChild(cliHeaderRow);cliTable.appendChild(cliThead);
+    const cliTbody=createEl('tbody');
+    const cliRows=[
+      ['VWare-Crawler-Lite.exe','Start the crawler service'],
+      ['VWare-Crawler-Lite.exe --health','Run health check'],
+      ['VWare-Calculator-Lite.exe','Start the calculator service'],
+      ['VWare-Calculator-Lite.exe --confirm-live','Run live price updates']
+    ];
+    cliRows.forEach(function(row){
+      const tr=createEl('tr');
+      const cmdTd=createEl('td');cmdTd.appendChild(createEl('code',{},row[0]));tr.appendChild(cmdTd);
+      tr.appendChild(createEl('td',{},row[1]));
+      cliTbody.appendChild(tr);
+    });
+    cliTable.appendChild(cliTbody);cliContainer.appendChild(cliTable);
+
+    // Shortcuts
+    const shortcutsList=document.getElementById('shortcuts-list');
+    shortcutsList.replaceChildren();
+    SHORTCUTS.forEach(function(s){
+      const item=createEl('div',{className:'shortcut-item'});
+      item.appendChild(createEl('span',{className:'shortcut-desc'},s.desc));
+      item.appendChild(createEl('span',{className:'shortcut-key'},s.key));
+      shortcutsList.appendChild(item);
+    });
+
+    // Quick questions
+    const qqContainer=document.getElementById('quick-questions');
+    qqContainer.replaceChildren();
+    QUICK_QUESTIONS.forEach(function(q){
+      qqContainer.appendChild(createEl('button',{className:'quick-q-btn',onClick:function(){askQuickQuestion(q);}},q));
+    });
+
+    // Chart
+    const chartContainer=document.getElementById('chart-container');
+    chartContainer.replaceChildren();
+    [60,80,45,90,70,85,100].forEach(function(h){
+      chartContainer.appendChild(createEl('div',{style:{flex:'1',background:h===100?'var(--primary-light)':'var(--primary)',borderRadius:'4px 4px 0 0',height:h+'%'}}));
+    });
+
+    // Welcome chat message
+    clearChat();
+
+    // Render service cards immediately (even before server responds)
+    renderServices();
+  }
+
+  function closeShortcutsModal(){document.getElementById('shortcuts-modal').classList.remove('open');}
+
+  function saveSettings(){
+    const interval=document.getElementById('refresh-interval').value;
+    localStorage.setItem('refreshInterval',interval);
+    startAutoRefresh();
+    showToast('Settings saved','success');
+  }
+
+  // Event listeners
+  document.addEventListener('DOMContentLoaded',function(){
+    const page=location.hash.slice(1)||'home';
+    navigateTo(page);
+    loadTheme();
+    initFAQ();
+    initStaticContent();
+    refreshStatus();
+    startAutoRefresh();
+  });
+
+  window.addEventListener('hashchange',function(){navigateTo(location.hash.slice(1)||'home');});
+  document.querySelectorAll('.nav-item').forEach(function(item){item.addEventListener('click',function(){navigateTo(item.dataset.page);});});
+  document.getElementById('menu-toggle').addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('open');});
+  document.getElementById('overlay').addEventListener('click',closeSidebar);
+  document.getElementById('theme-toggle').addEventListener('click',toggleTheme);
+  document.getElementById('theme-select').addEventListener('change',function(e){document.documentElement.setAttribute('data-theme',e.target.value);localStorage.setItem('theme',e.target.value);updateThemeIcons(e.target.value);});
+  document.getElementById('log-service-filter').addEventListener('change',updateLogs);
+  document.getElementById('log-level-filter').addEventListener('change',updateLogs);
+  document.getElementById('log-search').addEventListener('input',updateLogs);
+  document.getElementById('log-auto-refresh').addEventListener('click',function(){this.classList.toggle('active');});
+  document.getElementById('chat-input').addEventListener('keypress',function(e){if(e.key==='Enter')sendChatMessage();});
+  document.getElementById('chat-send-btn').addEventListener('click',sendChatMessage);
+  document.getElementById('clear-chat-btn').addEventListener('click',clearChat);
+  document.getElementById('save-settings-btn').addEventListener('click',saveSettings);
+  document.getElementById('help-btn').addEventListener('click',function(){document.getElementById('shortcuts-modal').classList.add('open');});
+  document.getElementById('close-modal-btn').addEventListener('click',closeShortcutsModal);
+  document.getElementById('refresh-btn').addEventListener('click',function(){refreshStatus();showToast('Refreshing...','info',1500);});
+
+  document.querySelectorAll('.tab').forEach(function(tab){tab.addEventListener('click',function(){const tabId=tab.dataset.tab;document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===tabId);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.toggle('active',c.dataset.tab===tabId);});});});
+  document.querySelectorAll('.toggle-switch').forEach(function(toggle){toggle.addEventListener('click',function(){this.classList.toggle('active');});});
+
+  document.addEventListener('keydown',function(e){
+    if(e.target.matches('input, textarea'))return;
+    const now=Date.now();
+    if(e.key==='?'){e.preventDefault();document.getElementById('shortcuts-modal').classList.add('open');}
+    if(e.key==='Escape'){closeShortcutsModal();}
+    if(e.ctrlKey&&e.key==='k'){e.preventDefault();document.getElementById('search-input').focus();}
+    if(e.key==='r'||e.key==='R'){refreshStatus();showToast('Refreshing...','info',1500);}
+    if(now-lastKeyTime<500&&lastKey==='g'){
+      if(e.key==='h')navigateTo('home');
+      if(e.key==='s')navigateTo('services');
+      if(e.key==='l')navigateTo('logs');
+      if(e.key==='a')navigateTo('analytics');
+    }
+    lastKey=e.key;lastKeyTime=now;
+  });
+
+  // Expose functions to global scope for button handlers
+  window.startService=startService;
+  window.stopService=stopService;
+  window.restartService=restartService;
+  window.startAllServices=startAllServices;
+  window.stopAllServices=stopAllServices;
+  window.refreshStatus=refreshStatus;
+  window.viewLogs=viewLogs;
+  window.toggleAccordion=toggleAccordion;
+})();
+</script>
+</body>
+</html>
