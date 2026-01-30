@@ -114,17 +114,32 @@ namespace VWare.Crawler.Service.Tests
         #region Fallback Tests
 
         [Fact]
-        public void SelectBestMatch_SingleVariantFallback_ReturnsFallbackType()
+        public void SelectBestMatch_SingleVariantFallback_NoColorRequested_ReturnsFallbackType()
         {
             var config = new ColorMatchingConfig { PreferExactColor = false, AllowColorFallback = true };
             var matcher = new ColorMatcher(config);
 
+            // No color requested → single variant fallback is allowed
             var variants = new[] { new TestVariant("Red") };
-            var (variant, result) = matcher.SelectBestMatch("Blue", variants, v => v.Color);
+            var (variant, result) = matcher.SelectBestMatch(null, variants, v => v.Color);
 
             Assert.True(result.IsMatch);
             Assert.Equal(ColorMatchType.Fallback, result.MatchType);
             Assert.Equal("Red", variant?.Color);
+        }
+
+        [Fact]
+        public void SelectBestMatch_SingleVariant_SpecificColorMismatch_ReturnsNoMatch()
+        {
+            var config = new ColorMatchingConfig { PreferExactColor = false, AllowColorFallback = true };
+            var matcher = new ColorMatcher(config);
+
+            // Specific color requested but different color available → no fallback
+            var variants = new[] { new TestVariant("Red") };
+            var (variant, result) = matcher.SelectBestMatch("Blue", variants, v => v.Color);
+
+            Assert.False(result.IsMatch);
+            Assert.Equal(ColorMatchType.NoMatch, result.MatchType);
         }
 
         [Fact]
