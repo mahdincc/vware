@@ -11,6 +11,8 @@ namespace Domains
 
         public string? Title { get; set; }
 
+        public string? TitleEn { get; set; }
+
         public string? Brand { get; set; }
 
         public string? CategoryKey { get; set; }
@@ -18,6 +20,8 @@ namespace Domains
         public bool IsActive { get; set; } = true;
 
         public DateTime InsertDateTime { get; set; }
+
+        public DateTime UpdatedAtUtc { get; set; }
 
         public virtual ICollection<VWareProductVariant> Variants { get; set; } = new List<VWareProductVariant>();
     }

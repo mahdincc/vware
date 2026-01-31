@@ -44,6 +44,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<PurchasePriceSnapshot> PurchasePriceSnapshots { get; set; }
     public DbSet<SupplierOfferPrice> SupplierOfferPrices { get; set; }
     public DbSet<SnappShopOfferSnapshot> SnappShopOfferSnapshots { get; set; }
+    public DbSet<ProductAlias> ProductAliases { get; set; }
+    public DbSet<SupplierPriceEvent> SupplierPriceEvents { get; set; }
+    public DbSet<CrawlAttempt> CrawlAttempts { get; set; }
+    public DbSet<ListingPriceDecision> ListingPriceDecisions { get; set; }
     // برای SnappShopPricingInput نیازی به DbSet پراپرتی نیست؛ با کانفیگ در OnModelCreating مپ می‌شود
     #endregion
 

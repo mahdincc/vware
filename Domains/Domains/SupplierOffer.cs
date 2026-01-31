@@ -30,6 +30,20 @@ namespace Domains
 
         public bool IsInBox { get; set; }
 
+        public string? StockStatus { get; set; }
+
+        public string? Currency { get; set; } = "IRR";
+
+        public DateTime? LastCrawledAtUtc { get; set; }
+
+        public DateTime? LastSuccessAtUtc { get; set; }
+
+        public int ConsecutiveFailures { get; set; }
+
+        public string? Status { get; set; }
+
+        public string? StatusDetail { get; set; }
+
         public Guid? CrawlerRunId { get; set; }
 
         public DateTime InsertDateTime { get; set; }
@@ -37,5 +51,7 @@ namespace Domains
         public virtual VWareProductVariant? VWareProductVariant { get; set; }
 
         public virtual ICollection<PurchasePriceSnapshot> PurchasePriceSnapshots { get; set; } = new List<PurchasePriceSnapshot>();
+
+        public virtual ICollection<SupplierPriceEvent> PriceEvents { get; set; } = new List<SupplierPriceEvent>();
     }
 }

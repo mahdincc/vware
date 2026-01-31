@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -97,6 +98,70 @@ namespace Persistence.Migrations
                         .HasDatabaseName("IX_CalculatorRuns_Status_StartedAtUtc");
 
                     b.ToTable("CalculatorRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Domains.CrawlAttempt", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AttemptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DurationMs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("ExtractedDataJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("HttpStatus")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("SupplierKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("TargetUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<Guid?>("VariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptedAtUtc")
+                        .IsDescending()
+                        .HasDatabaseName("IX_CrawlAttempts_AttemptedAtUtc");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("IX_CrawlAttempts_RunId");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("IX_CrawlAttempts_VariantId")
+                        .HasFilter("[VariantId] IS NOT NULL");
+
+                    b.ToTable("CrawlAttempts", (string)null);
                 });
 
             modelBuilder.Entity("Domains.Crawler", b =>
@@ -354,10 +419,64 @@ namespace Persistence.Migrations
                     b.ToTable("CrawlerRuns", (string)null);
                 });
 
+            modelBuilder.Entity("Domains.ListingPriceDecision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AppliedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("BestSupplierOfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CalculatorRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DecisionAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("NewPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PreviousPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalculatorRunId")
+                        .HasDatabaseName("IX_ListingPriceDecisions_CalculatorRunId")
+                        .HasFilter("[CalculatorRunId] IS NOT NULL");
+
+                    b.HasIndex("ListingId")
+                        .HasDatabaseName("IX_ListingPriceDecisions_ListingId");
+
+                    b.ToTable("ListingPriceDecisions", (string)null);
+                });
+
             modelBuilder.Entity("Domains.MarketplaceListing", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("CurrentPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("ExternalId")
                         .IsRequired()
@@ -374,12 +493,30 @@ namespace Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsBuyBox")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("LastSyncedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Marketplace")
                         .HasColumnType("int");
 
                     b.Property<string>("Sku")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Stock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("SyncStatus")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
 
                     b.Property<string>("VendorKey")
                         .HasMaxLength(64)
@@ -537,6 +674,42 @@ namespace Persistence.Migrations
                     b.HasIndex("CrawlerId");
 
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("Domains.ProductAlias", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AliasType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("InsertDateTime")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VariantId")
+                        .HasDatabaseName("IX_ProductAliases_VariantId");
+
+                    b.HasIndex("AliasType", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProductAliases_AliasType_ExternalId");
+
+                    b.ToTable("ProductAliases", (string)null);
                 });
 
             modelBuilder.Entity("Domains.ProductPriceUpdate", b =>
@@ -995,6 +1168,7 @@ namespace Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("BuyBox")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("CategoryId")
@@ -1028,6 +1202,7 @@ namespace Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("ProductId")
@@ -1090,8 +1265,20 @@ namespace Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<int>("ConsecutiveFailures")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<Guid?>("CrawlerRunId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("IRR");
 
                     b.Property<DateTime>("InsertDateTime")
                         .ValueGeneratedOnAdd()
@@ -1102,6 +1289,12 @@ namespace Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("LastCrawledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastSuccessAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Link")
                         .IsRequired()
@@ -1123,6 +1316,20 @@ namespace Persistence.Migrations
                     b.Property<int>("Shop")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("StatusDetail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("StockStatus")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
                     b.Property<Guid>("VWareProductVariantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1141,6 +1348,9 @@ namespace Persistence.Migrations
 
                     b.HasIndex("VWareProductVariantId", "InsertDateTime")
                         .HasDatabaseName("IX_SupplierOffers_VariantId_InsertDateTime");
+
+                    b.HasIndex("VWareProductVariantId", "Status")
+                        .HasDatabaseName("IX_SupplierOffers_VariantId_Status");
 
                     b.HasIndex("VendorKey", "Shop")
                         .HasDatabaseName("IX_SupplierOffers_VendorKey_Shop");
@@ -1211,6 +1421,54 @@ namespace Persistence.Migrations
                         .HasDatabaseName("UX_SupplierOfferPrices_CanonicalKey");
 
                     b.ToTable("SupplierOfferPrices", (string)null);
+                });
+
+            modelBuilder.Entity("Domains.SupplierPriceEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("CrawlerRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EventAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
+
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("StockStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventAtUtc")
+                        .HasDatabaseName("IX_SupplierPriceEvents_EventAtUtc");
+
+                    b.HasIndex("OfferId", "EventAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SupplierPriceEvents_OfferId_EventAtUtc");
+
+                    b.ToTable("SupplierPriceEvents", (string)null);
                 });
 
             modelBuilder.Entity("Domains.User", b =>
@@ -1305,6 +1563,15 @@ namespace Persistence.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("nvarchar(512)");
 
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("sysutcdatetime()");
+
                     b.Property<string>("VendorKey")
                         .HasMaxLength(64)
                         .IsUnicode(false)
@@ -1326,9 +1593,22 @@ namespace Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ColorDisplay")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("ColorKey")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal?>("CurrentBestPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CurrentBestSupplier")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<DateTime>("InsertDateTime")
                         .ValueGeneratedOnAdd()
@@ -1339,6 +1619,9 @@ namespace Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("PriceUpdatedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
@@ -1353,6 +1636,10 @@ namespace Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CurrentBestPrice")
+                        .HasDatabaseName("IX_VWareProductVariants_CurrentBestPrice")
+                        .HasFilter("[CurrentBestPrice] IS NOT NULL");
+
                     b.HasIndex("ProductId")
                         .HasDatabaseName("IX_VWareProductVariants_ProductId");
 
@@ -1360,6 +1647,17 @@ namespace Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("VWareProductVariants", (string)null);
+                });
+
+            modelBuilder.Entity("Domains.CrawlAttempt", b =>
+                {
+                    b.HasOne("Domains.CrawlerRun", "Run")
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
                 });
 
             modelBuilder.Entity("Domains.CrawlerNormalizedItem", b =>
@@ -1389,6 +1687,17 @@ namespace Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("CrawlerRun");
+                });
+
+            modelBuilder.Entity("Domains.ListingPriceDecision", b =>
+                {
+                    b.HasOne("Domains.MarketplaceListing", "Listing")
+                        .WithMany("PriceDecisions")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Listing");
                 });
 
             modelBuilder.Entity("Domains.MarketplaceListingVariantMap", b =>
@@ -1428,6 +1737,17 @@ namespace Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Crawler");
+                });
+
+            modelBuilder.Entity("Domains.ProductAlias", b =>
+                {
+                    b.HasOne("Domains.VWareProductVariant", "Variant")
+                        .WithMany("Aliases")
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Variant");
                 });
 
             modelBuilder.Entity("Domains.ProductPriceUpdate", b =>
@@ -1501,6 +1821,17 @@ namespace Persistence.Migrations
                     b.Navigation("VWareProductVariant");
                 });
 
+            modelBuilder.Entity("Domains.SupplierPriceEvent", b =>
+                {
+                    b.HasOne("Domains.SupplierOffer", "Offer")
+                        .WithMany("PriceEvents")
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+                });
+
             modelBuilder.Entity("Domains.UserToken", b =>
                 {
                     b.HasOne("Domains.User", "User")
@@ -1543,6 +1874,8 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Domains.MarketplaceListing", b =>
                 {
+                    b.Navigation("PriceDecisions");
+
                     b.Navigation("VariantMap");
                 });
 
@@ -1558,6 +1891,8 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Domains.SupplierOffer", b =>
                 {
+                    b.Navigation("PriceEvents");
+
                     b.Navigation("PurchasePriceSnapshots");
                 });
 
@@ -1573,6 +1908,8 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Domains.VWareProductVariant", b =>
                 {
+                    b.Navigation("Aliases");
+
                     b.Navigation("MarketplaceListingVariantMaps");
 
                     b.Navigation("PurchasePriceSnapshots");

@@ -18,7 +18,11 @@ namespace Application.Persistence.Configurations
             builder.Property(e => e.Marketplace).IsRequired().HasConversion<int>();
             builder.Property(e => e.ExternalId).IsRequired().HasMaxLength(128);
             builder.Property(e => e.Sku).HasMaxLength(128);
+            builder.Property(e => e.CurrentPrice).HasPrecision(18, 2);
             builder.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            builder.Property(e => e.IsBuyBox).IsRequired().HasDefaultValue(false);
+            builder.Property(e => e.Stock).IsRequired().HasDefaultValue(0);
+            builder.Property(e => e.SyncStatus).HasMaxLength(32).IsUnicode(false);
             builder.Property(e => e.InsertDateTime)
                 .HasDefaultValueSql("sysutcdatetime()")
                 .ValueGeneratedOnAdd();

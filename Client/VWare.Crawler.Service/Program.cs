@@ -431,6 +431,13 @@ try
             services.AddSingleton<SupplierPriceSelector>();
             services.Configure<SnappShopWarrantyOptions>(configuration.GetSection("SnappShopWarranty"));
             services.AddScoped<SupplierOfferPricePersister>();
+
+            // New canonical schema persisters (Phase 2)
+            services.Configure<VWare.Crawler.Service.Configuration.FeatureFlags>(configuration.GetSection(VWare.Crawler.Service.Configuration.FeatureFlags.SectionName));
+            services.AddScoped<VariantResolver>();
+            services.AddScoped<SupplierOfferPersisterV2>();
+            services.AddScoped<CrawlAttemptWriter>();
+            services.AddScoped<NewSchemaPersister>();
             services.AddSingleton<FixtureCrawlProvider>();
             services.AddSingleton<ShopThrottle>(sp => new ShopThrottle(settings.Throttling));
             services.AddSingleton<ShopParserRegistry>();

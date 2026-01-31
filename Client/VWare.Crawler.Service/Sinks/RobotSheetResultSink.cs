@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using Domains.Enums;
 using Domains.ViewModels;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Domain;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Execution;
@@ -26,7 +28,11 @@ namespace VWare.Crawler.Service.Sinks
         private readonly SupplierOfferPricePersister _pricePersister;
         private readonly SupplierPriceSelector _priceSelector;
         private readonly ICrawlerQaExporter _qaExporter;
+        private readonly NewSchemaPersister _newSchemaPersister;
+        private readonly FeatureFlags _featureFlags;
         private readonly ILogger<RobotSheetResultSink> _logger;
+
+        private readonly Dictionary<Shop, Domains.CrawlerRun> _runs = new();
 
         public RobotSheetResultSink(
             ICrawlRepository crawlRepository,
@@ -34,6 +40,8 @@ namespace VWare.Crawler.Service.Sinks
             SupplierOfferPricePersister pricePersister,
             SupplierPriceSelector priceSelector,
             ICrawlerQaExporter qaExporter,
+            NewSchemaPersister newSchemaPersister,
+            IOptions<FeatureFlags> featureFlags,
             ILogger<RobotSheetResultSink> logger)
         {
             _crawlRepository = crawlRepository;
@@ -41,6 +49,8 @@ namespace VWare.Crawler.Service.Sinks
             _pricePersister = pricePersister;
             _priceSelector = priceSelector;
             _qaExporter = qaExporter;
+            _newSchemaPersister = newSchemaPersister;
+            _featureFlags = featureFlags.Value;
             _logger = logger;
         }
 
@@ -109,6 +119,12 @@ namespace VWare.Crawler.Service.Sinks
                 runStatistics.PersistedTotal = canonicalRows.Count;
                 runStatistics.PersistedWithPrice = canonicalRows.Count(r => r.Price.HasValue && r.Price > 0);
                 runStatistics.PersistedStatusOk = canonicalRows.Count(r => r.Status == "OK");
+
+                // === NEW SCHEMA (dual-write) ===
+                if (_featureFlags.EnableNewSchemaPersistence)
+                {
+                    await PersistToNewSchemaAsync(attemptResults, cancellationToken);
+                }
             }
 
             await SafeQaWriteAsync(summaries, cancellationToken);
@@ -245,8 +261,6 @@ namespace VWare.Crawler.Service.Sinks
             IReadOnlyDictionary<Shop, CrawlRunSummary> summaries,
             CancellationToken cancellationToken)
         {
-            var runs = new Dictionary<Shop, Domains.CrawlerRun>();
-
             foreach (var mapping in mappings)
             {
                 var request = new CrawlRequest
@@ -264,13 +278,13 @@ namespace VWare.Crawler.Service.Sinks
                 };
 
                 var run = await _crawlRepository.StartRunAsync(request, cancellationToken);
-                runs[mapping.Shop] = run;
+                _runs[mapping.Shop] = run;
             }
 
             foreach (var entry in crawlResults)
             {
                 var shop = entry.Key.Shop;
-                if (!runs.TryGetValue(shop, out var run))
+                if (!_runs.TryGetValue(shop, out var run))
                 {
                     continue;
                 }
@@ -287,7 +301,7 @@ namespace VWare.Crawler.Service.Sinks
 
             foreach (var mapping in mappings)
             {
-                if (!runs.TryGetValue(mapping.Shop, out var run))
+                if (!_runs.TryGetValue(mapping.Shop, out var run))
                 {
                     continue;
                 }
@@ -295,6 +309,66 @@ namespace VWare.Crawler.Service.Sinks
                 summaries.TryGetValue(mapping.Shop, out var summary);
                 summary ??= new CrawlRunSummary();
                 await _crawlRepository.CompleteRunAsync(run, summary, cancellationToken);
+            }
+        }
+
+        private async Task PersistToNewSchemaAsync(
+            IReadOnlyList<AttemptResult> attemptResults,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                var inputs = new List<NewSchemaInput>();
+
+                foreach (var result in attemptResults)
+                {
+                    var attempt = result.Attempt;
+                    if (attempt.Mapping.Profile == null || !attempt.Mapping.Profile.IsActive)
+                        continue;
+
+                    var url = attempt.NormalizedLink ?? attempt.OriginalLink;
+                    if (string.IsNullOrWhiteSpace(url))
+                        continue;
+
+                    _runs.TryGetValue(attempt.Mapping.Shop, out var run);
+
+                    var product = result.Status.SelectedProduct;
+                    var colorKey = ColorKeyNormalizer.Normalize(
+                        result.Status.ColorForKey ?? attempt.SupplierColorRaw);
+
+                    inputs.Add(new NewSchemaInput
+                    {
+                        Shop = attempt.Mapping.Shop,
+                        SupplierUrl = url,
+                        ColorKey = colorKey,
+                        ColorDisplay = result.Status.ColorForKey ?? attempt.SupplierColorRaw,
+                        WarrantyMonths = attempt.Warranty.WarrantyMonths,
+                        Price = result.Status.Price,
+                        PriceWithDiscount = product?.PriceWithDiscount,
+                        Currency = product?.PriceUnit,
+                        StatusCode = result.Status.StatusCode,
+                        StatusDetail = result.Status.Detail,
+                        StockStatus = product?.Status ?? (result.Status.Price.HasValue ? "InStock" : "Unknown"),
+                        Title = product?.Name,
+                        TitleEn = product?.EnName,
+                        Brand = product?.Brand,
+                        Category = product?.Category,
+                        Seller = product?.Seller,
+                        VendorKey = (attempt.Row.SnappShopId ?? string.Empty).Trim(),
+                        EvidenceHash = result.EvidenceHash,
+                        CapturedAtUtc = result.LastCrawledAtUtc,
+                        CrawlerRunId = run?.Id ?? Guid.Empty
+                    });
+                }
+
+                if (inputs.Count > 0)
+                {
+                    await _newSchemaPersister.PersistBatchAsync(inputs, cancellationToken);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "New schema dual-write failed — old schema writes already succeeded");
             }
         }
 
