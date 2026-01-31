@@ -254,6 +254,41 @@ namespace Crawler.Providers
                             }
                         }
                     }
+                    else
+                    {
+                        var titles = GetName(htmlDocument);
+                        var category = GetCategory(htmlDocument);
+
+                        string brand = "";
+                        var scriptElement = htmlDocument.DocumentNode.SelectSingleNode("//script[@type='application/ld+json' and contains(text(), 'brand')]");
+                        if (scriptElement != null)
+                        {
+                            var brandModel = JsonConvert.DeserializeObject<FarnaaModel_Product>(scriptElement.InnerText.Trim());
+                            if (brandModel != null)
+                            {
+                                brand = brandModel.Brand.Name;
+                            }
+                        }
+
+                        products.Add(new ProductShopViewModel()
+                        {
+                            Name = titles["fa"],
+                            EnName = titles["en"],
+                            Category = category,
+                            Brand = brand,
+                            Color = "",
+                            Seller = this.Name,
+                            DeliveryType = "",
+                            Warranty = "",
+                            Price = 0,
+                            PriceWithDiscount = 0,
+                            PriceDiscountPercent = 0,
+                            PriceUnit = "تومان",
+                            Link = url,
+                            IsInBox = false,
+                            Status = "Unavailable"
+                        });
+                    }
                 }
                 catch (HttpRequestException ex)
                 {
