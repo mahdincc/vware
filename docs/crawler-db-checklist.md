@@ -35,8 +35,13 @@
   - Index: `UX_SupplierOfferPrices_CanonicalKey`
 
 ## Required tables for calculator consumption
-- Canonical tables created by existing migrations (examples):
-  - `SupplierOffers`, `VWareProducts`, `VWareProductVariants`, `SnappShopProducts`, `MarketplaceListings`, `MarketplaceListingVariantMaps`
+- **Primary read path (new schema):** `SupplierOffers` via `SupplierOfferReader`
+  - No color filtering (trust VendorKey mapping from Google Sheet)
+  - Warranty bypass when all WarrantyRaw values are NULL
+  - Enabled by `FeatureFlags.ReadFromNewSchema = true`
+- **Fallback read path (old schema):** `SupplierOfferPrices` with color + warranty matching
+- Canonical tables created by existing migrations:
+  - `SupplierOffers`, `VWareProducts`, `VWareProductVariants`, `SnappShopProducts`, `MarketplaceListings`, `MarketplaceListingVariantMaps`, `PurchasePriceSnapshots`, `SupplierPriceEvents`, `CrawlAttempts`
 
 ## Migration commands (solution root)
 - List migrations:

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The VWare.Crawler.Service reads supplier URLs from the Robot Data Model Google Sheet, crawls supplier websites, and persists price data to `dbo.SupplierOfferPrices`.
+The VWare.Crawler.Service reads supplier URLs from the Robot Data Model Google Sheet, crawls supplier websites, and persists price data. Currently operates in **dual-write mode**: writes to both old schema (`SupplierOfferPrices`) and new schema (`SupplierOffers`).
 
 ---
 
@@ -17,9 +17,9 @@ The VWare.Crawler.Service reads supplier URLs from the Robot Data Model Google S
 
 ---
 
-## Output: SupplierOfferPrices Table
+## Output: Dual-Write Mode
 
-### Schema
+### Old Schema: SupplierOfferPrices Table
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -35,9 +35,27 @@ The VWare.Crawler.Service reads supplier URLs from the Robot Data Model Google S
 | StatusDetail | nvarchar? | Error detail message |
 | EvidenceHash | nvarchar? | SHA256 of raw HTML (NULL for non-crawled) |
 
-### Canonical Key
+**Canonical Key:** `(SupplierName, SupplierUrl, ColorKey, WarrantyMonths)` - case-insensitive MERGE
 
-`(SupplierName, SupplierUrl, ColorKey, WarrantyMonths)` - case-insensitive MERGE
+### New Schema: SupplierOffers Table
+
+| Column | Type | Description |
+|--------|------|-------------|
+| Id | GUID | Auto-generated |
+| Link | nvarchar | Supplier product URL |
+| Shop | int | Shop enum value |
+| Price | decimal? | Supplier price |
+| Status | nvarchar | Status code |
+| ColorRaw | nvarchar | Raw color from supplier (preserved, not normalized) |
+| WarrantyRaw | nvarchar | Raw warranty text (preserved) |
+| Seller | nvarchar? | Seller name |
+| VWareProductVariantId | GUID | FK to VWareProductVariants |
+| VendorKey | nvarchar? | Vendor identifier |
+| InsertDateTime | datetime2 | When record was created |
+| LastCrawledAtUtc | datetime2 | UTC timestamp of crawl |
+| CrawlerRunId | GUID? | FK to CrawlerRuns |
+
+**Key difference:** New schema preserves raw color/warranty text and links to canonical product variants instead of using normalized color + warranty as composite key.
 
 ---
 
@@ -62,7 +80,11 @@ The VWare.Crawler.Service reads supplier URLs from the Robot Data Model Google S
 
 For Calculator to use a row, it must satisfy:
 ```sql
-Status = 'OK' AND Price IS NOT NULL AND Price > 0
+-- Old schema
+SELECT * FROM SupplierOfferPrices WHERE Status = 'OK' AND Price IS NOT NULL AND Price > 0
+
+-- New schema
+SELECT * FROM SupplierOffers WHERE Status = 'OK' AND Price IS NOT NULL AND Price > 0
 ```
 
 ---
@@ -73,6 +95,25 @@ Status = 'OK' AND Price IS NOT NULL AND Price > 0
 - **Computed from**: SHA256 of raw HTML response
 - **When NULL**: Non-crawled attempts (duplicates, unsupported, errors)
 - **Not a bug**: NULL EvidenceHash is expected for most rows
+
+---
+
+## Dual-Write Implementation
+
+The Crawler writes to both schemas simultaneously when `FeatureFlags.EnableNewSchemaPersistence` is true:
+
+```
+Crawl Result
+    |
+    +---> SupplierOfferPricePersister.UpsertAsync() --> SupplierOfferPrices (old)
+    |
+    +---> NewSchemaPersister --> VariantResolver --> SupplierOfferPersisterV2 --> SupplierOffers (new)
+                                                     |
+                                                     +--> CrawlAttemptWriter --> CrawlAttempts
+                                                     +--> SupplierPriceEvents (on price change)
+```
+
+**Phase 5 plan:** Remove old schema writes once new schema is validated in production.
 
 ---
 
@@ -91,7 +132,7 @@ Status = 'OK' AND Price IS NOT NULL AND Price > 0
 
 ## Consistency Guarantees
 
-1. Every crawl attempt produces exactly one row in SupplierOfferPrices
+1. Every crawl attempt produces exactly one row in SupplierOfferPrices (and one in SupplierOffers when dual-write enabled)
 2. Status reflects the final outcome of the attempt
 3. Price is only set for `Status='OK'`
 4. EvidenceHash is only set when raw HTML was successfully fetched
@@ -103,7 +144,12 @@ Status = 'OK' AND Price IS NOT NULL AND Price > 0
 ### DUPLICATE_SKIPPED Dominance
 When the Robot sheet has multiple rows referencing the same (Shop, URL, Color), only the first is crawled. Subsequent rows get `DUPLICATE_SKIPPED` status with inherited price/EvidenceHash from the canonical attempt.
 
-### Color Matching Strictness
-When `preferExactColor=true` (default for most shops), the crawler requires exact color match. Fuzzy matching only happens when exact match fails AND `preferExactColor=false`.
+### Color Handling
+- **Old schema:** Colors are normalized via ColorKeyNormalizer and stored as `ColorKey`
+- **New schema:** Colors are stored as raw text in `ColorRaw`, preserving the original supplier color name
 
-This causes many `NOT_FOUND: color-not-available` when sheet color doesn't exactly match supplier's color name.
+### Warranty Handling
+- **Old schema:** Warranty is parsed to months and stored as `WarrantyMonths`
+- **New schema:** Warranty is stored as raw text in `WarrantyRaw`
+
+*Last updated: 2026-01-31*

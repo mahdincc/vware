@@ -36,6 +36,7 @@ using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Infrastructure.Qa;
 using VWare.Calculator.Service.Infrastructure.Time;
 using VWare.Calculator.Service.Mapper;
+using Microsoft.Extensions.Configuration;
 using PanelProductService = SnappShopAdmin.Services.ProductService;
 using AutomationProductService = SnappShopAdmin.Services.Automation.ProductService;
 
@@ -75,6 +76,10 @@ public class Core : BaseClass
     private readonly DbService _dbService;
     private readonly ISnappShopClient _snappShopClient;
     private readonly IAppClock _clock;
+    private readonly CrawlerLauncher _crawlerLauncher;
+    private readonly SuccessTracker _successTracker;
+    private readonly SmartInventoryResetter _smartResetter;
+    private readonly IConfiguration _configuration;
     private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
     private readonly SnappShopOfferSnapshotWriter _snapshotWriter;
     #endregion
@@ -95,7 +100,11 @@ public class Core : BaseClass
         Excel excel,
         DbService dbService,
         ISnappShopClient snappShopClient,
-        IAppClock clock)
+        IAppClock clock,
+        CrawlerLauncher crawlerLauncher,
+        SuccessTracker successTracker,
+        SmartInventoryResetter smartResetter,
+        IConfiguration configuration)
     {
         _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
         _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
@@ -107,6 +116,10 @@ public class Core : BaseClass
         _dbService = dbService ?? throw new ArgumentNullException(nameof(dbService));
         _snappShopClient = snappShopClient ?? throw new ArgumentNullException(nameof(snappShopClient));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _crawlerLauncher = crawlerLauncher ?? throw new ArgumentNullException(nameof(crawlerLauncher));
+        _successTracker = successTracker ?? throw new ArgumentNullException(nameof(successTracker));
+        _smartResetter = smartResetter ?? throw new ArgumentNullException(nameof(smartResetter));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
 
         _snapshotWriter = new SnappShopOfferSnapshotWriter(_dbService);
     }
@@ -152,6 +165,41 @@ public class Core : BaseClass
         {
             _logger.Warning("{Method}: ColorAlias matching is DISABLED (temporary hotfix)", GetThis());
         }
+
+        // === FRESHNESS CHECK - AUTO-TRIGGER CRAWLER IF NEEDED ===
+        var crawlerAutoTriggerEnabled = _configuration.GetValue<bool>("CrawlerAutoTrigger:Enabled", true);
+
+        if (crawlerAutoTriggerEnabled)
+        {
+            var areFresh = await _crawlerLauncher.ArePricesFreshAsync();
+
+            if (!areFresh)
+            {
+                _logger.Warning("{Method}: === PRICES ARE STALE === Triggering Crawler automatically...", GetThis());
+
+                var launchResult = await _crawlerLauncher.LaunchCrawlerAndWaitAsync();
+
+                if (!launchResult.IsSuccess)
+                {
+                    _logger.Error("{Method}: Crawler failed! {Error}", GetThis(), launchResult.ErrorMessage);
+                    Console.WriteLine($"ERROR: Crawler failed - {launchResult.ErrorMessage}");
+
+                    if (launchResult.IsTimeout)
+                    {
+                        Console.WriteLine("Consider increasing CrawlerAutoTrigger:TimeoutMinutes in appsettings.json");
+                    }
+
+                    return; // Abort - cannot calculate with stale prices
+                }
+
+                _logger.Information("{Method}: Crawler completed successfully. Proceeding with calculations.", GetThis());
+            }
+            else
+            {
+                _logger.Information("{Method}: Prices are fresh. Proceeding with calculations.", GetThis());
+            }
+        }
+        // === END FRESHNESS CHECK ===
 
         await ReloadSettingsFromGoogleSheetAsync();
 
@@ -1222,6 +1270,7 @@ public class Core : BaseClass
         int skipNoPriceList = 0, skipEmptyLink = 0, skipNoSupplierPrices = 0;
         int skipNoEngine = 0, skipNoProductBox = 0, skipFloorPriceHigh = 0;
         int skipZeroPrice = 0, skipNoSnappProduct = 0, successCount = 0;
+        var successRecords = new List<SuccessRecord>();
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
 
         // QA Mode: Collect results for Google Sheets export
@@ -1235,32 +1284,68 @@ public class Core : BaseClass
             List<SnappShopExcelModel> excelList = new();
             var fetchedSnapshotUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // === INVENTORY RESET BEFORE UPDATE ===
-            // Reset all product inventory to 0 before updating active products.
-            // This ensures products removed from the sheet or without supplier prices
-            // are not left available for purchase with outdated prices.
+            // === SMART INVENTORY RESET ===
+            var smartResetEnabled = _configuration.GetValue<bool>("SmartInventoryReset:Enabled", true);
+
             if (!_settings.IsQaMode && _settings.Calculator.SnappShop.ResetStockBeforeRun)
             {
-                _logger.Warning("{Method}: === INVENTORY RESET PHASE ===", GetThis());
-                _logger.Warning("{Method}: Resetting all product inventory to 0...", GetThis());
-                Console.WriteLine("Resetting all product inventory to 0...");
-
-                var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
-                var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
-
-                if (resetOk)
+                if (smartResetEnabled)
                 {
-                    _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount})", GetThis(), resetCount, disabledCount);
-                    Console.WriteLine($"Reset inventory for {resetCount} products (disabled: {disabledCount})");
+                    _logger.Warning("{Method}: === SMART INVENTORY RESET ===", GetThis());
+
+                    var isFirstRun = await _successTracker.IsFirstRunAsync();
+
+                    if (isFirstRun)
+                    {
+                        _logger.Warning("{Method}: First run detected - performing FULL inventory reset", GetThis());
+                        Console.WriteLine("=== FIRST RUN: Full inventory reset ===");
+
+                        var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
+                        var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
+
+                        if (!resetOk)
+                        {
+                            _logger.Error("{Method}: Failed to reset inventory! Aborting.", GetThis());
+                            Console.WriteLine("ERROR: Failed to reset inventory!");
+                            return false;
+                        }
+
+                        _logger.Warning("{Method}: Full reset complete: {Count} products", GetThis(), resetCount);
+                        Console.WriteLine($"Full reset complete: {resetCount} products");
+                    }
+                    else
+                    {
+                        _logger.Information("{Method}: Incremental reset will happen AFTER calculations.", GetThis());
+                        Console.WriteLine("Incremental reset mode - will reset only products that lose prices after calculations");
+                    }
+
+                    _logger.Warning("{Method}: === END SMART INVENTORY RESET SETUP ===", GetThis());
                 }
                 else
                 {
-                    _logger.Error("{Method}: Failed to reset inventory! Aborting to prevent stale data.", GetThis());
-                    Console.WriteLine("ERROR: Failed to reset inventory!");
-                    return false;  // Abort the run to prevent inconsistent state
-                }
+                    // Original full reset logic
+                    _logger.Warning("{Method}: === INVENTORY RESET PHASE (FULL) ===", GetThis());
+                    _logger.Warning("{Method}: Resetting all product inventory to 0...", GetThis());
+                    Console.WriteLine("Resetting all product inventory to 0...");
 
-                _logger.Warning("{Method}: === END INVENTORY RESET ===", GetThis());
+                    var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
+                    var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
+
+                    if (resetOk)
+                    {
+                        _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount})",
+                            GetThis(), resetCount, disabledCount);
+                        Console.WriteLine($"Reset inventory for {resetCount} products (disabled: {disabledCount})");
+                    }
+                    else
+                    {
+                        _logger.Error("{Method}: Failed to reset inventory! Aborting to prevent stale data.", GetThis());
+                        Console.WriteLine("ERROR: Failed to reset inventory!");
+                        return false;
+                    }
+
+                    _logger.Warning("{Method}: === END INVENTORY RESET ===", GetThis());
+                }
             }
             else if (_settings.IsQaMode)
             {
@@ -1271,7 +1356,7 @@ public class Core : BaseClass
             {
                 _logger.Warning("{Method}: Inventory reset is DISABLED (ResetStockBeforeRun=false)", GetThis());
             }
-            // === END INVENTORY RESET ===
+            // === END SMART INVENTORY RESET ===
 
             foreach (var data in filteredValues)
             {
@@ -1674,6 +1759,14 @@ public class Core : BaseClass
                     successCount++;
                     healthRecord.Success++;
 
+                    // Track this success for smart inventory reset
+                    successRecords.Add(new SuccessRecord
+                    {
+                        SnappShopProductId = snappProduct.Id,
+                        Price = mainPrice,
+                        SupplierKey = enginePric.Shop.ToString()
+                    });
+
                     Domains.ProductPriceUpdate productPriceUpdate = new()
                     {
                         IsSystemic = true,
@@ -1939,6 +2032,35 @@ public class Core : BaseClass
                 _logger.Warning("{Method}: QA MODE: API calls blocked, {Count} products would have been updated", GetThis(), successCount);
             }
             _logger.Warning("{Method}: === END SUMMARY ===", GetThis());
+
+            // === POST-CALCULATION: Update tracking and incremental reset ===
+            var smartResetEnabledPost = _configuration.GetValue<bool>("SmartInventoryReset:Enabled", true);
+
+            if (smartResetEnabledPost && !_settings.IsQaMode)
+            {
+                _logger.Information("{Method}: Updating success tracking...", GetThis());
+
+                // Update tracking table with current run's successes
+                await _smartResetter.UpdateTrackingAfterRunAsync(successRecords, crawlerRun.Id);
+
+                // Perform incremental reset for products that lost prices (only if not first run)
+                var isFirstRunPost = successRecords.Count == 0 ? true : !(await _successTracker.IsFirstRunAsync());
+                if (isFirstRunPost && successRecords.Count > 0)
+                {
+                    var currentSuccessIds = successRecords.Select(r => r.SnappShopProductId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var smartResult = await _smartResetter.DetermineResetAsync(currentSuccessIds);
+
+                    if (!smartResult.RequiresFullReset && smartResult.ProductsToReset.Count > 0)
+                    {
+                        _logger.Warning("{Method}: Resetting {Count} products that lost prices...",
+                            GetThis(), smartResult.ProductsToReset.Count);
+                        Console.WriteLine($"Resetting {smartResult.ProductsToReset.Count} products that lost prices...");
+
+                        await ResetSpecificProductsStockAsync(smartResult.ProductsToReset);
+                    }
+                }
+            }
+            // === END POST-CALCULATION ===
 
             // QA Mode: Write results to Google Sheets SnappShopQA tab
             if (_settings.IsQaMode && qaRows.Count > 0)
@@ -2466,6 +2588,75 @@ public class Core : BaseClass
         }
 
         return (success, stockCount, disabledCount);
+    }
+
+    /// <summary>
+    /// Resets stock to 0 for specific products only (not all products).
+    /// Used for incremental reset when products lose their prices.
+    /// </summary>
+    private async Task<(bool Success, int Count)> ResetSpecificProductsStockAsync(List<string> productIds)
+    {
+        if (productIds == null || productIds.Count == 0)
+        {
+            return (true, 0);
+        }
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        _logger.Information("{Method}: Resetting stock for {Count} specific products...", GetThis(), productIds.Count);
+
+        var token = await GetSnappShopAutomationTokenAsync();
+        var shopCode = _settings.Calculator.SnappShop.ShopCode;
+
+        try
+        {
+            var productUpdateList = productIds.Select(id => new ProductAutomationChangeUpdate_Product
+            {
+                Id = id,
+                Stock = 0,
+                Price = 1001 // Dummy price for validation
+            }).ToList();
+
+            AutomationProductService productService = new();
+
+            int batchSize = 50;
+            int delayBetweenBatchesMs = 3000;
+            int successCount = 0;
+            List<string> errors = new();
+
+            for (int index = 0; index < productUpdateList.Count; index += batchSize)
+            {
+                var batch = productUpdateList.Skip(index).Take(batchSize).ToList();
+                var updateModel = new ProductAutomationChangeUpdateModel { Products = batch };
+
+                var result = await productService.ProductChangeStockAsync(
+                    token, shopCode, updateModel, _settings.Calculator.SnappShop.UserAgent);
+
+                if (result != null && result.IsSuccess)
+                {
+                    successCount += batch.Count;
+                }
+                else
+                {
+                    errors.Add($"Batch {index / batchSize + 1} failed");
+                }
+
+                if (index + batchSize < productUpdateList.Count)
+                {
+                    await Task.Delay(delayBetweenBatchesMs);
+                }
+            }
+
+            stopwatch.Stop();
+            _logger.Information("{Method}: Reset {Count}/{Total} products in {Duration}",
+                GetThis(), successCount, productIds.Count, stopwatch.Elapsed);
+
+            return (errors.Count == 0, successCount);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex, "{Method}: Failed to reset specific products", GetThis());
+            return (false, 0);
+        }
     }
 
     private async Task<(bool Success, int DisabledCount)> DisableAllProductAsync()

@@ -68,6 +68,10 @@ namespace VWare.Calculator.Service
                         //services.AddScoped<Core>();
                         services.AddSingleton<SupplierOfferReader>();
                         services.AddSingleton<CalculatorRunTracker>();
+                        services.Configure<CrawlerLauncherSettings>(context.Configuration.GetSection("CrawlerAutoTrigger"));
+                        services.AddSingleton<CrawlerLauncher>();
+                        services.AddSingleton<SuccessTracker>();
+                        services.AddSingleton<SmartInventoryResetter>();
                         services.AddSingleton<Price>();
                         services.AddSingleton<Excel>();
                         services.AddSingleton<DbService>();

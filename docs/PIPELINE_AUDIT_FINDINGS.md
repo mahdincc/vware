@@ -165,3 +165,7 @@ To verify the pipeline is working:
 5. Verify `SUCCESS count` > 0
 
 If `Status='OK'` count is low, investigate color mismatches in Crawler logs.
+
+---
+
+**Update (2026-02-01):** Many findings here are historical. The new schema path eliminates color matching issues (FM03) and warranty issues (FM04). Auto-trigger Crawler prevents stale price scenarios. Smart Inventory Reset eliminates the missing reset call bug. See `docs/COMMON_FAILURE_MODES.md` for current status.

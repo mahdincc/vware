@@ -93,7 +93,15 @@ This sheet is **read by Calculator and written by QA flows**.
 - Persist results
 - Emit QA artifacts
 
-### 3.2 Payment & Eligibility Logic
+### 3.2 Dual-Write Mode
+
+Crawler currently writes to both old and new database schemas:
+- **Old:** `SupplierOfferPrices` (normalized color/warranty)
+- **New:** `SupplierOffers` (raw color/warranty, linked to canonical variants)
+
+Controlled by feature flag: `FeatureFlags.EnableNewSchemaPersistence`
+
+### 3.3 Payment & Eligibility Logic
 
 A row is **eligible** if:
 
@@ -106,7 +114,7 @@ If eligible:
 
 ---
 
-### 3.3 Mandatory QA Outputs (Crawler)
+### 3.4 Mandatory QA Outputs (Crawler)
 
 | QA Artifact          | Location              |
 | -------------------- | --------------------- |
@@ -125,6 +133,7 @@ Calculator runs **only** when:
 
 - All links in a row are paid
 - Supplier prices exist in DB
+- Prices are fresh (auto-trigger Crawler if stale >30 min)
 
 ---
 
@@ -145,8 +154,14 @@ FinalPrice = (PurchasePrice × (1 + MarkupPercent) + FixedCost) / (1 - Commissio
 
 ### 4.3 Supplier Selection Logic
 
-Order of preference:
+#### New Schema Path (active, `ReadFromNewSchema: true`):
+1. Match by VendorKey (shop + link) only - **no color matching**
+2. Warranty filter bypass when all offers have NULL WarrantyRaw
+3. Lowest price from matching OK offers
 
+**Rationale:** Google Sheet contains user-approved cross-color mappings. A product with color "blue-dark" can legitimately get its price from a supplier offer with color "navy" because the user manually linked them.
+
+#### Old Schema Path (fallback):
 1. Exact PartNumber match
 2. Exact Color + Warranty
 3. Color only
@@ -181,6 +196,35 @@ If BuyBox cannot be won **without margin violation**, update is skipped.
 
 ## 5. Marketplace Update (SnapShop)
 
+### 4.6 Auto-Trigger Crawler
+
+When Calculator detects stale supplier prices (>30 minutes old), it automatically launches the Crawler service and waits for fresh data before proceeding.
+
+- Controlled by `CrawlerAutoTrigger:Enabled` in appsettings.json
+- Timeout: 35 minutes (configurable)
+- Polls every 30 seconds for fresh prices
+- If Crawler fails or times out, Calculator aborts the run
+
+### 4.7 Smart Inventory Reset
+
+Instead of resetting ALL products every run, Calculator uses incremental reset:
+
+| Run Type | Behavior |
+| -------- | -------- |
+| First run (empty tracking) | Full reset of all products (~5428) |
+| Subsequent runs | Only reset products that lost prices since last run |
+
+- Controlled by `SmartInventoryReset:Enabled` in appsettings.json
+- Uses `CalculatorSuccessTracking` DB table to track which products were priced
+- After calculations, compares current success set with previous run to find "lost" products
+
+### 4.8 Success Tracking
+
+Every successfully priced product is recorded in `CalculatorSuccessTracking` table:
+- `SnappShopProductId` (unique per product)
+- `LastPrice`, `LastSupplierKey`, `LastSuccessAtUtc`
+- Used for incremental reset and operational monitoring
+
 ### 5.1 Integration Rules
 
 - Calculator calls SnapShop API directly
@@ -200,8 +244,8 @@ If BuyBox cannot be won **without margin violation**, update is skipped.
 
 | Service            | Interval                    |
 | ------------------ | --------------------------- |
-| Crawler            | ~20 minutes                 |
-| Calculator         | ~5 minutes                  |
+| Crawler            | ~20 minutes (or auto-triggered by Calculator) |
+| Calculator         | ~5 minutes (47s with incremental reset) |
 | Marketplace Update | Triggered by Calculator     |
 
 ---

@@ -2,7 +2,9 @@
 
 ## Overview
 
-The VWare.Calculator.Service reads supplier prices from `dbo.SupplierOfferPrices`, applies pricing rules, and outputs calculated sell prices.
+The VWare.Calculator.Service reads supplier prices, applies pricing rules, and outputs calculated sell prices to SnappShop.
+
+**Current mode:** Reads from **new schema** (`SupplierOffers`) via `SupplierOfferReader`. Old schema path (`SupplierOfferPrices`) is retained as fallback.
 
 ---
 
@@ -14,24 +16,49 @@ The VWare.Calculator.Service reads supplier prices from `dbo.SupplierOfferPrices
 |-------|--------------|-------------|
 | Status | SnappShopStatusIndex | "ok" to process |
 | SnappShopLink | SnappShopLinkIndex | Product URL for lookup |
-| SnappShopColor | SnappShopColorIndex | Primary color for matching |
+| SnappShopColor | SnappShopColorIndex | Primary color (not used for matching in new schema) |
 | SnappShopWarranty | SnappShopWarrantyIndex | Warranty months |
 | Supplier Links | ShopMappings | Per-supplier link columns |
 | Supplier Colors | ShopMappings | Per-supplier color columns |
 
 ### 2. Database Tables
 
-| Table | Usage |
-|-------|-------|
-| `SupplierOfferPrices` | Supplier prices from Crawler |
-| `SnappShopProducts` | Current marketplace listings |
-| `Products` | BuyBox competitor data |
+| Table | Usage | Schema |
+|-------|-------|--------|
+| `SupplierOffers` | Supplier prices from Crawler | **New** (primary) |
+| `SupplierOfferPrices` | Supplier prices from Crawler | Old (fallback) |
+| `SnappShopProducts` | Current marketplace listings | Shared |
+| `Products` | BuyBox competitor data | Shared |
+| `CalculatorSuccessTracking` | Tracks successfully priced products | New (2026-02-01) |
 
 ---
 
-## Price Loading: GetPriceListFromCrawlerDBAsync
+## Dual-Read Architecture
 
-**File:** `Infrastructure/Price.cs:485-705`
+Calculator has two read paths controlled by feature flag `ReadFromNewSchema`:
+
+### New Schema Path (active): `GetPriceListFromNewSchemaAsync`
+
+**File:** `Infrastructure/Price.cs`
+
+**Read via:** `SupplierOfferReader.GetOffersForLinkAsync(shop, normalizedLink)`
+
+**Matching logic:**
+- Match by VendorKey (shop + link) only
+- **No color filtering** - trust Google Sheet cross-color mappings
+- Warranty filtering: bypass when all offers have NULL WarrantyRaw
+- Select lowest-price OK offer
+
+```csharp
+// New schema: no color filter, match by VendorKey only
+var offers = await _offerReader.GetOffersForLinkAsync(shop, normalizedLink);
+var filteredOffers = offers; // No color filtering
+// Warranty filter (bypassed when all NULL)
+```
+
+### Old Schema Path (fallback): `GetPriceListFromCrawlerDBAsync`
+
+**File:** `Infrastructure/Price.cs`
 
 **Query Filter:**
 ```csharp
@@ -42,27 +69,40 @@ The VWare.Calculator.Service reads supplier prices from `dbo.SupplierOfferPrices
             x.Price > 0)
 ```
 
-**Key Point:** Only `Status='OK'` rows with positive prices are used.
-
-### Data Flow
-
-```
-SupplierOfferPrices.Price (DB decimal column)
-    ↓
-purchasePrice = (long)selectedOffer.Price.Value
-    ↓
-PriceModel.BuyPrice = purchasePrice
-    ↓
-Core.cs reads kv.Value.BuyPrice
-    ↓
-Engine.CalculateSnappShopPrice()
-```
-
-**Note:** `BuyPrice` is a **PriceModel property**, not a database column. The code correctly reads `Price` from DB and maps it to `BuyPrice` in memory.
+Uses color matching and warranty matching (original behavior).
 
 ---
 
-## Skip Reasons (Core.cs:1370-1417)
+## Data Flow
+
+```
+Google Sheet (supplier link + color + warranty)
+    |
+    v
+SupplierOfferReader.GetOffersForLinkAsync(shop, link)
+    |
+    v
+SupplierOffers table (Status='OK', Price>0)
+    |
+    v
+No color filter (trust VendorKey mapping)
+    |
+    v
+Warranty filter (bypass if all NULL)
+    |
+    v
+purchasePrice = lowestPriceOffer.Price
+    |
+    v
+PriceModel.BuyPrice = purchasePrice
+    |
+    v
+Engine.CalculateSnappShopPrice()
+```
+
+---
+
+## Skip Reasons (Core.cs)
 
 | Counter | Condition | Meaning |
 |---------|-----------|---------|
@@ -80,13 +120,28 @@ Engine.CalculateSnappShopPrice()
 ## Pricing Formula
 
 ```
-FinalPrice = (PurchasePrice × (1 + MarkupPercent) + FixedCost) / (1 - CommissionPercent)
+FinalPrice = (PurchasePrice * (1 + MarkupPercent) + FixedCost) / (1 - CommissionPercent)
 ```
 
 **Constraints:**
 - `FinalMargin >= MinimumMarginPercent`
 - `FinalPrice >= FloorPrice`
 - `FinalPrice <= BuyBox` (to win box)
+
+---
+
+## Key Implementation Files
+
+| File | Purpose |
+|------|---------|
+| `Infrastructure/Price.cs` | Dual-path price loading, supplier selection |
+| `Infrastructure/SupplierOfferReader.cs` | New schema DB queries |
+| `Infrastructure/SupplierOfferDto.cs` | DTO for SupplierOffers data |
+| `Infrastructure/Core.cs` | Main pipeline orchestration |
+| `Infrastructure/SuccessTracker.cs` | DB-backed success tracking (upsert/remove) |
+| `Infrastructure/CrawlerLauncher.cs` | Auto-trigger Crawler when prices stale |
+| `Infrastructure/SmartInventoryResetter.cs` | Incremental reset logic |
+| `Configuration/CalculatorFeatureFlags.cs` | Feature flag for schema selection |
 
 ---
 
@@ -123,18 +178,34 @@ FinalPrice = (PurchasePrice × (1 + MarkupPercent) + FixedCost) / (1 - Commissio
 
 ## Known Behaviors
 
-### Status Filter Strictness
-Calculator only uses `Status='OK'` rows. If Crawler wrote `NOT_FOUND` or `DUPLICATE_SKIPPED`, those prices are invisible to Calculator.
+### Color Matching (New Schema)
+New schema path does **not** filter by color. Cross-color mappings in the Google Sheet are trusted. A SnappShop product with color "blue-dark" can get its price from a supplier offer with color "navy" if they share the same VendorKey link.
 
-### Color Matching
-Both Crawler and Calculator normalize colors. Mismatches at either stage cause skips.
+### Color Matching (Old Schema)
+Old schema path still normalizes and matches colors. Mismatches cause skips.
+
+### Warranty Handling (New Schema)
+When all `SupplierOffers` for a link have `WarrantyRaw = NULL`, warranty filtering is bypassed entirely. This is the current state after the Crawler populates WarrantyRaw as NULL.
 
 ### BuyBox Dependency
 In `OnlyBoxMode`, items without BuyBox competitors skip entirely (can't price to win).
 
+### Inventory Reset (Smart Mode - 2026-02-01)
+
+**Smart Inventory Reset** replaces the old "reset everything" approach:
+
+| Run Type | Behavior | Duration |
+|----------|----------|----------|
+| First run (empty tracking) | Full reset of all ~5428 products (109 batches of 50, 3s delay) | ~7 min |
+| Subsequent runs | Only reset products that lost prices since last run | <1 sec (typically 0 products) |
+
+Controlled by `SmartInventoryReset:Enabled` in appsettings.json. When disabled, falls back to original full reset behavior.
+
+**Success Tracking:** Each successfully priced product is recorded in `CalculatorSuccessTracking` table. After calculations, the system compares current success set with previous run to identify products that lost their prices, and resets only those specific products via `ResetSpecificProductsStockAsync`.
+
 ---
 
-## Diagnostic Logging (Added)
+## Diagnostic Logging
 
 **Summary logged at end of each run:**
 ```
@@ -153,4 +224,15 @@ SUCCESS count: X
 === END SUMMARY ===
 ```
 
-This helps identify where items are dropping out of the pipeline.
+## Auto-Trigger Crawler
+
+Before calculating, Calculator checks if supplier prices are fresh (within 30 minutes) using `CrawlerLauncher.ArePricesFreshAsync()`. If stale, Calculator automatically launches the Crawler service and polls for fresh data.
+
+- Controlled by `CrawlerAutoTrigger:Enabled` in appsettings.json
+- Timeout: 35 minutes, poll interval: 30 seconds
+- If Crawler fails or times out, Calculator aborts the run
+- File: `Infrastructure/CrawlerLauncher.cs`
+
+---
+
+*Last updated: 2026-02-01*

@@ -1,6 +1,8 @@
-# CALCULATOR READ PATTERNS — DEFINITIVE IMPLEMENTATION GUIDE
+# CALCULATOR READ PATTERNS ï¿½ DEFINITIVE IMPLEMENTATION GUIDE
 
 **These are the ONLY patterns Calculator should use to query competitor data.**
+
+> **Implementation Note (2026-01-31):** The actual Calculator uses `SupplierOfferReader.GetOffersForLinkAsync()` to read from `SupplierOffers`. The new schema path matches by shop + link only (no color filter), with warranty bypass when all values are NULL. The patterns below are reference patterns for direct DB queries. See `CALCULATOR_DATA_CONTRACT.md` for the current dual-read architecture.
 
 ---
 

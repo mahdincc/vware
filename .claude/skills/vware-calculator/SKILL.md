@@ -17,6 +17,11 @@ The Calculator Service computes optimal selling prices for products on SnappShop
 
 ## Key Files
 - `Infrastructure/Price.cs` - Core pricing logic
+- `Infrastructure/Core.cs` - Main pipeline orchestration
+- `Infrastructure/SuccessTracker.cs` - DB-backed success tracking
+- `Infrastructure/CrawlerLauncher.cs` - Auto-trigger Crawler when prices stale
+- `Infrastructure/SmartInventoryResetter.cs` - Incremental inventory reset logic
+- `Infrastructure/SupplierOfferReader.cs` - New schema DB queries
 - `Infrastructure/Qa/GoogleSheetsCalculatorQaExporter.cs` - QA export to GoogleSheets
 - `appsettings.json` - Configuration
 - `appsettings.Production.json` - Production settings
@@ -58,6 +63,15 @@ FinalPrice = Round(FinalPrice, RoundPriceRatio)  // Round to nearest 1000
         "HasExpressDelivery": true
       }
     }
+  },
+  "CrawlerAutoTrigger": {
+    "Enabled": true,
+    "TimeoutMinutes": 35,
+    "PollIntervalSeconds": 30,
+    "CrawlerProjectPath": "../VWare.Crawler.Service"
+  },
+  "SmartInventoryReset": {
+    "Enabled": true
   }
 }
 ```

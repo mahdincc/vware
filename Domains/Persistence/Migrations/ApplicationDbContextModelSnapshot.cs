@@ -100,6 +100,46 @@ namespace Persistence.Migrations
                     b.ToTable("CalculatorRuns", (string)null);
                 });
 
+            modelBuilder.Entity("Domains.CalculatorSuccessTracking", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("CalculatorRunId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("LastPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("LastSuccessAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastSupplierKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SnappShopProductId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastSuccessAtUtc")
+                        .HasDatabaseName("IX_CalculatorSuccessTracking_LastSuccessAtUtc");
+
+                    b.HasIndex("SnappShopProductId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CalculatorSuccessTracking_SnappShopProductId");
+
+                    b.ToTable("CalculatorSuccessTracking", (string)null);
+                });
+
             modelBuilder.Entity("Domains.CrawlAttempt", b =>
                 {
                     b.Property<long>("Id")
