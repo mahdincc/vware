@@ -44,6 +44,18 @@ namespace VWare.Crawler.Service.Sinks
             bool isNew = offer == null;
             bool priceChanged = false;
 
+            // DUPLICATE_SKIPPED means "this URL was already crawled in another row of the
+            // same run." It is NOT a real crawl result — skip the offer upsert entirely
+            // so we don't overwrite a previous OK status with a non-result.
+            if (!isNew && input.StatusCode == "DUPLICATE_SKIPPED")
+            {
+                _logger.LogDebug(
+                    "Skipping offer upsert for {Shop} {Url}: DUPLICATE_SKIPPED (existing status={Status})",
+                    input.Shop, input.SupplierUrl, offer!.Status);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return;
+            }
+
             if (isNew)
             {
                 offer = new SupplierOffer
@@ -61,7 +73,7 @@ namespace VWare.Crawler.Service.Sinks
             }
             else
             {
-                priceChanged = offer.Price != (input.Price ?? 0);
+                priceChanged = offer!.Price != (input.Price ?? 0);
             }
 
             // 2. Update current state (hot data)

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using VWare.Calculator.Service.Base;
 using VWare.Calculator.Service.Cache;
+using VWare.Calculator.Service.Configuration;
 
 using ShopEnum = Domains.Enums.Shop;
 
@@ -39,16 +40,26 @@ public class Price : BaseClass
     private static readonly Regex WarrantyMonthsRegex = new(@"\d+", RegexOptions.Compiled);
     private SettingsModel _settings => _settingsMonitor.CurrentValue;
     private readonly IOptionsMonitor<SettingsModel> _settingsMonitor;
+    private readonly IOptionsMonitor<CalculatorFeatureFlags> _featureFlagsMonitor;
+    private CalculatorFeatureFlags _featureFlags => _featureFlagsMonitor.CurrentValue;
     private readonly CacheService _cache;
     private readonly DbService _dbService;
+    private readonly SupplierOfferReader _offerReader;
     #endregion
 
     #region Constructor
-    public Price(IOptionsMonitor<SettingsModel> settingsMonitor, CacheService cache, DbService dbService)
+    public Price(
+        IOptionsMonitor<SettingsModel> settingsMonitor,
+        IOptionsMonitor<CalculatorFeatureFlags> featureFlagsMonitor,
+        CacheService cache,
+        DbService dbService,
+        SupplierOfferReader offerReader)
     {
         _settingsMonitor = settingsMonitor;
+        _featureFlagsMonitor = featureFlagsMonitor;
         _cache = cache;
         _dbService = dbService;
+        _offerReader = offerReader;
     }
     #endregion
 
@@ -84,9 +95,15 @@ public class Price : BaseClass
         }
 
         var normalizedColor = color.Trim();
+
+        if (_settings.TrustSheetColorMapping)
+        {
+            _logger.Debug("{Method}: {Shop}: Using exact color match (TrustSheetColorMapping=true). Color='{Color}'", GetThis(), shop, normalizedColor);
+        }
+
         var candidates = productList
             .Where(x => !string.IsNullOrWhiteSpace(x.Color) &&
-                        MatchesColor(x.Color, normalizedColor) &&
+                        MatchesColorWithSettings(x.Color, normalizedColor) &&
                         x.IsInBox &&
                         GetProductPriceValue(x).HasValue)
             .ToList();
@@ -104,7 +121,8 @@ public class Price : BaseClass
                 ? string.Join(", ", availableColors)
                 : "none";
 
-            _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), shop, normalizedColor, link, availableColorsText);
+            var matchMode = _settings.TrustSheetColorMapping ? "exact" : "substring";
+            _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. MatchMode={MatchMode}. Available colors: {AvailableColors}.", GetThis(), shop, normalizedColor, link, matchMode, availableColorsText);
             return null;
         }
 
@@ -499,6 +517,12 @@ public class Price : BaseClass
             return null;
         }
 
+        // Route to new schema when feature flag is enabled
+        if (_featureFlags.ReadFromNewSchema)
+        {
+            return await GetPriceListFromNewSchemaAsync(data);
+        }
+
         var allPrices = new Dictionary<ShopEnum, PriceModel?>();
         var dbContext = _dbService.DbContext();
 
@@ -624,9 +648,14 @@ public class Price : BaseClass
                         continue;
                     }
 
+                    if (_settings.TrustSheetColorMapping)
+                    {
+                        _logger.Debug("{Method}: {Shop}: Using exact color match (TrustSheetColorMapping=true). Color='{Color}'", GetThis(), shop, normalizedColor);
+                    }
+
                     // Filter by color match
                     var colorMatches = offers
-                        .Where(x => !string.IsNullOrWhiteSpace(x.ColorKey) && MatchesColor(x.ColorKey, normalizedColor))
+                        .Where(x => !string.IsNullOrWhiteSpace(x.ColorKey) && MatchesColorWithSettings(x.ColorKey, normalizedColor))
                         .ToList();
 
                     if (colorMatches.Count == 0)
@@ -641,8 +670,9 @@ public class Price : BaseClass
                             ? string.Join(", ", availableColors)
                             : "none";
 
-                        _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.",
-                            GetThis(), shop, normalizedColor, normalizedLink, availableColorsText);
+                        var matchMode = _settings.TrustSheetColorMapping ? "exact" : "substring";
+                        _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. MatchMode={MatchMode}. Available colors: {AvailableColors}.",
+                            GetThis(), shop, normalizedColor, normalizedLink, matchMode, availableColorsText);
                         continue;
                     }
 
@@ -651,13 +681,13 @@ public class Price : BaseClass
                     // Apply warranty filter if requested
                     if (warrantyMonthsRequested.HasValue)
                     {
-                        var warrantyMatches = colorMatches
+                        var warrantyMatches = filteredOffers
                             .Where(x => x.WarrantyMonths == warrantyMonthsRequested.Value)
                             .ToList();
 
                         if (warrantyMatches.Count == 0)
                         {
-                            var availableMonths = colorMatches
+                            var availableMonths = filteredOffers
                                 .Select(x => x.WarrantyMonths)
                                 .Where(m => m.HasValue)
                                 .Select(m => m!.Value)
@@ -800,8 +830,14 @@ public class Price : BaseClass
       private Domains.Product? SelectZitroProduct(List<Domains.Product> productList, string colorFilter, int? warrantyFilterMonths, string link, string? warrantyText)
       {
           var normalizedColor = colorFilter?.Trim() ?? string.Empty;
+
+          if (_settings.TrustSheetColorMapping)
+          {
+              _logger.Debug("{Method}: Zitro: Using exact color match (TrustSheetColorMapping=true). Color='{Color}'", GetThis(), normalizedColor);
+          }
+
           var colorMatches = productList
-              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor))
+              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColorWithSettings(p.Color, normalizedColor))
               .ToList();
 
           if (colorMatches.Count == 0)
@@ -816,7 +852,8 @@ public class Price : BaseClass
                   ? string.Join(", ", availableColors)
                   : "none";
 
-              _logger.Warning("{Method}: Zitro: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.", GetThis(), normalizedColor, link, availableColorsText);
+              var matchMode = _settings.TrustSheetColorMapping ? "exact" : "substring";
+              _logger.Warning("{Method}: Zitro: No variants found for color '{Color}' on {Link}. MatchMode={MatchMode}. Available colors: {AvailableColors}.", GetThis(), normalizedColor, link, matchMode, availableColorsText);
               return null;
           }
 
@@ -869,8 +906,14 @@ public class Price : BaseClass
       private Domains.Product? SelectProductVariantWithWarranty(List<Domains.Product> productList, ShopEnum shop, string colorFilter, int? warrantyFilterMonths, string link, string? warrantyText)
       {
           var normalizedColor = colorFilter?.Trim() ?? string.Empty;
+
+          if (_settings.TrustSheetColorMapping)
+          {
+              _logger.Debug("{Method}: {Shop}: Using exact color match (TrustSheetColorMapping=true). Color='{Color}'", GetThis(), shop, normalizedColor);
+          }
+
           var colorMatches = productList
-              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColor(p.Color, normalizedColor) && p.IsInBox && GetProductPurchasePrice(p).HasValue)
+              .Where(p => !string.IsNullOrWhiteSpace(p.Color) && MatchesColorWithSettings(p.Color, normalizedColor) && p.IsInBox && GetProductPurchasePrice(p).HasValue)
               .ToList();
 
           if (colorMatches.Count == 0)
@@ -885,8 +928,9 @@ public class Price : BaseClass
                   ? string.Join(", ", availableColors)
                   : "none";
 
-              _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. Available colors: {AvailableColors}.",
-                  GetThis(), shop, normalizedColor, link, availableColorsText);
+              var matchMode = _settings.TrustSheetColorMapping ? "exact" : "substring";
+              _logger.Warning("{Method}: {Shop}: No variants found for color '{Color}' on {Link}. MatchMode={MatchMode}. Available colors: {AvailableColors}.",
+                  GetThis(), shop, normalizedColor, link, matchMode, availableColorsText);
               return null;
           }
 
@@ -953,6 +997,79 @@ public class Price : BaseClass
           return false;
       }
 
+      /// <summary>
+      /// Normalizes Persian/Arabic text to handle common character variations.
+      /// This ensures that visually similar characters are treated as equal:
+      /// - آ أ إ ا (various Alef forms) → ا
+      /// - ي (Arabic Ya) → ی (Persian Ya)
+      /// - ك (Arabic Kaf) → ک (Persian Kaf)
+      /// - ة (Ta Marbuta) → ه (Heh)
+      /// - ؤ → و, ئ → ی
+      /// - Zero-width characters (ZWNJ, ZWJ) are removed
+      /// </summary>
+      private static string NormalizePersianArabic(string text)
+      {
+          if (string.IsNullOrWhiteSpace(text))
+              return text ?? string.Empty;
+
+          var result = new System.Text.StringBuilder(text.Length);
+          foreach (var c in text)
+          {
+              // Skip zero-width and invisible characters entirely (don't add them to result)
+              // Must match Crawler's ColorKeyNormalizer to ensure color matching works
+              if (c == '\u200C' || c == '\u200D' || c == '\u200B' || c == '\uFEFF' || c == '\u0640')
+                  continue;  // ZWNJ, ZWJ, ZWSP, BOM, Tatweel/Kashida - skip these
+
+              var normalized = c switch
+              {
+                  'آ' => 'ا',  // U+0622 Alef with Madda Above → U+0627 Alef
+                  'أ' => 'ا',  // U+0623 Alef with Hamza Above → U+0627 Alef
+                  'إ' => 'ا',  // U+0625 Alef with Hamza Below → U+0627 Alef
+                  'ٱ' => 'ا',  // U+0671 Alef Wasla → U+0627 Alef
+                  'ؤ' => 'و',  // U+0624 Waw with Hamza → U+0648 Waw
+                  'ئ' => 'ی',  // U+0626 Ya with Hamza → U+06CC Persian Ya
+                  'ي' => 'ی',  // U+064A Arabic Ya → U+06CC Persian Ya
+                  'ى' => 'ی',  // U+0649 Alef Maksura → U+06CC Persian Ya
+                  'ك' => 'ک',  // U+0643 Arabic Kaf → U+06A9 Persian Kaf
+                  'ة' => 'ه',  // U+0629 Ta Marbuta → U+0647 Heh
+                  _ => c
+              };
+              result.Append(normalized);
+          }
+
+          // Normalize Unicode form and trim
+          return result.ToString().Normalize(System.Text.NormalizationForm.FormC);
+      }
+
+      /// <summary>
+      /// Performs exact color matching (case-insensitive, trimmed, Unicode normalized).
+      /// Used when TrustSheetColorMapping is enabled to trust user's explicit color mapping.
+      /// Applies Persian/Arabic normalization to handle character variations like آبی vs ابی.
+      /// </summary>
+      private static bool MatchesColorExact(string variantColor, string colorFilter)
+      {
+          if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
+              return false;
+
+          var normalizedVariant = NormalizePersianArabic(variantColor.Trim());
+          var normalizedFilter = NormalizePersianArabic(colorFilter.Trim());
+
+          return normalizedVariant.Equals(normalizedFilter, StringComparison.OrdinalIgnoreCase);
+      }
+
+      /// <summary>
+      /// Matches color based on settings: exact match when TrustSheetColorMapping is enabled,
+      /// otherwise uses legacy substring/alias matching.
+      /// </summary>
+      private bool MatchesColorWithSettings(string variantColor, string colorFilter)
+      {
+          if (_settings.TrustSheetColorMapping)
+          {
+              return MatchesColorExact(variantColor, colorFilter);
+          }
+          return MatchesColor(variantColor, colorFilter);
+      }
+
       private static long? GetProductPurchasePrice(Domains.Product product)
       {
           if (product.PriceWithDiscount > 0) return product.PriceWithDiscount;
@@ -1005,6 +1122,218 @@ public class Price : BaseClass
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Read supplier prices from the new SupplierOffers table (Phase 1 schema).
+    /// Uses SupplierOfferReader to query offers by Shop enum + Link, then applies
+    /// the same color/warranty matching logic as GetPriceListFromCrawlerDBAsync.
+    /// Activated when CalculatorFeatureFlags.ReadFromNewSchema is true.
+    /// </summary>
+    private async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromNewSchemaAsync(List<object> data)
+    {
+        var allPrices = new Dictionary<ShopEnum, PriceModel?>();
+
+        try
+        {
+            var mainColorCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopColor);
+            var mainColor = mainColorCell?.ToString()?.Trim();
+            var snappWarrantyCell = data.ElementAtOrDefault(_settings.GoogleSheet.ColumnIndex.SnappShopWarranty);
+            var snappWarrantyText = snappWarrantyCell?.ToString()?.Trim();
+            var warrantyMonthsRequested = ExtractWarrantyMonths(snappWarrantyText);
+
+            if (string.IsNullOrWhiteSpace(mainColor))
+            {
+                _logger.Warning("{Method}: Missing SnappShop color for row. Skipping.", GetThis());
+                return null;
+            }
+
+            // Get shops from the most recent session in the new schema
+            var recentShops = await _offerReader.GetRecentShopsFromNewSchemaAsync();
+            if (recentShops == null || recentShops.Count == 0)
+            {
+                _logger.Warning("{Method}: No recent offers found in SupplierOffers. Will use all suppliers.", GetThis());
+                recentShops = null;
+            }
+
+            foreach (var shop in Enum.GetValues<ShopEnum>().Where(IsSupplierShop))
+            {
+                try
+                {
+                    allPrices[shop] = null;
+
+                    if (shop == ShopEnum.SnappShop)
+                        continue;
+
+                    if (recentShops != null && !recentShops.Contains(shop))
+                    {
+                        _logger.Debug("{Method}: Skipping {Shop} - not in recent session (new schema).", GetThis(), shop);
+                        continue;
+                    }
+
+                    if (!ShopMappings(_settings).TryGetValue(shop, out var mapping))
+                        continue;
+
+                    var isOfflineManual = IsOfflineManualShop(shop);
+                    var shopCreator = mapping.Creator;
+                    if (!isOfflineManual && (shopCreator == null || !shopCreator.IsActive))
+                        continue;
+
+                    if (mapping.LinkColumn < 0 || mapping.ColorColumn < 0)
+                    {
+                        _logger.Warning("{Method}: Invalid mapping indexes for {Shop}.", GetThis(), shop);
+                        continue;
+                    }
+
+                    var linkCell = data.ElementAtOrDefault(mapping.LinkColumn);
+                    var linkValue = linkCell?.ToString();
+
+                    if (string.IsNullOrWhiteSpace(linkValue))
+                    {
+                        _logger.Information("{Method}: No link for {Shop}. Row skipped.", GetThis(), shop);
+                        continue;
+                    }
+
+                    var normalizedLink = linkValue.Trim().UrlCorrection();
+                    if (string.IsNullOrWhiteSpace(normalizedLink))
+                    {
+                        _logger.Warning("{Method}: Normalized link empty for {Shop}. Row skipped.", GetThis(), shop);
+                        continue;
+                    }
+
+                    // Match Crawler's URL normalization: lowercase for non-Zitro shops
+                    if (shop != ShopEnum.Zitro)
+                    {
+                        normalizedLink = normalizedLink.ToLowerInvariant();
+                    }
+
+                    // Query new SupplierOffers table via reader
+                    var offers = await _offerReader.GetOffersAsync(shop, normalizedLink);
+
+                    if (offers == null || offers.Count == 0)
+                        continue;
+
+                    // No color filtering in new schema: trust the VendorKey mapping from Google Sheet.
+                    // Cross-color mappings are user-approved (e.g., SnappShop 'آبی تیره' ← supplier 'سرمه‌ای').
+                    var filteredOffers = offers;
+
+                    // Apply warranty filter if requested and warranty data is available.
+                    // Skip filter when no offers have warranty info (WarrantyRaw is NULL for all),
+                    // as the new schema currently doesn't populate WarrantyRaw.
+                    if (warrantyMonthsRequested.HasValue)
+                    {
+                        var anyHaveWarranty = filteredOffers.Any(o => ExtractWarrantyMonths(o.WarrantyRaw).HasValue);
+                        if (anyHaveWarranty)
+                        {
+                            var warrantyMatches = filteredOffers
+                                .Where(o => ExtractWarrantyMonths(o.WarrantyRaw) == warrantyMonthsRequested.Value)
+                                .ToList();
+
+                            if (warrantyMatches.Count == 0)
+                            {
+                                var availableMonths = filteredOffers
+                                    .Select(o => ExtractWarrantyMonths(o.WarrantyRaw))
+                                    .Where(m => m.HasValue)
+                                    .Select(m => m!.Value)
+                                    .Distinct()
+                                    .OrderBy(m => m)
+                                    .ToList();
+
+                                var availableMonthsText = availableMonths.Any()
+                                    ? string.Join(", ", availableMonths)
+                                    : "none";
+
+                                _logger.Warning("{Method}: {Shop}: No variants found for warranty (months={WarrantyMonths}) on {Link}. Available months: {Available}.",
+                                    GetThis(), shop, warrantyMonthsRequested.Value, normalizedLink, availableMonthsText);
+                                continue;
+                            }
+
+                            filteredOffers = warrantyMatches;
+                        }
+                        else
+                        {
+                            _logger.Debug("{Method}: {Shop}: Skipping warranty filter (no warranty data in new schema offers) for {Link}.",
+                                GetThis(), shop, normalizedLink);
+                        }
+                    }
+
+                    // Select the lowest price offer
+                    var selectedOffer = filteredOffers
+                        .OrderBy(o => SelectOfferPrice(o, shop))
+                        .FirstOrDefault();
+
+                    if (selectedOffer == null)
+                        continue;
+
+                    var purchasePrice = SelectOfferPrice(selectedOffer, shop);
+                    if (purchasePrice <= 0)
+                        continue;
+
+                    var priceModel = new PriceModel
+                    {
+                        shop = shop,
+                        ProductColor = selectedOffer.ColorRaw ?? string.Empty,
+                        ProductName = string.Empty,
+                        ProductSeller = string.Empty,
+                        ProductWarranty = selectedOffer.WarrantyRaw ?? string.Empty,
+                        ProductDeliveryType = string.Empty,
+                        IsViravin = false,
+                        IsNoCompetitor = false,
+                        ProductPrice = purchasePrice,
+                        BuyPrice = purchasePrice,
+                        PriceWithDiscount = selectedOffer.PriceWithDiscount > 0
+                            ? selectedOffer.PriceWithDiscount
+                            : (decimal?)null,
+                        ProductLink = selectedOffer.Link,
+                        IsInBox = selectedOffer.IsInBox,
+                        CanGetBox = selectedOffer.CanGetBox,
+                        LastCrawledAtUtc = selectedOffer.LastCrawledAtUtc
+                    };
+
+                    allPrices[shop] = priceModel;
+                    _logger.Debug("{Method}: {Shop}: Found price {Price} on {Link} (new schema, no color filter).",
+                        GetThis(), shop, purchasePrice, normalizedLink);
+                }
+                catch (Exception ex)
+                {
+                    var msg = ex.Message;
+                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+                        msg += $", Inner: {ex.InnerException.Message}";
+
+                    _logger.Error("{Method}: Error while processing shop {Shop} (new schema). {Message}", GetThis(), shop, msg);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+                msg += $", Inner: {ex.InnerException.Message}";
+
+            _logger.Error("{Method}: {Message}", GetThis(), msg);
+        }
+
+        return allPrices;
+    }
+
+    /// <summary>
+    /// Select the purchase price from a SupplierOfferDto, applying shop-specific logic.
+    /// GooshiOnline: always use base Price (ignore discount).
+    /// Others: prefer PriceWithDiscount if available.
+    /// </summary>
+    private static long SelectOfferPrice(SupplierOfferDto offer, ShopEnum shop)
+    {
+        if (shop == ShopEnum.GooshiOnline)
+        {
+            return offer.Price > 0 ? (long)offer.Price : 0;
+        }
+
+        if (offer.PriceWithDiscount.HasValue && offer.PriceWithDiscount.Value > 0)
+        {
+            return (long)offer.PriceWithDiscount.Value;
+        }
+
+        return offer.Price > 0 ? (long)offer.Price : 0;
     }
 
     /// <summary>

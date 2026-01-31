@@ -31,6 +31,13 @@ namespace Domains.Models.Calculator
         /// Returns true if running in QA mode.
         /// </summary>
         public bool IsQaMode => string.Equals(RunMode, "QA", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// When true, uses exact color matching (case-insensitive) instead of substring/alias matching.
+        /// This trusts the user's explicit color mapping in the Google Sheet.
+        /// Default: true (exact matching enabled).
+        /// </summary>
+        public bool TrustSheetColorMapping { get; set; } = true;
     }
     #endregion
 

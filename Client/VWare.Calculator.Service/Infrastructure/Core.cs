@@ -1235,6 +1235,44 @@ public class Core : BaseClass
             List<SnappShopExcelModel> excelList = new();
             var fetchedSnapshotUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+            // === INVENTORY RESET BEFORE UPDATE ===
+            // Reset all product inventory to 0 before updating active products.
+            // This ensures products removed from the sheet or without supplier prices
+            // are not left available for purchase with outdated prices.
+            if (!_settings.IsQaMode && _settings.Calculator.SnappShop.ResetStockBeforeRun)
+            {
+                _logger.Warning("{Method}: === INVENTORY RESET PHASE ===", GetThis());
+                _logger.Warning("{Method}: Resetting all product inventory to 0...", GetThis());
+                Console.WriteLine("Resetting all product inventory to 0...");
+
+                var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
+                var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
+
+                if (resetOk)
+                {
+                    _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount})", GetThis(), resetCount, disabledCount);
+                    Console.WriteLine($"Reset inventory for {resetCount} products (disabled: {disabledCount})");
+                }
+                else
+                {
+                    _logger.Error("{Method}: Failed to reset inventory! Aborting to prevent stale data.", GetThis());
+                    Console.WriteLine("ERROR: Failed to reset inventory!");
+                    return false;  // Abort the run to prevent inconsistent state
+                }
+
+                _logger.Warning("{Method}: === END INVENTORY RESET ===", GetThis());
+            }
+            else if (_settings.IsQaMode)
+            {
+                _logger.Warning("{Method}: QA MODE - Skipping inventory reset", GetThis());
+                Console.WriteLine("QA MODE: Skipping inventory reset");
+            }
+            else
+            {
+                _logger.Warning("{Method}: Inventory reset is DISABLED (ResetStockBeforeRun=false)", GetThis());
+            }
+            // === END INVENTORY RESET ===
+
             foreach (var data in filteredValues)
             {
                 var rowWatch = Stopwatch.StartNew();
@@ -1430,7 +1468,7 @@ public class Core : BaseClass
                     var productBox = productListForBox?
                         .FirstOrDefault(q =>
                             q.IsInBox &&
-                            q.Color == color &&
+                            string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase) &&
                             q.Seller.Trim() != _settings.ViravinNameInSnappShop);
 
                     // ==== FIX RC1: NoProductBox fallback to FloorPrice ====
@@ -1580,7 +1618,7 @@ public class Core : BaseClass
                             snpPrd = snappShopProducts.FirstOrDefault(q =>
                                 !string.IsNullOrWhiteSpace(q.Link) &&
                                 q.Link!.Contains(link.Replace("?nip", ""), StringComparison.OrdinalIgnoreCase) &&
-                                q.Color == color);
+                                string.Equals(q.Color?.Trim(), color?.Trim(), StringComparison.OrdinalIgnoreCase));
                         }
 
                         // Fallback 2: Try by ProductNumber + color (extracted from link)
@@ -2296,7 +2334,7 @@ public class Core : BaseClass
         var snpPrd = dbContext.SnappShopProducts.FirstOrDefault(q =>
             !string.IsNullOrWhiteSpace(q.Link) &&
             NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase) &&
-            q.Color == color);
+            string.Equals(q.Color, color, StringComparison.OrdinalIgnoreCase));
 
         if (snpPrd != null)
         {
@@ -2564,18 +2602,31 @@ public class Core : BaseClass
 
             List<string> errList = new();
             int batchSize = 50;
+            int delayBetweenBatchesMs = 3000;
+            int maxRetries = 5;
 
             for (int index = 0; index < productUpdateList.Count; index += batchSize)
             {
                 var puList = productUpdateList.Skip(index).Take(batchSize).ToList();
                 updateList.Products = puList;
 
-                var updateResult = await productService.ProductChangeStockAsync(
-                    token, shopCode, updateList, _settings.Calculator.SnappShop.UserAgent);
+                int batchNumber = (index / batchSize) + 1;
+                bool batchSuccess = false;
 
-                if (updateResult != null)
+                for (int attempt = 0; attempt <= maxRetries; attempt++)
                 {
-                    if (updateResult.IsSuccess)
+                    if (attempt > 0)
+                    {
+                        int backoffMs = delayBetweenBatchesMs * (int)Math.Pow(2, attempt);
+                        _logger.Warning("Retrying batch #{Batch} (attempt {Attempt}/{MaxRetries}), waiting {Delay}ms...",
+                            batchNumber, attempt, maxRetries, backoffMs);
+                        await Task.Delay(backoffMs);
+                    }
+
+                    var updateResult = await productService.ProductChangeStockAsync(
+                        token, shopCode, updateList, _settings.Calculator.SnappShop.UserAgent);
+
+                    if (updateResult != null && updateResult.IsSuccess)
                     {
                         foreach (var product in updateResult.Value)
                         {
@@ -2589,20 +2640,36 @@ public class Core : BaseClass
                                     msg);
                             }
                         }
+                        batchSuccess = true;
+                        break;
                     }
-                    else
+
+                    // Check if rate limited
+                    var errMsg = updateResult != null ? GetAllResultErrorMessages(updateResult.Errors) : "";
+                    bool isRateLimited = errMsg.Contains("RateLimit");
+
+                    if (!isRateLimited || attempt == maxRetries)
                     {
-                        var msg = $"{GetThis()}: {GetAllResultErrorMessages(updateResult.Errors)}";
-                        errList.Add(msg);
+                        // Non-rate-limit error or exhausted retries
+                        if (updateResult != null)
+                        {
+                            errList.Add($"{GetThis()}: {errMsg}");
+                        }
+                        else
+                        {
+                            errList.Add($"{GetThis()}: Error in ProductChangeStockAsync!");
+                        }
+                        break;
                     }
-                }
-                else
-                {
-                    var msg = $"{GetThis()}: Error in ProductChangeStockAsync!";
-                    errList.Add(msg);
                 }
 
-                Console.WriteLine($"Set Stock for Products in batch #{(index / batchSize) + 1}");
+                Console.WriteLine($"Set Stock for Products in batch #{batchNumber}{(!batchSuccess ? " [FAILED]" : "")}");
+
+                // Throttle between batches to prevent rate limiting
+                if (index + batchSize < productUpdateList.Count)
+                {
+                    await Task.Delay(delayBetweenBatchesMs);
+                }
             }
 
             if (errList.Count > 0)

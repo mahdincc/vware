@@ -296,10 +296,22 @@ public class ProductService : SnappShopServiceBase
                     errors.Insert(0, errorData.Message);
                     result.WithErrors(errors);
                     break;
+                case System.Net.HttpStatusCode.TooManyRequests:
+                    result.WithErrors(new List<string> { $"RateLimit: {responseBody}" });
+                    Serilog.Log.Warning($"{GetThis()}: Rate limited (429) - {responseBody}");
+                    break;
                 case System.Net.HttpStatusCode.Forbidden:
                 default:
-                    result.WithErrors(new List<string> { "Problem or Forbidden!" });
-                    Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    if (responseBody.Contains("211011"))
+                    {
+                        result.WithErrors(new List<string> { $"RateLimit: {responseBody}" });
+                        Serilog.Log.Warning($"{GetThis()}: Rate limited (211011) - {responseBody}");
+                    }
+                    else
+                    {
+                        result.WithErrors(new List<string> { "Problem or Forbidden!" });
+                        Serilog.Log.Error($"{GetThis()}: {responseBody}");
+                    }
                     break;
             }
         }

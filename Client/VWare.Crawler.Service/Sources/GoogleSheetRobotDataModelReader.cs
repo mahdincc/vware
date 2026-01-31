@@ -26,7 +26,11 @@ namespace VWare.Crawler.Service.Sources
         private static readonly Dictionary<string, Shop> SupplierAliases =
             new(StringComparer.OrdinalIgnoreCase)
             {
-                { NormalizeSupplierKey("140 Mobile"), Shop.Mobile140 }
+                { NormalizeSupplierKey("140 Mobile"), Shop.Mobile140 },
+                { NormalizeSupplierKey("19kala"), Shop.NineteenKala },
+                { NormalizeSupplierKey("19kala.com"), Shop.NineteenKala },
+                { NormalizeSupplierKey("zitro"), Shop.Zitro },
+                { NormalizeSupplierKey("zitro.ir"), Shop.Zitro }
             };
 
         private static readonly HashSet<Shop> NonSupplierShops = new()

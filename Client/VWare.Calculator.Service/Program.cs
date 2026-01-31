@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Serilog;
 using VWare.Calculator.Service.Cache;
+using VWare.Calculator.Service.Configuration;
 using VWare.Calculator.Service.Helper;
 using VWare.Calculator.Service.Infrastructure;
 using VWare.Calculator.Service.Infrastructure.Qa;
@@ -56,6 +57,7 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<CacheService>();
                         services.AddSingleton(typeof(GoogleSheetsHelper));
                         services.Configure<SettingsModel>(context.Configuration.GetSection("Settings"));
+                        services.Configure<CalculatorFeatureFlags>(context.Configuration.GetSection(CalculatorFeatureFlags.SectionName));
 
                         // AppClock: Central time service for Tehran business timezone
                         services.Configure<AppClockOptions>(context.Configuration.GetSection("AppClock"));
@@ -64,6 +66,8 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<GoogleSheet>();
                         services.AddSingleton<Core>();
                         //services.AddScoped<Core>();
+                        services.AddSingleton<SupplierOfferReader>();
+                        services.AddSingleton<CalculatorRunTracker>();
                         services.AddSingleton<Price>();
                         services.AddSingleton<Excel>();
                         services.AddSingleton<DbService>();

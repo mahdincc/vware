@@ -241,7 +241,7 @@ public sealed record VerifiedProductMapping
             Shop.Mobile140 => @"mobile140\.com/product-single/([^/?\s]+)",
             Shop.GooshiOnline => @"gooshi\.online/([^/?\s]+)$",
             Shop.Farnaa => @"farnaa\.com/product/\d+/[^/]+/([^/?\s]+)",
-            Shop.TechnoLife => @"technolife\.ir/product/([^/?\s]+)",
+            Shop.TechnoLife => @"technolife\.(?:com|ir)/product-(\d+/[^/?\s]+)",
             Shop.Kalamik => @"kalamik\.com/product/\d+/([^/?\s]+)",
             Shop.Digikala => @"digikala\.com/product/(dkp-[^/?\s]+)",
             _ => null

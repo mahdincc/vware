@@ -19,7 +19,7 @@ public sealed class TrainedLinkMatcher : ILinkMatcher
         [Shop.Mobile140] = "https://mobile140.com/product-single/",
         [Shop.GooshiOnline] = "https://gooshi.online/",
         [Shop.Farnaa] = "https://farnaa.com/product/",
-        [Shop.TechnoLife] = "https://technolife.ir/product/",
+        [Shop.TechnoLife] = "https://www.technolife.com/product-",
         [Shop.Kalamik] = "https://kalamik.com/product/",
         [Shop.Digikala] = "https://digikala.com/product/"
     };
