@@ -29,11 +29,18 @@ The content below is based on the available code and the Persian “Tapsi shop w
     - e.g. **Reserve**, **Release**, **Decrease**, **Increase**.
     - This is used to understand whether stock should be reduced, restored, or otherwise adjusted.
 
-Webhook handling is not implemented in **Viravin.TapsiShop.Service** yet; the document is kept here for future implementation of an HTTP endpoint that:
+Webhook handling is implemented in `TapsiWebhookListener` (`Services/TapsiWebhookListener.cs`):
 
-- Validates `TapsiShop.Hub.Webhook-Authorization`.
+- Listens on a configurable HTTP prefix (default `http://+:5090/tapsi/webhook/`).
+- Validates `TapsiShop.Hub.Webhook-Authorization` against the configured token.
 - Parses `orderDetail` and `items[]`.
-- Applies inventory changes in V-Ware DB / Google Sheet according to `InventoryChangeTypeEnum`.
+- Deduplicates requests via `requestId` with a configurable TTL.
+- Responds with `{ "succeed": true }` per Tapsi specification.
+- Enable via `TapsiWebhookOptions.Enabled = true` in config.
+
+**DTO models** for the full webhook payload are in `Models/TapsiShop/TapsiWebhookModels.cs`:
+- `TapsiWebhookRequest`, `WebhookOrderDetail`, `WebhookOrderItem`
+- `InventoryChangeType` enum: `DeductedDueToPurchase = 1`, `AddedDueToCancellation = 2`
 
 ---
 
@@ -87,7 +94,7 @@ Code reference:
   - The refreshed token from `/refresh-token` should be stored in a secure store or configuration provider (e.g. user secrets, Key Vault, or a local encrypted file) and reused on restart.
   - Direct editing of `appsettings.json` to paste tokens by hand should be avoided in production.
 
-Currently, the implementation keeps the new token **only in memory** (no file write-back). This is acceptable for development, but future work should add a safe persistence mechanism.
+Token persistence is handled by `FileTapsiTokenStore` (`ITapsiTokenStore` implementation). The refreshed token is saved to a local JSON file and reloaded on restart, so the bootstrap token in `appsettings.json` is only used on the very first run.
 
 ---
 
@@ -322,4 +329,85 @@ At a high level, the intended flow for Tapsi price updates is:
 5. Send batches via `PUT /web/hub/vendors/v1/products`.
 6. Log per-SKU calculations and per-batch results using Serilog.
 
-Subsequent steps in the implementation will wire this flow into `Worker.StartAsync` and related helpers without modifying other projects.
+This flow is fully wired into `Worker.StartAsync` and the auto-update loop in `Program.cs`.
+
+---
+
+## 9. Courier verification endpoints
+
+These endpoints allow the vendor to verify courier identity before handing over packages.
+DTO models are in `Models/TapsiShop/TapsiCourierModels.cs`.
+
+### 9.1. Get courier info
+
+- **URL**: `GET /Web/Hub/vendors/v1/courier/{pickupCode}`
+- **Headers**: `TapsiShop.Hub.Authorization: {token}`
+- **Response**: `CourierInfoResponse` with courier name, phone, national code, and shipment details.
+
+### 9.2. Review courier (approve/reject)
+
+- **URL**: `POST /Web/Hub/vendors/v1/review-courier`
+- **Headers**: `TapsiShop.Hub.Authorization: {token}`
+- **Request body**: `CourierReviewRequest`
+  - `pickupCode` (string)
+  - `isAcceptableCourier` (bool)
+  - `includeShippingBundleProductDetails` (bool)
+- **Response**: Same `CourierInfoResponse` with shipment product details if requested.
+
+> **Status**: Not yet implemented in the service. DTOs are ready for integration.
+
+---
+
+## 10. Product cloning endpoint (wants-sell-too)
+
+Used by **TapsiShop.ItemCreator** to clone catalog products into the vendor's store.
+
+- **URL**: `POST https://vendorgw.tapsi.shop/Web/Catalog/vendors/wants-sell-too`
+- **Headers**:
+  - `authorization: Bearer {JWT}`
+  - `client-name: vendor.dartil.com`
+  - `client-version: 0.1.0`
+- **Request body**:
+
+```json
+{
+  "items": [
+    {
+      "sourceSimpleProductId": "1422897593126854656",
+      "originalPrice": 300000000,
+      "finalPrice": 300000000,
+      "onHandQty": 1,
+      "preparationTimeOnHourlyBasis": 59,
+      "newMultiplicationEffectiveAttributesValues": {},
+      "clientProductId": ""
+    }
+  ]
+}
+```
+
+- **Response**:
+
+```json
+{
+  "data": {
+    "failedToCloneProductsIdList": [],
+    "successfullyCloneProductsIdList": ["1468634112291631104"],
+    "exceptionsMessages": ""
+  },
+  "success": true,
+  "messages": []
+}
+```
+
+Note: This endpoint uses standard `Bearer` JWT auth (from the Seller Panel login flow), **not** the `TapsiShop.Hub.Authorization` header used by the Hub API.
+
+---
+
+## 11. Vendor information endpoint
+
+- **URL**: `GET /Web/Hub/vendors/v1/vendor-information`
+- **Headers**: `TapsiShop.Hub.Authorization: {token}`
+- **Response**: `VendorInfoResponse` with vendor id, name, store name, active status.
+- **Purpose**: Health check / token validation before bulk operations.
+
+> **Status**: DTO ready in `Models/TapsiShop/TapsiCourierModels.cs`. Not yet called by any service method.

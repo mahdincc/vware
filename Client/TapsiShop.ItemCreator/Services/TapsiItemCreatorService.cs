@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using TapsiShop.ItemCreator.Models;
 
 namespace TapsiShop.ItemCreator.Services
@@ -13,15 +14,18 @@ namespace TapsiShop.ItemCreator.Services
         private readonly TapsiTapsiApiClient _apiClient;
         private readonly ILogger<TapsiItemCreatorService> _logger;
         private readonly ICreatedItemsStore _createdItemsStore;
+        private readonly decimal _markupMultiplier;
 
         public TapsiItemCreatorService(
             TapsiTapsiApiClient apiClient,
             ILogger<TapsiItemCreatorService> logger,
-            ICreatedItemsStore createdItemsStore)
+            ICreatedItemsStore createdItemsStore,
+            IOptions<TapsiShopOptions> options)
         {
             _apiClient = apiClient;
             _logger = logger;
             _createdItemsStore = createdItemsStore;
+            _markupMultiplier = 1m + (options.Value.MarkupPercent / 100m);
         }
 
         public async Task<bool> CreateAsync(
@@ -51,7 +55,7 @@ namespace TapsiShop.ItemCreator.Services
             foreach (var source in sourceList)
             {
                 var baseFinalPriceToman = (decimal)source.BaseFinalPrice;
-                var priceWithMarkupToman = baseFinalPriceToman * 1.3m;
+                var priceWithMarkupToman = baseFinalPriceToman * _markupMultiplier;
                 var priceWithMarkupRialRaw = priceWithMarkupToman * 10m;
                 var priceWithMarkupRial = RoundDownTo10((long)Math.Floor(priceWithMarkupRialRaw));
                 var finalPriceTomanRounded = priceWithMarkupRial / 10m;

@@ -50,5 +50,12 @@ namespace TapsiShop.ItemCreator.Models
 
         [Range(1, int.MaxValue, ErrorMessage = "MaxStorePages must be greater than zero.")]
         public int MaxStorePages { get; set; } = 50;
+
+        /// <summary>
+        /// Markup percentage applied to base price when creating items.
+        /// For example, 30 means a 30% markup (multiplier of 1.3).
+        /// </summary>
+        [Range(0, 1000, ErrorMessage = "MarkupPercent must be between 0 and 1000.")]
+        public decimal MarkupPercent { get; set; } = 30m;
     }
 }

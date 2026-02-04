@@ -1,14 +1,9 @@
-﻿using Crawler.Core;
-using Crawler.Creators;
-using Crawler.Provider;
-using Domains.Enums;
-using Domains.Models.Crawler;
+﻿using Domains.Enums;
 using Domains.ViewModels;
 using Domains.ViewModels.TapsiShop;
 using GiliX.Common;
 using Google.Apis.Sheets.v4;
 using Microsoft.Extensions.Options;
-using OpenQA.Selenium.Chrome;
 using Serilog;
 using Serilog.Context;
 using System.Globalization;
@@ -53,37 +48,6 @@ namespace Viravin.TapsiShop.Service
         private readonly ITapsiQaSink _qaSink;
         private readonly IRunLock _runLock;
 
-        private ChromeDriver Driver
-        {
-            get
-            {
-                var chromeOption = new ChromeOptions();
-                if (!_settings.ShowChrome)
-                {
-                    chromeOption.AddArguments("headless");
-                }
-                chromeOption.PageLoadStrategy = OpenQA.Selenium.PageLoadStrategy.Default;
-                chromeOption.PlatformName = "windows";
-                chromeOption.BrowserVersion = "stable";
-                //chromeOption.BinaryLocation = "D:\\TestProjects\\chrome-headless-shell-win64\\chrome-headless-shell.exe";
-                //chromeOption.AddArguments("headless");
-                chromeOption.AddArguments(new List<string>() { "no-sandbox", "disable-gpu" });
-                chromeOption.AddArguments("disable-infobars");
-                chromeOption.AddExcludedArgument("enable-automation");
-                chromeOption.AddAdditionalChromeOption("useAutomationExtension", false);
-                chromeOption.Proxy = null;
-                chromeOption.AddArguments("--disable-logging");
-                chromeOption.AddArguments("--silent");
-                chromeOption.AddArguments("--log-level=3");
-
-                var chromeService = ChromeDriverService.CreateDefaultService();
-                chromeService.EnableVerboseLogging = false;
-                chromeService.DisableBuildCheck = false;
-                chromeService.SuppressInitialDiagnosticInformation = true;
-                chromeService.HideCommandPromptWindow = true;
-                return new ChromeDriver(chromeService, chromeOption);
-            }
-        }
         #endregion
 
         #region Constructor
@@ -1117,133 +1081,9 @@ namespace Viravin.TapsiShop.Service
             return 0;
         }
 
-        private async Task<long> GetDataOldAsync(ChromeDriver driver, string url, string color)
-        {
-            long result = 0;
-            try
-            {
-                ShopCreator? shopCreator = new SnappShopCreator()
-                {
-                    IsActive = true,
-                    Options = new CrawlerOptions
-                    {
-                        Delay = _settings.TaskDelay,
-                        Method = CrawlerMethod.Api,
-                        RepeatCount = 3,
-                        ShowChrome = _settings.ShowChrome
-                    }
-                };
+        // Legacy GetDataOldAsync (ChromeDriver-based scraping) removed — unused after migration to API-based pricing.
 
-                if (shopCreator == null)
-                    return 0;
-
-                Shop shop = new Shop();
-                List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(url);
-                var product = productList?.FirstOrDefault(q => q.IsInBox && q.Color.Trim().Equals(color, StringComparison.OrdinalIgnoreCase));
-                if (product != null)
-                {
-                    _logger.Information($"GetDataAsync => Price:{product.Price} | DiscountPercent:{product.PriceDiscountPercent}% | With Discount: {product.PriceWithDiscount} | Url: {url}");
-                    if (product.PriceDiscountPercent > 0)
-                    {
-                        return product.PriceWithDiscount;
-                    }
-
-                    return product.Price;
-                }
-            }
-            catch (Exception ex)
-            {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                _logger.Error("GetDataAsync: " + msg);
-            }
-            return result;
-        }
-
-        private async Task<bool> FillingCacheAsync(List<List<object>> filteredValues)
-        {
-            bool result = false;
-
-            _logger.Information("Tapsi Worker: FillingCacheAsync started. FilteredRowCount={Count}", filteredValues?.Count ?? 0);
-
-            try
-            {
-                if (filteredValues == null || filteredValues.Count == 0)
-                {
-                    return true;
-                }
-
-                var linkList = filteredValues
-                    .Select(row => row[_settings.SnappshopLinkColumn])
-                    .Where(cell => cell != null &&
-                                   !string.IsNullOrWhiteSpace(cell.ToString()) &&
-                                   !cell.ToString().Trim().Equals("#N/A", StringComparison.OrdinalIgnoreCase))
-                    .Distinct()
-                    .ToList();
-
-                ShopCreator? shopCreator = new SnappShopCreator()
-                {
-                    IsActive = true,
-                    Options = new CrawlerOptions
-                    {
-                        Delay = _settings.TaskDelay,
-                        Method = CrawlerMethod.Api,
-                        RepeatCount = 3,
-                        ShowChrome = _settings.ShowChrome
-                    }
-                };
-
-                if (shopCreator == null)
-                    return false;
-
-                int batchSize = _settings.BatchSizeForRunTasks > 0 ? _settings.BatchSizeForRunTasks : 10;
-
-                int index = 0;
-                int totalTasks = linkList.Count;
-                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-                for (int i = 0; i < linkList.Count; i += batchSize)
-                {
-                    var lastValues = linkList.Skip(i).Take(batchSize).ToList();
-                    var tasks = new List<Task>();
-
-                    var linkBatchList = lastValues.Skip(i).Take(batchSize).ToList();
-                    var batchNumber = i / batchSize + 1;
-                    var batchStopwatch = System.Diagnostics.Stopwatch.StartNew();
-                    _logger.Information(
-                        "Tapsi Worker: Cache batch {BatchNumber} starting with {BatchSize} links.",
-                        batchNumber,
-                        linkBatchList.Count);
-                    foreach (var link in linkBatchList)
-                    {
-                        var url = link.ToString().Trim();
-                        tasks.Add(Task.Run(() => GetAllShopDataAsync(shopCreator, url)));
-                    }
-                    await Task.WhenAll(tasks);
-                    batchStopwatch.Stop();
-                    _logger.Information(
-                        "Tapsi Worker: Cache batch {BatchNumber} completed in {BatchDurationMs} ms.",
-                        batchNumber,
-                        batchStopwatch.Elapsed.TotalMilliseconds);
-                    index += linkBatchList.Count();
-                }
-                stopwatch.Stop();
-                _logger.Information(
-                    "Tapsi Worker: FillingCacheAsync completed. DurationMs={DurationMs}.",
-                    stopwatch.Elapsed.TotalMilliseconds);
-                result = true;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Tapsi Worker: FillingCacheAsync failed.");
-                result = false;
-            }
-
-            return result;
-        }
+        // Legacy FillingCacheAsync (SnappShop scraping) removed — unused after migration to API-based pricing.
 
         private async Task<(TapsiUpdateResponse Parsed, Dictionary<ReturnType, List<string>> Messages, bool RequestSucceeded, HttpStatusCode StatusCode)> UpdateProductAsync(
             TapsiProductViewModel tapsiProduct,
@@ -1708,22 +1548,7 @@ namespace Viravin.TapsiShop.Service
             }
         }
 
-        private async Task GetAllShopDataAsync(ShopCreator shopCreator, string link)
-        {
-            try
-            {
-                _logger.Information("Tapsi Worker: Caching SnappShop data for link {Link}", link);
-                if (_cache.Get<List<ProductShopViewModel>>(link) == null)
-                {
-                    List<ProductShopViewModel> productList = await shopCreator.GetDataAsync(link);
-                    _cache.Set<List<ProductShopViewModel>>(link, productList, DateTimeOffset.UtcNow.AddHours(2));
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Tapsi Worker: Failed to cache SnappShop data for link {Link}", link);
-            }
-        }
+        // Legacy GetAllShopDataAsync (SnappShop cache fill) removed — unused after migration to API-based pricing.
 
     }
 }
