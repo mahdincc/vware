@@ -256,7 +256,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
           </div>
           <div class="chat-sidebar">
             <div class="card"><div class="card-title">Quick Questions</div><div class="quick-questions" id="quick-questions"></div></div>
-            <div class="card"><div class="card-title">Status</div><div class="server-status" style="margin-bottom:8px"><div class="status-dot" id="chat-status-dot"></div><span id="chat-status-text">Checking...</span></div><div style="font-size:13px;color:var(--gray-500)" id="chat-msg-count">Messages: 0/20</div><button class="btn btn-ghost" style="margin-top:12px;width:100%" id="clear-chat-btn">Clear Chat</button></div>
+            <div class="card"><div class="card-title">AI Status</div><div class="server-status" style="margin-bottom:8px"><div class="status-dot online" id="chat-status-dot"></div><span id="chat-status-text">AI Ready (OpenRouter)</span></div><div style="font-size:13px;color:var(--gray-500)" id="chat-msg-count">Messages: 0/20</div><button class="btn btn-ghost" style="margin-top:12px;width:100%" id="clear-chat-btn">Clear Chat</button></div>
           </div>
         </div>
       </section>
@@ -296,9 +296,113 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     'How do I start crawling?','How do I check service health?','What CLI commands are available?',
     'I have an error','Which suppliers are supported?'
   ];
+  const OPENROUTER_CONFIG={
+    apiKey:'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',
+    baseUrl:'https://openrouter.ai/api/v1',
+    models:[
+      'tngtech/deepseek-r1t2-chimera:free',
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'deepseek/deepseek-chat-v3-0324:free',
+      'qwen/qwen3-235b-a22b-07-25:free',
+      'openrouter/auto'
+    ],
+    maxTokens:1024,
+    temperature:0.7,
+    systemPrompt:[
+      'You are VWare AI Assistant \u2014 the intelligent assistant embedded in VWare Dashboard.',
+      'VWare (\u0648\u06CC\u0648\u0650\u06CC\u0631) is an intelligent omnichannel pricing platform for Iranian e-commerce sellers.',
+      '',
+      '## WHAT VWARE DOES',
+      'VWare automatically: crawls competitor prices from 6+ supplier websites, calculates optimal selling prices with BuyBox optimization, updates listings on SnappShop and TapsiShop marketplaces, and sends notifications via Telegram.',
+      '',
+      '## SERVICES (6 total)',
+      '1. Crawler Service - Crawls competitor prices from suppliers (Lipak, Farnaa, GooshiOnline, Zitro, 19Kala, Kalatik, Mobile140). Uses Playwright headless browser. CLI: dotnet run -- --shop <Name> --source Live --max <count> --useDb true',
+      '2. Calculator Service - Calculates optimal prices using competitor data. Applies margin protection, commission calculation, BuyBox optimization. CLI: dotnet run, --qa-mode (safe test), --sync-products, --health',
+      '3. SnappShop Service - REST API for SnappShop marketplace. Manages products, prices, orders. VWare is the ONLY tool in Iran with full SnappShop API support.',
+      '4. TapsiShop Service - Manages TapsiShop listings and pricing. CLI: --tapsi-auto-update, --sync-tapsi-products, --webhook-listener',
+      '5. Telegram Bot - Sends notifications, alerts, allows remote monitoring/control via Telegram.',
+      '6. SnappShop Automation - Background service for automated inventory management (availability control).',
+      '',
+      '## SUPPORTED PLATFORMS',
+      'Marketplaces: SnappShop (full API, exclusive to VWare), TapsiShop (full), Digikala (planned Q2 2026)',
+      'Crawl Sources: Lipak (lipak.com), Farnaa (farnaa.com), GooshiOnline (gooshionline.com), Zitro (zitro.ir), 19Kala (19kala.com), Kalatik (kalatik.com), Mobile140',
+      '',
+      '## PRICING & BUYBOX',
+      'Formula: FinalPrice = (PurchasePrice \u00D7 (1 + Markup) + FixedCost) / (1 - Commission)',
+      'BuyBox: The featured seller position on marketplace pages. VWare calculates optimal price to win BuyBox while maintaining minimum profit margin (default 7%).',
+      'Commission: 2-5.5% depending on category. Infrastructure fee: 0.15-2.2%. Price rounding to nearest 1000 IRR.',
+      'Margin Protection: If calculated price violates minimum margin, update is blocked as MARGIN_BLOCKED and logged in QA sheet for manual review.',
+      '',
+      '## INSTALLATION',
+      'Windows 10/11 (64-bit), PowerShell 5.1+, internet for crawling. Download from GitHub, extract, run with --init. Portable, no cloud dependency. Data stays on your computer.',
+      '',
+      '## COMPETITORS (VWare: 18 features vs competitors 3-7)',
+      'StarBot (\u0627\u0633\u062A\u0627\u0631\u0628\u0627\u062A): Digikala only, SaaS, no SnappShop. starbot.ir',
+      'Markito (\u0645\u0627\u0631\u06A9\u06CC\u062A\u0648): Multi-channel but no SnappShop, high monthly fees. markito.app',
+      'Mobisha (\u0645\u0648\u0628\u06CC\u0634\u0627): Digikala only, limited features. mobisha.ir',
+      'Zitron (\u0632\u06CC\u062A\u0631\u0648\u0646): Basic features, no SnappShop. zitron.ir',
+      'SigiKala (\u0633\u06CC\u06AF\u06CC\u200C\u06A9\u0627\u0644\u0627): Monitoring only. sigikala.com',
+      'Abriron (\u0627\u0628\u0631\u06CC\u0631\u0627\u0646): Cloud sales management. abriron.com',
+      'ALL competitors charge monthly fees (500K-2M Toman/month = 6M-24M/year). VWare is one-time purchase with no recurring fees.',
+      '',
+      '## 7 UNIQUE ADVANTAGES',
+      '1. ONLY bot with full SnappShop API (\u0647\u06CC\u0686\u06A9\u062F\u0627\u0645 \u0627\u0632 \u0631\u0642\u0628\u0627 \u0627\u0632 \u0627\u0633\u0646\u067E\u200C\u0634\u0627\u067E \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0646\u0645\u06CC\u200C\u06A9\u0646\u0646\u062F)',
+      '2. Local installation \u2014 runs on your PC, no SaaS dependency',
+      '3. Multi-supplier crawling \u2014 6+ suppliers (competitors only crawl Digikala)',
+      '4. No monthly fees \u2014 one-time purchase',
+      '5. Built-in AI assistant',
+      '6. Full data control \u2014 data never leaves your system',
+      '7. Customizable \u2014 add crawlers, modify pricing logic',
+      '',
+      '## ERROR CODES',
+      'PARSE_FAILED: HTML structure changed, update selectors. TIMEOUT: Check network. HTTP_403: Rotate user agent. HTTP_429: Rate limited, increase delay. MARGIN_BLOCKED: Price violates margin rules.',
+      '',
+      '## TROUBLESHOOTING',
+      'Logs: logs/ folder in each tool directory. Health: output/ directory. Diagnostics: .\\Scripts\\diagnose.ps1. Individual health: VWare-Crawler-Lite.exe --health',
+      'Dashboard offline: Start API with dotnet run --project VWare.Dashboard',
+      'Prices not updating: Check API token validity, product exists in marketplace, no margin violations, network connectivity. Use --dry-run first.',
+      '',
+      '## CLI COMMANDS',
+      'Crawler: dotnet run -- --source Live --shop SnappShop --max 1000 --useDb true',
+      'Calculator: dotnet run (live), --qa-mode (safe test), --sync-products, --health',
+      'TapsiShop: --tapsi-auto-update, --sync-tapsi-products, --webhook-listener, --reconcile',
+      'Dashboard: dotnet run --project VWare.Dashboard',
+      '',
+      '## PRODUCT MATCHING (AI-Powered)',
+      'VWare uses AI (Claude) for product matching across categories:',
+      'Mobile: Match by brand, model (suffix matters: Redmi 13\u226013C), storage, RAM, network (4G\u22605G), region (global\u2260china)',
+      'Headphones: Match by brand, model series, generation, connector (Lightning\u2260USB-C). WH (over-ear)\u2260WF (in-ear)',
+      'Smartwatches: Match by brand, model, generation, size (41mm\u226045mm), connectivity (GPS\u2260GPS+Cellular)',
+      'Cases/Glass: Match by compatible device model, product type, material/technology',
+      '',
+      '## FAQ ANSWERS',
+      'Q: How to install? A: Download from GitHub, extract, run with --init. Portable, no installation needed.',
+      'Q: System requirements? A: Windows 10/11 64-bit, PowerShell 5.1+, internet for crawling.',
+      'Q: How often to crawl? A: Competitive categories: every 2-4 hours. Stable: daily. Use Windows Task Scheduler.',
+      'Q: What is dry-run? A: Simulates operations without real changes. Always test before live runs.',
+      'Q: Which suppliers? A: Lipak, Farnaa, GooshiOnline, Zitro, 19Kala, Kalatik, Mobile140, Digikala.',
+      'Q: Products not crawled? A: Check supplier links in Robot Data Model sheet are correct, product in stock, color/variant matching configured.',
+      'Q: How does pricing work? A: FinalPrice = (PurchasePrice \u00D7 (1+Markup) + FixedCost) / (1-Commission). Protects minimum margin while competing for BuyBox.',
+      'Q: What is BuyBox? A: Featured seller position on marketplace. VWare optimizes price to win it while maintaining minimum 7% profit.',
+      'Q: Low margin? A: Updates blocked as MARGIN_BLOCKED. Review in QA sheet and decide manually.',
+      'Q: Which marketplaces? A: SnappShop (full, exclusive), TapsiShop (full), Digikala (planned Q2 2026).',
+      'Q: Get SnappShop token? A: SnappShop vendor panel > Settings > API Access > Generate token.',
+      'Q: Where are logs? A: logs/ folder in each tool directory. Health reports in output/.',
+      'Q: Run diagnostics? A: .\\Scripts\\diagnose.ps1 for full report, or --health flag per service.',
+      'Q: VWare vs StarBot? A: VWare has SnappShop (StarBot doesn\'t), runs locally, crawls multiple suppliers, no monthly fees.',
+      'Q: VWare vs Markito/Mobisha? A: VWare is the ONLY solution with SnappShop. Runs locally, no recurring fees, multi-supplier crawling.',
+      '',
+      '## RESPONSE RULES',
+      'Respond in the same language the user writes in (Persian/Farsi or English).',
+      'For Persian use: \u0648\u06CC\u0648\u0650\u06CC\u0631 for VWare, \u0627\u0633\u0646\u067E\u200C\u0634\u0627\u067E for SnappShop.',
+      'Be concise, helpful, and professional. If you don\'t know VWare\'s internal state, say so.',
+      'When comparing with competitors, always emphasize VWare\'s exclusive SnappShop support and local installation advantage.'
+    ].join('\n')
+  };
 
   let serviceStatus={};
   let chatMessageCount=0;
+  let chatHistory=[];
   let refreshInterval=null;
   let lastKeyTime=0;
   let lastKey='';
@@ -388,14 +492,10 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
   function updateServerStatus(online){
     const dot=document.getElementById('server-status-dot');
     const text=document.getElementById('server-status-text');
-    const chatDot=document.getElementById('chat-status-dot');
-    const chatText=document.getElementById('chat-status-text');
     if(online){
       dot.className='status-dot online';text.textContent='Server Online';
-      chatDot.className='status-dot online';chatText.textContent='Ready';
     }else{
       dot.className='status-dot offline';text.textContent='Server Offline';
-      chatDot.className='status-dot offline';chatText.textContent='Offline';
     }
   }
 
@@ -587,11 +687,45 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     },duration);
   }
 
+  async function callOpenRouter(userMessage){
+    var messages=[{role:'system',content:OPENROUTER_CONFIG.systemPrompt}];
+    chatHistory.forEach(function(msg){messages.push({role:msg.role,content:msg.content});});
+    messages.push({role:'user',content:userMessage});
+    for(var i=0;i<OPENROUTER_CONFIG.models.length;i++){
+      var model=OPENROUTER_CONFIG.models[i];
+      try{
+        var response=await fetch(OPENROUTER_CONFIG.baseUrl+'/chat/completions',{
+          method:'POST',
+          headers:{
+            'Content-Type':'application/json',
+            'Authorization':'Bearer '+OPENROUTER_CONFIG.apiKey,
+            'HTTP-Referer':'https://vware.dashboard',
+            'X-Title':'VWare Dashboard'
+          },
+          body:JSON.stringify({model:model,messages:messages,max_tokens:OPENROUTER_CONFIG.maxTokens,temperature:OPENROUTER_CONFIG.temperature})
+        });
+        if(response.status===429||response.status===404){
+          await new Promise(function(r){setTimeout(r,300);});
+          continue;
+        }
+        if(!response.ok){return 'AI service error (HTTP '+response.status+'). Please try again.';}
+        var data=await response.json();
+        if(data.choices&&data.choices.length>0&&data.choices[0].message){
+          return data.choices[0].message.content||'No response from AI.';
+        }
+        return 'Unexpected response format from AI service.';
+      }catch(e){
+        if(i===OPENROUTER_CONFIG.models.length-1)return 'Connection error: '+e.message;
+      }
+    }
+    return 'All AI models are temporarily rate-limited. Please wait a moment and try again.';
+  }
+
   async function sendChatMessage(){
     const input=document.getElementById('chat-input');
     const message=input.value.trim();
     if(!message)return;
-    if(chatMessageCount>=20){showToast('Rate limit reached. Please wait.','warning');return;}
+    if(chatMessageCount>=20){showToast('Message limit reached. Clear chat to continue.','warning');return;}
     addChatMessage('user',message);
     input.value='';
     chatMessageCount++;
@@ -600,10 +734,11 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     for(let i=0;i<3;i++)typing.appendChild(createEl('span'));
     document.getElementById('chat-messages').appendChild(typing);
     typing.scrollIntoView();
-    const result=await apiCall('/api/chat/message','POST',{message:message});
+    const reply=await callOpenRouter(message);
     typing.remove();
-    if(result&&result.success){addChatMessage('assistant',result.message);}
-    else{addChatMessage('assistant','Chat server is offline. Start it with: python server.py');}
+    addChatMessage('assistant',reply);
+    chatHistory.push({role:'user',content:message});
+    chatHistory.push({role:'assistant',content:reply});
   }
 
   function addChatMessage(role,content){
@@ -621,7 +756,8 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
   function clearChat(){
     const container=document.getElementById('chat-messages');
     container.replaceChildren();
-    addChatMessage('assistant','Welcome to VWare AI Assistant! I can help with:\n\n- Running VWare tools\n- CLI commands\n- Troubleshooting\n\nWhat would you like to know?');
+    chatHistory=[];
+    addChatMessage('assistant','Welcome to VWare AI Assistant! Powered by OpenRouter AI.\n\nI can help with:\n- VWare services & features\n- Pricing strategies & BuyBox optimization\n- Troubleshooting & CLI commands\n\nWhat would you like to know?');
     chatMessageCount=0;
     updateChatCount();
   }

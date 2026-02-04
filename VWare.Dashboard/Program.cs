@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using VWare.Dashboard.Models;
 using VWare.Dashboard.Services;
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add server-side Blazor and controllers
@@ -17,6 +16,10 @@ builder.Services.AddHttpClient();
 // Bind dashboard options (safe defaults when config is missing)
 builder.Services.Configure<DashboardServiceOptions>(builder.Configuration.GetSection("Dashboard:Services"));
 builder.Services.Configure<DashboardPanelOptions>(builder.Configuration.GetSection("Dashboard:Panels"));
+
+// OpenRouter AI configuration
+builder.Services.Configure<OpenRouterOptions>(builder.Configuration.GetSection(OpenRouterOptions.SectionName));
+builder.Services.AddHttpClient<IOpenRouterClient, OpenRouterClient>();
 
 // Register calculator runner
 builder.Services.AddSingleton<ICalculatorRunner, DummyCalculatorRunner>();

@@ -1,0 +1,330 @@
+/* ============================================
+   VWare Dashboard — Design System
+   ============================================ */
+
+/* --- CSS Variables --- */
+:root {
+    --vw-primary: #0f766e;
+    --vw-primary-dark: #0d5d57;
+    --vw-primary-light: #14b8a6;
+    --vw-primary-50: rgba(15,118,110,.08);
+    --vw-accent: #f59e0b;
+
+    --vw-success: #22c55e;
+    --vw-warning: #f59e0b;
+    --vw-danger: #ef4444;
+    --vw-info: #3b82f6;
+
+    --vw-bg: #f3f4f6;
+    --vw-surface: #ffffff;
+    --vw-surface-alt: #f9fafb;
+    --vw-border: #e5e7eb;
+
+    --vw-text: #111827;
+    --vw-text-secondary: #6b7280;
+    --vw-text-muted: #9ca3af;
+
+    --vw-topbar-bg: #111827;
+    --vw-topbar-text: #ffffff;
+
+    --vw-radius-sm: 6px;
+    --vw-radius-md: 10px;
+    --vw-radius-lg: 16px;
+
+    --vw-shadow-sm: 0 1px 2px rgba(0,0,0,.05);
+    --vw-shadow-md: 0 4px 12px rgba(0,0,0,.08);
+    --vw-shadow-lg: 0 8px 24px rgba(0,0,0,.12);
+
+    --vw-font: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    --vw-font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+
+    --vw-transition: .2s ease;
+}
+
+/* --- Reset & Base --- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+body {
+    font-family: var(--vw-font);
+    color: var(--vw-text);
+    background: var(--vw-bg);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+a { color: var(--vw-primary); text-decoration: none; }
+a:hover { color: var(--vw-primary-dark); }
+hr { border: none; border-top: 1px solid var(--vw-border); margin: 1rem 0; }
+h1,h2,h3,h4,h5,h6 { line-height: 1.3; font-weight: 600; }
+code, pre { font-family: var(--vw-font-mono); font-size: .9em; }
+pre { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: var(--vw-radius-sm); overflow-x: auto; }
+
+/* --- App Shell --- */
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* --- Topbar --- */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 1.5rem;
+    height: 56px;
+    background: var(--vw-topbar-bg);
+    color: var(--vw-topbar-text);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--vw-shadow-md);
+}
+.brand {
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: -.02em;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.brand-badge {
+    background: var(--vw-primary);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+/* --- Nav Links (top bar) --- */
+.topbar-nav {
+    display: flex;
+    gap: .25rem;
+    align-items: center;
+}
+.topbar-nav .nav-link {
+    color: rgba(255,255,255,.6);
+    text-decoration: none;
+    font-size: .88rem;
+    padding: .4rem .75rem;
+    border-radius: var(--vw-radius-sm);
+    transition: all var(--vw-transition);
+    font-weight: 500;
+}
+.topbar-nav .nav-link:hover {
+    color: #fff;
+    background: rgba(255,255,255,.08);
+}
+.topbar-nav .nav-link.active {
+    color: #fff;
+    background: var(--vw-primary);
+    font-weight: 600;
+}
+
+/* --- Main Content --- */
+.page-container {
+    flex: 1;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+.content {
+    min-height: 60vh;
+}
+
+/* --- Footer --- */
+.footer {
+    padding: .75rem 1.5rem;
+    color: var(--vw-text-muted);
+    text-align: center;
+    font-size: .8rem;
+    border-top: 1px solid var(--vw-border);
+    background: var(--vw-surface);
+}
+
+/* --- Cards --- */
+.card {
+    background: var(--vw-surface);
+    border: 1px solid var(--vw-border);
+    border-radius: var(--vw-radius-md);
+    box-shadow: var(--vw-shadow-sm);
+    transition: box-shadow var(--vw-transition);
+}
+.card:hover { box-shadow: var(--vw-shadow-md); }
+.card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--vw-border);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.card-body { padding: 1.25rem; }
+
+/* --- Status Badges --- */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+}
+.badge-success { background: rgba(34,197,94,.12); color: #15803d; }
+.badge-warning { background: rgba(245,158,11,.12); color: #b45309; }
+.badge-danger  { background: rgba(239,68,68,.12); color: #dc2626; }
+.badge-info    { background: rgba(59,130,246,.12); color: #2563eb; }
+.badge-muted   { background: rgba(107,114,128,.1); color: #6b7280; }
+
+/* Status dot (animated) */
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.status-dot.online  { background: var(--vw-success); box-shadow: 0 0 0 3px rgba(34,197,94,.2); animation: pulse-green 2s infinite; }
+.status-dot.offline { background: var(--vw-danger); }
+.status-dot.idle    { background: var(--vw-warning); }
+@keyframes pulse-green {
+    0%,100% { box-shadow: 0 0 0 2px rgba(34,197,94,.15); }
+    50% { box-shadow: 0 0 0 6px rgba(34,197,94,.08); }
+}
+
+/* --- Buttons --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .5rem 1rem;
+    border: none;
+    border-radius: var(--vw-radius-sm);
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--vw-transition);
+    font-family: inherit;
+    line-height: 1.4;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--vw-primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--vw-primary-dark); }
+.btn-danger  { background: var(--vw-danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #dc2626; }
+.btn-ghost   { background: transparent; color: var(--vw-text-secondary); border: 1px solid var(--vw-border); }
+.btn-ghost:hover:not(:disabled) { background: var(--vw-primary-50); color: var(--vw-primary); border-color: var(--vw-primary); }
+.btn-sm { padding: .35rem .7rem; font-size: .82rem; }
+
+/* --- Grid Utilities --- */
+.grid { display: grid; gap: 1rem; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px)  { .grid-4 { grid-template-columns: repeat(2,1fr); } .grid-3 { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 600px)  { .grid-2,.grid-3,.grid-4 { grid-template-columns: 1fr; } }
+
+/* --- Stat Cards --- */
+.stat-card {
+    background: var(--vw-surface);
+    border: 1px solid var(--vw-border);
+    border-radius: var(--vw-radius-md);
+    padding: 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    box-shadow: var(--vw-shadow-sm);
+    transition: box-shadow var(--vw-transition);
+}
+.stat-card:hover { box-shadow: var(--vw-shadow-md); }
+.stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--vw-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.stat-icon.teal    { background: rgba(15,118,110,.1); color: var(--vw-primary); }
+.stat-icon.blue    { background: rgba(59,130,246,.1); color: var(--vw-info); }
+.stat-icon.amber   { background: rgba(245,158,11,.1); color: var(--vw-warning); }
+.stat-icon.green   { background: rgba(34,197,94,.1); color: var(--vw-success); }
+.stat-icon.red     { background: rgba(239,68,68,.1); color: var(--vw-danger); }
+.stat-info { flex: 1; min-width: 0; }
+.stat-label { font-size: .8rem; color: var(--vw-text-secondary); margin-bottom: .15rem; }
+.stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+
+/* --- Log viewer --- */
+.log-viewer {
+    background: #1e293b;
+    color: #cbd5e1;
+    font-family: var(--vw-font-mono);
+    font-size: .82rem;
+    padding: 1rem;
+    border-radius: var(--vw-radius-md);
+    max-height: 360px;
+    overflow-y: auto;
+    line-height: 1.7;
+    border: 1px solid #334155;
+}
+.log-viewer::-webkit-scrollbar { width: 6px; }
+.log-viewer::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+.log-empty { color: #64748b; font-style: italic; }
+
+/* --- Page title --- */
+.page-header {
+    margin-bottom: 1.5rem;
+}
+.page-header h3 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--vw-text);
+}
+.page-header .subtitle {
+    color: var(--vw-text-secondary);
+    font-size: .9rem;
+    margin-top: .2rem;
+}
+
+/* --- Alerts --- */
+.alert {
+    padding: .75rem 1rem;
+    border-radius: var(--vw-radius-sm);
+    font-size: .9rem;
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+}
+.alert-warning { background: #fef3c7; border: 1px solid #fde68a; color: #92400e; }
+.alert-info    { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+.alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; }
+
+/* --- Animations --- */
+@keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+.fade-in { animation: fadeIn .3s ease; }
+
+/* --- Input fields --- */
+.form-input {
+    width: 100%;
+    border: 1px solid var(--vw-border);
+    border-radius: var(--vw-radius-sm);
+    padding: .6rem 1rem;
+    font-size: .93rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color var(--vw-transition), box-shadow var(--vw-transition);
+    background: var(--vw-surface);
+    color: var(--vw-text);
+}
+.form-input:focus {
+    border-color: var(--vw-primary);
+    box-shadow: 0 0 0 3px var(--vw-primary-50);
+}
+.form-input:disabled { background: var(--vw-surface-alt); color: var(--vw-text-muted); }

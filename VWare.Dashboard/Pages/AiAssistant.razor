@@ -1,0 +1,220 @@
+@page "/ai-assistant"
+@using VWare.Dashboard.Services
+@inject IOpenRouterClient AiClient
+
+<div class="page-header">
+    <h3>AI Assistant</h3>
+    <div class="subtitle">Powered by OpenRouter — Ask anything about VWare</div>
+</div>
+
+@if (!AiClient.IsAvailable)
+{
+    <div class="alert alert-warning" style="margin-bottom:1rem;">
+        ⚠ AI Assistant is not configured. Set the OpenRouter API key in <code>appsettings.json</code> → <code>OpenRouter:ApiKey</code>.
+    </div>
+}
+
+<div class="chat-container card">
+    <div class="chat-messages" @ref="chatContainer">
+        @if (messages.Count == 0)
+        {
+            <div class="chat-welcome">
+                <div class="chat-welcome-icon">🤖</div>
+                <h4>Welcome to VWare AI</h4>
+                <p>Ask about services, pricing strategies, or troubleshooting.</p>
+                <div class="chat-suggestions">
+                    <button class="chat-chip" @onclick='() => SendSuggestion("What services does VWare offer?")'>What services does VWare offer?</button>
+                    <button class="chat-chip" @onclick='() => SendSuggestion("How does the Crawler service work?")'>How does the Crawler work?</button>
+                    <button class="chat-chip" @onclick='() => SendSuggestion("Explain BuyBox optimization")'>Explain BuyBox optimization</button>
+                </div>
+            </div>
+        }
+
+        @foreach (var msg in messages)
+        {
+            <div class="chat-bubble @(msg.Role == "user" ? "chat-user" : "chat-ai") fade-in">
+                <div class="chat-role">@(msg.Role == "user" ? "You" : "VWare AI")</div>
+                <div class="chat-text">@((MarkupString)FormatContent(msg.Content))</div>
+            </div>
+        }
+
+        @if (isLoading)
+        {
+            <div class="chat-bubble chat-ai fade-in">
+                <div class="chat-role">VWare AI</div>
+                <div class="chat-typing"><span></span><span></span><span></span></div>
+            </div>
+        }
+    </div>
+
+    <div class="chat-bar">
+        <input type="text"
+               class="form-input"
+               placeholder="@(AiClient.IsAvailable ? "Type your message..." : "AI not configured")"
+               @bind="currentInput"
+               @bind:event="oninput"
+               @onkeydown="HandleKeyDown"
+               disabled="@(!AiClient.IsAvailable || isLoading)" />
+        <button class="btn btn-primary"
+                @onclick="SendMessage"
+                disabled="@(!AiClient.IsAvailable || isLoading || string.IsNullOrWhiteSpace(currentInput))">
+            Send ➤
+        </button>
+    </div>
+</div>
+
+@code {
+    private List<ChatMessage> messages = new();
+    private string currentInput = string.Empty;
+    private bool isLoading = false;
+    private ElementReference chatContainer;
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !isLoading && !string.IsNullOrWhiteSpace(currentInput))
+            await SendMessage();
+    }
+
+    private async Task SendSuggestion(string text)
+    {
+        currentInput = text;
+        await SendMessage();
+    }
+
+    private async Task SendMessage()
+    {
+        if (string.IsNullOrWhiteSpace(currentInput) || isLoading)
+            return;
+
+        var userText = currentInput.Trim();
+        currentInput = string.Empty;
+
+        messages.Add(new ChatMessage("user", userText));
+        isLoading = true;
+        StateHasChanged();
+
+        var history = messages.Take(messages.Count - 1).ToList();
+        var reply = await AiClient.ChatAsync(userText, history);
+
+        messages.Add(new ChatMessage("assistant", reply));
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private string FormatContent(string content)
+    {
+        return System.Net.WebUtility.HtmlEncode(content)
+            .Replace("\n", "<br />");
+    }
+}
+
+<style>
+    /* Chat container */
+    .chat-container {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 210px);
+        min-height: 420px;
+        overflow: hidden;
+    }
+
+    /* Messages area */
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        background: var(--vw-surface-alt);
+    }
+    .chat-messages::-webkit-scrollbar { width: 5px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+    /* Welcome state */
+    .chat-welcome {
+        text-align: center;
+        padding: 3rem 1rem 2rem;
+        color: var(--vw-text-secondary);
+    }
+    .chat-welcome-icon { font-size: 3rem; margin-bottom: .75rem; }
+    .chat-welcome h4 { color: var(--vw-text); margin-bottom: .35rem; font-size: 1.2rem; }
+    .chat-welcome p  { font-size: .92rem; }
+
+    .chat-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        justify-content: center;
+        margin-top: 1.25rem;
+    }
+    .chat-chip {
+        background: var(--vw-surface);
+        border: 1px solid var(--vw-border);
+        border-radius: 100px;
+        padding: .4rem 1rem;
+        font-size: .84rem;
+        cursor: pointer;
+        transition: all var(--vw-transition);
+        color: var(--vw-text);
+        font-family: inherit;
+    }
+    .chat-chip:hover {
+        background: var(--vw-primary);
+        color: #fff;
+        border-color: var(--vw-primary);
+    }
+
+    /* Bubbles */
+    .chat-bubble {
+        max-width: 78%;
+        padding: .65rem 1rem;
+        border-radius: 14px;
+        line-height: 1.55;
+        font-size: .93rem;
+    }
+    .chat-user {
+        align-self: flex-end;
+        background: var(--vw-primary);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+    }
+    .chat-ai {
+        align-self: flex-start;
+        background: var(--vw-surface);
+        color: var(--vw-text);
+        border: 1px solid var(--vw-border);
+        border-bottom-left-radius: 4px;
+    }
+    .chat-role {
+        font-size: .72rem;
+        font-weight: 600;
+        opacity: .65;
+        margin-bottom: 2px;
+    }
+
+    /* Typing dots */
+    .chat-typing span {
+        display: inline-block;
+        width: 7px; height: 7px;
+        margin: 0 2px;
+        background: var(--vw-text-muted);
+        border-radius: 50%;
+        animation: dot-bounce 1.2s infinite;
+    }
+    .chat-typing span:nth-child(2) { animation-delay: .15s; }
+    .chat-typing span:nth-child(3) { animation-delay: .3s; }
+    @@keyframes dot-bounce {
+        0%,60%,100% { opacity:.3; transform:translateY(0); }
+        30% { opacity:1; transform:translateY(-4px); }
+    }
+
+    /* Input bar */
+    .chat-bar {
+        display: flex;
+        gap: .5rem;
+        padding: .75rem 1rem;
+        border-top: 1px solid var(--vw-border);
+        background: var(--vw-surface);
+    }
+</style>

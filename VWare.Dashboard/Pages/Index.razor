@@ -1,21 +1,89 @@
-﻿@page "/"
+@page "/"
 @inject HttpClient Http
 @inject NavigationManager Navigation
 
-<h3>VWare Dashboard</h3>
-<hr />
-
-<div class="p-3 border rounded mb-3">
-    <h5>Status</h5>
-    <p><b>Environment:</b> @status?.Environment</p>
-    <p><b>Running:</b> @(status?.Running == true ? "✅ Running" : "🟥 Stopped")</p>
-    <p><b>Last Run (UTC):</b> @status?.LastRunUtc</p>
-    <button class="btn btn-primary" @onclick="RunNow" disabled="@isRunning">Run Now</button>
+<div class="page-header">
+    <h3>Control Center</h3>
+    <div class="subtitle">System overview and quick actions</div>
 </div>
 
-<div class="p-3 border rounded">
-    <h5>Recent Logs</h5>
-    <pre style="max-height:400px;overflow:auto">@string.Join("\n", logs)</pre>
+<!-- Stat cards row -->
+<div class="grid grid-4" style="margin-bottom:1.25rem;">
+    <div class="stat-card fade-in">
+        <div class="stat-icon @(status?.Running == true ? "green" : "red")">
+            @(status?.Running == true ? "●" : "■")
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Service Status</div>
+            <div class="stat-value" style="font-size:1.15rem;">@(status?.Running == true ? "Running" : "Stopped")</div>
+        </div>
+    </div>
+
+    <div class="stat-card fade-in">
+        <div class="stat-icon teal">⚙</div>
+        <div class="stat-info">
+            <div class="stat-label">Environment</div>
+            <div class="stat-value" style="font-size:1.15rem;">@(status?.Environment ?? "—")</div>
+        </div>
+    </div>
+
+    <div class="stat-card fade-in">
+        <div class="stat-icon blue">🕒</div>
+        <div class="stat-info">
+            <div class="stat-label">Last Run (UTC)</div>
+            <div class="stat-value" style="font-size:1rem;">@(status?.LastRunUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</div>
+        </div>
+    </div>
+
+    <div class="stat-card fade-in">
+        <div class="stat-icon amber">📋</div>
+        <div class="stat-info">
+            <div class="stat-label">Log Entries</div>
+            <div class="stat-value" style="font-size:1.15rem;">@logs.Count</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions + Logs -->
+<div class="grid grid-3" style="grid-template-columns: 1fr 2fr;">
+    <!-- Quick Actions -->
+    <div class="card fade-in">
+        <div class="card-header">Quick Actions</div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.75rem;">
+            <button class="btn btn-primary" @onclick="RunNow" disabled="@isRunning" style="width:100%;">
+                @(isRunning ? "⏳ Running..." : "▶ Run Now")
+            </button>
+            <button class="btn btn-ghost" @onclick="RefreshAllAsync" style="width:100%;">
+                ↻ Refresh Status
+            </button>
+            <a class="btn btn-ghost" href="ai-assistant" style="width:100%;text-decoration:none;">
+                🤖 AI Assistant
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <span>Recent Logs</span>
+            <span class="badge badge-muted" style="margin-left:auto;">@logs.Count entries</span>
+        </div>
+        <div class="card-body" style="padding:0;">
+            <div class="log-viewer" style="border:none;border-radius:0 0 var(--vw-radius-md) var(--vw-radius-md);">
+                @if (logs.Count == 0)
+                {
+                    <span class="log-empty">No log entries yet. Hit "Run Now" to start.</span>
+                }
+                else
+                {
+                    @foreach (var line in logs)
+                    {
+                        <div>@line</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
 </div>
 
 @code {
@@ -34,18 +102,19 @@
         status = await Http.GetFromJsonAsync<StatusResponse>(Navigation.ToAbsoluteUri("api/dashboard/status"));
         isRunning = status?.Running ?? false;
 
-        // Call the new logs endpoint
         var fetchedLogs = await Http.GetFromJsonAsync<List<string>>(Navigation.ToAbsoluteUri("api/dashboard/logs"));
         logs = fetchedLogs ?? new();
     }
 
     async Task RunNow()
     {
+        isRunning = true;
         var resp = await Http.PostAsync(Navigation.ToAbsoluteUri("api/dashboard/run"), null);
         if (resp.IsSuccessStatusCode || resp.StatusCode == System.Net.HttpStatusCode.Accepted)
         {
-            // refresh status and logs after triggering run
+            await Task.Delay(500);
             await RefreshAllAsync();
         }
+        isRunning = false;
     }
 }
