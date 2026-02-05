@@ -13,10 +13,11 @@ using OpenQA.Selenium;
 using System.Net;
 using System.Numerics;
 using System.Security.Authentication;
+using System.Threading;
 
 namespace Crawler.Providers
 {
-    public class DigikalaProvider : BaseProvider, IShopFactory
+    public class DigikalaProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "دیجی‌کالا";
@@ -35,7 +36,12 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
@@ -45,7 +51,7 @@ namespace Crawler.Providers
                     products = await GetDataSeleniumAsync(url, options);
                     break;
                 case CrawlerMethod.Api:
-                    products = await GetDataApiAsync(url, options);
+                    products = await GetDataApiAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -96,7 +102,7 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
 
@@ -111,17 +117,8 @@ namespace Crawler.Providers
 
             while (cnt <= options.RepeatCount)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 cnt++;
-
-                var handler = new HttpClientHandler()
-                {
-                    AllowAutoRedirect = true,
-                    UseCookies = true,
-                    CookieContainer = new CookieContainer(),
-                    SslProtocols = SslProtocols.Tls13 // Enforcing TLS 1.3
-                };
-
-                using HttpClient client = new HttpClient(handler);
 
                 try
                 {
@@ -133,14 +130,15 @@ namespace Crawler.Providers
                         string apiUrl = $"https://api.digikala.com/v2/product/{productId}/";
 
                         // Add headers to match Postman as closely as possible
-                        client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
-                        client.DefaultRequestHeaders.Add("Accept", "application/json");
-                        //client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip, deflate, br");
-                        client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
-                        client.DefaultRequestHeaders.Add("Referer", "https://www.digikala.com/");
-                        client.DefaultRequestHeaders.Add("Host", "api.digikala.com");
+                        var request = new HttpRequestMessage(HttpMethod.Get, apiUrl);
+                        request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+                        request.Headers.Add("Accept", "application/json");
+                        //request.Headers.Add("Accept-Encoding", "gzip, deflate, br");
+                        request.Headers.Add("Accept-Language", "en-US,en;q=0.9");
+                        request.Headers.Add("Referer", "https://www.digikala.com/");
+                        request.Headers.Add("Host", "api.digikala.com");
 
-                        var response = await client.GetAsync(apiUrl);
+                        var response = await SharedTls13HttpClient.SendAsync(request, cancellationToken);
                         response.EnsureSuccessStatusCode();
                         var responseBody = await response.Content.ReadAsStringAsync();
                         if (responseBody != null)
@@ -240,6 +238,10 @@ namespace Crawler.Providers
                         find = true;
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
                 catch (HttpRequestException ex)
                 {
                     var msg = $"URL: {url} - Error: {ex.Message}";
@@ -249,15 +251,10 @@ namespace Crawler.Providers
                         {
                             msg += ", Inner: " + ex.InnerException.Message;
                         }
-                        Serilog.Log.Error($"{GetThis()}: {msg}");
+                        LogProviderError(Name, url, ex);
                     }
 
-                    var words = new List<string> {
-                        "too many requests",
-                        "ssl connection",
-                        "connection attempt failed"
-                    };
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
@@ -271,22 +268,13 @@ namespace Crawler.Providers
                         {
                             msg += ", Inner: " + ex.InnerException.Message;
                         }
-                        Serilog.Log.Error($"{GetThis()}: {msg}");
+                        LogProviderError(Name, url, ex);
                     }
 
-                    var words = new List<string> {
-                        "too many requests",
-                        "ssl connection",
-                        "connection attempt failed"
-                    };
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
-                }
-                finally
-                {
-                    client.Dispose();
                 }
 
                 if (find)
@@ -295,7 +283,7 @@ namespace Crawler.Providers
                 }
                 else
                 {
-                    await Task.Delay((int)(options.Delay * 1000));
+                    await Task.Delay((int)(options.Delay * 1000), cancellationToken);
                 }
             }
 

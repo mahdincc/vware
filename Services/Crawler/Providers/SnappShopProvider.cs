@@ -1,4 +1,5 @@
-﻿using Crawler.Interfaces;
+﻿using System.Threading;
+using Crawler.Interfaces;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium;
 using Domains.ViewModels;
@@ -14,7 +15,7 @@ using Domains.ViewModels.TapsiShop;
 
 namespace Crawler.Provider
 {
-    public class SnappShopProvider : BaseProvider, IShopFactory
+    public class SnappShopProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "اسنپ شاپ";
@@ -33,7 +34,12 @@ namespace Crawler.Provider
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
@@ -43,7 +49,7 @@ namespace Crawler.Provider
                     products = await GetDataSeleniumAsync(url, options);
                     break;
                 case CrawlerMethod.Api:
-                    products = await GetDataApiAsync(url, options);
+                    products = await GetDataApiAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -112,12 +118,14 @@ namespace Crawler.Provider
                         try
                         {
                             var btnElement = driver.FindElement(By.XPath("//div[span[contains(text(), 'فروشنده دیگر')]]"));
-                            //btnElement.Click();
                             IJavaScriptExecutor executor = (IJavaScriptExecutor)driver;
                             executor.ExecuteScript("arguments[0].click();", btnElement);
                             await Task.Delay((int)(delay * 1000));
                         }
-                        catch { }
+                        catch (NoSuchElementException)
+                        {
+                            Serilog.Log.Debug("GetCustomizedDataAsync: 'Other sellers' button not found");
+                        }
 
                         try
                         {
@@ -418,7 +426,7 @@ namespace Crawler.Provider
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
 
@@ -436,8 +444,8 @@ namespace Crawler.Provider
 
             while (cnt <= options.RepeatCount)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 cnt++;
-                using HttpClient client = new HttpClient();
                 try
                 {
                     List<string> urlInfo = url.Split("/").ToList();
@@ -454,7 +462,7 @@ namespace Crawler.Provider
                         request.Headers.Add("priority", "u=1, i");
                         request.Headers.Add("referer", "https://snappshop.ir/");
 
-                        var response = await client.SendAsync(request);
+                        var response = await SharedHttpClient.SendAsync(request, cancellationToken);
                         response.EnsureSuccessStatusCode();
                         var responseBody = await response.Content.ReadAsStringAsync();
 
@@ -649,38 +657,22 @@ namespace Crawler.Provider
 
                     if (!msg.Contains("404"))
                     {
-                        if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                        {
-                            msg += ", Inner: " + ex.InnerException.Message;
-                        }
-                        Serilog.Log.Error($"{GetThis()}: {msg}");
+                        LogProviderError(Name, url, ex);
                     }
-                    var words = new List<string> {
-                        "too many requests",
-                        "established connection failed"
-                    };
-                    //if (!msg.ToLower().Contains("too many requests"))
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
                 }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
-                    var msg = $"URL: {url} - Error: {ex.Message}";
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += ", Inner: " + ex.InnerException.Message;
-                    }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
-                    if (!msg.ToLower().Contains("too many requests"))
+                    LogProviderError(Name, url, ex);
+                    var msg = $"{ex.Message} {ex.InnerException?.Message}";
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
-                }
-                finally
-                {
-                    client.Dispose();
                 }
 
                 if (find)
@@ -689,7 +681,7 @@ namespace Crawler.Provider
                 }
                 else
                 {
-                    await Task.Delay((int)(options.Delay * 1000));
+                    await Task.Delay((int)(options.Delay * 1000), cancellationToken);
                 }
             }
 

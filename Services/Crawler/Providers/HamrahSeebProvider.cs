@@ -12,10 +12,11 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OpenQA.Selenium;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace Crawler.Providers
 {
-    public class HamrahSeebProvider : BaseProvider, IShopFactory
+    public class HamrahSeebProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "همراه سیب درخشان";
@@ -34,17 +35,22 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
+                    products = await GetDataSeleniumAsync(url, options, cancellationToken);
                     break;
                 case CrawlerMethod.HtmlAgilityPack:
-                    products = await GetDataHtmlAgilityPackAsync(url, options);
+                    products = await GetDataHtmlAgilityPackAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -52,7 +58,7 @@ namespace Crawler.Providers
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -78,14 +84,13 @@ namespace Crawler.Providers
             {
                 throw new NotImplementedException();
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             finally
             {
@@ -95,7 +100,7 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -110,11 +115,11 @@ namespace Crawler.Providers
 
             while (cnt <= options.RepeatCount)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 cnt++;
-                var httpClient = new HttpClient();
                 try
                 {
-                    var html = await httpClient.GetStringAsync(url);
+                    var html = await SharedHttpClient.GetStringAsync(url, cancellationToken);
                     var htmlDocument = new HtmlDocument();
                     htmlDocument.LoadHtml(html);
 
@@ -297,6 +302,10 @@ namespace Crawler.Providers
                         }
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
                 catch (HttpRequestException ex)
                 {
                     var msg = $"URL: {url} - Error: {ex.Message}";
@@ -306,32 +315,17 @@ namespace Crawler.Providers
                         {
                             msg += ", Inner: " + ex.InnerException.Message;
                         }
-                        Serilog.Log.Error($"{GetThis()}: {msg}");
+                        LogProviderError(Name, url, ex);
                     }
 
-                    var words = new List<string> {
-                        "too many requests",
-                        "ssl connection",
-                        "connection attempt failed"
-                    };
-                    //if (!msg.ToLower().Contains("ssl connection") && !msg.ToLower().Contains("too many requests") && !msg.ToLower().Contains("connection attempt failed"))
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
                 }
                 catch (Exception ex)
                 {
-                    var msg = $"URL: {url} - Error: {ex.Message}";
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += ", Inner: " + ex.InnerException.Message;
-                    }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
-                }
-                finally
-                {
-                    httpClient.Dispose();
+                    LogProviderError(Name, url, ex);
                 }
                 if (find)
                 {
@@ -339,7 +333,7 @@ namespace Crawler.Providers
                 }
                 else
                 {
-                    await Task.Delay((int)(options.Delay * 1000));
+                    await Task.Delay((int)(options.Delay * 1000), cancellationToken);
                 }
             }
             return products;

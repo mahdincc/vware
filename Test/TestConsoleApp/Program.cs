@@ -1,5 +1,6 @@
 ﻿using Crawler.Core;
-using Crawler.Creators;
+using Crawler.Provider;
+using Crawler.Providers;
 using Domains.Enums;
 using Domains.Models.Crawler;
 using Domains.ViewModels;
@@ -204,21 +205,21 @@ namespace TestConsoleApp
             return new Dictionary<Shop, (List<string> urls, ShopCreator creator)>
             {
                 // ONLY ACTIVE SHOPS FOR NOW
-                { Shop.SnappShop, (urlsSnappShop, new SnappShopCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.TechnoLife,(urlsTechnoLife,new TechnoLifeCreator { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.HamrahTel, (urlsHamrahTel, new HamrahTelCreator  { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.Farnaa,    (urlsFarnaa,    new FarnaaCreator     { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Ctelecom,  (urlsCtelecom,  new CtelecomCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Digikala,  (urlsDigikala,  new DigikalaCreator   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
-                { Shop.Kalamik,   (urlsKalamik,   new KalamikCreator    { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.SnappShop, (urlsSnappShop, new ShopCreator<SnappShopProvider>   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.TechnoLife,(urlsTechnoLife,new ShopCreator<TechnoLifeProvider> { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.HamrahTel, (urlsHamrahTel, new ShopCreator<HamrahTelProvider>  { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.Farnaa,    (urlsFarnaa,    new ShopCreator<FarnaaProvider>     { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Ctelecom,  (urlsCtelecom,  new ShopCreator<CtelecomProvider>   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Digikala,  (urlsDigikala,  new ShopCreator<DigikalaProvider>   { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.Api }}) },
+                { Shop.Kalamik,   (urlsKalamik,   new ShopCreator<KalamikProvider>    { IsActive = true,  Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
 
                 // INACTIVE / BROKEN SHOPS (SKIPPED IN MAIN)
-                { Shop.Mobile140,    (urlsMobile140,   new Mobile140Creator   { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
-                { Shop.GooshiShop,   (urlsGooshiShop,  new GooshiShopCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Lipak,        (urlsLipak,       new LipakCreator       { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
-                { Shop.Avaneed,      (urlsAvaneed,     new AvaneedCreator     { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.Barsam,       (urlsBarsam,      new BarsamCreator      { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.GooshiOnline, (urlsGooshiOnline,new GooshiOnlineCreator
+                { Shop.Mobile140,    (urlsMobile140,   new ShopCreator<Mobile140Provider>   { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
+                { Shop.GooshiShop,   (urlsGooshiShop,  new ShopCreator<GooshiShopProvider>  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Lipak,        (urlsLipak,       new ShopCreator<LipakProvider>       { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.Selenium }}) },
+                { Shop.Avaneed,      (urlsAvaneed,     new ShopCreator<AvaneedProvider>     { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.Barsam,       (urlsBarsam,      new ShopCreator<BarsamProvider>      { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.GooshiOnline, (urlsGooshiOnline,new ShopCreator<GooshiOnlineProvider>
                     {
                         IsActive = false,
                         Options = new CrawlerOptions
@@ -228,11 +229,11 @@ namespace TestConsoleApp
                         }
                     })
                 },
-                { Shop.GooshiPlaza,  (urlsGooshiPlaza, new GooshiPlazaCreator { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.TellStar,     (urlsTellStar,    new TellStarCreator    { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.HamrahSeeb,   (urlsHamrahSeeb,  new HamrahSeebCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.PershiaMobile,(urlsPershiaMobile,new PershiaMobileCreator { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
-                { Shop.SanaHamrah,   (urlsSanaHamrah,  new SanaHamrahCreator  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.GooshiPlaza,  (urlsGooshiPlaza, new ShopCreator<GooshiPlazaProvider> { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.TellStar,     (urlsTellStar,    new ShopCreator<TellStarProvider>    { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.HamrahSeeb,   (urlsHamrahSeeb,  new ShopCreator<HamrahSeebProvider>  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.PershiaMobile,(urlsPershiaMobile,new ShopCreator<PershiaMobileProvider> { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
+                { Shop.SanaHamrah,   (urlsSanaHamrah,  new ShopCreator<SanaHamrahProvider>  { IsActive = false, Options = new CrawlerOptions { Method = CrawlerMethod.HtmlAgilityPack }}) },
             };
         }
 

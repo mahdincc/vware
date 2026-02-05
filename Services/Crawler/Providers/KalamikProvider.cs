@@ -25,7 +25,7 @@ using Serilog;
 
 namespace Crawler.Providers
 {
-    public class KalamikProvider : BaseProvider, IShopFactory
+    public class KalamikProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         private const string BaseAddress = "https://www.kalamik.com/";
 
@@ -175,13 +175,18 @@ namespace Crawler.Providers
 
         internal CrawlerOptions CreateRunOptions() => NormalizeOptions(Options);
 
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             var requestedMethod = Options?.Method ?? CrawlerMethod.HtmlAgilityPack;
             var options = CreateRunOptions();
             return requestedMethod == CrawlerMethod.Selenium
                 ? await GetDataSeleniumAsync(url, options)
-                : await GetDataHtmlAgilityPackAsync(url, options);
+                : await GetDataHtmlAgilityPackAsync(url, options, cancellationToken);
         }
 
         public List<ProductShopViewModel> ParseHtmlSnapshot(string url, string html)
@@ -449,22 +454,22 @@ namespace Crawler.Providers
             };
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             var normalizedUrl = Policy.NormalizeUrl(url);
-            var warmupFailure = await EnsureWarmupSequenceAsync(normalizedUrl, CancellationToken.None);
+            var warmupFailure = await EnsureWarmupSequenceAsync(normalizedUrl, cancellationToken);
             if (warmupFailure != null)
             {
                 return MapToProducts(warmupFailure, normalizedUrl);
             }
 
-            var crawlResult = await CrawlProductCoreAsync(normalizedUrl, options, CancellationToken.None);
+            var crawlResult = await CrawlProductCoreAsync(normalizedUrl, options, cancellationToken);
             if (crawlResult.Status != KalamikCrawlStatus.Success)
             {
                 return MapToProducts(crawlResult, normalizedUrl);
             }
 
-            return await BuildProductsAsync(normalizedUrl, crawlResult, CancellationToken.None);
+            return await BuildProductsAsync(normalizedUrl, crawlResult, cancellationToken);
         }
 
         internal Task<KalamikCrawlResult> CrawlProductCoreAsync(string url, CrawlerOptions options, CancellationToken cancellationToken)

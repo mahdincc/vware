@@ -11,10 +11,11 @@ using HtmlAgilityPack;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using System.Text.Json;
+using System.Threading;
 
 namespace Crawler.Providers
 {
-    public class CtelecomProvider : BaseProvider, IShopFactory
+    public class CtelecomProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "سی تلکام";
@@ -33,17 +34,22 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
+                    products = await GetDataSeleniumAsync(url, options, cancellationToken);
                     break;
                 case CrawlerMethod.HtmlAgilityPack:
-                    products = await GetDataHtmlAgilityPackAsync(url, options);
+                    products = await GetDataHtmlAgilityPackAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -51,7 +57,7 @@ namespace Crawler.Providers
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -107,7 +113,7 @@ namespace Crawler.Providers
 
                     model.ColorId = colorElement.GetAttribute("value");
 
-                    var priceModel = await GetPrice(model);
+                    var priceModel = await GetPrice(model, cancellationToken);
                     if (priceModel != null && !priceModel.Price.IsNullOrEmpty())
                     {
                         #region Price
@@ -148,14 +154,13 @@ namespace Crawler.Providers
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             finally
             {
@@ -165,7 +170,7 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -175,10 +180,9 @@ namespace Crawler.Providers
                 url = BaseUrl + url;
             }
 
-            var httpClient = new HttpClient();
             try
             {
-                var html = await httpClient.GetStringAsync(url);
+                var html = await SharedHttpClient.GetStringAsync(url, cancellationToken);
                 var htmlDocument = new HtmlDocument();
                 htmlDocument.LoadHtml(html);
                 //var error404 = htmlDocument.DocumentNode.SelectSingleNode("//i[@class='fal fa-warning']");
@@ -230,7 +234,7 @@ namespace Crawler.Providers
 
                             model.ColorId = colorElement.GetAttributeValue("value", string.Empty);
 
-                            var priceModel = await GetPrice(model);
+                            var priceModel = await GetPrice(model, cancellationToken);
                             if (priceModel != null && !priceModel.Price.IsNullOrEmpty())
                             {
                                 #region Price
@@ -274,30 +278,20 @@ namespace Crawler.Providers
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (HttpRequestException ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (!msg.Contains("404"))
+                if (!ex.Message.Contains("404"))
                 {
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += ", Inner: " + ex.InnerException.Message;
-                    }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
+                    LogProviderError(Name, url, ex);
                 }
             }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-            }
-            finally
-            {
-                httpClient.Dispose();
+                LogProviderError(Name, url, ex);
             }
 
             return products;
@@ -317,7 +311,7 @@ namespace Crawler.Providers
                     var titleEn = driver.FindElement(By.XPath("//div[@class='km-product-title']/h2[@class='km-title-en']"));
                     result.Add("en", titleEn.Text.Trim());
                 }
-                catch
+                catch (NoSuchElementException)
                 {
                     result.Add("en", "");
                 }
@@ -358,13 +352,11 @@ namespace Crawler.Providers
             return result;
         }
 
-        private async Task<CtelecomModel_Response?> GetPrice(CtelecomModel model)
+        private async Task<CtelecomModel_Response?> GetPrice(CtelecomModel model, CancellationToken cancellationToken = default)
         {
             string url = $"https://shop.ctelecom.ir/shoppingcart/productdetails_attributechange?productId={model.ProductId}";
             try
             {
-                using HttpClient client = new HttpClient();
-                //client.DefaultRequestHeaders.Add("Content-Type", "application/x-www-form-urlencoded");
                 var formData = new FormUrlEncodedContent(new[]
                 {
                     new KeyValuePair<string, string>("product_id", model.ProductId),
@@ -372,42 +364,30 @@ namespace Crawler.Providers
                     new KeyValuePair<string, string>($"product_attribute_{model.AttributeColorId}", model.ColorId)
                 });
 
-                HttpResponseMessage response = await client.PostAsync(url, formData);
+                HttpResponseMessage response = await SharedHttpClient.PostAsync(url, formData, cancellationToken);
                 response.EnsureSuccessStatusCode();
-                string responseBody = await response.Content.ReadAsStringAsync();
-                client.Dispose();
+                string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true
                 };
                 return JsonSerializer.Deserialize<CtelecomModel_Response>(responseBody, options);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (HttpRequestException ex)
             {
-                var msg = $"Request error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             catch (JsonException ex)
             {
-                var msg = $"JSON parse error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
 
             return null;

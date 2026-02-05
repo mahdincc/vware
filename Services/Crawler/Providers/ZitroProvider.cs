@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Threading;
 using System.Threading.Tasks;
 using Crawler.Base;
 using Crawler.Helper;
@@ -19,18 +20,9 @@ using Serilog;
 
 namespace Crawler.Providers
 {
-    public class ZitroProvider : BaseProvider, IShopFactory
+    public class ZitroProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
-        private static readonly HttpClient HttpClient;
-
-        static ZitroProvider()
-        {
-            HttpClient = new HttpClient();
-            HttpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-            HttpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-        }
-
         public string Name => Shop.Zitro.ToString();
         public ConsoleColor Color => ConsoleColor.Cyan;
         public string BaseUrl => "https://zitro.ir";
@@ -71,19 +63,24 @@ namespace Crawler.Providers
         }
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
         {
-            var result = await GetProductWithRowAsync(url);
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
+        {
+            var result = await GetProductWithRowAsync(url, cancellationToken);
             return result.Variants;
         }
 
-        public async Task<ZitroProductParseResult> GetProductWithRowAsync(string url)
+        public async Task<ZitroProductParseResult> GetProductWithRowAsync(string url, CancellationToken cancellationToken = default)
         {
             var options = Options ?? new CrawlerOptions();
             return options.Method switch
             {
-                CrawlerMethod.HtmlAgilityPack => await GetDataHtmlAgilityPackAsync(url),
-                _ => await GetDataHtmlAgilityPackAsync(url)
+                CrawlerMethod.HtmlAgilityPack => await GetDataHtmlAgilityPackAsync(url, cancellationToken),
+                _ => await GetDataHtmlAgilityPackAsync(url, cancellationToken)
             };
         }
         #endregion
@@ -106,7 +103,7 @@ namespace Crawler.Providers
             return BaseUrl.TrimEnd('/') + url;
         }
 
-        private async Task<ZitroProductParseResult> GetDataHtmlAgilityPackAsync(string url)
+        private async Task<ZitroProductParseResult> GetDataHtmlAgilityPackAsync(string url, CancellationToken cancellationToken = default)
         {
             var result = new ZitroProductParseResult();
             var inputUrl = url;
@@ -126,7 +123,7 @@ namespace Crawler.Providers
                     string.Join(", ", request.Headers.Accept.Select(x => x.ToString())),
                     request.Headers.Referrer);
 
-                var response = await HttpClient.SendAsync(request);
+                var response = await SharedHttpClient.SendAsync(request, cancellationToken);
                 var finalUrl = response.RequestMessage?.RequestUri?.ToString() ?? normalizedUrl;
                 Log.Debug(
                     "ZitroProvider: Response received. InputUrl={InputUrl}, FinalUrl={FinalUrl}, StatusCode={StatusCode}",
@@ -167,7 +164,7 @@ namespace Crawler.Providers
                     return result;
                 }
 
-                var html = await response.Content.ReadAsStringAsync();
+                var html = await response.Content.ReadAsStringAsync(cancellationToken);
                 var doc = new HtmlDocument();
                 doc.LoadHtml(html);
 
@@ -270,16 +267,15 @@ namespace Crawler.Providers
 
                 return result;
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += $", Inner: {ex.InnerException.Message}";
-                }
-                Log.Error("{Method}: {Message}", GetThis(), msg);
+                LogProviderError(Name, url, ex);
                 result.Success = false;
-                result.ErrorMessage = $"Parse error: {msg}";
+                result.ErrorMessage = $"Parse error: {ex.Message}";
                 return result;
             }
         }

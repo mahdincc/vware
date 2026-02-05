@@ -13,7 +13,7 @@ using Serilog;
 
 namespace Crawler.Providers
 {
-    public class Mobile140Provider : BaseProvider, IShopFactory
+    public class Mobile140Provider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         public string Name => Mobile140ProductMapper.SellerName;
 
@@ -32,13 +32,20 @@ namespace Crawler.Providers
         private readonly Mobile140ApiClient _apiClient;
         private readonly Mobile140ProductMapper _mapper;
 
-        public Mobile140Provider(Mobile140ApiClient? apiClient = null, Mobile140ProductMapper? mapper = null)
+        public Mobile140Provider() : this(null, null) { }
+
+        public Mobile140Provider(Mobile140ApiClient? apiClient, Mobile140ProductMapper? mapper)
         {
             _apiClient = apiClient ?? new Mobile140ApiClient();
             _mapper = mapper ?? new Mobile140ProductMapper();
         }
 
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             var options = Options ?? new CrawlerOptions();
             if (options.Method == CrawlerMethod.Selenium)
@@ -46,7 +53,7 @@ namespace Crawler.Providers
                 Log.Warning("{Name}: Selenium configured for Mobile140; using API instead.", GetThis());
             }
 
-            return await GetDataApiAsync(url, options, CancellationToken.None);
+            return await GetDataApiAsync(url, options, cancellationToken);
         }
 
         public List<ProductShopViewModel> ParseHtmlSnapshot(string url, string html)

@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Security.Authentication;
 using Crawler.Models.Domains;
 using Domains.Models.Crawler;
 using GiliX.Common;
@@ -11,6 +12,77 @@ namespace Crawler.Base
 {
     public abstract class BaseProvider
     {
+        private static readonly string[] RetryableKeywords = new[]
+        {
+            "too many requests",
+            "established connection failed",
+            "ssl connection",
+            "connection attempt failed",
+            "actively refused",
+            "timed out"
+        };
+
+        /// <summary>
+        /// Checks whether the error message indicates a transient/retryable failure.
+        /// Consolidates the duplicated keyword lists from individual providers.
+        /// </summary>
+        public static bool IsRetryableError(string message)
+        {
+            if (string.IsNullOrEmpty(message))
+                return false;
+
+            var lower = message.ToLowerInvariant();
+            return RetryableKeywords.Any(k => lower.Contains(k));
+        }
+
+        /// <summary>
+        /// Structured logging helper for provider errors.
+        /// </summary>
+        public static void LogProviderError(string providerName, string url, Exception ex)
+        {
+            var msg = ex.Message;
+            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
+            {
+                msg += ", Inner: " + ex.InnerException.Message;
+            }
+            Log.Error(ex, "{Provider} failed for {Url}: {Message}", providerName, url, msg);
+        }
+
+        /// <summary>
+        /// Shared HttpClient with TLS 1.3 support for providers that require it (e.g. Digikala).
+        /// </summary>
+        private static readonly Lazy<HttpClient> _sharedTls13HttpClient = new(() =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                MaxConnectionsPerServer = 10,
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+                SslOptions = new System.Net.Security.SslClientAuthenticationOptions
+                {
+                    EnabledSslProtocols = SslProtocols.Tls13
+                }
+            };
+
+            var client = new HttpClient(handler)
+            {
+                Timeout = TimeSpan.FromSeconds(30)
+            };
+
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
+
+            return client;
+        });
+
+        /// <summary>
+        /// Gets a shared HttpClient instance configured with TLS 1.3 support.
+        /// </summary>
+        protected static HttpClient SharedTls13HttpClient => _sharedTls13HttpClient.Value;
+
         /// <summary>
         /// Shared HttpClient for all providers to prevent socket exhaustion.
         /// HttpClient is designed to be long-lived and reused.
@@ -141,7 +213,14 @@ namespace Crawler.Base
                         index = options.RepeatCount;
                         break;
                     }
-                    catch { }
+                    catch (WebDriverTimeoutException)
+                    {
+                        Log.Debug("InitializeCrawler: Unavailable element not found (expected) for {Url}", url);
+                    }
+                    catch (NoSuchElementException)
+                    {
+                        Log.Debug("InitializeCrawler: Unavailable element not present for {Url}", url);
+                    }
 
                     IWebElement titleDivElement = wait.Until(SeleniumExtras.WaitHelpers.ExpectedConditions.ElementExists(locators.ByMain));
                     if (string.IsNullOrEmpty(titleDivElement.Text))
@@ -154,7 +233,7 @@ namespace Crawler.Base
                         index = options.RepeatCount;
                     }
                 }
-                catch
+                catch (WebDriverTimeoutException)
                 {
                     index++;
 
@@ -164,7 +243,19 @@ namespace Crawler.Base
                         find = false;
                         index = options.RepeatCount;
                     }
-                    catch { }
+                    catch (WebDriverTimeoutException)
+                    {
+                        Log.Debug("InitializeCrawler: 404 element not found (expected) for {Url}", url);
+                    }
+                    catch (NoSuchElementException)
+                    {
+                        Log.Debug("InitializeCrawler: 404 element not present for {Url}", url);
+                    }
+                }
+                catch (NoSuchElementException)
+                {
+                    index++;
+                    Log.Debug("InitializeCrawler: Main element not found for {Url}, attempt {Attempt}", url, index);
                 }
             }
             while (index < options.RepeatCount);
@@ -182,15 +273,20 @@ namespace Crawler.Base
         {
             try
             {
-                //(driver as IJavaScriptExecutor)
                 return ((IJavaScriptExecutor)driver)
                         .ExecuteScript(
                                 "return window.getComputedStyle(arguments[0], null).getPropertyValue('visibility');",
                                 element
                         ).ToString();
             }
-            catch 
+            catch (InvalidOperationException ex)
             {
+                Log.Debug(ex, "GetElementVisibility: Script execution failed");
+                return null;
+            }
+            catch (StaleElementReferenceException ex)
+            {
+                Log.Debug(ex, "GetElementVisibility: Stale element");
                 return null;
             }
         }

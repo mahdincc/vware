@@ -9,11 +9,12 @@ using GiliX.Common;
 using HtmlAgilityPack;
 using OpenQA.Selenium;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Web;
 
 namespace Crawler.Providers
 {
-    public class NineteenKalaProvider : BaseProvider, IShopFactory
+    public class NineteenKalaProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "19کالا";
@@ -32,17 +33,22 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
+                    products = await GetDataSeleniumAsync(url, options, cancellationToken);
                     break;
                 case CrawlerMethod.HtmlAgilityPack:
-                    products = await GetDataHtmlAgilityPackAsync(url, options);
+                    products = await GetDataHtmlAgilityPackAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -50,7 +56,7 @@ namespace Crawler.Providers
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -120,7 +126,7 @@ namespace Crawler.Providers
                             // Click on color option
                             IJavaScriptExecutor executor = (IJavaScriptExecutor)driver;
                             executor.ExecuteScript("arguments[0].click();", colorElement);
-                            await Task.Delay(500);
+                            await Task.Delay(500, cancellationToken);
 
                             var productData = GetProductDataSelenium(driver, url, titles, category, brand, color);
                             if (productData != null)
@@ -136,14 +142,13 @@ namespace Crawler.Providers
                 }
                 #endregion
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             finally
             {
@@ -153,7 +158,7 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -168,10 +173,11 @@ namespace Crawler.Providers
 
             while (cnt <= options.RepeatCount)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 cnt++;
                 try
                 {
-                    var html = await SharedHttpClient.GetStringAsync(url);
+                    var html = await SharedHttpClient.GetStringAsync(url, cancellationToken);
                     var htmlDocument = new HtmlDocument();
                     htmlDocument.LoadHtml(html);
 
@@ -242,6 +248,10 @@ namespace Crawler.Providers
                         }
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
                 catch (HttpRequestException ex)
                 {
                     var msg = $"URL: {url} - Error: {ex.Message}";
@@ -251,15 +261,10 @@ namespace Crawler.Providers
                         {
                             msg += ", Inner: " + ex.InnerException.Message;
                         }
-                        Serilog.Log.Error($"{GetThis()}: {msg}");
+                        LogProviderError(Name, url, ex);
                     }
 
-                    var words = new List<string> {
-                        "too many requests",
-                        "ssl connection",
-                        "connection attempt failed"
-                    };
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
@@ -271,14 +276,9 @@ namespace Crawler.Providers
                     {
                         msg += ", Inner: " + ex.InnerException.Message;
                     }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
+                    LogProviderError(Name, url, ex);
 
-                    var words = new List<string> {
-                        "too many requests",
-                        "ssl connection",
-                        "connection attempt failed"
-                    };
-                    if (!words.Any(w => msg.ToLower().Contains(w)))
+                    if (!IsRetryableError(msg))
                     {
                         find = true;
                     }
@@ -290,7 +290,7 @@ namespace Crawler.Providers
                 }
                 else
                 {
-                    await Task.Delay((int)(options.Delay * 1000));
+                    await Task.Delay((int)(options.Delay * 1000), cancellationToken);
                 }
             }
 
@@ -315,7 +315,8 @@ namespace Crawler.Providers
                     string priceOldText = priceOldElement.Text.Replace(productPriceUnit, "").Replace(",", "").Trim().PersianToEnglish();
                     productPrice = long.Parse(priceOldText);
                 }
-                catch { }
+                catch (NoSuchElementException) { }
+                catch (FormatException) { }
 
                 try
                 {
@@ -323,7 +324,8 @@ namespace Crawler.Providers
                     string priceNewText = priceNewElement.Text.Replace(productPriceUnit, "").Replace(",", "").Trim().PersianToEnglish();
                     productPriceWithDiscount = long.Parse(priceNewText);
                 }
-                catch { }
+                catch (NoSuchElementException) { }
+                catch (FormatException) { }
 
                 if (productPrice == 0 && productPriceWithDiscount > 0)
                 {
@@ -347,7 +349,7 @@ namespace Crawler.Providers
                     var warrantyElement = driver.FindElement(By.CssSelector("div[option='52'] input[type='radio']:checked + span, div[option='52'] label.radioActive"));
                     warranty = warrantyElement.Text.Trim();
                 }
-                catch
+                catch (NoSuchElementException)
                 {
                     try
                     {
@@ -357,7 +359,7 @@ namespace Crawler.Providers
                             warranty = warrantyElements.First().Text.Trim();
                         }
                     }
-                    catch { }
+                    catch (NoSuchElementException) { }
                 }
                 #endregion
 
@@ -401,7 +403,7 @@ namespace Crawler.Providers
                         result.Add("fa", ogTitle.Trim());
                     }
                 }
-                catch
+                catch (NoSuchElementException)
                 {
                     // Fallback to page title
                     var pageTitle = driver.Title;
@@ -419,7 +421,7 @@ namespace Crawler.Providers
                     var enNameElement = driver.FindElement(By.CssSelector("h2.product-name-en, .product-info h2"));
                     result.Add("en", enNameElement.Text.Trim());
                 }
-                catch
+                catch (NoSuchElementException)
                 {
                     result.TryAdd("en", "");
                 }
@@ -428,12 +430,7 @@ namespace Crawler.Providers
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                Serilog.Log.Warning($"{GetThis()}: Error getting product name - {ex.Message}");
             }
             return result;
         }
@@ -451,12 +448,7 @@ namespace Crawler.Providers
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                Serilog.Log.Warning($"{GetThis()}: Error getting category - {ex.Message}");
             }
             return result;
         }
@@ -469,14 +461,14 @@ namespace Crawler.Providers
                 var brandElement = driver.FindElement(By.CssSelector("a.brand-image img, .manufacturer-logo img"));
                 result = brandElement.GetAttribute("alt")?.Trim() ?? "";
             }
-            catch
+            catch (NoSuchElementException)
             {
                 try
                 {
                     var brandLinkElement = driver.FindElement(By.CssSelector("a.brand-image, a[href*='manufacturer']"));
                     result = brandLinkElement.GetAttribute("title")?.Trim() ?? "";
                 }
-                catch { }
+                catch (NoSuchElementException) { }
             }
             return result;
         }
@@ -616,12 +608,7 @@ namespace Crawler.Providers
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                Serilog.Log.Warning($"{GetThis()}: Error getting product name - {ex.Message}");
             }
             return result;
         }
@@ -639,12 +626,7 @@ namespace Crawler.Providers
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                Serilog.Log.Warning($"{GetThis()}: Error getting category - {ex.Message}");
             }
             return result;
         }
@@ -671,12 +653,7 @@ namespace Crawler.Providers
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                Serilog.Log.Warning($"{GetThis()}: Error getting brand - {ex.Message}");
             }
             return result;
         }

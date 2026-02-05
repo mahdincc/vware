@@ -11,10 +11,11 @@ using Newtonsoft.Json;
 using OpenQA.Selenium;
 using System.Net;
 using System.Security.Authentication;
+using System.Threading;
 
 namespace Crawler.Providers
 {
-    public class HamrahTelProvider : BaseProvider, IShopFactory
+    public class HamrahTelProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "همراه‌تل";
@@ -33,17 +34,22 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
+                    products = await GetDataSeleniumAsync(url, options, cancellationToken);
                     break;
                 case CrawlerMethod.Api:
-                    products = await GetDataApiAsync(url, options);
+                    products = await GetDataApiAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -51,7 +57,7 @@ namespace Crawler.Providers
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -146,14 +152,13 @@ namespace Crawler.Providers
                     products.Add(product);
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             finally
             {
@@ -163,21 +168,11 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataApiAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
 
             url = url.UrlCorrection();
-
-            var handler = new HttpClientHandler()
-            {
-                AllowAutoRedirect = true,
-                UseCookies = true,
-                CookieContainer = new CookieContainer(),
-                SslProtocols = SslProtocols.Tls13 // Enforcing TLS 1.3
-            };
-
-            using HttpClient client = new HttpClient(handler);
 
             try
             {
@@ -189,7 +184,7 @@ namespace Crawler.Providers
                     var request = new HttpRequestMessage(HttpMethod.Post, "https://core-api.hamrahtel.com/graphql/");
                     var content = new StringContent("{ \"operationName\": \"ProductDetail\", \"variables\": { \"channel\": \"customer\", \"slug\": \"" + slug + "\" }, \"query\": \"query ProductDetail($slug: String!, $channel: String = \\\"customer\\\") { publicProduct(slug: $slug, channel: $channel) { id name isAvailable slug seoDescription description isAvailableForPurchase attributes { attribute { id name slug type __typename } values { id name value file {  url  __typename } __typename } __typename } variants { id name quantityAvailable isOfoghSubjected quantityLimitPerCustomer quantityLimitPerCustomerPerDay metafields(keys: [\\\"order\\\"]) attributes { attribute {  name  slug  __typename } values {  name  value  file { url __typename  }  __typename } __typename } pricing { ...ProductPricingFragment __typename } __typename } category { name id slug parent { name id slug __typename } __typename } media { id alt uri { url __typename } __typename } __typename }}fragment ProductPricingFragment on VariantPricingInfo { discount { gross { amount __typename } __typename } price { gross { amount __typename } __typename } priceUndiscounted { gross { amount __typename } __typename } __typename}\"}", null, "application/json");
                     request.Content = content;
-                    var response = await client.SendAsync(request);
+                    var response = await SharedHttpClient.SendAsync(request, cancellationToken);
                     response.EnsureSuccessStatusCode();
                     var responseBody = await response.Content.ReadAsStringAsync();
                     if (responseBody != null)
@@ -277,30 +272,17 @@ namespace Crawler.Providers
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (HttpRequestException ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                //if (!msg.Contains("404"))
-                {
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += ", Inner: " + ex.InnerException.Message;
-                    }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
-                }
+                LogProviderError(Name, url, ex);
             }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-            }
-            finally
-            {
-                client.Dispose();
+                LogProviderError(Name, url, ex);
             }
 
             return products;

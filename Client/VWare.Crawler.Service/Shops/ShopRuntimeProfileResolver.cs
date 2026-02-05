@@ -1,5 +1,6 @@
 using Crawler.Core;
-using Crawler.Creators;
+using Crawler.Provider;
+using Crawler.Providers;
 using Domains.Enums;
 using Domains.Models.Calculator;
 using Domains.Models.Crawler;
@@ -23,24 +24,24 @@ namespace VWare.Crawler.Service.Shops
             var calculator = settings.Calculator;
 
             AddProfile(profiles, Shop.SnappShop, calculator.SnappShop, () => CreateSnappShopCreator(calculator.SnappShop));
-            AddProfile(profiles, Shop.Mobile140, calculator.Mobile140, () => new Mobile140Creator());
-            AddProfile(profiles, Shop.GooshiShop, calculator.GooshiShop, () => new GooshiShopCreator());
-            AddProfile(profiles, Shop.Lipak, calculator.Lipak, () => new LipakCreator());
-            AddProfile(profiles, Shop.TechnoLife, calculator.TechnoLife, () => new TechnoLifeCreator());
-            AddProfile(profiles, Shop.HamrahTel, calculator.HamrahTel, () => new HamrahTelCreator());
-            AddProfile(profiles, Shop.Farnaa, calculator.Farnaa, () => new FarnaaCreator());
-            AddProfile(profiles, Shop.Avaneed, calculator.Avaneed, () => new AvaneedCreator());
-            AddProfile(profiles, Shop.Barsam, calculator.Barsam, () => new BarsamCreator());
-            AddProfile(profiles, Shop.Ctelecom, calculator.Ctelecom, () => new CtelecomCreator());
-            AddProfile(profiles, Shop.GooshiOnline, calculator.GooshiOnline, () => new GooshiOnlineCreator());
-            AddProfile(profiles, Shop.Digikala, calculator.Digikala, () => new DigikalaCreator());
-            AddProfile(profiles, Shop.GooshiPlaza, calculator.GooshiPlaza, () => new GooshiPlazaCreator());
-            AddProfile(profiles, Shop.TellStar, calculator.TellStar, () => new TellStarCreator());
-            AddProfile(profiles, Shop.HamrahSeeb, calculator.HamrahSeeb, () => new HamrahSeebCreator());
-            AddProfile(profiles, Shop.PershiaMobile, calculator.PershiaMobile, () => new PershiaMobileCreator());
-            AddProfile(profiles, Shop.SanaHamrah, calculator.SanaHamrah, () => new SanaHamrahCreator());
-            AddProfile(profiles, Shop.Kalamik, calculator.Kalamik, () => new KalamikCreator());
-            AddProfile(profiles, Shop.Zitro, calculator.Zitro, () => new ZitroCreator());
+            AddProfile(profiles, Shop.Mobile140, calculator.Mobile140, () => new ShopCreator<Mobile140Provider>());
+            AddProfile(profiles, Shop.GooshiShop, calculator.GooshiShop, () => new ShopCreator<GooshiShopProvider>());
+            AddProfile(profiles, Shop.Lipak, calculator.Lipak, () => new ShopCreator<LipakProvider>());
+            AddProfile(profiles, Shop.TechnoLife, calculator.TechnoLife, () => new ShopCreator<TechnoLifeProvider>());
+            AddProfile(profiles, Shop.HamrahTel, calculator.HamrahTel, () => new ShopCreator<HamrahTelProvider>());
+            AddProfile(profiles, Shop.Farnaa, calculator.Farnaa, () => new ShopCreator<FarnaaProvider>());
+            AddProfile(profiles, Shop.Avaneed, calculator.Avaneed, () => new ShopCreator<AvaneedProvider>());
+            AddProfile(profiles, Shop.Barsam, calculator.Barsam, () => new ShopCreator<BarsamProvider>());
+            AddProfile(profiles, Shop.Ctelecom, calculator.Ctelecom, () => new ShopCreator<CtelecomProvider>());
+            AddProfile(profiles, Shop.GooshiOnline, calculator.GooshiOnline, () => new ShopCreator<GooshiOnlineProvider>());
+            AddProfile(profiles, Shop.Digikala, calculator.Digikala, () => new ShopCreator<DigikalaProvider>());
+            AddProfile(profiles, Shop.GooshiPlaza, calculator.GooshiPlaza, () => new ShopCreator<GooshiPlazaProvider>());
+            AddProfile(profiles, Shop.TellStar, calculator.TellStar, () => new ShopCreator<TellStarProvider>());
+            AddProfile(profiles, Shop.HamrahSeeb, calculator.HamrahSeeb, () => new ShopCreator<HamrahSeebProvider>());
+            AddProfile(profiles, Shop.PershiaMobile, calculator.PershiaMobile, () => new ShopCreator<PershiaMobileProvider>());
+            AddProfile(profiles, Shop.SanaHamrah, calculator.SanaHamrah, () => new ShopCreator<SanaHamrahProvider>());
+            AddProfile(profiles, Shop.Kalamik, calculator.Kalamik, () => new ShopCreator<KalamikProvider>());
+            AddProfile(profiles, Shop.Zitro, calculator.Zitro, () => new ShopCreator<ZitroProvider>());
 
             return profiles;
         }
@@ -53,7 +54,7 @@ namespace VWare.Crawler.Service.Shops
                 _logger.LogWarning("SnappShop crawler method Selenium is not allowed; forcing Api mode.");
             }
 
-            return new SnappShopCreator
+            return new ShopCreator<SnappShopProvider>
             {
                 IsActive = config.IsActive,
                 Options = new CrawlerOptions

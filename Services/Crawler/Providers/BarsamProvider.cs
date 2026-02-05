@@ -11,10 +11,11 @@ using HtmlAgilityPack;
 using Newtonsoft.Json;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
+using System.Threading;
 
 namespace Crawler.Providers
 {
-    public class BarsamProvider : BaseProvider, IShopFactory
+    public class BarsamProvider : BaseProvider, IShopFactory, ICancellableShopFactory
     {
         #region Fields and Variables
         public string Name => "برسام";
@@ -33,17 +34,22 @@ namespace Crawler.Providers
         #endregion
 
         #region Main Methods
-        public async Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        public Task<List<ProductShopViewModel>> GetDataAsync(string url)
+        {
+            return GetDataAsync(url, CancellationToken.None);
+        }
+
+        public async Task<List<ProductShopViewModel>> GetDataAsync(string url, CancellationToken cancellationToken)
         {
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
             var options = Options ?? new CrawlerOptions();
             switch (options.Method)
             {
                 case CrawlerMethod.Selenium:
-                    products = await GetDataSeleniumAsync(url, options);
+                    products = await GetDataSeleniumAsync(url, options, cancellationToken);
                     break;
                 case CrawlerMethod.HtmlAgilityPack:
-                    products = await GetDataHtmlAgilityPackAsync(url, options);
+                    products = await GetDataHtmlAgilityPackAsync(url, options, cancellationToken);
                     break;
             }
             return products;
@@ -51,7 +57,7 @@ namespace Crawler.Providers
         #endregion
 
         #region Methods
-        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataSeleniumAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -147,14 +153,13 @@ namespace Crawler.Providers
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
+                LogProviderError(Name, url, ex);
             }
             finally
             {
@@ -164,7 +169,7 @@ namespace Crawler.Providers
             return products;
         }
 
-        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options)
+        private async Task<List<ProductShopViewModel>> GetDataHtmlAgilityPackAsync(string url, CrawlerOptions options, CancellationToken cancellationToken = default)
         {
             url = url.UrlCorrection();
             List<ProductShopViewModel> products = new List<ProductShopViewModel>();
@@ -174,10 +179,9 @@ namespace Crawler.Providers
                 url = BaseUrl + url;
             }
 
-            var httpClient = new HttpClient();
             try
             {
-                var html = await httpClient.GetStringAsync(url);
+                var html = await SharedHttpClient.GetStringAsync(url, cancellationToken);
                 var htmlDocument = new HtmlDocument();
                 htmlDocument.LoadHtml(html);
                 //var error404 = htmlDocument.DocumentNode.SelectSingleNode("//body[contains(@class, 'error404')]");
@@ -302,7 +306,6 @@ namespace Crawler.Providers
                                                 {
                                                     try
                                                     {
-                                                        var client = new HttpClient();
                                                         var request = new HttpRequestMessage(HttpMethod.Post, "https://barsamgd.com/?wc-ajax=get_variation");
                                                         request.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
                                                         var content = new MultipartFormDataContent
@@ -312,7 +315,7 @@ namespace Crawler.Providers
                                                             { new StringContent(productID), "product_id" }
                                                         };
                                                         request.Content = content;
-                                                        var response = await client.SendAsync(request);
+                                                        var response = await SharedHttpClient.SendAsync(request, cancellationToken);
                                                         response.EnsureSuccessStatusCode();
                                                         var result = await response.Content.ReadAsStringAsync();
                                                         BarsamModel productItem = JsonConvert.DeserializeObject<BarsamModel>(result);
@@ -351,7 +354,12 @@ namespace Crawler.Providers
                                                         };
                                                         products.Add(product);
                                                     }
-                                                    catch { }
+                                                    catch (OperationCanceledException)
+                                                    {
+                                                        throw;
+                                                    }
+                                                    catch (HttpRequestException) { }
+                                                    catch (JsonException) { }
                                                 }
                                             }
                                         }
@@ -362,30 +370,21 @@ namespace Crawler.Providers
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (HttpRequestException ex)
             {
                 var msg = $"URL: {url} - Error: {ex.Message}";
                 if (!msg.Contains("404"))
                 {
-                    if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                    {
-                        msg += ", Inner: " + ex.InnerException.Message;
-                    }
-                    Serilog.Log.Error($"{GetThis()}: {msg}");
+                    LogProviderError(Name, url, ex);
                 }
             }
             catch (Exception ex)
             {
-                var msg = $"URL: {url} - Error: {ex.Message}";
-                if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                {
-                    msg += ", Inner: " + ex.InnerException.Message;
-                }
-                Serilog.Log.Error($"{GetThis()}: {msg}");
-            }
-            finally
-            {
-                httpClient.Dispose();
+                LogProviderError(Name, url, ex);
             }
 
             return products;
@@ -406,7 +405,7 @@ namespace Crawler.Providers
                     var titleEn = driver.FindElement(By.XPath("//span[@class='english_title']"));
                     result.Add("en", titleEn.Text.Trim());
                 }
-                catch
+                catch (NoSuchElementException)
                 {
                     result.Add("en", "");
                 }
