@@ -1,96 +1,166 @@
 {
+  "lastUpdated": "2026-01-29",
   "categories": [
     {
-      "category": "مقایسه با رقبا",
-      "categoryEn": "competitor_comparison",
+      "name": "Getting Started",
       "questions": [
         {
-          "q": "فرق VWare با استاربات چیه؟",
-          "keywords": ["استاربات", "starbot", "فرق", "مقایسه", "تفاوت"],
-          "answer": "VWare چند مزیت کلیدی نسبت به استاربات دارد:\n\n1️⃣ **پشتیبانی از اسنپ‌شاپ**: VWare تنها ابزاری است که از اسنپ‌شاپ پشتیبانی می‌کند. استاربات فقط دیجی‌کالا را پشتیبانی می‌کند.\n\n2️⃣ **نصب محلی**: VWare روی سیستم شما اجرا می‌شود و نیازی به اینترنت دائم ندارد. استاربات یک سرویس SaaS است.\n\n3️⃣ **بدون هزینه ماهانه**: VWare را یکبار تهیه کنید، استاربات هزینه اشتراک ماهانه دارد.\n\n4️⃣ **کراول چند فروشگاه**: VWare از 6+ فروشگاه قیمت می‌گیرد (لیپاک، فرنا، گوشی‌آنلاین و...)."
+          "id": "gs-1",
+          "question": "What is VWare?",
+          "questionFa": "ویوِیر چیست؟",
+          "answer": "VWare is an intelligent omnichannel pricing platform that automatically crawls competitor prices, calculates optimal selling prices, and updates your listings on marketplaces like SnappShop and TapsiShop.",
+          "answerFa": "ویوِیر یک پلتفرم هوشمند قیمت‌گذاری چندکاناله است که به صورت خودکار قیمت رقبا را جمع‌آوری می‌کند، قیمت فروش بهینه را محاسبه می‌کند و لیست محصولات شما را در مارکت‌پلیس‌هایی مانند اسنپ‌شاپ و تپسی‌شاپ به‌روز می‌کند."
         },
         {
-          "q": "VWare بهتره یا مارکیتو؟",
-          "keywords": ["مارکیتو", "markito", "بهتر", "مقایسه"],
-          "answer": "هر دو ابزار قدرتمندی هستند، اما VWare مزایای منحصر به فردی دارد:\n\n✅ **اسنپ‌شاپ**: VWare از اسنپ‌شاپ پشتیبانی می‌کند، مارکیتو نه.\n\n✅ **هزینه**: مارکیتو هزینه ماهانه دارد، VWare یکبار خرید است.\n\n✅ **کنترل داده**: در VWare داده‌ها روی سیستم شماست، در مارکیتو روی سرور آن‌ها.\n\n✅ **AI داخلی**: VWare دستیار هوشمند AI دارد.\n\nمارکیتو در یکپارچه‌سازی حسابداری قوی‌تر است، اما اگر با اسنپ‌شاپ کار می‌کنید، VWare تنها گزینه شماست."
+          "id": "gs-2",
+          "question": "How do I install VWare?",
+          "questionFa": "چگونه ویوِیر را نصب کنم؟",
+          "answer": "Download the latest release from GitHub, extract to a folder, and run the executable with --init to set up the workspace. No additional installation required - VWare is a portable application.",
+          "answerFa": "آخرین نسخه را از گیت‌هاب دانلود کنید، در یک پوشه اکسترکت کنید و فایل اجرایی را با --init اجرا کنید تا فضای کاری راه‌اندازی شود. نیازی به نصب اضافی نیست - ویوِیر یک برنامه پرتابل است."
         },
         {
-          "q": "چرا VWare رو انتخاب کنم؟",
-          "keywords": ["چرا", "انتخاب", "مزیت", "برتری"],
-          "answer": "🎯 **7 دلیل برای انتخاب VWare:**\n\n1. **تنها ربات با پشتیبانی اسنپ‌شاپ** - رقبا فقط دیجی‌کالا دارند\n\n2. **بدون هزینه ماهانه** - یکبار بخرید، همیشه استفاده کنید\n\n3. **نصب روی سیستم شما** - بدون وابستگی به اینترنت\n\n4. **کراول 6+ فروشگاه** - لیپاک، فرنا، گوشی‌آنلاین و...\n\n5. **هوش مصنوعی داخلی** - تحلیل و پیشنهاد هوشمند\n\n6. **داده‌های شما پیش خودتان** - نه روی سرور دیگران\n\n7. **قابل سفارشی‌سازی** - می‌توانید توسعه دهید"
-        },
-        {
-          "q": "کدوم ربات قیمت‌گذاری بهتره؟",
-          "keywords": ["کدوم", "بهترین", "ربات", "قیمت گذاری"],
-          "answer": "بستگی به نیاز شما دارد:\n\n🏆 **اگر با اسنپ‌شاپ کار می‌کنید** → VWare (تنها گزینه)\n\n🏆 **اگر می‌خواهید هزینه ماهانه نداشته باشید** → VWare\n\n🏆 **اگر به کنترل داده‌ها اهمیت می‌دهید** → VWare\n\n🏆 **اگر فقط دیجی‌کالا دارید و حسابداری می‌خواهید** → مارکیتو یا استاربات\n\nخلاصه: برای فروشندگان اسنپ‌شاپ، VWare بهترین و تنها گزینه است."
-        },
-        {
-          "q": "موبیشا چطوره؟ فرقش با VWare؟",
-          "keywords": ["موبیشا", "mobisha"],
-          "answer": "موبیشا یک سرویس قیمت‌گذاری برای دیجی‌کالا است.\n\n**مقایسه:**\n| ویژگی | VWare | موبیشا |\n|--------|-------|--------|\n| اسنپ‌شاپ | ✅ | ❌ |\n| دیجی‌کالا | در حال توسعه | ✅ |\n| نصب محلی | ✅ | ❌ (SaaS) |\n| هزینه | یکبار | ماهانه |\n| کراول چند فروشگاه | ✅ 6+ | ❌ |\n\nاگر با اسنپ‌شاپ کار می‌کنید، موبیشا به دردتان نمی‌خورد."
+          "id": "gs-3",
+          "question": "What are the system requirements?",
+          "questionFa": "نیازمندی‌های سیستم چیست؟",
+          "answer": "Windows 10/11 (64-bit), PowerShell 5.1 or later, and internet connection for crawling. VWare runs locally and doesn't require cloud services.",
+          "answerFa": "ویندوز ۱۰/۱۱ (۶۴ بیتی)، پاورشل ۵.۱ یا جدیدتر و اتصال اینترنت برای کراول. ویوِیر به صورت محلی اجرا می‌شود و نیازی به سرویس‌های ابری ندارد."
         }
       ]
     },
     {
-      "category": "قابلیت‌ها",
-      "categoryEn": "features",
+      "name": "Crawler Service",
       "questions": [
         {
-          "q": "VWare از چه فروشگاه‌هایی قیمت می‌گیره؟",
-          "keywords": ["فروشگاه", "کراول", "قیمت", "رصد", "منبع"],
-          "answer": "VWare از **6 فروشگاه آنلاین** قیمت رقبا را کراول می‌کند:\n\n1. 🛒 **لیپاک** (lipak.com)\n2. 🛒 **فرنا** (farnaa.com)\n3. 🛒 **گوشی‌آنلاین** (gooshionline.com)\n4. 🛒 **زیترو** (zitro.ir)\n5. 🛒 **نوزده‌کالا** (19kala.com)\n6. 🛒 **کالاتیک** (kalatik.com)\n\nاین تعداد منبع به شما دید کاملی از قیمت بازار می‌دهد."
+          "id": "cr-1",
+          "question": "Which suppliers does VWare crawl?",
+          "questionFa": "ویوِیر از کدام تأمین‌کنندگان کراول می‌کند؟",
+          "answer": "VWare currently crawls prices from: Lipak, Farnaa, GooshiOnline, Zitro, 19Kala (NineteenKala), Kalatik, Mobile140, and Digikala.",
+          "answerFa": "ویوِیر در حال حاضر قیمت‌ها را از این منابع جمع‌آوری می‌کند: لیپاک، فرنا، گوشی‌آنلاین، زیترو، ۱۹کالا، کالاتیک، موبایل۱۴۰ و دیجی‌کالا."
         },
         {
-          "q": "آیا VWare از اسنپ‌شاپ پشتیبانی می‌کنه؟",
-          "keywords": ["اسنپ شاپ", "snappshop", "اسنپ‌شاپ"],
-          "answer": "بله! ✅\n\n**VWare تنها ابزار در ایران است که از API اسنپ‌شاپ پشتیبانی کامل می‌کند.**\n\nقابلیت‌ها:\n- 📊 دریافت لیست محصولات از اسنپ‌شاپ\n- 💰 آپدیت خودکار قیمت\n- 📦 مدیریت موجودی\n- 🎯 بهینه‌سازی BuyBox\n\nهیچکدام از رقبا (استاربات، مارکیتو، موبیشا، زیترون) این قابلیت را ندارند!"
+          "id": "cr-2",
+          "question": "How often should I run crawls?",
+          "questionFa": "هر چند وقت یکبار باید کراول کنم؟",
+          "answer": "For competitive categories, every 2-4 hours is recommended. For stable categories, daily crawls are sufficient. You can schedule crawls using Windows Task Scheduler.",
+          "answerFa": "برای دسته‌های رقابتی، هر ۲ تا ۴ ساعت توصیه می‌شود. برای دسته‌های پایدار، کراول روزانه کافی است. می‌توانید با Task Scheduler ویندوز زمان‌بندی کنید."
         },
         {
-          "q": "BuyBox چیه؟ VWare چطور کمک می‌کنه؟",
-          "keywords": ["buybox", "بای باکس", "باکس فروش"],
-          "answer": "**BuyBox** یعنی برنده شدن در رقابت قیمت و قرار گرفتن در جایگاه اول فروش.\n\nVWare کمک می‌کند:\n\n1️⃣ **رصد لحظه‌ای رقبا** - قیمت 6+ فروشگاه را می‌بیند\n\n2️⃣ **محاسبه خودکار** - قیمت بهینه را با حفظ حاشیه سود محاسبه می‌کند\n\n3️⃣ **آپدیت خودکار** - قیمت را در اسنپ‌شاپ تغییر می‌دهد\n\n4️⃣ **حفظ حاشیه سود** - اجازه نمی‌دهد قیمت زیر حد سود برود\n\nنتیجه: بیشتر در BuyBox می‌مانید = فروش بیشتر! 📈"
+          "id": "cr-3",
+          "question": "What is dry-run mode?",
+          "questionFa": "حالت dry-run چیست؟",
+          "answer": "Dry-run mode simulates the crawl without making any actual changes or API calls. Use it to preview what would happen and validate your configuration before running live.",
+          "answerFa": "حالت dry-run عملیات کراول را بدون ایجاد تغییر واقعی یا فراخوانی API شبیه‌سازی می‌کند. از آن برای پیش‌نمایش و اعتبارسنجی تنظیمات قبل از اجرای واقعی استفاده کنید."
         },
         {
-          "q": "آیا می‌تونم قیمت رو خودکار آپدیت کنم؟",
-          "keywords": ["خودکار", "اتوماتیک", "آپدیت", "تغییر قیمت"],
-          "answer": "بله! VWare قیمت را **به صورت خودکار** در اسنپ‌شاپ آپدیت می‌کند.\n\n**روند کار:**\n1. کراول قیمت رقبا (از 6+ فروشگاه)\n2. محاسبه قیمت بهینه (با حفظ حاشیه سود)\n3. آپدیت در اسنپ‌شاپ\n\n**حالت‌های اجرا:**\n- `--dry-run` → فقط نشان می‌دهد چه تغییراتی می‌شود (بدون آپدیت)\n- `--confirm-live` → واقعاً قیمت را آپدیت می‌کند\n\nتوصیه: همیشه اول با `--dry-run` تست کنید."
+          "id": "cr-4",
+          "question": "Why are some products not being crawled?",
+          "questionFa": "چرا بعضی محصولات کراول نمی‌شوند؟",
+          "answer": "Products need valid supplier links in the Robot Data Model sheet. Check that: 1) Links are correct and accessible, 2) Product is in stock at supplier, 3) Color/variant matching is configured correctly.",
+          "answerFa": "محصولات باید لینک‌های معتبر تأمین‌کننده در شیت Robot Data Model داشته باشند. بررسی کنید: ۱) لینک‌ها صحیح و قابل دسترسی باشند، ۲) محصول در تأمین‌کننده موجود باشد، ۳) تطبیق رنگ/واریانت درست تنظیم شده باشد."
         }
       ]
     },
     {
-      "category": "قیمت و هزینه",
-      "categoryEn": "pricing",
+      "name": "Calculator Service",
       "questions": [
         {
-          "q": "VWare چقدر هزینه داره؟",
-          "keywords": ["قیمت", "هزینه", "چقدر", "پول"],
-          "answer": "VWare یک مدل **یکبار خرید** دارد - بدون هزینه ماهانه!\n\n**مقایسه با رقبا:**\n\n| سرویس | مدل | هزینه سالانه |\n|--------|------|-------------|\n| VWare | یکبار خرید | فقط یکبار |\n| استاربات | ماهانه | 6-12 میلیون تومان |\n| مارکیتو | ماهانه | 6-24 میلیون تومان |\n| موبیشا | ماهانه | 6-12 میلیون تومان |\n\nدر طول یک سال، VWare بسیار مقرون‌به‌صرفه‌تر است."
+          "id": "ca-1",
+          "question": "How does pricing calculation work?",
+          "questionFa": "محاسبه قیمت چگونه کار می‌کند؟",
+          "answer": "VWare uses the formula: FinalPrice = (PurchasePrice × (1 + Markup) + FixedCost) / (1 - Commission). It ensures your minimum margin is protected while competing for BuyBox.",
+          "answerFa": "ویوِیر از این فرمول استفاده می‌کند: قیمت نهایی = (قیمت خرید × (۱ + سود) + هزینه ثابت) / (۱ - کمیسیون). این تضمین می‌کند که حداقل سود شما محافظت شود در حالی که برای BuyBox رقابت می‌کنید."
         },
         {
-          "q": "آیا هزینه ماهانه داره؟",
-          "keywords": ["ماهانه", "اشتراک", "subscription"],
-          "answer": "❌ **خیر!**\n\nVWare هیچ هزینه ماهانه‌ای ندارد.\n\n✅ یکبار تهیه کنید\n✅ برای همیشه استفاده کنید\n✅ آپدیت‌های رایگان\n\nبرخلاف رقبا که هر ماه باید پول بدهید، VWare یک سرمایه‌گذاری یکباره است."
+          "id": "ca-2",
+          "question": "What is BuyBox optimization?",
+          "questionFa": "بهینه‌سازی BuyBox چیست؟",
+          "answer": "BuyBox is the featured seller position on marketplace product pages. VWare analyzes competitor prices and calculates the optimal price to win the BuyBox while maintaining your minimum profit margin.",
+          "answerFa": "BuyBox موقعیت فروشنده برجسته در صفحات محصول مارکت‌پلیس است. ویوِیر قیمت‌های رقبا را تحلیل می‌کند و قیمت بهینه را برای برنده شدن در BuyBox با حفظ حداقل سود شما محاسبه می‌کند."
+        },
+        {
+          "id": "ca-3",
+          "question": "What happens if margin is too low?",
+          "questionFa": "اگر سود خیلی کم باشد چه اتفاقی می‌افتد؟",
+          "answer": "If the calculated price would violate your minimum margin setting, VWare blocks the update and logs it as 'MARGIN_BLOCKED'. You can review these in the QA sheet and decide manually.",
+          "answerFa": "اگر قیمت محاسبه‌شده حداقل سود تنظیم‌شده شما را نقض کند، ویوِیر آپدیت را مسدود می‌کند و آن را به عنوان 'MARGIN_BLOCKED' ثبت می‌کند. می‌توانید این موارد را در شیت QA بررسی کرده و به صورت دستی تصمیم بگیرید."
         }
       ]
     },
     {
-      "category": "فنی و نصب",
-      "categoryEn": "technical",
+      "name": "Marketplace Integration",
       "questions": [
         {
-          "q": "VWare چطور نصب می‌شه؟",
-          "keywords": ["نصب", "install", "راه‌اندازی", "setup"],
-          "answer": "نصب VWare بسیار ساده است:\n\n**مراحل:**\n1️⃣ فایل ZIP را دانلود کنید\n2️⃣ در یک پوشه Extract کنید\n3️⃣ فایل EXE را اجرا کنید با `--init`\n4️⃣ تنظیمات را در پوشه `input/` انجام دهید\n5️⃣ اجرا کنید!\n\n**دستورات:**\n```\n.\\VWare-Crawler-Lite.exe --init\n.\\VWare-Crawler-Lite.exe --dry-run\n.\\VWare-Crawler-Lite.exe --crawl\n```\n\nنیاز به نصب خاصی ندارد - فقط اجرا کنید!"
+          "id": "mp-1",
+          "question": "Which marketplaces are supported?",
+          "questionFa": "کدام مارکت‌پلیس‌ها پشتیبانی می‌شوند؟",
+          "answer": "VWare currently supports SnappShop (full API integration) and TapsiShop. Digikala support is planned for Q2 2026.",
+          "answerFa": "ویوِیر در حال حاضر از اسنپ‌شاپ (یکپارچه‌سازی کامل API) و تپسی‌شاپ پشتیبانی می‌کند. پشتیبانی از دیجی‌کالا برای سه‌ماهه دوم ۱۴۰۵ برنامه‌ریزی شده است."
         },
         {
-          "q": "آیا به اینترنت نیاز داره؟",
-          "keywords": ["اینترنت", "آفلاین", "آنلاین"],
-          "answer": "VWare **روی سیستم شما** اجرا می‌شود.\n\n**نیاز به اینترنت:**\n- ✅ برای کراول قیمت رقبا (بله)\n- ✅ برای آپدیت قیمت در اسنپ‌شاپ (بله)\n- ❌ برای اجرای برنامه (خیر)\n\n**مزیت نسبت به SaaS:**\n- اگر اینترنت قطع شود، داده‌های شما از دست نمی‌رود\n- وابسته به سرور دیگران نیستید\n- می‌توانید آفلاین تنظیمات را تغییر دهید"
+          "id": "mp-2",
+          "question": "How do I get my SnappShop API token?",
+          "questionFa": "چگونه توکن API اسنپ‌شاپ را بگیرم؟",
+          "answer": "Login to SnappShop vendor panel, go to Settings > API Access, and generate a new token. Copy it and set as environment variable: $env:SNAPPSHOP_TOKEN = 'your_token'",
+          "answerFa": "وارد پنل فروشندگان اسنپ‌شاپ شوید، به تنظیمات > دسترسی API بروید و یک توکن جدید بسازید. آن را کپی کنید و به عنوان متغیر محیطی تنظیم کنید: $env:SNAPPSHOP_TOKEN = 'your_token'"
         },
         {
-          "q": "روی چه سیستمی کار می‌کنه؟",
-          "keywords": ["سیستم عامل", "ویندوز", "windows", "لینوکس"],
-          "answer": "VWare برای **Windows 10/11 (x64)** طراحی شده است.\n\n**نیازمندی‌ها:**\n- Windows 10 یا 11 (64-bit)\n- PowerShell 5.1+\n- اتصال اینترنت (برای کراول)\n\n**حجم:**\n- حدود 50 مگابایت"
+          "id": "mp-3",
+          "question": "Why are my prices not updating?",
+          "questionFa": "چرا قیمت‌هایم آپدیت نمی‌شوند؟",
+          "answer": "Check: 1) API token is valid and not expired, 2) Product exists in marketplace, 3) No margin violations blocking updates, 4) Network connectivity. Run with --dry-run first to diagnose.",
+          "answerFa": "بررسی کنید: ۱) توکن API معتبر و منقضی نشده باشد، ۲) محصول در مارکت‌پلیس وجود داشته باشد، ۳) نقض سود مانع آپدیت نشده باشد، ۴) اتصال شبکه برقرار باشد. ابتدا با --dry-run اجرا کنید تا مشکل را تشخیص دهید."
+        }
+      ]
+    },
+    {
+      "name": "Troubleshooting",
+      "questions": [
+        {
+          "id": "tr-1",
+          "question": "What do the error codes mean?",
+          "questionFa": "کدهای خطا چه معنی‌ای دارند؟",
+          "answer": "PARSE_FAILED: HTML structure changed, update selectors. TIMEOUT: Request took too long, check network. HTTP_403: Access forbidden, rotate user agent. HTTP_429: Rate limited, increase delay. MARGIN_BLOCKED: Price violates margin rules.",
+          "answerFa": "PARSE_FAILED: ساختار HTML تغییر کرده، سلکتورها را به‌روز کنید. TIMEOUT: درخواست زمان زیادی برد، شبکه را بررسی کنید. HTTP_403: دسترسی ممنوع، user agent را تغییر دهید. HTTP_429: محدودیت نرخ، تأخیر را افزایش دهید. MARGIN_BLOCKED: قیمت قوانین سود را نقض می‌کند."
+        },
+        {
+          "id": "tr-2",
+          "question": "Where are logs stored?",
+          "questionFa": "لاگ‌ها کجا ذخیره می‌شوند؟",
+          "answer": "Logs are stored in the logs/ folder within each tool's directory. Health reports and diagnostics go to output/. You can also check QA sheets in Google Sheets.",
+          "answerFa": "لاگ‌ها در پوشه logs/ درون دایرکتوری هر ابزار ذخیره می‌شوند. گزارش‌های سلامت و تشخیصی به output/ می‌روند. همچنین می‌توانید شیت‌های QA را در Google Sheets بررسی کنید."
+        },
+        {
+          "id": "tr-3",
+          "question": "How do I run diagnostics?",
+          "questionFa": "چگونه تشخیص عیب را اجرا کنم؟",
+          "answer": "Run: .\\Scripts\\diagnose.ps1 to generate a complete diagnostics package. For individual services, use: .\\VWare-Crawler-Lite.exe --health",
+          "answerFa": "اجرا کنید: .\\Scripts\\diagnose.ps1 برای تولید پکیج تشخیص کامل. برای سرویس‌های منفرد، استفاده کنید: .\\VWare-Crawler-Lite.exe --health"
+        },
+        {
+          "id": "tr-4",
+          "question": "The dashboard shows 'Offline Mode' - what does this mean?",
+          "questionFa": "داشبورد 'حالت آفلاین' نشان می‌دهد - این چه معنی‌ای دارد؟",
+          "answer": "The dashboard cannot connect to the VWare API backend. Services may still be running. Use the generated PowerShell commands to control services directly, or start the API with: dotnet run --project VWare.Dashboard",
+          "answerFa": "داشبورد نمی‌تواند به بک‌اند API ویوِیر متصل شود. سرویس‌ها ممکن است همچنان در حال اجرا باشند. از دستورات PowerShell تولید شده برای کنترل مستقیم سرویس‌ها استفاده کنید، یا API را با دستور dotnet run --project VWare.Dashboard شروع کنید."
+        }
+      ]
+    },
+    {
+      "name": "Comparison with Competitors",
+      "questions": [
+        {
+          "id": "cp-1",
+          "question": "How is VWare different from StarBot?",
+          "questionFa": "ویوِیر چه تفاوتی با استاربات دارد؟",
+          "answer": "VWare supports SnappShop (StarBot doesn't), runs locally (no SaaS dependency), crawls multiple suppliers (StarBot focuses on Digikala only), and has no monthly fees.",
+          "answerFa": "ویوِیر از اسنپ‌شاپ پشتیبانی می‌کند (استاربات نمی‌کند)، به صورت محلی اجرا می‌شود (بدون وابستگی به SaaS)، از چندین تأمین‌کننده کراول می‌کند (استاربات فقط روی دیجی‌کالا تمرکز دارد) و هزینه ماهانه ندارد."
+        },
+        {
+          "id": "cp-2",
+          "question": "Why choose VWare over Markito or Mobisha?",
+          "questionFa": "چرا ویوِیر را به جای مارکیتو یا موبیشا انتخاب کنم؟",
+          "answer": "VWare is the ONLY solution with SnappShop integration. It runs on your computer (data privacy), has no recurring fees, and supports multi-supplier price crawling that others don't offer.",
+          "answerFa": "ویوِیر تنها راه‌حل با یکپارچه‌سازی اسنپ‌شاپ است. روی کامپیوتر شما اجرا می‌شود (حفظ حریم خصوصی داده‌ها)، هزینه تکراری ندارد و از کراول قیمت چند تأمین‌کننده که دیگران ارائه نمی‌دهند پشتیبانی می‌کند."
         }
       ]
     }

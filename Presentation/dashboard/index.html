@@ -129,7 +129,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .chat-container{display:flex;gap:24px;height:calc(100vh - 140px)}
 .chat-main{flex:1;display:flex;flex-direction:column;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-lg);overflow:hidden}
 .chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
-.chat-message{max-width:80%;padding:12px 16px;border-radius:var(--radius-lg);font-size:14px;line-height:1.5;white-space:pre-wrap}
+.chat-message{max-width:80%;padding:12px 16px;border-radius:var(--radius-lg);font-size:14px;line-height:1.5;white-space:pre-wrap;text-align:start}
 .chat-message.user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 .chat-message.assistant{background:var(--gray-200);color:var(--gray-800);align-self:flex-start;border-bottom-left-radius:4px}
 .typing-indicator{display:flex;gap:4px;padding:12px 16px}
@@ -142,7 +142,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 .chat-input:focus{border-color:var(--primary)}
 .chat-sidebar{width:280px;display:flex;flex-direction:column;gap:16px}
 .quick-questions{display:flex;flex-direction:column;gap:8px}
-.quick-q-btn{padding:10px 14px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-sm);font-size:13px;color:var(--gray-600);cursor:pointer;text-align:left;transition:all .15s}
+.quick-q-btn{padding:10px 14px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-sm);font-size:13px;color:var(--gray-600);cursor:pointer;text-align:right;direction:rtl;transition:all .15s}
 .quick-q-btn:hover{background:var(--gray-200);color:var(--gray-800)}
 #toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:1000}
 .toast{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--gray-800);color:#fff;border-radius:var(--radius-md);box-shadow:0 4px 12px rgba(0,0,0,.15);animation:slideIn .3s ease;min-width:280px}
@@ -252,11 +252,11 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
         <div class="chat-container">
           <div class="chat-main">
             <div class="chat-messages" id="chat-messages"></div>
-            <div class="chat-input-area"><input type="text" class="chat-input" placeholder="Ask about VWare..." id="chat-input"><button class="btn btn-primary" id="chat-send-btn">Send</button></div>
+            <div class="chat-input-area"><input type="text" class="chat-input" placeholder="\u062F\u0631\u0628\u0627\u0631\u0647 \u0648\u06CC\u0648\u0650\u06CC\u0631 \u0628\u067E\u0631\u0633\u06CC\u062F..." id="chat-input" dir="auto"><button class="btn btn-primary" id="chat-send-btn">\u0627\u0631\u0633\u0627\u0644</button></div>
           </div>
           <div class="chat-sidebar">
             <div class="card"><div class="card-title">Quick Questions</div><div class="quick-questions" id="quick-questions"></div></div>
-            <div class="card"><div class="card-title">AI Status</div><div class="server-status" style="margin-bottom:8px"><div class="status-dot online" id="chat-status-dot"></div><span id="chat-status-text">AI Ready (OpenRouter)</span></div><div style="font-size:13px;color:var(--gray-500)" id="chat-msg-count">Messages: 0/20</div><button class="btn btn-ghost" style="margin-top:12px;width:100%" id="clear-chat-btn">Clear Chat</button></div>
+            <div class="card"><div class="card-title">AI Status</div><div class="server-status" style="margin-bottom:8px"><div class="status-dot online" id="chat-status-dot"></div><span id="chat-status-text">\u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC...</span></div><div style="font-size:13px;color:var(--gray-500)" id="chat-msg-count">Messages: 0/20</div><button class="btn btn-ghost" style="margin-top:12px;width:100%" id="clear-chat-btn">Clear Chat</button></div>
           </div>
         </div>
       </section>
@@ -293,20 +293,24 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     {key:'G H',desc:'Go to Home'},{key:'G S',desc:'Go to Services'}
   ];
   const QUICK_QUESTIONS=[
-    'How do I start crawling?','How do I check service health?','What CLI commands are available?',
-    'I have an error','Which suppliers are supported?'
+    '\u0686\u06AF\u0648\u0646\u0647 \u06A9\u0631\u0627\u0648\u0644\u0631 \u0631\u0627 \u0627\u062C\u0631\u0627 \u06A9\u0646\u0645\u061F',
+    '\u0642\u06CC\u0645\u062A \u062E\u0631\u06CC\u062F \u0686\u06AF\u0648\u0646\u0647 \u062A\u0639\u06CC\u06CC\u0646 \u0645\u06CC\u200C\u0634\u0648\u062F\u061F',
+    '\u0686\u06AF\u0648\u0646\u0647 BuyBox \u0631\u0627 \u0628\u0631\u0646\u062F\u0647 \u0634\u0648\u06CC\u0645\u061F',
+    '\u062F\u0633\u062A\u0648\u0631\u0627\u062A CLI \u0686\u0647 \u0647\u0633\u062A\u0646\u062F\u061F',
+    '\u06A9\u062F\u0627\u0645 \u062A\u0627\u0645\u06CC\u0646\u200C\u06A9\u0646\u0646\u062F\u06AF\u0627\u0646 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0645\u06CC\u200C\u0634\u0648\u0646\u062F\u061F'
   ];
   const OPENROUTER_CONFIG={
     apiKey:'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',
     baseUrl:'https://openrouter.ai/api/v1',
     models:[
-      'tngtech/deepseek-r1t2-chimera:free',
-      'meta-llama/llama-3.3-70b-instruct:free',
-      'deepseek/deepseek-chat-v3-0324:free',
-      'qwen/qwen3-235b-a22b-07-25:free',
-      'openrouter/auto'
+      'openrouter/free',
+      'tngtech/tng-r1t-chimera:free',
+      'stepfun/step-3.5-flash:free',
+      'nvidia/nemotron-3-nano-30b-a3b:free',
+      'arcee-ai/trinity-large-preview:free',
+      'upstage/solar-pro-3:free'
     ],
-    maxTokens:1024,
+    maxTokens:2048,
     temperature:0.7,
     systemPrompt:[
       'You are VWare AI Assistant \u2014 the intelligent assistant embedded in VWare Dashboard.',
@@ -392,8 +396,34 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
       'Q: VWare vs StarBot? A: VWare has SnappShop (StarBot doesn\'t), runs locally, crawls multiple suppliers, no monthly fees.',
       'Q: VWare vs Markito/Mobisha? A: VWare is the ONLY solution with SnappShop. Runs locally, no recurring fees, multi-supplier crawling.',
       '',
+      '## DATABASE SCHEMA (VWareCrawlerDB)',
+      '',
+      '### Item Tracking Chain',
+      'VWareProducts \u2192 VWareProductVariants \u2192 SupplierOffers',
+      'Finding a product: search by title, brand, category, or variant (color + warranty).',
+      '',
+      '### Purchase Price (How the chosen supplier & cost is determined)',
+      'PurchasePriceSnapshot table: records which supplier was chosen per calculator run.',
+      'Key fields: SelectedOfferId (FK \u2192 SupplierOffers), PurchasePrice, RunId.',
+      'Query path: PurchasePriceSnapshot \u2192 SupplierOffers \u2192 VWareProductVariants \u2192 VWareProducts.',
+      '',
+      '### Price History',
+      'SupplierPriceEvent: append-only log of price changes per supplier offer over time.',
+      'SnappShopOfferSnapshot: complete competitive snapshot per crawl run.',
+      'ListingPriceDecision: audit trail of every price change decision by the calculator.',
+      '',
+      '### BuyBox Analysis',
+      'SnappShopOfferSnapshot fields: IsInBox, BuyBoxPrice, BuyBoxSellerName.',
+      'BuyBoxDerivationMode: InBox(1)=seller is in BuyBox, Rank1(2)=first rank, FallbackLowest(3)=lowest price fallback.',
+      'Win flags: WinBuyBox, WinAdi, WinbSarfe, WinExpress \u2014 track which competitive advantages are active.',
+      '',
+      '### Crawl Tracking',
+      'CrawlerRun \u2192 CrawlerPage \u2192 CrawlerNormalizedItem.',
+      'Run statuses: Pending, Running, Completed, Failed.',
+      '',
       '## RESPONSE RULES',
-      'Respond in the same language the user writes in (Persian/Farsi or English).',
+      'CRITICAL: Never output your thinking process, reasoning steps, internal analysis, or chain-of-thought. Only provide the final answer directly. Do NOT start with phrases like "the user asked..." or "let me think..." or "first I need to...".',
+      '\u0628\u0647 \u0641\u0627\u0631\u0633\u06CC \u067E\u0627\u0633\u062E \u0628\u062F\u0647 \u0645\u06AF\u0631 \u0627\u06CC\u0646\u06A9\u0647 \u06A9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0627\u0646\u06AF\u0644\u06CC\u0633\u06CC \u0628\u0646\u0648\u06CC\u0633\u062F.',
       'For Persian use: \u0648\u06CC\u0648\u0650\u06CC\u0631 for VWare, \u0627\u0633\u0646\u067E\u200C\u0634\u0627\u067E for SnappShop.',
       'Be concise, helpful, and professional. If you don\'t know VWare\'s internal state, say so.',
       'When comparing with competitors, always emphasize VWare\'s exclusive SnappShop support and local installation advantage.'
@@ -406,6 +436,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
   let refreshInterval=null;
   let lastKeyTime=0;
   let lastKey='';
+  let freeModels=[];
 
   function escapeHtml(text){
     const div=document.createElement('div');
@@ -687,13 +718,63 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     },duration);
   }
 
+  function updateChatStatus(state,model){
+    var dot=document.getElementById('chat-status-dot');
+    var text=document.getElementById('chat-status-text');
+    if(!dot||!text)return;
+    if(state==='ready'){
+      dot.className='status-dot online';
+      var count=freeModels.length||OPENROUTER_CONFIG.models.length;
+      text.textContent='\u0647\u0648\u0634 \u0645\u0635\u0646\u0648\u0639\u06CC \u0622\u0645\u0627\u062F\u0647 ('+count+' \u0645\u062F\u0644 \u0631\u0627\u06CC\u06AF\u0627\u0646)';
+    }else if(state==='sending'){
+      dot.className='status-dot online';
+      text.textContent='\u062F\u0631 \u062D\u0627\u0644 \u0627\u0631\u0633\u0627\u0644... '+(model?'('+model+')':'');
+    }else if(state==='loading'){
+      dot.className='status-dot';
+      text.textContent='\u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u062F\u0644\u200C\u0647\u0627...';
+    }
+  }
+
+  async function fetchFreeModels(){
+    try{
+      updateChatStatus('loading');
+      var response=await fetch('https://openrouter.ai/api/v1/models');
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      var data=await response.json();
+      var free=(data.data||[]).filter(function(m){
+        return m.id&&m.id.endsWith(':free')&&m.pricing&&
+          parseFloat(m.pricing.prompt||'1')===0&&parseFloat(m.pricing.completion||'1')===0;
+      });
+      free.sort(function(a,b){return(b.context_length||0)-(a.context_length||0);});
+      freeModels=['openrouter/free'];
+      free.forEach(function(m){if(m.id!=='openrouter/free')freeModels.push(m.id);});
+      console.log('[VWare] Loaded '+freeModels.length+' free models:',freeModels);
+      updateChatStatus('ready');
+    }catch(e){
+      console.warn('[VWare] Failed to fetch free models, using fallback list:',e.message);
+      freeModels=[];
+      updateChatStatus('ready');
+    }
+  }
+
+  function cleanResponse(text){
+    if(!text)return text;
+    // Strip <think>...</think> blocks (DeepSeek R1, Chimera, and other reasoning models)
+    text=text.replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+    // Strip <reasoning>...</reasoning> blocks
+    text=text.replace(/<reasoning>[\s\S]*?<\/reasoning>/gi,'').trim();
+    return text;
+  }
+
   async function callOpenRouter(userMessage){
+    var modelsToUse=freeModels.length>0?freeModels:OPENROUTER_CONFIG.models;
     var messages=[{role:'system',content:OPENROUTER_CONFIG.systemPrompt}];
     chatHistory.forEach(function(msg){messages.push({role:msg.role,content:msg.content});});
     messages.push({role:'user',content:userMessage});
-    for(var i=0;i<OPENROUTER_CONFIG.models.length;i++){
-      var model=OPENROUTER_CONFIG.models[i];
+    for(var i=0;i<modelsToUse.length;i++){
+      var model=modelsToUse[i];
       try{
+        updateChatStatus('sending',model);
         var response=await fetch(OPENROUTER_CONFIG.baseUrl+'/chat/completions',{
           method:'POST',
           headers:{
@@ -708,16 +789,19 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
           await new Promise(function(r){setTimeout(r,300);});
           continue;
         }
-        if(!response.ok){return 'AI service error (HTTP '+response.status+'). Please try again.';}
+        if(!response.ok){updateChatStatus('ready');return 'AI service error (HTTP '+response.status+'). Please try again.';}
         var data=await response.json();
         if(data.choices&&data.choices.length>0&&data.choices[0].message){
-          return data.choices[0].message.content||'No response from AI.';
+          updateChatStatus('ready');
+          return cleanResponse(data.choices[0].message.content)||'No response from AI.';
         }
+        updateChatStatus('ready');
         return 'Unexpected response format from AI service.';
       }catch(e){
-        if(i===OPENROUTER_CONFIG.models.length-1)return 'Connection error: '+e.message;
+        if(i===modelsToUse.length-1){updateChatStatus('ready');return 'Connection error: '+e.message;}
       }
     }
+    updateChatStatus('ready');
     return 'All AI models are temporarily rate-limited. Please wait a moment and try again.';
   }
 
@@ -743,7 +827,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 
   function addChatMessage(role,content){
     const container=document.getElementById('chat-messages');
-    const div=createEl('div',{className:'chat-message '+role},content);
+    const div=createEl('div',{className:'chat-message '+role,dir:'auto'},content);
     container.appendChild(div);
     div.scrollIntoView({behavior:'smooth'});
   }
@@ -757,7 +841,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     const container=document.getElementById('chat-messages');
     container.replaceChildren();
     chatHistory=[];
-    addChatMessage('assistant','Welcome to VWare AI Assistant! Powered by OpenRouter AI.\n\nI can help with:\n- VWare services & features\n- Pricing strategies & BuyBox optimization\n- Troubleshooting & CLI commands\n\nWhat would you like to know?');
+    addChatMessage('assistant','\u0628\u0647 \u062F\u0633\u062A\u06CC\u0627\u0631 \u0647\u0648\u0634\u0645\u0646\u062F \u0648\u06CC\u0648\u0650\u06CC\u0631 \u062E\u0648\u0634 \u0622\u0645\u062F\u06CC\u062F! \u2728\n\n\u0645\u06CC\u200C\u062A\u0648\u0646\u0645 \u06A9\u0645\u06A9\u062A\u0648\u0646 \u06A9\u0646\u0645:\n\u25CF \u0633\u0631\u0648\u06CC\u0633\u200C\u0647\u0627 \u0648 \u0627\u0645\u06A9\u0627\u0646\u0627\u062A \u0648\u06CC\u0648\u0650\u06CC\u0631\n\u25CF \u0631\u0627\u0647\u0628\u0631\u062F\u0647\u0627\u06CC \u0642\u06CC\u0645\u062A\u200C\u06AF\u0630\u0627\u0631\u06CC \u0648 BuyBox\n\u25CF \u0639\u06CC\u0628\u200C\u06CC\u0627\u0628\u06CC \u0648 \u062F\u0633\u062A\u0648\u0631\u0627\u062A CLI\n\u25CF \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u067E\u0627\u06CC\u06AF\u0627\u0647 \u062F\u0627\u062F\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\n\n\u0633\u0648\u0627\u0644\u062A\u0648\u0646 \u0631\u0648 \u0628\u067E\u0631\u0633\u06CC\u062F!');
     chatMessageCount=0;
     updateChatCount();
   }
@@ -907,6 +991,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     initStaticContent();
     refreshStatus();
     startAutoRefresh();
+    fetchFreeModels();
   });
 
   window.addEventListener('hashchange',function(){navigateTo(location.hash.slice(1)||'home');});

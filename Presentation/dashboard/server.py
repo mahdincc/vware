@@ -54,8 +54,8 @@ SERVICES = {
     },
     'telegram': {
         'name': 'Telegram Bot',
-        'start_cmd': ['dotnet', 'run', '--project', 'Client/VWare.TelegramBot.Service'],
-        'process_name': 'VWare.TelegramBot.Service',
+        'start_cmd': ['dotnet', 'run', '--project', 'Client/VWare.TelegramBot.Sevice'],
+        'process_name': 'VWare.TelegramBot.Sevice',
         'working_dir': VWARE_ROOT,
         'description': 'Sends notifications and alerts via Telegram'
     },
@@ -102,6 +102,23 @@ def get_all_service_status():
         }
     return status
 
+def _capture_output(service_id, stream, level='info'):
+    """Capture process output into service logs in a background thread"""
+    try:
+        for line in iter(stream.readline, b''):
+            text = line.decode('utf-8', errors='replace').strip()
+            if text:
+                service_logs[service_id].append({
+                    'timestamp': time.strftime('%H:%M:%S'),
+                    'level': level,
+                    'message': text
+                })
+                # Keep logs bounded to last 500 entries
+                if len(service_logs[service_id]) > 500:
+                    service_logs[service_id] = service_logs[service_id][-500:]
+    except:
+        pass
+
 def start_service(service_id):
     """Start a service"""
     if service_id not in SERVICES:
@@ -122,10 +139,15 @@ def start_service(service_id):
             cwd=working_dir,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            creationflags=subprocess.CREATE_NEW_CONSOLE
+            creationflags=subprocess.CREATE_NO_WINDOW
         )
 
         running_processes[service_id] = process
+
+        # Capture stdout/stderr into dashboard logs in background threads
+        threading.Thread(target=_capture_output, args=(service_id, process.stdout, 'info'), daemon=True).start()
+        threading.Thread(target=_capture_output, args=(service_id, process.stderr, 'error'), daemon=True).start()
+
         service_stats[service_id]['last_run'] = time.strftime('%Y-%m-%d %H:%M:%S')
 
         log_entry = {
