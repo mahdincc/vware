@@ -49,6 +49,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<CrawlAttempt> CrawlAttempts { get; set; }
     public DbSet<ListingPriceDecision> ListingPriceDecisions { get; set; }
     public DbSet<CalculatorSuccessTracking> CalculatorSuccessTracking { get; set; }
+    public DbSet<CrawlRunKpiSnapshot> CrawlRunKpiSnapshots { get; set; }
     // برای SnappShopPricingInput نیازی به DbSet پراپرتی نیست؛ با کانفیگ در OnModelCreating مپ می‌شود
     #endregion
 
