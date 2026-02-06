@@ -1,3 +1,5 @@
+using Domains.Models.Calculator;
+
 namespace VWare.Calculator.Service.Infrastructure.BuyBox;
 
 /// <summary>
@@ -50,4 +52,9 @@ public class BuyBoxConfiguration
     /// VWare vendor name variations for matching.
     /// </summary>
     public List<string> VWareVendorNames { get; set; } = new() { "کوییک سل", "quicksell", "vware" };
+
+    /// <summary>
+    /// Category-specific pricing profiles loaded from Settings:Calculator:SnappShop:CategoryPricing:CategoryProfiles.
+    /// </summary>
+    public List<CategoryPricingProfile> CategoryProfiles { get; set; } = new();
 }

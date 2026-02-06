@@ -197,7 +197,8 @@ namespace VWare.Calculator.Service.Infrastructure
             // persist - idempotent per crawlRunId + productUrl: remove existing then insert
             try
             {
-                using var db = _dbService.DbContext();
+                using var scope = _dbService.CreateDbContext();
+                var db = scope.Context;
 
                 var existing = db.SnappShopOfferSnapshots
                     .Where(s => s.CrawlRunId == crawlRunId && s.ProductUrl == productUrl)

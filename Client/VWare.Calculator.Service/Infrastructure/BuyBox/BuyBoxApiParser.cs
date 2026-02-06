@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Serilog;
 
 namespace VWare.Calculator.Service.Infrastructure.BuyBox;
 
@@ -110,9 +111,9 @@ public static class BuyBoxApiParser
                 }
             }
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            // Return empty list on parse error
+            Log.Warning(ex, "Failed to parse BuyBox API response JSON");
         }
 
         return offers;

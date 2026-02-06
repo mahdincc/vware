@@ -62,10 +62,16 @@ namespace VWare.Calculator.Service.Infrastructure
                 Console.WriteLine($"Starting Crawler from: {crawlerPath}");
 
                 // Start Crawler process
+                var crawlerArgs = string.IsNullOrWhiteSpace(_settings.CrawlerArguments)
+                    ? "run --configuration Release"
+                    : $"run --configuration Release {_settings.CrawlerArguments}";
+
+                _logger.Information("{Method}: Crawler command: dotnet {Args}", GetThis(), crawlerArgs);
+
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = "dotnet",
-                    Arguments = "run --no-build",
+                    Arguments = crawlerArgs,
                     WorkingDirectory = crawlerPath,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -208,6 +214,12 @@ namespace VWare.Calculator.Service.Infrastructure
         /// Path to Crawler project. Default: auto-detect
         /// </summary>
         public string? CrawlerProjectPath { get; set; }
+
+        /// <summary>
+        /// Additional arguments to pass to the Crawler (after 'dotnet run').
+        /// Example: "-- --source Live --useDb true --max 999999"
+        /// </summary>
+        public string? CrawlerArguments { get; set; }
     }
 
     public class CrawlerLaunchResult

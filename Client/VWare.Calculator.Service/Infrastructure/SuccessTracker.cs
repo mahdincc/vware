@@ -30,23 +30,18 @@ namespace VWare.Calculator.Service.Infrastructure
         /// </summary>
         public async Task<HashSet<string>> GetPreviousSuccessProductsAsync(CancellationToken ct = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
-            {
-                var products = await dbContext.CalculatorSuccessTracking
-                    .AsNoTracking()
-                    .Select(t => t.SnappShopProductId)
-                    .ToListAsync(ct);
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
 
-                _logger.Information("{Method}: Found {Count} previously successful products in tracking table.",
-                    GetThis(), products.Count);
+            var products = await dbContext.CalculatorSuccessTracking
+                .AsNoTracking()
+                .Select(t => t.SnappShopProductId)
+                .ToListAsync(ct);
 
-                return new HashSet<string>(products, StringComparer.OrdinalIgnoreCase);
-            }
-            finally
-            {
-                dbContext.Dispose();
-            }
+            _logger.Information("{Method}: Found {Count} previously successful products in tracking table.",
+                GetThis(), products.Count);
+
+            return new HashSet<string>(products, StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -54,16 +49,11 @@ namespace VWare.Calculator.Service.Infrastructure
         /// </summary>
         public async Task<bool> IsFirstRunAsync(CancellationToken ct = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
-            {
-                var hasAny = await dbContext.CalculatorSuccessTracking.AnyAsync(ct);
-                return !hasAny;
-            }
-            finally
-            {
-                dbContext.Dispose();
-            }
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
+
+            var hasAny = await dbContext.CalculatorSuccessTracking.AnyAsync(ct);
+            return !hasAny;
         }
 
         /// <summary>
@@ -75,61 +65,56 @@ namespace VWare.Calculator.Service.Infrastructure
             Guid? calculatorRunId = null,
             CancellationToken ct = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
+
+            var now = DateTime.UtcNow;
+            var recordsList = successRecords.ToList();
+
+            if (recordsList.Count == 0)
             {
-                var now = DateTime.UtcNow;
-                var recordsList = successRecords.ToList();
-
-                if (recordsList.Count == 0)
-                {
-                    _logger.Warning("{Method}: No success records to update.", GetThis());
-                    return;
-                }
-
-                // Get existing tracking records
-                var productIds = recordsList.Select(r => r.SnappShopProductId).ToList();
-                var existingTracking = await dbContext.CalculatorSuccessTracking
-                    .Where(t => productIds.Contains(t.SnappShopProductId))
-                    .ToDictionaryAsync(t => t.SnappShopProductId, StringComparer.OrdinalIgnoreCase, ct);
-
-                int updated = 0, inserted = 0;
-
-                foreach (var record in recordsList)
-                {
-                    if (existingTracking.TryGetValue(record.SnappShopProductId, out var existing))
-                    {
-                        // Update existing
-                        existing.LastSuccessAtUtc = now;
-                        existing.LastPrice = record.Price;
-                        existing.LastSupplierKey = record.SupplierKey;
-                        existing.CalculatorRunId = calculatorRunId;
-                        updated++;
-                    }
-                    else
-                    {
-                        // Insert new
-                        dbContext.CalculatorSuccessTracking.Add(new CalculatorSuccessTracking
-                        {
-                            SnappShopProductId = record.SnappShopProductId,
-                            LastSuccessAtUtc = now,
-                            LastPrice = record.Price,
-                            LastSupplierKey = record.SupplierKey,
-                            CalculatorRunId = calculatorRunId
-                        });
-                        inserted++;
-                    }
-                }
-
-                await dbContext.SaveChangesAsync(ct);
-
-                _logger.Information("{Method}: Updated {Updated}, inserted {Inserted} tracking records.",
-                    GetThis(), updated, inserted);
+                _logger.Warning("{Method}: No success records to update.", GetThis());
+                return;
             }
-            finally
+
+            // Get existing tracking records
+            var productIds = recordsList.Select(r => r.SnappShopProductId).ToList();
+            var existingTracking = await dbContext.CalculatorSuccessTracking
+                .Where(t => productIds.Contains(t.SnappShopProductId))
+                .ToDictionaryAsync(t => t.SnappShopProductId, StringComparer.OrdinalIgnoreCase, ct);
+
+            int updated = 0, inserted = 0;
+
+            foreach (var record in recordsList)
             {
-                dbContext.Dispose();
+                if (existingTracking.TryGetValue(record.SnappShopProductId, out var existing))
+                {
+                    // Update existing
+                    existing.LastSuccessAtUtc = now;
+                    existing.LastPrice = record.Price;
+                    existing.LastSupplierKey = record.SupplierKey;
+                    existing.CalculatorRunId = calculatorRunId;
+                    updated++;
+                }
+                else
+                {
+                    // Insert new
+                    dbContext.CalculatorSuccessTracking.Add(new CalculatorSuccessTracking
+                    {
+                        SnappShopProductId = record.SnappShopProductId,
+                        LastSuccessAtUtc = now,
+                        LastPrice = record.Price,
+                        LastSupplierKey = record.SupplierKey,
+                        CalculatorRunId = calculatorRunId
+                    });
+                    inserted++;
+                }
             }
+
+            await dbContext.SaveChangesAsync(ct);
+
+            _logger.Information("{Method}: Updated {Updated}, inserted {Inserted} tracking records.",
+                GetThis(), updated, inserted);
         }
 
         /// <summary>
@@ -139,36 +124,31 @@ namespace VWare.Calculator.Service.Infrastructure
             HashSet<string> currentSuccessProducts,
             CancellationToken ct = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
+
+            // Find products in tracking that are NOT in current success
+            var allTracking = await dbContext.CalculatorSuccessTracking.ToListAsync(ct);
+            var staleTracking = allTracking
+                .Where(t => !currentSuccessProducts.Contains(t.SnappShopProductId))
+                .ToList();
+
+            if (staleTracking.Count == 0)
             {
-                // Find products in tracking that are NOT in current success
-                var allTracking = await dbContext.CalculatorSuccessTracking.ToListAsync(ct);
-                var staleTracking = allTracking
-                    .Where(t => !currentSuccessProducts.Contains(t.SnappShopProductId))
-                    .ToList();
-
-                if (staleTracking.Count == 0)
-                {
-                    _logger.Information("{Method}: No stale tracking records to remove.", GetThis());
-                    return new List<string>();
-                }
-
-                var staleProductIds = staleTracking.Select(t => t.SnappShopProductId).ToList();
-
-                dbContext.CalculatorSuccessTracking.RemoveRange(staleTracking);
-                await dbContext.SaveChangesAsync(ct);
-
-                _logger.Warning("{Method}: Removed {Count} stale tracking records: {Products}",
-                    GetThis(), staleTracking.Count,
-                    string.Join(", ", staleProductIds.Take(20)) + (staleProductIds.Count > 20 ? "..." : ""));
-
-                return staleProductIds;
+                _logger.Information("{Method}: No stale tracking records to remove.", GetThis());
+                return new List<string>();
             }
-            finally
-            {
-                dbContext.Dispose();
-            }
+
+            var staleProductIds = staleTracking.Select(t => t.SnappShopProductId).ToList();
+
+            dbContext.CalculatorSuccessTracking.RemoveRange(staleTracking);
+            await dbContext.SaveChangesAsync(ct);
+
+            _logger.Warning("{Method}: Removed {Count} stale tracking records: {Products}",
+                GetThis(), staleTracking.Count,
+                string.Join(", ", staleProductIds.Take(20)) + (staleProductIds.Count > 20 ? "..." : ""));
+
+            return staleProductIds;
         }
     }
 
@@ -180,5 +160,77 @@ namespace VWare.Calculator.Service.Infrastructure
         public string SnappShopProductId { get; set; } = string.Empty;
         public decimal? Price { get; set; }
         public string? SupplierKey { get; set; }
+    }
+
+    /// <summary>
+    /// Record of a failed price calculation.
+    /// Used for per-product error tracking.
+    /// </summary>
+    public class FailureRecord
+    {
+        public string SnappShopProductId { get; set; } = string.Empty;
+        public string? Link { get; set; }
+        public string? Color { get; set; }
+        public string ErrorMessage { get; set; } = string.Empty;
+        public DateTime FailedAtUtc { get; set; } = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// In-memory tracker for recording successes and failures during a Calculator run.
+    /// Used to provide per-product error handling without failing the entire batch.
+    /// </summary>
+    public class RunResultTracker
+    {
+        private readonly List<SuccessRecord> _successes = new();
+        private readonly List<FailureRecord> _failures = new();
+        private readonly object _lock = new();
+
+        public void RecordSuccess(string productId, decimal? price = null, string? supplierKey = null)
+        {
+            lock (_lock)
+            {
+                _successes.Add(new SuccessRecord
+                {
+                    SnappShopProductId = productId,
+                    Price = price,
+                    SupplierKey = supplierKey
+                });
+            }
+        }
+
+        public void RecordFailure(string? productId, string? link, string? color, string errorMessage)
+        {
+            lock (_lock)
+            {
+                _failures.Add(new FailureRecord
+                {
+                    SnappShopProductId = productId ?? "unknown",
+                    Link = link,
+                    Color = color,
+                    ErrorMessage = errorMessage,
+                    FailedAtUtc = DateTime.UtcNow
+                });
+            }
+        }
+
+        public IReadOnlyList<SuccessRecord> Successes
+        {
+            get { lock (_lock) { return _successes.ToList(); } }
+        }
+
+        public IReadOnlyList<FailureRecord> Failures
+        {
+            get { lock (_lock) { return _failures.ToList(); } }
+        }
+
+        public int SuccessCount
+        {
+            get { lock (_lock) { return _successes.Count; } }
+        }
+
+        public int FailureCount
+        {
+            get { lock (_lock) { return _failures.Count; } }
+        }
     }
 }

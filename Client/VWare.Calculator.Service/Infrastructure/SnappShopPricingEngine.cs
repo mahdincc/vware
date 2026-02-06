@@ -7,25 +7,22 @@ namespace VWare.Calculator.Service.Infrastructure
     {
         /// <summary>
         /// محاسبه قیمت پیشنهادی برای یک محصول اسنپ‌شاپ
-        /// این نسخه وابستگی مستقیم به تایپ SnappShopPricingInput ندارد
-        /// فقط انتظار دارد input این پراپرتی‌ها را داشته باشد:
-        ///   ProductNumber, PurchaseCost, MinMarginPercent,
-        ///   MinPrice, MaxPrice, CurrentMarketplacePrice
         /// </summary>
         public SnappShopPricingResult Calculate(
-            dynamic input,
+            SnappShopPricingInput input,
             decimal commissionPercent,
             decimal paymentFeePercent,
-            decimal deliveryCost)
+            decimal deliveryCost,
+            decimal roundPriceUnit = 1000m)
         {
             if (input == null)
                 throw new ArgumentNullException(nameof(input));
 
-            decimal purchaseCost = (decimal)input.PurchaseCost;
+            decimal purchaseCost = input.PurchaseCost;
             if (purchaseCost <= 0)
             {
                 return new SnappShopPricingResult(
-                    ProductNumber: (long)input.ProductNumber,
+                    ProductNumber: input.ProductNumber,
                     RecommendedPrice: 0m,
                     ShouldUpdate: false,
                     Reason: "PurchaseCost is zero or negative.",
@@ -33,13 +30,10 @@ namespace VWare.Calculator.Service.Infrastructure
                 );
             }
 
-            decimal minMarginPercent = (decimal)input.MinMarginPercent;
-            decimal? minPrice = HasProperty(input, "MinPrice") ? (decimal?)input.MinPrice : null;
-            decimal? maxPrice = HasProperty(input, "MaxPrice") ? (decimal?)input.MaxPrice : null;
-            decimal currentMarketplacePrice =
-                HasProperty(input, "CurrentMarketplacePrice")
-                    ? (decimal)input.CurrentMarketplacePrice
-                    : 0m;
+            decimal minMarginPercent = input.MinMarginPercent;
+            decimal? minPrice = input.MinPrice;
+            decimal? maxPrice = input.MaxPrice;
+            decimal currentMarketplacePrice = input.CurrentMarketplacePrice;
 
             // نرخ‌ها (۰ تا ۱)
             var commissionRate = commissionPercent / 100m;
@@ -49,7 +43,7 @@ namespace VWare.Calculator.Service.Infrastructure
             if (totalRate >= 1m)
             {
                 return new SnappShopPricingResult(
-                    ProductNumber: (long)input.ProductNumber,
+                    ProductNumber: input.ProductNumber,
                     RecommendedPrice: 0m,
                     ShouldUpdate: false,
                     Reason: "Invalid commission/payment rates (>= 100%).",
@@ -70,8 +64,8 @@ namespace VWare.Calculator.Service.Infrastructure
             if (maxPrice.HasValue && recommended > maxPrice.Value)
                 recommended = maxPrice.Value;
 
-            // رُند کردن به نزدیک‌ترین 100 تومان
-            var roundedRecommended = RoundToNearest(recommended, 100m);
+            // رُند کردن
+            var roundedRecommended = RoundToNearest(recommended, roundPriceUnit);
 
             decimal deltaPercent = 0m;
             if (currentMarketplacePrice > 0m)
@@ -89,7 +83,7 @@ namespace VWare.Calculator.Service.Infrastructure
                 : $"Deviation {deltaPercent:F2}% within threshold {thresholdPercent}%.";
 
             return new SnappShopPricingResult(
-                ProductNumber: (long)input.ProductNumber,
+                ProductNumber: input.ProductNumber,
                 RecommendedPrice: roundedRecommended,
                 ShouldUpdate: shouldUpdate,
                 Reason: reason,
@@ -99,6 +93,7 @@ namespace VWare.Calculator.Service.Infrastructure
 
         /// <summary>
         /// رُند کردن مقدار به نزدیک‌ترین مضربِ step (مثلاً 100، 1000 و ...)
+        /// Uses Math.Floor for consistency with Engine.cs and BuyBox rounding.
         /// </summary>
         private static decimal RoundToNearest(decimal value, decimal step)
         {
@@ -106,16 +101,8 @@ namespace VWare.Calculator.Service.Infrastructure
                 return value;
 
             var ratio = value / step;
-            var roundedRatio = Math.Round(ratio, 0, MidpointRounding.AwayFromZero);
+            var roundedRatio = Math.Floor(ratio);
             return roundedRatio * step;
-        }
-
-        /// <summary>
-        /// چک می‌کند آیا پراپرتی مورد نظر روی آبجکت وجود دارد یا نه
-        /// </summary>
-        private static bool HasProperty(object obj, string propertyName)
-        {
-            return obj.GetType().GetProperty(propertyName) != null;
         }
     }
 }

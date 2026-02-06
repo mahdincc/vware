@@ -35,44 +35,39 @@ namespace VWare.Calculator.Service.Infrastructure
             string normalizedLink,
             CancellationToken cancellationToken = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
-            {
-                var offers = await dbContext.SupplierOffers
-                    .AsNoTracking()
-                    .Where(o => o.Shop == shop &&
-                                o.Link == normalizedLink &&
-                                o.Status == "OK" &&
-                                o.Price > 0)
-                    .Join(
-                        dbContext.VWareProductVariants.AsNoTracking(),
-                        o => o.VWareProductVariantId,
-                        v => v.Id,
-                        (o, v) => new SupplierOfferDto
-                        {
-                            Id = o.Id,
-                            VWareProductVariantId = o.VWareProductVariantId,
-                            Shop = o.Shop,
-                            Link = o.Link,
-                            ColorRaw = o.ColorRaw,
-                            VariantColorKey = v.ColorKey,
-                            WarrantyRaw = o.WarrantyRaw,
-                            Price = o.Price,
-                            PriceWithDiscount = o.PriceWithDiscount,
-                            IsInBox = o.IsInBox,
-                            CanGetBox = o.CanGetBox,
-                            StockStatus = o.StockStatus,
-                            Status = o.Status,
-                            LastCrawledAtUtc = o.LastCrawledAtUtc
-                        })
-                    .ToListAsync(cancellationToken);
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
 
-                return offers;
-            }
-            finally
-            {
-                dbContext.Dispose();
-            }
+            var offers = await dbContext.SupplierOffers
+                .AsNoTracking()
+                .Where(o => o.Shop == shop &&
+                            o.Link == normalizedLink &&
+                            o.Status == "OK" &&
+                            o.Price > 0)
+                .Join(
+                    dbContext.VWareProductVariants.AsNoTracking(),
+                    o => o.VWareProductVariantId,
+                    v => v.Id,
+                    (o, v) => new SupplierOfferDto
+                    {
+                        Id = o.Id,
+                        VWareProductVariantId = o.VWareProductVariantId,
+                        Shop = o.Shop,
+                        Link = o.Link,
+                        ColorRaw = o.ColorRaw,
+                        VariantColorKey = v.ColorKey,
+                        WarrantyRaw = o.WarrantyRaw,
+                        Price = o.Price,
+                        PriceWithDiscount = o.PriceWithDiscount,
+                        IsInBox = o.IsInBox,
+                        CanGetBox = o.CanGetBox,
+                        StockStatus = o.StockStatus,
+                        Status = o.Status,
+                        LastCrawledAtUtc = o.LastCrawledAtUtc
+                    })
+                .ToListAsync(cancellationToken);
+
+            return offers;
         }
 
         /// <summary>
@@ -83,26 +78,21 @@ namespace VWare.Calculator.Service.Infrastructure
             Guid variantId,
             CancellationToken cancellationToken = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
-            {
-                var variant = await dbContext.VWareProductVariants
-                    .AsNoTracking()
-                    .Where(v => v.Id == variantId && v.CurrentBestPrice > 0)
-                    .Select(v => new SupplierOfferDto
-                    {
-                        VWareProductVariantId = v.Id,
-                        Price = v.CurrentBestPrice ?? 0,
-                        LastCrawledAtUtc = v.PriceUpdatedAtUtc
-                    })
-                    .FirstOrDefaultAsync(cancellationToken);
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
 
-                return variant;
-            }
-            finally
-            {
-                dbContext.Dispose();
-            }
+            var variant = await dbContext.VWareProductVariants
+                .AsNoTracking()
+                .Where(v => v.Id == variantId && v.CurrentBestPrice > 0)
+                .Select(v => new SupplierOfferDto
+                {
+                    VWareProductVariantId = v.Id,
+                    Price = v.CurrentBestPrice ?? 0,
+                    LastCrawledAtUtc = v.PriceUpdatedAtUtc
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return variant;
         }
 
         /// <summary>
@@ -113,21 +103,16 @@ namespace VWare.Calculator.Service.Infrastructure
             string url,
             CancellationToken cancellationToken = default)
         {
-            var dbContext = _dbService.DbContext();
-            try
-            {
-                var variantId = await dbContext.SupplierOffers
-                    .AsNoTracking()
-                    .Where(o => o.Link == url)
-                    .Select(o => (Guid?)o.VWareProductVariantId)
-                    .FirstOrDefaultAsync(cancellationToken);
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
 
-                return variantId;
-            }
-            finally
-            {
-                dbContext.Dispose();
-            }
+            var variantId = await dbContext.SupplierOffers
+                .AsNoTracking()
+                .Where(o => o.Link == url)
+                .Select(o => (Guid?)o.VWareProductVariantId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return variantId;
         }
 
         /// <summary>
@@ -138,7 +123,9 @@ namespace VWare.Calculator.Service.Infrastructure
         public async Task<HashSet<Shop>?> GetRecentShopsFromNewSchemaAsync(
             CancellationToken cancellationToken = default)
         {
-            var dbContext = _dbService.DbContext();
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
+
             try
             {
                 var latestTime = await dbContext.SupplierOffers
@@ -149,6 +136,17 @@ namespace VWare.Calculator.Service.Infrastructure
                 if (!latestTime.HasValue)
                 {
                     _logger.Warning("{Method}: No offers found in SupplierOffers table.", GetThis());
+                    return null;
+                }
+
+                // Check if the latest crawl is within 30 minutes of NOW (not relative to itself)
+                var ageMinutes = (DateTime.UtcNow - latestTime.Value).TotalMinutes;
+                if (ageMinutes > 30)
+                {
+                    _logger.Warning(
+                        "{Method}: Prices are STALE. Latest crawl at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC, " +
+                        "age: {Age:F1} minutes (> 30 min threshold).",
+                        GetThis(), latestTime.Value, ageMinutes);
                     return null;
                 }
 
@@ -166,9 +164,9 @@ namespace VWare.Calculator.Service.Infrastructure
                 var result = new HashSet<Shop>(recentShops);
 
                 _logger.Information(
-                    "{Method}: Latest offer at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC. " +
+                    "{Method}: Latest offer at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC (age: {Age:F1} min). " +
                     "Session window: {WindowStart:yyyy-MM-dd HH:mm:ss} UTC. Found {Count} shops: {Shops}",
-                    GetThis(), latestTime.Value, sessionStart, result.Count,
+                    GetThis(), latestTime.Value, ageMinutes, sessionStart, result.Count,
                     string.Join(", ", result));
 
                 return result;
@@ -177,10 +175,6 @@ namespace VWare.Calculator.Service.Infrastructure
             {
                 _logger.Error(ex, "{Method}: Failed to get recent shops from new schema.", GetThis());
                 return null;
-            }
-            finally
-            {
-                dbContext.Dispose();
             }
         }
     }

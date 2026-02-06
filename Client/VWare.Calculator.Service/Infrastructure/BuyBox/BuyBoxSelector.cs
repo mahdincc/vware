@@ -1,3 +1,5 @@
+using Domains.Models.Calculator;
+
 namespace VWare.Calculator.Service.Infrastructure.BuyBox;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace VWare.Calculator.Service.Infrastructure.BuyBox;
 /// 2. Price: Lowest effective price (after discounts)
 /// 3. Seller Reputation: Rating-based tie-breaking
 /// 4. Shipping: Shipping type/speed for tie-breaking
-/// 
+///
 /// Also calculates recommended pricing while respecting minimum profit margins.
 /// </summary>
 public class BuyBoxSelector
@@ -28,7 +30,8 @@ public class BuyBoxSelector
     public BuyBoxSelectionResult Select(
         IEnumerable<BuyBoxOffer> offers,
         BuyBoxFilter? filter = null,
-        decimal? purchaseCost = null)
+        decimal? purchaseCost = null,
+        CategoryPricingProfile? categoryProfile = null)
     {
         var offersList = offers?.ToList() ?? new List<BuyBoxOffer>();
 
@@ -56,7 +59,7 @@ public class BuyBoxSelector
 
         // Calculate minimum profit price if purchase cost is provided
         decimal? minProfitPrice = purchaseCost.HasValue
-            ? CalculateMinProfitPrice(purchaseCost.Value)
+            ? CalculateMinProfitPrice(purchaseCost.Value, categoryProfile)
             : null;
 
         // Sort offers to find Buy Box winner
@@ -183,22 +186,21 @@ public class BuyBoxSelector
 
     /// <summary>
     /// Calculates the minimum price to maintain the configured profit margin.
-    /// Formula: MinPrice = (PurchaseCost * (1 + MinMargin)) / (1 - TotalFees)
+    /// Delegates to PricingFormula for consistent calculation across the pipeline.
     /// </summary>
-    private decimal CalculateMinProfitPrice(decimal purchaseCost)
+    private decimal CalculateMinProfitPrice(decimal purchaseCost, CategoryPricingProfile? categoryProfile = null)
     {
-        if (purchaseCost <= 0) return 0;
+        var marginPercent = categoryProfile?.MinMarginPercent ?? _config.MinimumProfitPercentage;
+        var commissionRate = categoryProfile?.CommissionRate ?? _config.CommissionRate;
+        var infraFeeRate = categoryProfile?.InfrastructureFeeRate ?? _config.InfrastructureFeeRate;
 
-        var marginMultiplier = 1m + (_config.MinimumProfitPercentage / 100m);
-        var totalFeeRate = (_config.CommissionRate + _config.InfrastructureFeeRate) / 100m;
-
-        if (totalFeeRate >= 1m) return decimal.MaxValue; // Invalid fee configuration
-
-        var baseWithMargin = purchaseCost * marginMultiplier;
-        var withDelivery = baseWithMargin + _config.DeliveryCost;
-        var minPrice = withDelivery / (1m - totalFeeRate);
-
-        return RoundPrice(minPrice);
+        return PricingFormula.CalculateMinProfitPrice(
+            purchaseCost,
+            marginPercent,
+            commissionRate,
+            infraFeeRate,
+            _config.DeliveryCost,
+            _config.RoundPriceUnit);
     }
 
     /// <summary>
@@ -215,11 +217,7 @@ public class BuyBoxSelector
     /// </summary>
     private decimal RoundPrice(decimal price)
     {
-        if (_config.RoundPriceUnit <= 0) return price;
-
-        var ratio = price / _config.RoundPriceUnit;
-        var roundedRatio = Math.Floor(ratio);
-        return roundedRatio * _config.RoundPriceUnit;
+        return PricingFormula.RoundPrice(price, _config.RoundPriceUnit);
     }
 
     /// <summary>

@@ -210,7 +210,6 @@ public class Price : BaseClass
 
     public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromCacheAsync(List<object> data)
     {
-        await Task.Delay(1);
         // TODO: Manual offline buy prices are applied in Core as buyPriceOverride only; persist as a synthetic ManualOffline supplier row or a dedicated column once the DB schema supports it.
 
         if (data == null)
@@ -297,7 +296,6 @@ public class Price : BaseClass
 
     public async Task<Dictionary<ShopEnum, PriceModel?>?> GetPriceListFromDBAsync(List<object> data)
     {
-        await Task.Delay(1);
         // Offline manual sheet columns (81/82/83) are persisted as offline suppliers and flow through this standard supplier lookup.
 
         // دقت: اگر کل ردیف null بود، همون اول ردش کن
@@ -308,7 +306,8 @@ public class Price : BaseClass
         }
 
         var allProce = new Dictionary<ShopEnum, PriceModel?>();
-        var dbContext = _dbService.DbContext();
+        using var scope = _dbService.CreateDbContext();
+        var dbContext = scope.Context;
 
         try
         {
@@ -496,10 +495,6 @@ public class Price : BaseClass
             }
             _logger.Error("{Method}: {Message}", GetThis(), msg);
         }
-        finally
-        {
-            dbContext.Dispose();
-        }
 
         return allProce;
     }
@@ -524,7 +519,8 @@ public class Price : BaseClass
         }
 
         var allPrices = new Dictionary<ShopEnum, PriceModel?>();
-        var dbContext = _dbService.DbContext();
+        using var scope = _dbService.CreateDbContext();
+        var dbContext = scope.Context;
 
         try
         {
@@ -729,6 +725,8 @@ public class Price : BaseClass
                             ? $"{selectedOffer.WarrantyMonths} ماه"
                             : string.Empty,
                         ProductDeliveryType = string.Empty,
+                        // CrawlerDB path queries competitor supplier sites, not SnappShop BuyBox.
+                        // IsViravin/IsNoCompetitor only apply to SnappShop marketplace data.
                         IsViravin = false,
                         IsNoCompetitor = false,
                         ProductPrice = purchasePrice,
@@ -763,10 +761,6 @@ public class Price : BaseClass
             }
             _logger.Error("{Method}: {Message}", GetThis(), msg);
         }
-        finally
-        {
-            dbContext.Dispose();
-        }
 
         return allPrices;
     }
@@ -793,7 +787,7 @@ public class Price : BaseClass
                 minPrice = price;
             }
         }
-        if (minPrice > 0 & minPrice != long.MaxValue)
+        if (minPrice > 0 && minPrice != long.MaxValue)
         {
             return minPrice;
         }
@@ -817,7 +811,7 @@ public class Price : BaseClass
                 result = product;
             }
         }
-        if (minPrice > 0 & minPrice != long.MaxValue)
+        if (minPrice > 0 && minPrice != long.MaxValue)
         {
             return result;
         }
@@ -971,7 +965,10 @@ public class Price : BaseClass
           return selected;
       }
 
-      private static bool MatchesColor(string variantColor, string colorFilter)
+      /// <summary>
+      /// Matches color using substring/alias matching.
+      /// </summary>
+      internal static bool MatchesColor(string variantColor, string colorFilter)
       {
           if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
               return false;
@@ -1046,7 +1043,7 @@ public class Price : BaseClass
       /// Used when TrustSheetColorMapping is enabled to trust user's explicit color mapping.
       /// Applies Persian/Arabic normalization to handle character variations like آبی vs ابی.
       /// </summary>
-      private static bool MatchesColorExact(string variantColor, string colorFilter)
+      internal static bool MatchesColorExact(string variantColor, string colorFilter)
       {
           if (string.IsNullOrWhiteSpace(variantColor) || string.IsNullOrWhiteSpace(colorFilter))
               return false;
@@ -1107,7 +1104,10 @@ public class Price : BaseClass
           return product.IsInBox && GetProductPurchasePrice(product).HasValue;
       }
 
-    private static int? ExtractWarrantyMonths(string? warranty)
+    /// <summary>
+    /// Extracts warranty months from warranty text (supports Persian and English numerals).
+    /// </summary>
+    internal static int? ExtractWarrantyMonths(string? warranty)
     {
         if (string.IsNullOrWhiteSpace(warranty))
         {
@@ -1213,9 +1213,51 @@ public class Price : BaseClass
                     if (offers == null || offers.Count == 0)
                         continue;
 
-                    // No color filtering in new schema: trust the VendorKey mapping from Google Sheet.
-                    // Cross-color mappings are user-approved (e.g., SnappShop 'آبی تیره' ← supplier 'سرمه‌ای').
-                    var filteredOffers = offers;
+                    // Color filtering: use shop-specific color from sheet, fallback to mainColor
+                    var colorCell = data.ElementAtOrDefault(mapping.ColorColumn);
+                    var colorValue = colorCell?.ToString();
+                    var color = string.IsNullOrWhiteSpace(colorValue)
+                        ? mainColor
+                        : colorValue.Trim();
+
+                    List<SupplierOfferDto> filteredOffers;
+                    if (!string.IsNullOrWhiteSpace(color))
+                    {
+                        // Filter by VariantColorKey (normalized color from VWareProductVariant) or ColorRaw
+                        var colorMatches = offers
+                            .Where(o =>
+                                (!string.IsNullOrWhiteSpace(o.VariantColorKey) && MatchesColorWithSettings(o.VariantColorKey, color)) ||
+                                (!string.IsNullOrWhiteSpace(o.ColorRaw) && MatchesColorWithSettings(o.ColorRaw, color)))
+                            .ToList();
+
+                        if (colorMatches.Count > 0)
+                        {
+                            filteredOffers = colorMatches;
+                            _logger.Debug("{Method}: {Shop}: Color filter matched {Count} offers for color '{Color}' on {Link} (new schema).",
+                                GetThis(), shop, colorMatches.Count, color, normalizedLink);
+                        }
+                        else
+                        {
+                            // No color match found - log warning and skip this shop
+                            var availableColors = offers
+                                .Select(o => o.VariantColorKey ?? o.ColorRaw)
+                                .Where(c => !string.IsNullOrWhiteSpace(c))
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .ToList();
+
+                            var availableColorsText = availableColors.Any()
+                                ? string.Join(", ", availableColors)
+                                : "none";
+
+                            _logger.Warning("{Method}: {Shop}: No color match for '{Color}' on {Link} (new schema). Available: {AvailableColors}.",
+                                GetThis(), shop, color, normalizedLink, availableColorsText);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        filteredOffers = offers;
+                    }
 
                     // Apply warranty filter if requested and warranty data is available.
                     // Skip filter when no offers have warranty info (WarrantyRaw is NULL for all),
@@ -1277,6 +1319,8 @@ public class Price : BaseClass
                         ProductSeller = string.Empty,
                         ProductWarranty = selectedOffer.WarrantyRaw ?? string.Empty,
                         ProductDeliveryType = string.Empty,
+                        // NewSchema path queries competitor supplier sites, not SnappShop BuyBox.
+                        // IsViravin/IsNoCompetitor only apply to SnappShop marketplace data.
                         IsViravin = false,
                         IsNoCompetitor = false,
                         ProductPrice = purchasePrice,
@@ -1358,6 +1402,17 @@ public class Price : BaseClass
                 return null;
             }
 
+            // Check if the latest crawl is within 30 minutes of NOW (not relative to itself)
+            var ageMinutes = (DateTime.UtcNow - latestPriceTime.Value).TotalMinutes;
+            if (ageMinutes > 30)
+            {
+                _logger.Warning(
+                    "{Method}: Prices are STALE. Latest price at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC, " +
+                    "age: {Age:F1} minutes (> 30 min threshold).",
+                    GetThis(), latestPriceTime.Value, ageMinutes);
+                return null;
+            }
+
             // Define the session window (30 minutes before the latest price)
             var sessionWindowStart = latestPriceTime.Value.AddMinutes(-30);
 
@@ -1379,9 +1434,10 @@ public class Price : BaseClass
                 }
             }
 
-            _logger.Information("{Method}: Latest price at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC. Session window: {WindowStart:yyyy-MM-dd HH:mm:ss} - {WindowEnd:yyyy-MM-dd HH:mm:ss} UTC. Found {Count} suppliers: {Shops}",
+            _logger.Information("{Method}: Latest price at {LatestTime:yyyy-MM-dd HH:mm:ss} UTC (age: {Age:F1} min). Session window: {WindowStart:yyyy-MM-dd HH:mm:ss} - {WindowEnd:yyyy-MM-dd HH:mm:ss} UTC. Found {Count} suppliers: {Shops}",
                 GetThis(),
                 latestPriceTime.Value,
+                ageMinutes,
                 sessionWindowStart,
                 latestPriceTime.Value,
                 recentShops.Count,

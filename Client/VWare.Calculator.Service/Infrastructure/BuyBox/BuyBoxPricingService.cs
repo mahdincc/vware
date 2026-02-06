@@ -1,3 +1,4 @@
+using Domains.Models.Calculator;
 using Microsoft.Extensions.Configuration;
 
 namespace VWare.Calculator.Service.Infrastructure.BuyBox;
@@ -115,22 +116,17 @@ public class BuyBoxPricingService
     /// <returns>Minimum price with profit margin.</returns>
     public decimal CalculateMinProfitPrice(decimal purchaseCost, CategoryPricingProfile? categoryProfile = null)
     {
-        if (purchaseCost <= 0) return 0;
-
         var marginPercent = categoryProfile?.MinMarginPercent ?? _config.MinimumProfitPercentage;
         var commissionRate = categoryProfile?.CommissionRate ?? _config.CommissionRate;
         var infraFeeRate = categoryProfile?.InfrastructureFeeRate ?? _config.InfrastructureFeeRate;
 
-        var marginMultiplier = 1m + (marginPercent / 100m);
-        var totalFeeRate = (commissionRate + infraFeeRate) / 100m;
-
-        if (totalFeeRate >= 1m) return decimal.MaxValue;
-
-        var baseWithMargin = purchaseCost * marginMultiplier;
-        var withDelivery = baseWithMargin + _config.DeliveryCost;
-        var minPrice = withDelivery / (1m - totalFeeRate);
-
-        return RoundPrice(minPrice);
+        return PricingFormula.CalculateMinProfitPrice(
+            purchaseCost,
+            marginPercent,
+            commissionRate,
+            infraFeeRate,
+            _config.DeliveryCost,
+            _config.RoundPriceUnit);
     }
 
     /// <summary>
@@ -165,11 +161,7 @@ public class BuyBoxPricingService
 
     private decimal RoundPrice(decimal price)
     {
-        if (_config.RoundPriceUnit <= 0) return price;
-
-        var ratio = price / _config.RoundPriceUnit;
-        var roundedRatio = Math.Floor(ratio);
-        return roundedRatio * _config.RoundPriceUnit;
+        return PricingFormula.RoundPrice(price, _config.RoundPriceUnit);
     }
 
     private static BuyBoxConfiguration LoadConfiguration(IConfiguration configuration)
@@ -202,21 +194,17 @@ public class BuyBoxPricingService
             config.VWareVendorNames = new List<string> { vwareName, "quicksell", "vware" };
         }
 
+        // Load category-specific pricing profiles
+        var categorySection = configuration.GetSection("Settings:Calculator:SnappShop:CategoryPricing:CategoryProfiles");
+        if (categorySection.Exists())
+        {
+            var profiles = categorySection.Get<List<CategoryPricingProfile>>();
+            if (profiles != null)
+            {
+                config.CategoryProfiles = profiles;
+            }
+        }
+
         return config;
     }
-}
-
-/// <summary>
-/// Category-specific pricing profile (from appsettings CategoryPricing).
-/// </summary>
-public class CategoryPricingProfile
-{
-    public string CategoryKey { get; set; } = string.Empty;
-    public string CategoryName { get; set; } = string.Empty;
-    public decimal CommissionRate { get; set; }
-    public decimal InfrastructureFeeRate { get; set; }
-    public decimal TargetMarginPercent { get; set; }
-    public decimal MinMarginPercent { get; set; }
-    public decimal MaxMarginPercent { get; set; }
-    public decimal ExtraBufferPercent { get; set; }
 }

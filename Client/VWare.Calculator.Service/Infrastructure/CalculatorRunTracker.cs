@@ -36,7 +36,8 @@ namespace VWare.Calculator.Service.Infrastructure
         /// </summary>
         public async Task<Guid> StartRunAsync(string? source = null, string? optionsJson = null)
         {
-            var dbContext = _dbService.DbContext();
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
             try
             {
                 var run = new CalculatorRun
@@ -63,10 +64,6 @@ namespace VWare.Calculator.Service.Infrastructure
                 _logger.Error(ex, "{Method}: Failed to start Calculator run.", GetThis());
                 throw;
             }
-            finally
-            {
-                dbContext.Dispose();
-            }
         }
 
         /// <summary>
@@ -82,7 +79,8 @@ namespace VWare.Calculator.Service.Infrastructure
         {
             if (_currentRunId == null) return;
 
-            var dbContext = _dbService.DbContext();
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
             try
             {
                 dbContext.ListingPriceDecisions.Add(new ListingPriceDecision
@@ -103,10 +101,6 @@ namespace VWare.Calculator.Service.Infrastructure
                     "{Method}: Failed to record price decision for listing {ListingId}. Non-fatal.",
                     GetThis(), listingId);
             }
-            finally
-            {
-                dbContext.Dispose();
-            }
         }
 
         /// <summary>
@@ -123,7 +117,8 @@ namespace VWare.Calculator.Service.Infrastructure
 
             _stopwatch?.Stop();
 
-            var dbContext = _dbService.DbContext();
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
             try
             {
                 var run = await dbContext.CalculatorRuns.FindAsync(_currentRunId.Value);
@@ -154,7 +149,6 @@ namespace VWare.Calculator.Service.Infrastructure
             }
             finally
             {
-                dbContext.Dispose();
                 _currentRunId = null;
                 _stopwatch = null;
             }
@@ -169,7 +163,8 @@ namespace VWare.Calculator.Service.Infrastructure
 
             _stopwatch?.Stop();
 
-            var dbContext = _dbService.DbContext();
+            using var scope = _dbService.CreateDbContext();
+            var dbContext = scope.Context;
             try
             {
                 var run = await dbContext.CalculatorRuns.FindAsync(_currentRunId.Value);
@@ -195,7 +190,6 @@ namespace VWare.Calculator.Service.Infrastructure
             }
             finally
             {
-                dbContext.Dispose();
                 _currentRunId = null;
                 _stopwatch = null;
             }

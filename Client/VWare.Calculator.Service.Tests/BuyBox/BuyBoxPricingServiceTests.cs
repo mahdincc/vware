@@ -1,3 +1,4 @@
+using Domains.Models.Calculator;
 using FluentAssertions;
 using VWare.Calculator.Service.Infrastructure.BuyBox;
 using Xunit;
