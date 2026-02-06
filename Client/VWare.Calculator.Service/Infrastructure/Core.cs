@@ -82,6 +82,9 @@ public class Core : BaseClass
     private readonly IConfiguration _configuration;
     private Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>? _runVariantCache;
     private readonly SnappShopOfferSnapshotWriter _snapshotWriter;
+    private readonly SnappShopProductSyncService _snappShopProductSyncService;
+    private readonly CsvDataReader _csvDataReader;
+    private readonly SnappShopInventoryService _snappShopInventoryService;
     #endregion
 
     private sealed class RunContext
@@ -104,7 +107,10 @@ public class Core : BaseClass
         CrawlerLauncher crawlerLauncher,
         SuccessTracker successTracker,
         SmartInventoryResetter smartResetter,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        SnappShopProductSyncService snappShopProductSyncService,
+        CsvDataReader csvDataReader,
+        SnappShopInventoryService snappShopInventoryService)
     {
         _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
         _settings = _settingsMonitor.CurrentValue ?? throw new InvalidOperationException("SettingsModel is not configured.");
@@ -120,6 +126,9 @@ public class Core : BaseClass
         _successTracker = successTracker ?? throw new ArgumentNullException(nameof(successTracker));
         _smartResetter = smartResetter ?? throw new ArgumentNullException(nameof(smartResetter));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _snappShopProductSyncService = snappShopProductSyncService ?? throw new ArgumentNullException(nameof(snappShopProductSyncService));
+        _csvDataReader = csvDataReader ?? throw new ArgumentNullException(nameof(csvDataReader));
+        _snappShopInventoryService = snappShopInventoryService ?? throw new ArgumentNullException(nameof(snappShopInventoryService));
 
         _snapshotWriter = new SnappShopOfferSnapshotWriter(_dbService);
     }
@@ -182,11 +191,10 @@ public class Core : BaseClass
                 if (!launchResult.IsSuccess)
                 {
                     _logger.Error("{Method}: Crawler failed! {Error}", GetThis(), launchResult.ErrorMessage);
-                    Console.WriteLine($"ERROR: Crawler failed - {launchResult.ErrorMessage}");
 
                     if (launchResult.IsTimeout)
                     {
-                        Console.WriteLine("Consider increasing CrawlerAutoTrigger:TimeoutMinutes in appsettings.json");
+                        _logger.Warning("{Method}: Consider increasing CrawlerAutoTrigger:TimeoutMinutes in appsettings.json", GetThis());
                     }
 
                     return; // Abort - cannot calculate with stale prices
@@ -310,7 +318,7 @@ public class Core : BaseClass
                 "{Method}: Loading data from CSV file. Path: {Path}",
                 GetThis(),
                 _settings.GoogleSheet.CsvPath);
-            dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+            dataList = _csvDataReader.LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
         }
         else
         {
@@ -334,7 +342,7 @@ public class Core : BaseClass
                     GetThis(),
                     _settings.GoogleSheet.CsvPath);
 
-                dataList = LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
+                dataList = _csvDataReader.LoadValuesFromCsv(_settings.GoogleSheet.CsvPath);
             }
         }
 
@@ -412,10 +420,10 @@ public class Core : BaseClass
             }
 
             List<SnappShopProduct> snappShopProducts = new();
-            ApplicationDbContext? dbContext = null;
             try
             {
-                dbContext = _dbService.DbContext();
+                using var dbScope = _dbService.CreateDbContext();
+                var dbContext = dbScope.Context;
                 snappShopProducts = dbContext.SnappShopProducts
                     .Where(q => q.IsActive)
                     .ToList();
@@ -444,12 +452,7 @@ public class Core : BaseClass
             catch (Exception ex)
             {
                 var msg = $"Error in {GetThis()} : {GetAllErrorMessages(ex)}";
-                Console.WriteLine(msg);
                 _logger.Error("{Method}: {Message}", GetThis(), msg);
-            }
-            finally
-            {
-                dbContext?.Dispose();
             }
 
             context.ProductListData.AddRange(productListData);
@@ -600,9 +603,7 @@ public class Core : BaseClass
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var startedAtTehran = _clock.TehranNow;
 
-        Console.WriteLine();
-        Console.WriteLine($"Start of Finding All Data at {_clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss")}");
-        Console.WriteLine();
+        _logger.Information("{Method}: Start of Finding All Data at {Timestamp}", GetThis(), _clock.FormatTehran(startedAtTehran, "yyyy-MM-dd HH:mm:ss"));
 
         async Task<bool> CompleteAndReturnAsync(bool value)
         {
@@ -617,9 +618,7 @@ public class Core : BaseClass
                 _clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss"),
                 stopwatch.Elapsed);
 
-            Console.WriteLine();
-            Console.WriteLine($"End of Finding All Data at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
-            Console.WriteLine();
+            _logger.Information("{Method}: End of Finding All Data at {Timestamp} (Duration: {Duration})", GetThis(), _clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss"), stopwatch.Elapsed);
 
             return value;
         }
@@ -628,9 +627,7 @@ public class Core : BaseClass
         {
             foreach (Domains.Enums.Shop shop in Enum.GetValues<Domains.Enums.Shop>().OrderByDescending(s => (int)s))
             {
-                Console.WriteLine();
-                Console.WriteLine("Start Shop: " + shop);
-                Console.WriteLine();
+                _logger.Information("{Method}: Start Shop: {Shop}", GetThis(), shop);
                 if (IsOfflineManualShop(shop))
                 {
                     _logger.Information("{Method}: Skipping offline manual shop during crawling stage: {Shop}", GetThis(), shop);
@@ -694,7 +691,8 @@ public class Core : BaseClass
                 return await CompleteAndReturnAsync(false);
             }
 
-            var dbContext = _dbService.DbContext();
+            using var dbScope = _dbService.CreateDbContext();
+            var dbContext = dbScope.Context;
             var nowTehran = _clock.TehranNow;
 
             dbContext.Crawlers
@@ -951,7 +949,8 @@ public class Core : BaseClass
         bool result = false;
         var nowTehran = _clock.TehranNow;
 
-        var dbContext = _dbService.DbContext();
+        using var dbScope = _dbService.CreateDbContext();
+        var dbContext = dbScope.Context;
         try
         {
             var allDataList = _cache.GetAll<List<ProductShopViewModel>>();
@@ -1061,100 +1060,7 @@ public class Core : BaseClass
         finally
         {
             _runVariantCache = null;
-            dbContext.Dispose();
         }
-        return result;
-    }
-    #endregion
-
-    #region Methods – CSV
-
-    private static List<string> ParseCsvLine(string line)
-    {
-        var values = new List<string>();
-        if (string.IsNullOrEmpty(line))
-            return values;
-
-        var sb = new StringBuilder();
-        bool inQuotes = false;
-
-        for (int i = 0; i < line.Length; i++)
-        {
-            char c = line[i];
-
-            if (c == '"')
-            {
-                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
-                {
-                    // "" => "
-                    sb.Append('"');
-                    i++;
-                }
-                else
-                {
-                    inQuotes = !inQuotes;
-                }
-            }
-            else if (c == ',' && !inQuotes)
-            {
-                values.Add(sb.ToString());
-                sb.Clear();
-            }
-            else
-            {
-                sb.Append(c);
-            }
-        }
-
-        values.Add(sb.ToString());
-        return values;
-    }
-
-    private List<List<object>> LoadValuesFromCsv(string path)
-    {
-        var result = new List<List<object>>();
-
-        try
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                _logger.Error("{Method}: CsvPath is null or empty.", GetThis());
-                return result;
-            }
-
-            if (!File.Exists(path))
-            {
-                _logger.Error("{Method}: CSV file not found at path: {Path}", GetThis(), path);
-                return result;
-            }
-
-            using var reader = new StreamReader(path, Encoding.UTF8);
-            string? line;
-            while ((line = reader.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                var columns = ParseCsvLine(line);
-                var row = columns.Cast<object>().ToList();
-                result.Add(row);
-            }
-
-            _logger.Information(
-                "{Method}: Loaded {RowCount} rows from CSV file: {Path}",
-                GetThis(),
-                result.Count,
-                path);
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                msg += $", Inner: {ex.InnerException.Message}";
-
-            _logger.Error("{Method}: Error while reading CSV. {Message}", GetThis(), msg);
-        }
-
         return result;
     }
     #endregion
@@ -1205,7 +1111,8 @@ public class Core : BaseClass
         var snappShopColorIndex = _settings.GoogleSheet.ColumnIndex.SnappShopColor;
         var snappShopIdIndex = _settings.GoogleSheet.ColumnIndex.SnappShopId;
 
-        using var dbContext = _dbService.DbContext();
+        using var dbScope = _dbService.CreateDbContext();
+        var dbContext = dbScope.Context;
         _runVariantCache = new Dictionary<(Guid ProductId, string VariantKey), VWareProductVariant>();
         var crawler = await dbContext.Crawlers
             .AsNoTracking()
@@ -1270,7 +1177,9 @@ public class Core : BaseClass
         int skipNoPriceList = 0, skipEmptyLink = 0, skipNoSupplierPrices = 0;
         int skipNoEngine = 0, skipNoProductBox = 0, skipFloorPriceHigh = 0;
         int skipZeroPrice = 0, skipNoSnappProduct = 0, successCount = 0;
+        int failedCount = 0;  // Per-product error tracking
         var successRecords = new List<SuccessRecord>();
+        var runResultTracker = new RunResultTracker();  // Track successes and failures
         var shopCode = _settings.Calculator.SnappShop.ShopCode;
 
         // QA Mode: Collect results for Google Sheets export
@@ -1298,25 +1207,21 @@ public class Core : BaseClass
                     if (isFirstRun)
                     {
                         _logger.Warning("{Method}: First run detected - performing FULL inventory reset", GetThis());
-                        Console.WriteLine("=== FIRST RUN: Full inventory reset ===");
 
                         var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
-                        var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
+                        var (resetOk, resetCount, disabledCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable);
 
                         if (!resetOk)
                         {
                             _logger.Error("{Method}: Failed to reset inventory! Aborting.", GetThis());
-                            Console.WriteLine("ERROR: Failed to reset inventory!");
                             return false;
                         }
 
                         _logger.Warning("{Method}: Full reset complete: {Count} products", GetThis(), resetCount);
-                        Console.WriteLine($"Full reset complete: {resetCount} products");
                     }
                     else
                     {
                         _logger.Information("{Method}: Incremental reset will happen AFTER calculations.", GetThis());
-                        Console.WriteLine("Incremental reset mode - will reset only products that lose prices after calculations");
                     }
 
                     _logger.Warning("{Method}: === END SMART INVENTORY RESET SETUP ===", GetThis());
@@ -1326,21 +1231,18 @@ public class Core : BaseClass
                     // Original full reset logic
                     _logger.Warning("{Method}: === INVENTORY RESET PHASE (FULL) ===", GetThis());
                     _logger.Warning("{Method}: Resetting all product inventory to 0...", GetThis());
-                    Console.WriteLine("Resetting all product inventory to 0...");
 
                     var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
-                    var (resetOk, resetCount, disabledCount) = await ResetSnappShopInventoryAsync(alsoDisable);
+                    var (resetOk, resetCount, disabledCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable);
 
                     if (resetOk)
                     {
                         _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount})",
                             GetThis(), resetCount, disabledCount);
-                        Console.WriteLine($"Reset inventory for {resetCount} products (disabled: {disabledCount})");
                     }
                     else
                     {
                         _logger.Error("{Method}: Failed to reset inventory! Aborting to prevent stale data.", GetThis());
-                        Console.WriteLine("ERROR: Failed to reset inventory!");
                         return false;
                     }
 
@@ -1350,13 +1252,15 @@ public class Core : BaseClass
             else if (_settings.IsQaMode)
             {
                 _logger.Warning("{Method}: QA MODE - Skipping inventory reset", GetThis());
-                Console.WriteLine("QA MODE: Skipping inventory reset");
             }
             else
             {
                 _logger.Warning("{Method}: Inventory reset is DISABLED (ResetStockBeforeRun=false)", GetThis());
             }
             // === END SMART INVENTORY RESET ===
+
+            _logger.Information("{Method}: Calculating prices ({Count} items)...", GetThis(), filteredValues.Count);
+            using var calcProgressBar = new ProgressBar();
 
             foreach (var data in filteredValues)
             {
@@ -1969,7 +1873,6 @@ public class Core : BaseClass
                         {
                             _logger.Warning("{Method}: QA MODE - Skipping Panel API update for {Id}. Would have set Price={Price}",
                                 GetThis(), snappProduct.Id, productUpdateRequest.Price);
-                            Console.WriteLine($"QA MODE: Skipped Panel API update for {snappProduct.Id}");
                         }
                         else
                         {
@@ -1977,34 +1880,42 @@ public class Core : BaseClass
                             PanelProductService productService = new();
                             var resultUpdate = await productService.ProductUpdateAsync(panelToken, shopCode, snappProduct.Id, productUpdateRequest);
 
-                            Console.WriteLine("resultUpdate: " + resultUpdate.IsSuccess.ToString());
+                            _logger.Information("{Method}: resultUpdate: {IsSuccess}", GetThis(), resultUpdate.IsSuccess);
 
                             if (resultUpdate != null && resultUpdate.IsSuccess)
                             {
                                 await SaveChangesHandlingVariantConflictsAsync(dbContext);
-                                Console.WriteLine("Insert: " + productPriceUpdate.Id);
+                                _logger.Information("{Method}: Insert: {Id}", GetThis(), productPriceUpdate.Id);
                                 indxUpdate++;
                             }
                             else if (resultUpdate != null && resultUpdate.IsFailed)
                             {
                                 var msg = GetAllResultErrorMessages(resultUpdate.Errors);
                                 _logger.Error("{Method}: {Message}", GetThis(), msg);
-                                Console.WriteLine("Error: " + msg);
                             }
                         }
                     }
 
-                    Console.WriteLine("Finish Task: " + indx);
+                    _logger.Information("Finish Task: {Index}/{Total}", indx, filteredValues.Count);
+                    calcProgressBar.Report((double)indx / filteredValues.Count);
                     indx++;
                 }
                 catch (Exception ex)
                 {
+                    failedCount++;
                     var msg = ex.Message;
                     if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
                         msg += $", Inner: {ex.InnerException.Message}";
 
-                    _logger.Error("{Method}: {Message}", GetThis(), msg);
-                    Console.WriteLine("Error: " + msg);
+                    // Extract product details for failure tracking
+                    var failedProductCode = data.ElementAtOrDefault(snappShopIdIndex)?.ToString()?.Trim();
+                    var failedLink = data.ElementAtOrDefault(snappShopLinkIndex)?.ToString()?.Trim();
+                    var failedColor = data.ElementAtOrDefault(snappShopColorIndex)?.ToString()?.Trim();
+
+                    runResultTracker.RecordFailure(failedProductCode, failedLink, failedColor, msg);
+
+                    _logger.Error("{Method}: Failed to process product {ProductCode}. Link={Link}, Color={Color}. Error: {Message}. Continuing with next product.",
+                        GetThis(), failedProductCode ?? "unknown", failedLink ?? "unknown", failedColor ?? "unknown", msg);
                 }
                 finally
                 {
@@ -2012,6 +1923,9 @@ public class Core : BaseClass
                     totalDurationMs += rowWatch.Elapsed.TotalMilliseconds;
                 }
             }
+
+            calcProgressBar.Report(1.0);
+            calcProgressBar.Dispose();
 
             // === CALCULATOR RUN SUMMARY ===
             _logger.Warning("{Method}: === CALCULATOR RUN SUMMARY ===", GetThis());
@@ -2026,7 +1940,13 @@ public class Core : BaseClass
             _logger.Warning("{Method}:   - FloorPriceHigh (floor > buybox): {Count}", GetThis(), skipFloorPriceHigh);
             _logger.Warning("{Method}:   - ZeroPrice (mainPrice <= 0): {Count}", GetThis(), skipZeroPrice);
             _logger.Warning("{Method}:   - NoSnappProduct (can't find product to update): {Count}", GetThis(), skipNoSnappProduct);
+            _logger.Warning("{Method}:   - FAILED (exception during processing): {Count}", GetThis(), failedCount);
             _logger.Warning("{Method}: SUCCESS count: {Success}", GetThis(), successCount);
+            if (failedCount > 0)
+            {
+                _logger.Warning("{Method}: {FailedCount} products failed processing but run continued. Check logs above for details.",
+                    GetThis(), failedCount);
+            }
             if (_settings.IsQaMode)
             {
                 _logger.Warning("{Method}: QA MODE: API calls blocked, {Count} products would have been updated", GetThis(), successCount);
@@ -2054,9 +1974,8 @@ public class Core : BaseClass
                     {
                         _logger.Warning("{Method}: Resetting {Count} products that lost prices...",
                             GetThis(), smartResult.ProductsToReset.Count);
-                        Console.WriteLine($"Resetting {smartResult.ProductsToReset.Count} products that lost prices...");
 
-                        await ResetSpecificProductsStockAsync(smartResult.ProductsToReset);
+                        await _snappShopInventoryService.ResetSpecificProductsStockAsync(smartResult.ProductsToReset);
                     }
                 }
             }
@@ -2138,7 +2057,6 @@ public class Core : BaseClass
                 {
                     _logger.Warning("{Method}: QA MODE - Skipping Automation API batch update for {Count} products",
                         GetThis(), ProductsUpdateList.Count);
-                    Console.WriteLine($"QA MODE: Skipped Automation API batch update for {ProductsUpdateList.Count} products");
                     // In QA mode, we still want to report success for logging purposes
                     indxUpdate = ProductsUpdateList.Count;
                 }
@@ -2207,10 +2125,8 @@ public class Core : BaseClass
                 var endedAtTehran = _clock.TehranNow;
                 _logger.Warning("Calculate and Update SnappShop Admin (Duration: {Duration})", stopwatch.Elapsed);
 
-                Console.WriteLine();
-                Console.WriteLine($"End of Run SnappShop Admin at {_clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss")} (Duration: {stopwatch.Elapsed})");
-                Console.WriteLine();
-                Console.WriteLine("Product Updated: " + indxUpdate);
+                _logger.Information("{Method}: End of Run SnappShop Admin at {Timestamp} (Duration: {Duration})", GetThis(), _clock.FormatTehran(endedAtTehran, "yyyy-MM-dd HH:mm:ss"), stopwatch.Elapsed);
+                _logger.Information("{Method}: Product Updated: {Count}", GetThis(), indxUpdate);
             }
 
             healthRecord.AvgDurationMs = healthRecord.TotalUrls > 0 ? totalDurationMs / healthRecord.TotalUrls : 0;
@@ -2452,7 +2368,8 @@ public class Core : BaseClass
         if (string.IsNullOrWhiteSpace(normalizedLink))
             return null;
 
-        using var dbContext = _dbService.DbContext();
+        using var dbScope = _dbService.CreateDbContext();
+        var dbContext = dbScope.Context;
         var snpPrd = dbContext.SnappShopProducts.FirstOrDefault(q =>
             !string.IsNullOrWhiteSpace(q.Link) &&
             NormalizeSnappShopLink(q.Link!)!.Contains(normalizedLink, StringComparison.OrdinalIgnoreCase) &&
@@ -2572,485 +2489,17 @@ public class Core : BaseClass
 
     private static bool IsSupplierShop(Domains.Enums.Shop shop) => _supplierShops.Contains(shop);
     private static bool IsOfflineManualShop(Domains.Enums.Shop shop) => _offlineManualShops.Contains(shop);
-
-    private async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
-    {
-        var (stockOk, stockCount) = await ChangeAllProductStockAsync();
-
-        bool success = stockOk;
-        int disabledCount = 0;
-
-        if (alsoDisable)
-        {
-            var (disableOk, disabled) = await DisableAllProductAsync();
-            success = success && disableOk;
-            disabledCount = disabled;
-        }
-
-        return (success, stockCount, disabledCount);
-    }
-
-    /// <summary>
-    /// Resets stock to 0 for specific products only (not all products).
-    /// Used for incremental reset when products lose their prices.
-    /// </summary>
-    private async Task<(bool Success, int Count)> ResetSpecificProductsStockAsync(List<string> productIds)
-    {
-        if (productIds == null || productIds.Count == 0)
-        {
-            return (true, 0);
-        }
-
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        _logger.Information("{Method}: Resetting stock for {Count} specific products...", GetThis(), productIds.Count);
-
-        var token = await GetSnappShopAutomationTokenAsync();
-        var shopCode = _settings.Calculator.SnappShop.ShopCode;
-
-        try
-        {
-            var productUpdateList = productIds.Select(id => new ProductAutomationChangeUpdate_Product
-            {
-                Id = id,
-                Stock = 0,
-                Price = 1001 // Dummy price for validation
-            }).ToList();
-
-            AutomationProductService productService = new();
-
-            int batchSize = 50;
-            int delayBetweenBatchesMs = 3000;
-            int successCount = 0;
-            List<string> errors = new();
-
-            for (int index = 0; index < productUpdateList.Count; index += batchSize)
-            {
-                var batch = productUpdateList.Skip(index).Take(batchSize).ToList();
-                var updateModel = new ProductAutomationChangeUpdateModel { Products = batch };
-
-                var result = await productService.ProductChangeStockAsync(
-                    token, shopCode, updateModel, _settings.Calculator.SnappShop.UserAgent);
-
-                if (result != null && result.IsSuccess)
-                {
-                    successCount += batch.Count;
-                }
-                else
-                {
-                    errors.Add($"Batch {index / batchSize + 1} failed");
-                }
-
-                if (index + batchSize < productUpdateList.Count)
-                {
-                    await Task.Delay(delayBetweenBatchesMs);
-                }
-            }
-
-            stopwatch.Stop();
-            _logger.Information("{Method}: Reset {Count}/{Total} products in {Duration}",
-                GetThis(), successCount, productIds.Count, stopwatch.Elapsed);
-
-            return (errors.Count == 0, successCount);
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "{Method}: Failed to reset specific products", GetThis());
-            return (false, 0);
-        }
-    }
-
-    private async Task<(bool Success, int DisabledCount)> DisableAllProductAsync()
-    {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        bool result = false;
-        var panelToken = await GetSnappShopPanelTokenAsync();
-        var automationToken = await GetSnappShopAutomationTokenAsync();
-        var shopCode = _settings.Calculator.SnappShop.ShopCode;
-
-        List<ProductList_Data> productListData = new();
-        List<string> productIdList = new();
-
-        try
-        {
-            SnappShopAdmin.Services.ProductService productService = new();
-
-            Dictionary<string, string> categories = new()
-            {
-                { "Mobile", "AqZkDJ" },
-                { "WearableGadget", "5Db1Lq" },
-                { "Headset", "JqlK0Z" },
-                { "Tablet", "rg3QqA" },
-                { "SmartWristband", "3gR3W0" },
-                { "HomeGamingConsoles", "ngywqR" }
-            };
-
-            foreach (var categoryId in categories.Values)
-            {
-                var pList = await productService.ProductListAsync(panelToken, shopCode, 1, categoryId: categoryId);
-                if (pList.IsSuccess && pList.Value.Data != null)
-                {
-                    productListData = productListData.Concat(pList.Value.Data!).ToList();
-
-                    var totalPages = pList.Value.Meta.Pagination.TotalPages ?? 1;
-                    if (totalPages > 1)
-                    {
-                        for (int i = 2; i <= totalPages; i++)
-                        {
-                            pList = await productService.ProductListAsync(panelToken, shopCode, i, categoryId: categoryId);
-                            if (pList.IsSuccess && pList.Value.Data != null)
-                                productListData = productListData.Concat(pList.Value.Data!).ToList();
-                            else
-                                _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(pList.Errors));
-                        }
-                    }
-                }
-                else
-                {
-                    string msg = "ProductList not found!!!";
-                    foreach (var err in pList.Errors)
-                        msg += ", " + err;
-
-                    Console.WriteLine(msg);
-                    _logger.Error("{Method}: {Message}", GetThis(), msg);
-                }
-            }
-
-            productIdList = productListData
-                .Where(p => p.Active)
-                .Select(p => p.Id)
-                .Distinct()
-                .ToList();
-
-            foreach (var productId in productIdList)
-            {
-                var rtn = await productService.ProductChangeStatusAsync(
-                    automationToken,
-                    Status.InActive,
-                    shopCode,
-                    productId);
-                if (rtn.IsFailed)
-                    _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(rtn.Errors));
-            }
-
-            Console.WriteLine(productIdList.Count + " Disabled");
-            Console.WriteLine();
-
-            result = true;
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                msg += $", Inner: {ex.InnerException.Message}";
-
-            _logger.Error("{Method}: {Message}", GetThis(), msg);
-            result = false;
-        }
-
-        stopwatch.Stop();
-        _logger.Warning("Disabled All Products (Duration: {Duration})", stopwatch.Elapsed);
-
-        return (result, productIdList.Count);
-    }
-
-    private async Task<(bool Success, int AffectedCount)> ChangeAllProductStockAsync(int stock = 0)
-    {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        Console.WriteLine("Start Change All Product Stock");
-        bool result = false;
-        var token = await GetSnappShopAutomationTokenAsync();
-        var shopCode = _settings.Calculator.SnappShop.ShopCode;
-        var dbContext = _dbService.DbContext();
-
-        int affected = 0;
-
-        try
-        {
-            var products = dbContext.SnappShopProducts
-                .Where(p =>
-                    !string.IsNullOrWhiteSpace(p.UniqId) &&
-                    p.ShopCode == shopCode)
-                .ToList();
-
-            List<ProductAutomationChangeUpdate_Product> productUpdateList = new();
-            ProductAutomationChangeUpdateModel updateList = new();
-
-            foreach (var product in products)
-            {
-                ProductAutomationChangeUpdate_Product updProduct = new()
-                {
-                    Id = product.UniqId,
-                    Stock = stock,
-                    Price = 1001   // dummy – فقط برای پاس شدن Validation
-                };
-                productUpdateList.Add(updProduct);
-            }
-
-            affected = productUpdateList.Count;
-            Console.WriteLine($"All Product: {affected}");
-
-            SnappShopAdmin.Services.Automation.ProductService productService = new();
-
-            List<string> errList = new();
-            int batchSize = 50;
-            int delayBetweenBatchesMs = 3000;
-            int maxRetries = 5;
-
-            for (int index = 0; index < productUpdateList.Count; index += batchSize)
-            {
-                var puList = productUpdateList.Skip(index).Take(batchSize).ToList();
-                updateList.Products = puList;
-
-                int batchNumber = (index / batchSize) + 1;
-                bool batchSuccess = false;
-
-                for (int attempt = 0; attempt <= maxRetries; attempt++)
-                {
-                    if (attempt > 0)
-                    {
-                        int backoffMs = delayBetweenBatchesMs * (int)Math.Pow(2, attempt);
-                        _logger.Warning("Retrying batch #{Batch} (attempt {Attempt}/{MaxRetries}), waiting {Delay}ms...",
-                            batchNumber, attempt, maxRetries, backoffMs);
-                        await Task.Delay(backoffMs);
-                    }
-
-                    var updateResult = await productService.ProductChangeStockAsync(
-                        token, shopCode, updateList, _settings.Calculator.SnappShop.UserAgent);
-
-                    if (updateResult != null && updateResult.IsSuccess)
-                    {
-                        foreach (var product in updateResult.Value)
-                        {
-                            foreach (var msg in product.Messages)
-                            {
-                                _logger.Warning(
-                                    "{Method}: product: id: {Id}, Sku: {Sku}, msg: {Msg}",
-                                    GetThis(),
-                                    product.Id,
-                                    product.Sku,
-                                    msg);
-                            }
-                        }
-                        batchSuccess = true;
-                        break;
-                    }
-
-                    // Check if rate limited
-                    var errMsg = updateResult != null ? GetAllResultErrorMessages(updateResult.Errors) : "";
-                    bool isRateLimited = errMsg.Contains("RateLimit");
-
-                    if (!isRateLimited || attempt == maxRetries)
-                    {
-                        // Non-rate-limit error or exhausted retries
-                        if (updateResult != null)
-                        {
-                            errList.Add($"{GetThis()}: {errMsg}");
-                        }
-                        else
-                        {
-                            errList.Add($"{GetThis()}: Error in ProductChangeStockAsync!");
-                        }
-                        break;
-                    }
-                }
-
-                Console.WriteLine($"Set Stock for Products in batch #{batchNumber}{(!batchSuccess ? " [FAILED]" : "")}");
-
-                // Throttle between batches to prevent rate limiting
-                if (index + batchSize < productUpdateList.Count)
-                {
-                    await Task.Delay(delayBetweenBatchesMs);
-                }
-            }
-
-            if (errList.Count > 0)
-            {
-                _logger.Error("{Method}: {Message}", GetThis(), GetAllResultErrorMessages(errList));
-                result = false;
-            }
-            else
-            {
-                result = true;
-            }
-        }
-        catch (Exception ex)
-        {
-            var msg = ex.Message;
-            if (ex.InnerException != null && !string.IsNullOrEmpty(ex.InnerException.Message))
-                msg += $", Inner: {ex.InnerException.Message}";
-
-            _logger.Error("{Method}: {Message}", GetThis(), msg);
-            result = false;
-        }
-        finally
-        {
-            dbContext.Dispose();
-        }
-
-        Console.WriteLine("Finish Change All Product Stock");
-        stopwatch.Stop();
-        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, stopwatch.Elapsed);
-
-        return (result, affected);
-    }
     #endregion
 
     #region SnappShopProducts Sync (Upsert)
 
     /// <summary>
     /// Syncs products from SnappShop automation API to database.
-    /// Uses ISnappShopClient.GetVendorProductsAsync() which fetches all products for the vendor.
+    /// Delegates to SnappShopProductSyncService.
     /// </summary>
-    public async Task<bool> SyncSnappShopProductsToDBAsync()
+    public Task<bool> SyncSnappShopProductsToDBAsync()
     {
-        string shopCode = _settings.Calculator.SnappShop.ShopCode;
-
-        Console.WriteLine($"[Sync] Using automation API (VendorId/ShopCode: {shopCode})");
-        Console.WriteLine("[Sync] Fetching products from SnappShop...");
-
-        List<string> errorList = new();
-        ApplicationDbContext? dbContext = null;
-        var allVendorProducts = new List<VendorProduct>();
-
-        try
-        {
-            // Fetch all pages from automation API
-            int page = 1;
-            int totalPages = 1;
-
-            while (page <= totalPages)
-            {
-                Console.WriteLine($"[Sync] Fetching page {page}...");
-                var result = await _snappShopClient.GetVendorProductsAsync(shopCode, page);
-
-                if (result.Products.Count == 0 && page == 1)
-                {
-                    Console.WriteLine("[Sync] ERROR: No products returned from API. Token may be expired.");
-                    return false;
-                }
-
-                allVendorProducts.AddRange(result.Products);
-                totalPages = result.TotalPages;
-
-                Console.WriteLine($"[Sync] Page {page}/{totalPages}: {result.Products.Count} products");
-
-                if (result.Products.Count < 20 || page >= totalPages)
-                    break;
-
-                page++;
-                await Task.Delay(500); // Rate limiting
-            }
-
-            Console.WriteLine($"[Sync] Total products fetched: {allVendorProducts.Count}");
-
-            if (allVendorProducts.Count == 0)
-            {
-                Console.WriteLine("[Sync] No products to sync.");
-                return false;
-            }
-
-            // Upsert to database
-            dbContext = _dbService.DbContext();
-            var existingProducts = dbContext.SnappShopProducts
-                .ToList()
-                .ToDictionary(p => p.UniqId, p => p);
-
-            int insertCount = 0;
-            int updateCount = 0;
-
-            foreach (var product in allVendorProducts)
-            {
-                try
-                {
-                    var color = product.GetColorValue();
-                    var publicUrl = product.GetPublicUrl();
-
-                    // Handle required fields with defaults for NULL values
-                    var productId = product.Id;
-                    var productNumber = product.ProductNumber ?? 0;
-                    var parentProductId = productId; // Use own ID as parent if not available
-                    var link = publicUrl ?? $"https://snappshop.ir/product/{productId}";
-                    var categoryId = product.Category?.Id ?? "unknown";
-                    var categoryTitle = product.Category?.Title ?? "Unknown";
-
-                    if (existingProducts.TryGetValue(product.Id, out var existing))
-                    {
-                        // Update existing
-                        existing.Title = product.Title ?? "";
-                        existing.TitleEn = product.TitleEn;
-                        existing.ProductId = productId;
-                        existing.ProductNumber = productNumber;
-                        existing.ParentProductId = existing.ParentProductId ?? parentProductId; // Keep existing parent if available
-                        existing.Sku = product.Sku;
-                        existing.Link = link;
-                        existing.CategoryId = categoryId;
-                        existing.CategoryTitle = categoryTitle;
-                        existing.WarrantyId = product.Warranty?.Id;
-                        existing.WarrantyTitle = product.Warranty?.Title;
-                        existing.Color = color;
-                        existing.IsActive = true;
-                        updateCount++;
-                    }
-                    else
-                    {
-                        // Insert new
-                        var snappShopProduct = new SnappShopProduct
-                        {
-                            UniqId = productId,
-                            Title = product.Title ?? "",
-                            TitleEn = product.TitleEn,
-                            ProductId = productId,
-                            ProductNumber = productNumber,
-                            ParentProductId = parentProductId,
-                            Sku = product.Sku,
-                            Link = link,
-                            CategoryId = categoryId,
-                            CategoryTitle = categoryTitle,
-                            WarrantyId = product.Warranty?.Id,
-                            WarrantyTitle = product.Warranty?.Title,
-                            Color = color,
-                            IsActive = true,
-                            ShopCode = shopCode
-                        };
-                        dbContext.SnappShopProducts.Add(snappShopProduct);
-                        existingProducts[snappShopProduct.UniqId] = snappShopProduct;
-                        insertCount++;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    string err = $"Error processing product {product.Id}: {GetAllErrorMessages(ex)}";
-                    Console.WriteLine($"[Sync] {err}");
-                    errorList.Add(err);
-                }
-            }
-
-            await SaveChangesHandlingVariantConflictsAsync(dbContext);
-
-            Console.WriteLine($"[Sync] Completed: {insertCount} inserted, {updateCount} updated");
-        }
-        catch (Exception ex)
-        {
-            string err = $"Error in {GetThis()}: {GetAllErrorMessages(ex)}";
-            Console.WriteLine($"[Sync] {err}");
-            errorList.Add(err);
-            return false;
-        }
-        finally
-        {
-            dbContext?.Dispose();
-        }
-
-        if (errorList.Count > 0)
-        {
-            Directory.CreateDirectory(@"C:\Logs\");
-            string fileName = $"{_clock.FormatTehran(_clock.TehranNow, "yyyyMMdd-HHmmss")}-sync-errors.txt";
-            File.WriteAllLines(@"C:\Logs\" + fileName, errorList);
-            Console.WriteLine($"[Sync] {errorList.Count} errors logged to C:\\Logs\\{fileName}");
-        }
-
-        Console.WriteLine("[Sync] Finished.");
-        return true;
+        return _snappShopProductSyncService.SyncSnappShopProductsToDBAsync();
     }
 
     #endregion

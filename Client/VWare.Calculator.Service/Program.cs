@@ -23,7 +23,7 @@ namespace VWare.Calculator.Service
 
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", Serilog.Events.LogEventLevel.Warning)
-                .WriteTo.Console()
+                .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning)
                 .CreateBootstrapLogger();
 
             try
@@ -75,6 +75,9 @@ namespace VWare.Calculator.Service
                         services.AddSingleton<Price>();
                         services.AddSingleton<Excel>();
                         services.AddSingleton<DbService>();
+                        services.AddSingleton<SnappShopProductSyncService>();
+                        services.AddSingleton<CsvDataReader>();
+                        services.AddSingleton<SnappShopInventoryService>();
 
                         // SnappShop Client for automation API with OTP fallback
                         services.AddSingleton<SnappShopClientOptions>(sp =>
@@ -111,7 +114,7 @@ namespace VWare.Calculator.Service
                         loggerConfiguration
                             .ReadFrom.Configuration(hostingContext.Configuration) // ǐ� Serilog �� appsettings ��ϡ ��� �����
                             .Enrich.FromLogContext()
-                            .WriteTo.Console()
+                            .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning)
                             .WriteTo.File(
                                 Path.Combine(AppContext.BaseDirectory, "logs", "calculator-.log"),
                                 rollingInterval: RollingInterval.Day,

@@ -137,6 +137,12 @@ namespace Domains.Models.Calculator
         public required int SnappShopUpdateRepetitionInMinutes { get; set; }
         public required int BatchSizeForRunTasks { get; set; }
         /// <summary>
+        /// Maximum degree of parallelism for product processing.
+        /// Set to 1 for sequential processing (default), or higher for parallel processing.
+        /// Note: Parallel processing requires careful consideration of rate limits.
+        /// </summary>
+        public int? ParallelProductProcessing { get; set; } = 1;
+        /// <summary>
         /// When true, fetches and persists SnappShop API snapshots during calculation.
         /// Disable if experiencing rate limiting (429) errors.
         /// </summary>
