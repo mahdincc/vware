@@ -452,3 +452,48 @@ Data/
 # Local test fixtures
 Test/VWare.Crawler.Lab/Fixtures/Dollar rates/
 Test/VWare.Crawler.Lab/Fixtures/eways/
+Test/VWare.Crawler.Lab/Fixtures/19kala/
+Test/VWare.Crawler.Lab/Fixtures/Digikala/
+Test/VWare.Crawler.Lab/Fixtures/GSMArena/
+Test/VWare.Crawler.Lab/Fixtures/Lipak/
+Test/VWare.Crawler.Lab/Fixtures/Sadraland/
+Test/VWare.Crawler.Lab/Fixtures/TapsiShop/
+Test/VWare.Crawler.Lab/Fixtures/Zitro/bugs/
+Test/VWare.Crawler.Lab/Fixtures/avaneed/
+Test/VWare.Crawler.Lab/Fixtures/barsamgd/
+Test/VWare.Crawler.Lab/Fixtures/gooshiplaza/
+Test/VWare.Crawler.Lab/Fixtures/gooshishop/
+Test/VWare.Crawler.Lab/Fixtures/hamrahseeb/
+Test/VWare.Crawler.Lab/Fixtures/technolife/
+Test/VWare.Crawler.Lab/Fixtures/mobile140/sitemap*/
+
+# Claude Code local tooling
+.claude/skills/
+claude-plugins/
+
+# Windows null device artifacts
+nul
+**/nul
+
+# Temporary output and reference files
+*_output.txt
+*_reference.json
+*_not_found_links.txt
+farnaa_not_found_links.txt
+
+# Investigation and analysis files (local only)
+CLAUDE_INVESTIGATION_PROMPT.md
+INVESTIGATION_PROMPT_EN.md
+*_INVESTIGATION_REPORT.md
+*_PRICE_ANALYSIS.md
+CLAUDE_TASK.md
+
+# Implementation plans (local working docs)
+**/IMPLEMENTATION_PLAN.md
+
+# Calculator service optimization logs
+Client/VWare.Calculator.Service/docs/optimization-logs/
+
+# Health status files (runtime generated)
+**/health/last_error.txt
+**/health/*.txt
