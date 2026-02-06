@@ -298,7 +298,6 @@ namespace VWare.Calculator.Service.Infrastructure
                     "آبی نفتی",
                     "تیتانیوم_مشکی",
                     "خاکستری",
-                    "سبز",
                     "مشکی (Midnight Black)",
                     "مشکی - Black",
                     "مشکی - Titanium Black",
@@ -324,7 +323,6 @@ namespace VWare.Calculator.Service.Infrastructure
                     "تیتانیوم بند مشکی",
                     "خاکستری",
                     "خاکستری نارنجی مشکی",
-                    "سفید",
                     "نقره‌ای",
                     "نقره‎‎‎‎‎‎‎‎‎ای",
                 }

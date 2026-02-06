@@ -73,7 +73,9 @@ namespace Crawler.Providers
 
         // Shared HttpClient for the provider (static to avoid socket exhaustion)
         private static readonly HttpClient _httpClient;
-        private static readonly System.Threading.SemaphoreSlim _throttle = new System.Threading.SemaphoreSlim(4,4);
+        private static readonly System.Threading.SemaphoreSlim _throttle = new System.Threading.SemaphoreSlim(2, 2);
+        private static DateTime _rateLimitedUntil = DateTime.MinValue;
+        private static readonly object _rateLimitLock = new object();
         private static readonly Regex PartNumberRegex = new(@"[A-Za-z0-9\\-]{4,}", RegexOptions.Compiled);
         public static TimeSpan? RequestTimeoutOverride { get; set; }
 
@@ -363,6 +365,23 @@ namespace Crawler.Providers
         /// </summary>
         private async Task<string?> RequestPageAsync(string url, CrawlerOptions options, GooshiOnlineCrawlStats stats, int attempt, CancellationToken cancellationToken)
         {
+            // Check if we're in a rate-limit cooldown period
+            lock (_rateLimitLock)
+            {
+                if (DateTime.UtcNow < _rateLimitedUntil)
+                {
+                    var waitTime = _rateLimitedUntil - DateTime.UtcNow;
+                    Log.Debug("{Provider}: Rate limit cooldown active, waiting {WaitMs}ms. Url={Url}", Name, (int)waitTime.TotalMilliseconds, url);
+                }
+            }
+
+            // Wait if rate limited
+            while (DateTime.UtcNow < _rateLimitedUntil)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Delay(500, cancellationToken);
+            }
+
             try
             {
                 await _throttle.WaitAsync(cancellationToken);
@@ -375,9 +394,20 @@ namespace Crawler.Providers
 
                     var resp = await _httpClient.SendAsync(req, cancellationToken);
 
-                    if ((int)resp.StatusCode ==429 || resp.StatusCode == HttpStatusCode.Forbidden)
+                    if ((int)resp.StatusCode == 429 || resp.StatusCode == HttpStatusCode.Forbidden)
                     {
-                        Log.Warning("{Provider}: Anti-bot/Rate limit detected. Url={Url} Status={Status} Attempt={Attempt}", Name, url, (int)resp.StatusCode, attempt);
+                        // Set a domain-wide cooldown: 30 seconds base, increasing with attempts
+                        var cooldownSeconds = 30 * attempt;
+                        lock (_rateLimitLock)
+                        {
+                            var newCooldown = DateTime.UtcNow.AddSeconds(cooldownSeconds);
+                            if (newCooldown > _rateLimitedUntil)
+                            {
+                                _rateLimitedUntil = newCooldown;
+                                Log.Warning("{Provider}: Anti-bot/Rate limit detected. Url={Url} Status={Status} Attempt={Attempt} CooldownSec={Cooldown}",
+                                    Name, url, (int)resp.StatusCode, attempt, cooldownSeconds);
+                            }
+                        }
                         stats.HttpErrors++;
                         return null;
                     }

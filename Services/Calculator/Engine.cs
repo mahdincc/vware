@@ -1,6 +1,7 @@
 ﻿using Calculator.Interfaces;
 using Domains.Enums;
 using Domains.Models.Calculator;
+using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,7 @@ namespace Calculator
 {
     public class Engine : IEngine
     {
+        private static readonly ILogger _logger = Log.ForContext<Engine>();
         private static readonly HashSet<Shop> _supplierShops = Enum.GetValues<Shop>()
             .Where(s => s != Shop.SnappShop)
             .ToHashSet();
@@ -57,7 +59,7 @@ namespace Calculator
 
                 decimal sellingPrice = 0;
                 decimal? competitivePrice = null;
-                if (minPrice > 0 & minPrice != long.MaxValue)
+                if (minPrice > 0 && minPrice != long.MaxValue)
                 {
                     decimal competitorCost = minPrice;
                     if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0)
@@ -66,6 +68,10 @@ namespace Calculator
                     }
 
                     decimal floorCost = buyPriceOverride.Value;
+                    if (extraPrice != null && extraPrice.ChargerPrice != null && extraPrice.ChargerPrice > 0)
+                    {
+                        floorCost = floorCost + (long)extraPrice.ChargerPrice;
+                    }
 
                     decimal minMarginPercent = categoryProfile?.MinMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
                     decimal targetMarginPercent = categoryProfile?.TargetMarginPercent ?? settings.Calculator.MinimumProfitPercentage;
@@ -108,10 +114,10 @@ namespace Calculator
                 var roundedSellingPrice = RoundPrice(sellingPrice, settings.Calculator.RoundPriceRatio);
                 if (competitivePrice.HasValue)
                 {
-                    Console.WriteLine($"CompetitivePrice: {competitivePrice.Value}");
+                    _logger.Information("CompetitivePrice: {CompetitivePrice}", competitivePrice.Value);
                 }
-                Console.WriteLine($"BuyPrice detected: {buyPriceOverride?.ToString() ?? "n/a"}");
-                Console.WriteLine($"FloorPrice applied: {floorPrice}");
+                _logger.Information("BuyPrice detected: {BuyPrice}", buyPriceOverride?.ToString() ?? "n/a");
+                _logger.Information("FloorPrice applied: {FloorPrice}", floorPrice);
 
                 var step = settings.Calculator.RoundPriceRatio;
 
@@ -136,7 +142,7 @@ namespace Calculator
                     }
                 }
 
-                Console.WriteLine($"FinalPrice chosen: {roundedSellingPrice}");
+                _logger.Information("FinalPrice chosen: {FinalPrice}", roundedSellingPrice);
 
                 model = new EnginePriceModel
                 {

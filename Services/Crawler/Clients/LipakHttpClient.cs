@@ -52,24 +52,64 @@ namespace Crawler.Clients
                 return null;
             }
 
+            const int maxRedirects = 5;
+            var currentUrl = url;
+            var redirectCount = 0;
             var attemptLimit = Math.Max(1, _options.MaxAttempts);
+
             for (var attempt = 1; attempt <= attemptLimit; attempt++)
             {
                 try
                 {
-                    using var request = BuildRequest(url);
+                    using var request = BuildRequest(currentUrl);
                     using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
                     if (response.IsSuccessStatusCode)
                     {
-                        return await response.Content.ReadAsStringAsync(cancellationToken);
+                        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                        if (string.IsNullOrWhiteSpace(body))
+                        {
+                            Log.Warning(
+                                "Lipak HTTP empty body on 200. Url={Url} ContentLength={ContentLength} Attempt={Attempt}/{MaxAttempts}",
+                                currentUrl,
+                                response.Content.Headers.ContentLength,
+                                attempt,
+                                attemptLimit);
+                        }
+                        return body;
                     }
 
-                    if (_options.DebugHttp)
+                    if (IsRedirect(response.StatusCode))
+                    {
+                        var location = response.Headers.Location;
+                        if (location != null && redirectCount < maxRedirects)
+                        {
+                            var redirectUrl = location.IsAbsoluteUri
+                                ? location.AbsoluteUri
+                                : new Uri(new Uri(currentUrl), location).AbsoluteUri;
+
+                            Log.Debug(
+                                "Lipak HTTP redirect {StatusCode}. From={FromUrl} To={ToUrl} Redirect={RedirectCount}/{MaxRedirects}",
+                                (int)response.StatusCode, currentUrl, redirectUrl, redirectCount + 1, maxRedirects);
+
+                            currentUrl = redirectUrl;
+                            redirectCount++;
+                            attempt--;
+                            continue;
+                        }
+
+                        Log.Warning(
+                            "Lipak HTTP redirect exhausted or missing Location. Url={Url} Status={Status} RedirectCount={RedirectCount}",
+                            currentUrl, (int)response.StatusCode, redirectCount);
+                        return null;
+                    }
+
+                    var isLastAttempt = attempt >= attemptLimit || !IsRetryable(response.StatusCode);
+                    if (_options.DebugHttp || isLastAttempt)
                     {
                         Log.Warning(
                             "Lipak HTTP request failed. Url={Url} Status={Status} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
-                            url,
+                            currentUrl,
                             (int)response.StatusCode,
                             attempt,
                             attemptLimit,
@@ -86,6 +126,12 @@ namespace Crawler.Clients
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
+                    Log.Warning(
+                        "Lipak HTTP timeout. Url={Url} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
+                        currentUrl,
+                        attempt,
+                        attemptLimit,
+                        Activity.Current?.Id);
                     if (attempt < attemptLimit)
                     {
                         await Task.Delay(ComputeBackoff(attempt), cancellationToken);
@@ -99,7 +145,7 @@ namespace Crawler.Clients
                     Log.Warning(
                         ex,
                         "Lipak HTTP error. Url={Url} Attempt={Attempt}/{MaxAttempts} TraceId={TraceId}",
-                        url,
+                        currentUrl,
                         attempt,
                         attemptLimit,
                         Activity.Current?.Id);
@@ -132,6 +178,14 @@ namespace Crawler.Clients
             return request;
         }
 
+        private static bool IsRedirect(HttpStatusCode statusCode)
+        {
+            return statusCode == HttpStatusCode.MovedPermanently ||
+                   statusCode == HttpStatusCode.Found ||
+                   statusCode == HttpStatusCode.TemporaryRedirect ||
+                   statusCode == (HttpStatusCode)308;
+        }
+
         private static bool IsRetryable(HttpStatusCode statusCode)
         {
             if (statusCode == (HttpStatusCode)429 || statusCode == HttpStatusCode.RequestTimeout)
@@ -157,7 +211,8 @@ namespace Crawler.Clients
             var handler = new HttpClientHandler
             {
                 AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
-                UseCookies = false
+                UseCookies = false,
+                AllowAutoRedirect = false
             };
 
             var client = new HttpClient(handler)
