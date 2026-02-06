@@ -14,5 +14,7 @@ namespace VWare.Crawler.Service.Interfaces
         Task UpsertItemAsync(CrawlerRun run, CrawlFetchResult fetchResult, NormalizedOffer offer, CancellationToken cancellationToken);
 
         Task CompleteRunAsync(CrawlerRun run, CrawlRunSummary summary, CancellationToken cancellationToken);
+
+        Task SaveKpiSnapshotAsync(CrawlRunKpiSnapshot snapshot, CancellationToken cancellationToken);
     }
 }

@@ -1,0 +1,19 @@
+Classify this crawler error and suggest an action.
+
+Error Type: {{errorType}}
+HTTP Status: {{httpStatus}}
+Message: {{errorMessage}}
+Shop: {{shop}}
+URL: {{url}}
+Attempt: {{attemptNo}}/{{maxAttempts}}
+Duration: {{durationMs}}ms
+
+Categories: rate_limiting, network_error, parse_failure, blocked, timeout, server_error, not_found, unknown
+
+Respond with JSON only:
+{
+  "category": "string",
+  "severity": "low" | "medium" | "high" | "critical",
+  "suggestedAction": "specific actionable suggestion",
+  "isTransient": true | false
+}

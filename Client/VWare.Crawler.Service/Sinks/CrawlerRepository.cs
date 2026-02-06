@@ -188,6 +188,12 @@ namespace VWare.Crawler.Service.Sinks
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        public async Task SaveKpiSnapshotAsync(CrawlRunKpiSnapshot snapshot, CancellationToken cancellationToken)
+        {
+            _dbContext.CrawlRunKpiSnapshots.Add(snapshot);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         #region Bulk Operations
 
         /// <summary>

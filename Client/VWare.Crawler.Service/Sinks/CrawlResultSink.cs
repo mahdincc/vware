@@ -12,6 +12,7 @@ using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Diagnostics;
 using VWare.Crawler.Service.Sources;
 using VWare.Crawler.Service.Infrastructure;
+using VWare.Crawler.Service.Diagnostics;
 
 namespace VWare.Crawler.Service.Sinks
 {
@@ -20,6 +21,7 @@ namespace VWare.Crawler.Service.Sinks
         private readonly ICrawlRepository _repository;
         private readonly INormalizer _normalizer;
         private readonly ICrawlerQaExporter _qaExporter;
+        private readonly KpiEvaluator _kpiEvaluator;
         private readonly ILogger<CrawlResultSink> _logger;
 
         private readonly Dictionary<Shop, Domains.CrawlerRun> _runs = new();
@@ -31,11 +33,13 @@ namespace VWare.Crawler.Service.Sinks
             ICrawlRepository repository,
             INormalizer normalizer,
             ICrawlerQaExporter qaExporter,
+            KpiEvaluator kpiEvaluator,
             ILogger<CrawlResultSink> logger)
         {
             _repository = repository;
             _normalizer = normalizer;
             _qaExporter = qaExporter;
+            _kpiEvaluator = kpiEvaluator;
             _logger = logger;
         }
 
@@ -143,6 +147,35 @@ namespace VWare.Crawler.Service.Sinks
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Crawler QA export finalization failed.");
+            }
+
+            // KPI evaluation and persistence
+            try
+            {
+                var duration = _runStartedAtUtc.HasValue
+                    ? DateTimeOffset.UtcNow - _runStartedAtUtc.Value
+                    : TimeSpan.Zero;
+
+                var qaStats = _qaExporter.GetExportStats();
+                var kpiSnapshot = _kpiEvaluator.Evaluate(
+                    aggregate,
+                    plan,
+                    qaStats,
+                    duration,
+                    _runs.Count);
+
+                // Link to the first run if available
+                var firstRun = _runs.Values.FirstOrDefault();
+                if (firstRun != null)
+                {
+                    kpiSnapshot.CrawlRunId = firstRun.Id;
+                }
+
+                await _activeRepository.SaveKpiSnapshotAsync(kpiSnapshot, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "KPI snapshot evaluation or persistence failed.");
             }
         }
 

@@ -9,6 +9,7 @@ using Domains.Enums;
 using Microsoft.Extensions.Logging;
 using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Domain;
+using VWare.Crawler.Service.Infrastructure;
 using VWare.Crawler.Service.Interfaces;
 using VWare.Crawler.Service.Sources;
 
@@ -94,12 +95,31 @@ namespace VWare.Crawler.Service.Execution
             var activeShops = 0;
             var shopTasks = new List<Task>();
 
+            var totalAttempts = plan.Attempts.Count;
+            var shopCount = shopGroups.Count;
+            int completedAttempts = 0;
+            _logger.LogInformation(
+                "Crawling {TotalAttempts} items across {ShopCount} shops: {ShopList}",
+                totalAttempts,
+                shopCount,
+                string.Join(", ", shopGroups.Select(g => $"{g.Shop}({g.Attempts.Count})")));
+            using var crawlProgressBar = new ProgressBar();
+
+            Action onAttemptCompleted = () =>
+            {
+                var completed = Interlocked.Increment(ref completedAttempts);
+                crawlProgressBar.Report((double)completed / totalAttempts);
+            };
+
             foreach (var shopGroup in shopGroups)
             {
                 shopTasks.Add(RunShopGroupAsync(shopGroup.Shop, shopGroup.Attempts));
             }
 
             await Task.WhenAll(shopTasks);
+
+            crawlProgressBar.Report(1.0);
+            crawlProgressBar.Dispose();
 
             async Task RunShopGroupAsync(Shop shop, List<CrawlAttempt> attempts)
             {
@@ -122,7 +142,8 @@ namespace VWare.Crawler.Service.Execution
                         plan,
                         crawlResults,
                         plan.ResultSink,
-                        cancellationToken);
+                        cancellationToken,
+                        onAttemptCompleted);
 
                     summaries[shop] = summary;
                 }
@@ -151,6 +172,13 @@ namespace VWare.Crawler.Service.Execution
                 SuccessCount = summaries.Values.Sum(s => s.SuccessCount),
                 FailureCount = summaries.Values.Sum(s => s.FailureCount)
             };
+
+            _logger.LogInformation(
+                "Crawl complete in {DurationMinutes:F1} min — OK: {Ok}, Failed: {Failed}, Timeout: {Timeout}",
+                watch.Elapsed.TotalMinutes,
+                outcome.Ok,
+                outcome.Failed,
+                outcome.Timeout);
 
             _logger.LogInformation(
                 "CrawlEnd source={Source} shop={Shop} method={Method} urlHash={UrlHash} attempt={Attempt} durationMs={DurationMs} outcome={Outcome} attempts={AttemptCount} ok={Ok} failed={Failed} timeout={Timeout} parseFailed={ParseFailed} http429={Http429} http5xx={Http5xx}",

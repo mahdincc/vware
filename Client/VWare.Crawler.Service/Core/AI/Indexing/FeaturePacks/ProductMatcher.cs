@@ -491,8 +491,9 @@ public class ProductMatcher
     }
 
     /// <summary>
-    /// Determines if two model strings match using fuzzy logic.
-    /// Handles variations like "AirPods Pro 2" vs "AirPods Pro 2nd Generation".
+    /// Determines if two model strings match using token-based comparison.
+    /// Uses exact token matching to prevent false positives like "13" matching "13C".
+    /// Handles generation variations like "AirPods Pro 2" vs "AirPods Pro 2nd Generation".
     /// </summary>
     private static bool ModelsMatch(string model1, string model2)
     {
@@ -506,30 +507,60 @@ public class ProductMatcher
         if (norm1.Equals(norm2, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        // Check if one contains the other (for cases like "AirPods Pro 2" in "AirPods Pro 2nd Gen Type-C")
-        if (norm1.Length > 3 && norm2.Length > 3)
-        {
-            if (norm1.Contains(norm2, StringComparison.OrdinalIgnoreCase) ||
-                norm2.Contains(norm1, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-
-        // Token-based comparison - if all significant tokens match
+        // Token-based comparison using EXACT token equality (not substring containment).
+        // This prevents "Redmi 13" from matching "Redmi 13C" -- the "C" suffix matters.
         var tokens1 = ExtractSignificantModelTokens(norm1);
         var tokens2 = ExtractSignificantModelTokens(norm2);
 
         if (tokens1.Count > 0 && tokens2.Count > 0)
         {
-            // Check if one is subset of the other
-            if (tokens1.All(t => tokens2.Any(t2 => t2.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                                                    t.Contains(t2, StringComparison.OrdinalIgnoreCase))))
-                return true;
-            if (tokens2.All(t => tokens1.Any(t1 => t1.Contains(t, StringComparison.OrdinalIgnoreCase) ||
-                                                    t.Contains(t1, StringComparison.OrdinalIgnoreCase))))
-                return true;
+            // Both token sets must match exactly (order-independent).
+            // Allow the longer set to contain extra tokens only if they are non-alphanumeric
+            // model identifiers (e.g., stop words that slipped through).
+            var shorter = tokens1.Count <= tokens2.Count ? tokens1 : tokens2;
+            var longer = tokens1.Count <= tokens2.Count ? tokens2 : tokens1;
+
+            // All tokens in the shorter set must have an exact match in the longer set
+            var allShorterMatch = shorter.All(t =>
+                longer.Any(l => l.Equals(t, StringComparison.OrdinalIgnoreCase)));
+
+            if (allShorterMatch)
+            {
+                // The longer set may only have extra tokens that are NOT alphanumeric model identifiers.
+                // If the longer set has extra alphanumeric tokens (like "c", "pro", "5g"), it's a different model.
+                var extraTokens = longer
+                    .Where(l => !shorter.Any(s => s.Equals(l, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+
+                // If no extra tokens, it's an exact match
+                if (extraTokens.Count == 0)
+                    return true;
+
+                // Extra tokens that are model-significant (contain digits or are known suffixes) mean different product
+                var hasSignificantExtra = extraTokens.Any(t =>
+                    Regex.IsMatch(t, @"\d") || IsModelSuffix(t));
+
+                return !hasSignificantExtra;
+            }
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Checks if a token is a model-distinguishing suffix (e.g., "c", "s", "t", "x", "fe", "se").
+    /// These single/two-letter suffixes differentiate product lines (Redmi 13 vs 13C).
+    /// </summary>
+    private static bool IsModelSuffix(string token)
+    {
+        var modelSuffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "c", "s", "t", "x", "e", "a", "i", "r", "m",
+            "fe", "se", "ce", "ne",
+            "pro", "plus", "ultra", "max", "lite", "mini",
+            "promax", "ultraplus"
+        };
+        return modelSuffixes.Contains(token);
     }
 
     /// <summary>

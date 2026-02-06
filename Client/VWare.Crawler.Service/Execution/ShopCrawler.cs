@@ -39,7 +39,8 @@ namespace VWare.Crawler.Service.Execution
             CrawlPlan plan,
             IDictionary<(Shop Shop, string Link), CrawlParseResult> crawlResults,
             IResultSink resultSink,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            Action? onAttemptCompleted = null)
         {
             var summary = new CrawlRunSummary();
             if (attempts.Count == 0)
@@ -125,6 +126,8 @@ namespace VWare.Crawler.Service.Execution
                             summary.FailureCount++;
                         }
                     }
+
+                    onAttemptCompleted?.Invoke();
 
                     var key = (shop, attempt.ResultKey);
                     crawlResults[key] = parseResult;

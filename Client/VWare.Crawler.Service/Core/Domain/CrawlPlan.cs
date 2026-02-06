@@ -10,5 +10,11 @@ namespace VWare.Crawler.Service.Domain
         public required IReadOnlyList<CrawlAttempt> Attempts { get; init; }
 
         public required IResultSink ResultSink { get; init; }
+
+        /// <summary>
+        /// Total RDM rows with a non-empty SnappShopId, set during plan building.
+        /// Used for KPI C1 (SnappShop ID Matching) calculation.
+        /// </summary>
+        public int EligibleRowCount { get; set; }
     }
 }

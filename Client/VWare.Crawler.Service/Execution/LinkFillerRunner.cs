@@ -22,6 +22,8 @@ public sealed class LinkFillerRunner
     private readonly ILinkMatcher _linkMatcher;
     private readonly SettingsModel _settings;
     private readonly ILogger<LinkFillerRunner> _logger;
+    private readonly IMatchValidator? _matchValidator;
+    private readonly MatchValidationOptions _validationOptions;
 
     private const string BotMarker = "byBot";
 
@@ -30,13 +32,17 @@ public sealed class LinkFillerRunner
         GoogleSheetsHelper sheetsHelper,
         ILinkMatcher linkMatcher,
         IOptions<SettingsModel> settings,
-        ILogger<LinkFillerRunner> logger)
+        ILogger<LinkFillerRunner> logger,
+        IMatchValidator? matchValidator = null,
+        IOptions<MatchValidationOptions>? validationOptions = null)
     {
         _robotDataReader = robotDataReader;
         _sheetsHelper = sheetsHelper;
         _linkMatcher = linkMatcher;
         _settings = settings.Value;
         _logger = logger;
+        _matchValidator = matchValidator;
+        _validationOptions = validationOptions?.Value ?? new MatchValidationOptions();
     }
 
     /// <summary>
@@ -127,8 +133,8 @@ public sealed class LinkFillerRunner
         }
 
         _logger.LogInformation(
-            "Link filler completed: {Filled} filled, {Skipped} skipped, {Errors} errors out of {Total} rows",
-            result.Filled, result.Skipped, result.Errors, result.TotalRows);
+            "Link filler completed: {Filled} filled, {Skipped} skipped, {ValidationRejections} validation rejections, {Errors} errors out of {Total} rows",
+            result.Filled, result.Skipped, result.ValidationRejections, result.Errors, result.TotalRows);
 
         return result;
     }
@@ -176,6 +182,59 @@ public sealed class LinkFillerRunner
 
         _logger.LogInformation("Row {RowNumber}: Found match with score {Score:F1}: {Url}",
             row.RowNumber, matchResult.BestMatchScore, matchResult.BestMatchUrl);
+
+        // GapGPT Validation Step
+        if (_validationOptions.Enabled && _matchValidator?.IsAvailable == true)
+        {
+            if (matchResult.BestMatchScore >= _validationOptions.MinPrimaryScoreForValidation)
+            {
+                var candidateTitle = matchResult.Candidates
+                    .FirstOrDefault(c => c.Url == matchResult.BestMatchUrl)?.Title
+                    ?? ExtractTitleFromUrl(matchResult.BestMatchUrl);
+
+                var validationRequest = new MatchValidationRequest
+                {
+                    SourceTitle = sourceTitle,
+                    CandidateTitle = candidateTitle,
+                    SourceUrl = sourceLink,
+                    CandidateUrl = matchResult.BestMatchUrl,
+                    SourceFeatures = matchResult.SourceFeatures,
+                    CandidateFeatures = matchResult.Candidates
+                        .FirstOrDefault(c => c.Url == matchResult.BestMatchUrl)?.Features,
+                    Category = GapGptMatchValidator.DetectCategory(sourceTitle),
+                    PrimaryMatcherScore = matchResult.BestMatchScore
+                };
+
+                var validation = await _matchValidator.ValidateMatchAsync(validationRequest, cancellationToken);
+
+                if (!validation.IsApproved)
+                {
+                    _logger.LogWarning(
+                        "Row {Row}: GapGPT REJECTED match '{Source}' -> '{Candidate}'. " +
+                        "Reason: {Reason}. Mismatched: [{Fields}]. Primary score: {Score:F1}",
+                        row.RowNumber,
+                        sourceTitle,
+                        matchResult.BestMatchUrl,
+                        validation.Reason,
+                        string.Join(", ", validation.MismatchedFields),
+                        matchResult.BestMatchScore);
+
+                    result.Skipped++;
+                    result.ValidationRejections++;
+                    return;
+                }
+
+                _logger.LogInformation(
+                    "Row {Row}: GapGPT APPROVED match with {Confidence}% confidence. Reason: {Reason}",
+                    row.RowNumber, validation.Confidence, validation.Reason);
+            }
+            else
+            {
+                _logger.LogDebug(
+                    "Row {Row}: Skipping GapGPT validation - primary score {Score:F1} below threshold {Threshold}",
+                    row.RowNumber, matchResult.BestMatchScore, _validationOptions.MinPrimaryScoreForValidation);
+            }
+        }
 
         // Update the sheet
         await UpdateSheetCellsAsync(
@@ -307,6 +366,20 @@ public sealed class LinkFillerRunner
         return _cachedSheetId.Value;
     }
 
+    private static string ExtractTitleFromUrl(string url)
+    {
+        try
+        {
+            var uri = new Uri(url);
+            var lastSegment = uri.Segments.LastOrDefault()?.Trim('/') ?? "";
+            return Uri.UnescapeDataString(lastSegment).Replace("-", " ").Replace("_", " ");
+        }
+        catch
+        {
+            return url;
+        }
+    }
+
     private static string GetColumnLetter(int columnIndex)
     {
         var result = "";
@@ -329,6 +402,12 @@ public sealed class LinkFillerResult
     public int Filled { get; set; }
     public int Skipped { get; set; }
     public int Errors { get; set; }
+
+    /// <summary>
+    /// Number of matches rejected by the GapGPT validation layer.
+    /// </summary>
+    public int ValidationRejections { get; set; }
+
     public string? Error { get; set; }
     public List<FilledLinkInfo> FilledLinks { get; } = new();
 }

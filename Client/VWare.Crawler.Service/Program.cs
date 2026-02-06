@@ -515,6 +515,8 @@ try
             });
 
             services.AddScoped<ICrawlRepository, CrawlerRepository>();
+            services.Configure<VWare.Crawler.Service.Configuration.KpiThresholdOptions>(configuration.GetSection(VWare.Crawler.Service.Configuration.KpiThresholdOptions.SectionName));
+            services.AddScoped<VWare.Crawler.Service.Diagnostics.KpiEvaluator>();
             services.AddScoped<ISnappShopWarrantyResolver, SnappShopWarrantyResolver>();
             services.AddSingleton(runRequest);
             services.AddHostedService<CrawlerWorker>();
@@ -923,7 +925,7 @@ static async Task<int> RunChatServerAsync(CrawlCliOptions cli)
         Log.Logger = new LoggerConfiguration()
             .ReadFrom.Configuration(builder.Configuration)
             .Enrich.FromLogContext()
-            .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+            .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
 
         builder.Host.UseSerilog();
@@ -1014,7 +1016,7 @@ static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Starting Link Filler for {Shop}", targetShop);
@@ -1036,6 +1038,16 @@ static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
         services.AddSingleton<GoogleSheetClient>();
         services.AddSingleton<GoogleSheetRobotDataModelReader>();
 
+        // Register Ollama services (local LLM)
+        services.Configure<OllamaOptions>(configuration.GetSection(OllamaOptions.SectionName));
+        services.AddHttpClient("OllamaClient", (sp, client) =>
+        {
+            var ollamaOpts = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+            client.BaseAddress = new Uri(ollamaOpts.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(ollamaOpts.TimeoutSeconds);
+        });
+        services.AddSingleton<IOllamaClient, OllamaClient>();
+
         // Register Claude AI services
         services.AddSingleton<IClaudeClient, ClaudeClient>();
         services.AddSingleton<ILinkMatcher, ClaudeLinkMatcher>();
@@ -1047,6 +1059,20 @@ static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
             client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
             client.DefaultRequestHeaders.Add("Accept-Language", "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7");
         });
+
+        // Register GapGPT services for match validation
+        services.Configure<GapGptOptions>(configuration.GetSection(GapGptOptions.SectionName));
+        services.AddHttpClient("GapGptClient", (sp, client) =>
+        {
+            var gapGptOpts = sp.GetRequiredService<IOptions<GapGptOptions>>().Value;
+            client.Timeout = TimeSpan.FromSeconds(gapGptOpts.TimeoutSeconds);
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+        });
+        services.AddSingleton<IGapGptClient, GapGptClient>();
+
+        // Register match validation layer
+        services.Configure<MatchValidationOptions>(configuration.GetSection(MatchValidationOptions.SectionName));
+        services.AddSingleton<IMatchValidator, GapGptMatchValidator>();
 
         // Register link filler
         services.AddSingleton<LinkFillerRunner>();
@@ -1070,6 +1096,7 @@ static async Task<int> RunLinkFillerAsync(string[] args, CrawlCliOptions cli)
         Console.WriteLine($"Total Rows:  {result.TotalRows}");
         Console.WriteLine($"Filled:      {result.Filled}");
         Console.WriteLine($"Skipped:     {result.Skipped}");
+        Console.WriteLine($"Validation Rejections: {result.ValidationRejections}");
         Console.WriteLine($"Errors:      {result.Errors}");
 
         if (!string.IsNullOrEmpty(result.Error))
@@ -1132,7 +1159,7 @@ static async Task<int> RunCrawlerGeneratorAsync(string[] args, CrawlCliOptions c
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Starting Crawler Generator for {Shop}", cli.Shop);
@@ -1465,7 +1492,7 @@ static async Task<int> RunLinkMatcherTrainingAsync(string[] args, CrawlCliOption
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Starting Link Matcher Training for {Shop}", targetShop);
@@ -1585,7 +1612,7 @@ static async Task<int> RunBuildIndexAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Building supplier product index for {Shop}", cli.Shop);
@@ -1722,7 +1749,7 @@ static async Task<int> RunIndexedLinkFillerAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     try
@@ -1820,7 +1847,7 @@ static async Task<int> RunDigikalaReferenceIndexerAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Building Digikala reference index");
@@ -1974,7 +2001,7 @@ static async Task<int> RunCsvLinkFillerAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     try
@@ -2523,7 +2550,7 @@ static async Task<int> RunBuildSupplierIndexAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Building supplier product index for {Supplier}", cli.Supplier);
@@ -2668,7 +2695,7 @@ static async Task<int> RunMatchSnappShopToSupplierAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     try
@@ -2795,7 +2822,7 @@ static async Task<int> RunMatchDigikalaToSupplierAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     try
@@ -2958,7 +2985,7 @@ static async Task<int> RunFillDigikalaLinksAsync(CrawlCliOptions cli)
     Log.Logger = new LoggerConfiguration()
         .ReadFrom.Configuration(configuration)
         .Enrich.FromLogContext()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Filling Digikala links from CSV: {Path}", inputCsvPath);
@@ -3309,7 +3336,7 @@ static async Task<int> RunBuildMobile140ReferenceAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Building Mobile140 reference index");
@@ -3379,7 +3406,7 @@ static async Task<int> RunFillMobile140LinksAsync(CrawlCliOptions cli)
 
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     Log.Information("Filling Mobile140 links from CSV: {Path}", inputCsvPath);
@@ -3652,7 +3679,7 @@ static async Task<int> RunIndexMobile140LiveAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var category = cli.Mobile140Category;
@@ -3846,7 +3873,7 @@ static async Task<int> RunBuild19KalaReferenceAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var sitemapFile = cli.SitemapFile;
@@ -3915,7 +3942,7 @@ static async Task<int> RunFill19KalaLinksAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
@@ -4556,7 +4583,7 @@ static async Task<int> RunBuildZitroReferenceAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var sitemapFile = cli.SitemapFile;
@@ -4618,7 +4645,7 @@ static async Task<int> RunFillZitroLinksAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
@@ -4915,7 +4942,7 @@ static async Task<int> RunBuildMobile140SitemapReferenceAsync(CrawlCliOptions cl
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var sitemapFile = cli.SitemapFile;
@@ -4977,7 +5004,7 @@ static async Task<int> RunFillMobile140SitemapLinksAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
@@ -5275,7 +5302,7 @@ static async Task<int> RunBuildSupplierReferenceAsync(CrawlCliOptions cli, Shop 
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var sitemapFile = cli.SitemapFile;
@@ -5369,7 +5396,7 @@ static async Task<int> RunFillSupplierLinksAsync(CrawlCliOptions cli, Shop shop)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;
@@ -5820,7 +5847,7 @@ static async Task<int> RunValidateLinkMatcherAsync(CrawlCliOptions cli)
 {
     Log.Logger = new LoggerConfiguration()
         .MinimumLevel.Information()
-        .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+        .WriteTo.Console(restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Warning, outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
         .CreateLogger();
 
     var inputCsvPath = cli.InputCsvPath ?? cli.ResultCsvPath;

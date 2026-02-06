@@ -381,7 +381,7 @@ namespace VWare.Crawler.Service.Execution
                 }
             }
 
-            return true;
+            return false;
         }
 
         private static string NormalizeToken(string? value)

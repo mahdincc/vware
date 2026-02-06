@@ -66,6 +66,7 @@ namespace VWare.Crawler.Service.Sinks
                     Seller = input.Seller,
                     Link = input.SupplierUrl,
                     ColorRaw = input.ColorDisplay,
+                    WarrantyRaw = input.WarrantyDisplay,
                     Price = input.Price ?? 0,
                     PriceWithDiscount = input.PriceWithDiscount,
                 };
@@ -79,6 +80,7 @@ namespace VWare.Crawler.Service.Sinks
             // 2. Update current state (hot data)
             offer.Price = input.Price ?? 0;
             offer.PriceWithDiscount = input.PriceWithDiscount;
+            offer.WarrantyRaw = input.WarrantyDisplay;
             offer.Currency = string.IsNullOrWhiteSpace(input.Currency) ? "IRR" : input.Currency;
             offer.StockStatus = input.StockStatus;
             offer.LastCrawledAtUtc = input.CapturedAtUtc.UtcDateTime;
@@ -121,7 +123,8 @@ namespace VWare.Crawler.Service.Sinks
             var bestOffer = await _dbContext.SupplierOffers
                 .Where(o => o.VWareProductVariantId == variantId
                             && o.Status == "OK"
-                            && o.Price > 0)
+                            && o.Price > 0
+                            && o.StockStatus != "OutOfStock")
                 .OrderBy(o => o.Price)
                 .FirstOrDefaultAsync(cancellationToken);
 

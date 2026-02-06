@@ -1,0 +1,19 @@
+Normalize this Persian/English product title.
+
+Title: {{title}}
+Known Brands: {{knownBrands}}
+Known Models: {{knownModels}}
+
+Rules:
+- Convert Persian digits (۱۲۳) to English (123)
+- Map Persian brand names (شیائومی→Xiaomi, سامسونگ→Samsung, اپل→Apple, هواوی→Huawei)
+- Extract brand and model separately
+- Remove marketing fluff and extra whitespace
+
+Respond with JSON only:
+{
+  "normalizedTitle": "clean title",
+  "extractedBrand": "brand or null",
+  "extractedModel": "model or null",
+  "confidence": 0.0-1.0
+}

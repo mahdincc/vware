@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +15,7 @@ namespace VWare.Crawler.Service.Interfaces
             CrawlPlan plan,
             IDictionary<(Shop Shop, string Link), CrawlParseResult> crawlResults,
             IResultSink resultSink,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken,
+            Action? onAttemptCompleted = null);
     }
 }

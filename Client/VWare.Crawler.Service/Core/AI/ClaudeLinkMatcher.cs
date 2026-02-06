@@ -47,6 +47,41 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         [Shop.Kalatik] = "https://kalatik.com/?s={0}&post_type=product"
     };
 
+    /// <summary>
+    /// Category-specific browse URLs for shops that organize products by category pages.
+    /// Used as fallback when search doesn't return results (e.g., non-mobile categories).
+    /// Key: (Shop, Category) → browse URL pattern with {0} = search query for page search.
+    /// </summary>
+    private static readonly Dictionary<(Shop, string), string[]> ShopCategoryBrowseUrls = new()
+    {
+        // Farnaa category browse pages
+        [(Shop.Farnaa, "Smartwatch")] = ["https://farnaa.com/category/smartwatch?q={0}"],
+        [(Shop.Farnaa, "Headphone")] = ["https://farnaa.com/category/handsfree?q={0}", "https://farnaa.com/category/headphone?q={0}"],
+        [(Shop.Farnaa, "Tablet")] = ["https://farnaa.com/category/tablet?q={0}"],
+        [(Shop.Farnaa, "Laptop")] = ["https://farnaa.com/category/laptop?q={0}"],
+
+        // Lipak category browse pages
+        [(Shop.Lipak, "Headphone")] = ["https://lipak.com/categories/hands-free/?s={0}"],
+        [(Shop.Lipak, "Smartwatch")] = ["https://lipak.com/categories/smart-watch/?s={0}"],
+        [(Shop.Lipak, "Tablet")] = ["https://lipak.com/categories/tablet/?s={0}"],
+        [(Shop.Lipak, "Laptop")] = ["https://lipak.com/categories/laptop/?s={0}"],
+        [(Shop.Lipak, "Speaker")] = ["https://lipak.com/categories/speaker/?s={0}"],
+        [(Shop.Lipak, "PowerBank")] = ["https://lipak.com/categories/power-bank/?s={0}"],
+        [(Shop.Lipak, "Console")] = ["https://lipak.com/categories/console/?s={0}"],
+    };
+
+    /// <summary>
+    /// Maps product categories to shop-specific search term adjustments.
+    /// Some shops use different terminology (e.g., "handsfree" instead of "headphone").
+    /// </summary>
+    private static readonly Dictionary<(Shop, string), string[]> ShopCategorySearchTerms = new()
+    {
+        [(Shop.Lipak, "Headphone")] = ["handsfree", "هندزفری"],
+        [(Shop.Farnaa, "Headphone")] = ["handsfree", "هدفون"],
+        [(Shop.Lipak, "Smartwatch")] = ["smart watch", "ساعت هوشمند"],
+        [(Shop.Farnaa, "Smartwatch")] = ["smartwatch", "ساعت هوشمند"],
+    };
+
     public ClaudeLinkMatcher(
         IClaudeClient claudeClient,
         IHttpClientFactory httpClientFactory,
@@ -59,7 +94,9 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         _logger = logger;
     }
 
-    public bool IsAvailable => _options.Enabled && _claudeClient.IsAvailable;
+    // Always available: ClaudeClient has local deterministic fallbacks
+    // for all methods (feature extraction, comparison, search queries)
+    public bool IsAvailable => true;
 
     public async Task<LinkMatchResult> FindMatchingLinksAsync(
         LinkMatchRequest request,
@@ -113,6 +150,7 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
                 ?? await SearchForCandidatesAsync(
                     request.TargetShop,
                     searchQueries,
+                    sourceFeatures,
                     cancellationToken);
 
             if (candidateUrls.Count == 0)
@@ -287,9 +325,10 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
     private async Task<List<string>> SearchForCandidatesAsync(
         Shop shop,
         IReadOnlyList<string> queries,
+        ProductFeatures sourceFeatures,
         CancellationToken cancellationToken)
     {
-        var candidates = new HashSet<string>();
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         if (!ShopSearchPatterns.TryGetValue(shop, out var searchPattern))
         {
@@ -298,43 +337,104 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         }
 
         var httpClient = _httpClientFactory.CreateClient("CrawlerClient");
+        var category = sourceFeatures.Category ?? "Mobile";
 
-        foreach (var query in queries.Take(3)) // Limit search queries
+        // Phase 1: Standard search with generated queries
+        foreach (var query in queries.Take(3))
         {
-            try
+            await SearchAndExtractAsync(
+                httpClient, string.Format(searchPattern, WebUtility.UrlEncode(query)),
+                shop, candidates, cancellationToken);
+
+            if (candidates.Count >= _options.MaxCandidatesPerProduct)
+                return candidates.Take(_options.MaxCandidatesPerProduct).ToList();
+        }
+
+        // Phase 2: Category-specific browse pages (fallback for non-mobile categories
+        // or when standard search returns no results)
+        if (candidates.Count == 0 || !category.Equals("Mobile", StringComparison.OrdinalIgnoreCase))
+        {
+            if (ShopCategoryBrowseUrls.TryGetValue((shop, category), out var browsePatterns))
             {
-                var searchUrl = string.Format(searchPattern, WebUtility.UrlEncode(query));
-
-                var response = await httpClient.GetAsync(searchUrl, cancellationToken);
-
-                if (!response.IsSuccessStatusCode)
+                // Use the first/most specific search query for category browse
+                var browseQuery = queries.FirstOrDefault() ?? sourceFeatures.Model ?? "";
+                foreach (var browsePattern in browsePatterns)
                 {
+                    var browseUrl = string.Format(browsePattern, WebUtility.UrlEncode(browseQuery));
+
                     _logger.LogDebug(
-                        "Search request failed for {Shop}: {Status}",
-                        shop,
-                        response.StatusCode);
-                    continue;
+                        "Trying category browse URL for {Shop}/{Category}: {Url}",
+                        shop, category, browseUrl);
+
+                    await SearchAndExtractAsync(
+                        httpClient, browseUrl, shop, candidates, cancellationToken);
+
+                    if (candidates.Count >= _options.MaxCandidatesPerProduct)
+                        return candidates.Take(_options.MaxCandidatesPerProduct).ToList();
                 }
-
-                var html = await response.Content.ReadAsStringAsync(cancellationToken);
-
-                // Extract product URLs from search results
-                var urls = ExtractProductUrls(html, shop);
-                foreach (var url in urls)
-                {
-                    candidates.Add(url);
-                }
-
-                if (candidates.Count >= _options.MaxCandidatesPerProduct)
-                    break;
             }
-            catch (Exception ex)
+        }
+
+        // Phase 3: Shop-specific category search terms (fallback for shops that use
+        // different terminology, e.g., "handsfree" instead of "headphone")
+        if (candidates.Count == 0)
+        {
+            if (ShopCategorySearchTerms.TryGetValue((shop, category), out var categoryTerms))
             {
-                _logger.LogWarning(ex, "Search failed for query: {Query}", query);
+                var brand = sourceFeatures.Brand ?? "";
+                var model = sourceFeatures.Model ?? "";
+
+                foreach (var term in categoryTerms)
+                {
+                    var categoryQuery = $"{brand} {model} {term}".Trim();
+                    var searchUrl = string.Format(searchPattern, WebUtility.UrlEncode(categoryQuery));
+
+                    _logger.LogDebug(
+                        "Trying category-term search for {Shop}: {Query}",
+                        shop, categoryQuery);
+
+                    await SearchAndExtractAsync(
+                        httpClient, searchUrl, shop, candidates, cancellationToken);
+
+                    if (candidates.Count >= _options.MaxCandidatesPerProduct)
+                        break;
+                }
             }
         }
 
         return candidates.Take(_options.MaxCandidatesPerProduct).ToList();
+    }
+
+    private async Task SearchAndExtractAsync(
+        HttpClient httpClient,
+        string searchUrl,
+        Shop shop,
+        HashSet<string> candidates,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await httpClient.GetAsync(searchUrl, cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogDebug(
+                    "Search request failed for {Shop}: {Status} ({Url})",
+                    shop, response.StatusCode, searchUrl);
+                return;
+            }
+
+            var html = await response.Content.ReadAsStringAsync(cancellationToken);
+            var urls = ExtractProductUrls(html, shop);
+            foreach (var url in urls)
+            {
+                candidates.Add(url);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Search failed for URL: {Url}", searchUrl);
+        }
     }
 
     private async Task<LinkCandidate> EvaluateCandidateAsync(
@@ -399,10 +499,19 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
             // Mobile140: /product-single/{slug} or /p/{slug}
             Shop.Mobile140 => new[] { @"href=""(/product-single/[^""]+)""", @"href=""(/p/[^""]+)""" },
             Shop.GooshiOnline => new[] { @"href=""(/product/[^""]+)""" },
-            // Farnaa: /product/{id}/{slug}
-            Shop.Farnaa => new[] { @"href=""(/product/\d+/[^""]+)""" },
-            // Lipak: /categories/{category}/{lp-slug}/
-            Shop.Lipak => new[] { @"href=""(/categories/[^/]+/lp-[^""]+)""", @"href=""(https://lipak\.com/categories/[^/]+/lp-[^""]+)""" },
+            // Farnaa: /product/{id}/{category}/{slug}
+            Shop.Farnaa => new[] { @"href=""(/product/\d+/[^""]+)""", @"href=""(https://farnaa\.com/product/\d+/[^""]+)""" },
+            // Lipak: /categories/{category}/lp-{slug}/ - handles both English and Persian (URL-encoded) slugs
+            Shop.Lipak => new[]
+            {
+                @"href=""(/categories/[^/]+/lp-[^""]+)""",
+                @"href=""(https://lipak\.com/categories/[^/]+/lp-[^""]+)""",
+                // Persian/URL-encoded slugs (e.g., %D9%87%D8%AF%D9%81%D9%88%D9%86)
+                @"href=""(/categories/[^/]+/[^""]*lp-[^""]+)""",
+                // Match Lipak product URLs with non-ASCII (Persian) characters directly
+                @"href=[""'](/categories/[^/]+/lp-[^""']+)[""']",
+                @"href=[""'](https://lipak\.com/categories/[^/]+/lp-[^""']+)[""']"
+            },
             Shop.TechnoLife => new[] { @"href=""(/product/[^""]+)""" },
             Shop.SnappShop => new[] { @"href=""(/product/[^""]+)""" },
             Shop.Digikala => new[] { @"href=""(/product/dkp-[^""]+)""" },
@@ -423,8 +532,19 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
                 if (match.Groups.Count > 1)
                 {
                     var path = match.Groups[1].Value;
-                    var fullUrl = baseUrl.TrimEnd('/') + path;
-                    if (!urls.Contains(fullUrl))
+                    string fullUrl;
+                    if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fullUrl = path;
+                    }
+                    else
+                    {
+                        fullUrl = baseUrl.TrimEnd('/') + path;
+                    }
+
+                    // Normalize: decode any URL-encoded Persian characters for deduplication
+                    var decodedUrl = WebUtility.UrlDecode(fullUrl);
+                    if (!urls.Contains(fullUrl) && !urls.Contains(decodedUrl))
                         urls.Add(fullUrl);
                 }
             }

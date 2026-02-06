@@ -29,5 +29,10 @@ namespace VWare.Crawler.Service.Sinks
         {
             return Task.CompletedTask;
         }
+
+        public Task SaveKpiSnapshotAsync(CrawlRunKpiSnapshot snapshot, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
     }
 }

@@ -14,5 +14,10 @@ namespace VWare.Crawler.Service.Interfaces
         Task WriteRowsAsync(IReadOnlyList<CrawlerQaRow> rows, CancellationToken cancellationToken);
 
         Task EndRunAsync(CrawlRunSummary summary, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Returns export statistics for KPI C4 evaluation.
+        /// </summary>
+        QaExportStats GetExportStats();
     }
 }

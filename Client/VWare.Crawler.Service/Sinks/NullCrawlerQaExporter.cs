@@ -21,5 +21,13 @@ namespace VWare.Crawler.Service.Sinks
         public Task WriteRowsAsync(IReadOnlyList<CrawlerQaRow> rows, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task EndRunAsync(CrawlRunSummary summary, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public QaExportStats GetExportStats() => new QaExportStats
+        {
+            RowsExpected = 0,
+            RowsWritten = 0,
+            RowsFailed = 0,
+            RowsSpilled = 0
+        };
     }
 }

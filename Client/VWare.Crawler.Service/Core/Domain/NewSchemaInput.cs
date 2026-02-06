@@ -19,6 +19,8 @@ namespace VWare.Crawler.Service.Domain
 
         public int? WarrantyMonths { get; init; }
 
+        public string? WarrantyDisplay { get; init; }
+
         public decimal? Price { get; init; }
 
         public decimal? PriceWithDiscount { get; init; }

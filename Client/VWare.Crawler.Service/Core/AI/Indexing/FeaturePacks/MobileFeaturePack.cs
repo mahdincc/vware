@@ -32,7 +32,7 @@ public sealed class MobileFeaturePack : BaseFeaturePack
     /// <summary>Battery capacity in mAh.</summary>
     public int? BatteryCapacityMah { get; set; }
 
-    /// <summary>Region (Global/China/India).</summary>
+    /// <summary>Region/pack version (Global/China/Vietnam/India). Hard Reject.</summary>
     public string? Region { get; set; }
     #endregion
 
@@ -46,6 +46,7 @@ public sealed class MobileFeaturePack : BaseFeaturePack
         if (RamGb.HasValue) parts.Add($"{RamGb}R");
         if (!string.IsNullOrEmpty(Network)) parts.Add(Network);
         if (!string.IsNullOrEmpty(Color)) parts.Add(Color);
+        if (!string.IsNullOrEmpty(Region)) parts.Add(Region);
 
         return string.Join("-", parts);
     }
@@ -58,6 +59,7 @@ public sealed class MobileFeaturePack : BaseFeaturePack
         ["StorageGb"] = StorageGb,
         ["RamGb"] = RamGb,
         ["Network"] = Network,
+        ["Region"] = Region,
     };
 
     public override Dictionary<string, object?> GetSoftFields() => new()
@@ -68,6 +70,5 @@ public sealed class MobileFeaturePack : BaseFeaturePack
         ["Resolution"] = Resolution,
         ["Chipset"] = Chipset,
         ["BatteryCapacityMah"] = BatteryCapacityMah,
-        ["Region"] = Region,
     };
 }

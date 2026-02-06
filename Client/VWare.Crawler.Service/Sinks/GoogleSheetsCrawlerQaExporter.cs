@@ -1266,6 +1266,17 @@ namespace VWare.Crawler.Service.Sinks
             return $"{status}: {cleanedDetail}";
         }
 
+        public QaExportStats GetExportStats()
+        {
+            return new QaExportStats
+            {
+                RowsExpected = (int)Interlocked.Read(ref _qaRowsAttempted),
+                RowsWritten = (int)Interlocked.Read(ref _qaRowsWrittenOk),
+                RowsFailed = (int)Interlocked.Read(ref _qaRowsFailed),
+                RowsSpilled = (int)Interlocked.Read(ref _qaRowsSpilled)
+            };
+        }
+
         private CrawlersQaRecord MapLegacyRow(CrawlerQaRow row)
         {
             var status = row.StatusOrError ?? string.Empty;

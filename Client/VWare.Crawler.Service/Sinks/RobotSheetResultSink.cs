@@ -343,6 +343,7 @@ namespace VWare.Crawler.Service.Sinks
                         ColorKey = colorKey,
                         ColorDisplay = result.Status.ColorForKey ?? attempt.SupplierColorRaw,
                         WarrantyMonths = attempt.Warranty.WarrantyMonths,
+                        WarrantyDisplay = attempt.Warranty.WarrantyTitle,
                         Price = result.Status.Price,
                         PriceWithDiscount = product?.PriceWithDiscount,
                         Currency = product?.PriceUnit,

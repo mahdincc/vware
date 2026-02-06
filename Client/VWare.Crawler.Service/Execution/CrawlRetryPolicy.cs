@@ -9,7 +9,6 @@ namespace VWare.Crawler.Service.Execution
     public sealed class CrawlRetryPolicy
     {
         private readonly RetryPolicyOptions _options;
-        private readonly Random _random = new();
         private readonly ILogger _logger;
 
         public CrawlRetryPolicy(RetryPolicyOptions options, ILogger logger)
@@ -60,7 +59,7 @@ namespace VWare.Crawler.Service.Execution
                 return delay;
             }
 
-            return delay + _random.Next(0, jitter + 1);
+            return delay + Random.Shared.Next(0, jitter + 1);
         }
     }
 }
