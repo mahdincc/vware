@@ -21,6 +21,10 @@ builder.Services.Configure<DashboardPanelOptions>(builder.Configuration.GetSecti
 builder.Services.Configure<OpenRouterOptions>(builder.Configuration.GetSection(OpenRouterOptions.SectionName));
 builder.Services.AddHttpClient<IOpenRouterClient, OpenRouterClient>();
 
+// SkillsMP API configuration
+builder.Services.Configure<SkillsmpOptions>(builder.Configuration.GetSection(SkillsmpOptions.SectionName));
+builder.Services.AddHttpClient<ISkillsmpClient, SkillsmpClient>();
+
 // Register calculator runner
 builder.Services.AddSingleton<ICalculatorRunner, DummyCalculatorRunner>();
 

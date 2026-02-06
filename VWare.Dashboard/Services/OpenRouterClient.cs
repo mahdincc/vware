@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using VWare.Dashboard.Models;
@@ -95,8 +96,34 @@ public sealed class OpenRouterClient : IOpenRouterClient
         SnappShop token: Vendor panel > Settings > API Access > Generate.
         VWare vs competitors: Only SnappShop support, local install, multi-supplier, no monthly fees.
 
+        ## DATABASE SCHEMA (VWareCrawlerDB)
+
+        ### Item Tracking Chain
+        VWareProducts → VWareProductVariants → SupplierOffers
+        Finding a product: search by title, brand, category, or variant (color + warranty).
+
+        ### Purchase Price (How the chosen supplier & cost is determined)
+        PurchasePriceSnapshot table: records which supplier was chosen per calculator run.
+        Key fields: SelectedOfferId (FK → SupplierOffers), PurchasePrice, RunId.
+        Query path: PurchasePriceSnapshot → SupplierOffers → VWareProductVariants → VWareProducts.
+
+        ### Price History
+        SupplierPriceEvent: append-only log of price changes per supplier offer over time.
+        SnappShopOfferSnapshot: complete competitive snapshot per crawl run.
+        ListingPriceDecision: audit trail of every price change decision by the calculator.
+
+        ### BuyBox Analysis
+        SnappShopOfferSnapshot fields: IsInBox, BuyBoxPrice, BuyBoxSellerName.
+        BuyBoxDerivationMode: InBox(1)=seller is in BuyBox, Rank1(2)=first rank, FallbackLowest(3)=lowest price fallback.
+        Win flags: WinBuyBox, WinAdi, WinbSarfe, WinExpress — track which competitive advantages are active.
+
+        ### Crawl Tracking
+        CrawlerRun → CrawlerPage → CrawlerNormalizedItem.
+        Run statuses: Pending, Running, Completed, Failed.
+
         ## RESPONSE RULES
-        Respond in the same language the user writes in (Persian/Farsi or English).
+        CRITICAL: Never output your thinking process, reasoning steps, internal analysis, or chain-of-thought. Only provide the final answer directly. Do NOT start with phrases like "the user asked..." or "let me think..." or "first I need to...".
+        به فارسی پاسخ بده مگر اینکه کاربر به انگلیسی بنویسد.
         For Persian: ویوِیر for VWare, اسنپ‌شاپ for SnappShop.
         Be concise, helpful, professional. When comparing competitors, emphasize SnappShop exclusivity.
         """;
@@ -108,7 +135,17 @@ public sealed class OpenRouterClient : IOpenRouterClient
         _logger = logger;
     }
 
+    private static readonly Regex ThinkingTagRegex = new(
+        @"<think>[\s\S]*?</think>|<reasoning>[\s\S]*?</reasoning>",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public bool IsAvailable => _options.Enabled && !string.IsNullOrWhiteSpace(_options.ApiKey);
+
+    private static string? StripThinkingTags(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        return ThinkingTagRegex.Replace(text, "").Trim();
+    }
 
     public async Task<string> ChatAsync(string userMessage, List<ChatMessage>? history = null, CancellationToken cancellationToken = default)
     {
@@ -189,7 +226,7 @@ public sealed class OpenRouterClient : IOpenRouterClient
                         message.TryGetProperty("content", out var content))
                     {
                         _logger.LogInformation("Got response from model: {Model}", model);
-                        return content.GetString() ?? "No response from AI.";
+                        return StripThinkingTags(content.GetString()) ?? "No response from AI.";
                     }
                 }
 

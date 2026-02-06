@@ -4,7 +4,7 @@
 
 <div class="page-header">
     <h3>AI Assistant</h3>
-    <div class="subtitle">Powered by OpenRouter — Ask anything about VWare</div>
+    <div class="subtitle">با هوش مصنوعی OpenRouter — هر سوالی درباره ویوِیر بپرسید</div>
 </div>
 
 @if (!AiClient.IsAvailable)
@@ -20,12 +20,12 @@
         {
             <div class="chat-welcome">
                 <div class="chat-welcome-icon">🤖</div>
-                <h4>Welcome to VWare AI</h4>
-                <p>Ask about services, pricing strategies, or troubleshooting.</p>
+                <h4>به دستیار هوشمند ویوِیر خوش آمدید</h4>
+                <p>درباره سرویس‌ها، قیمت‌گذاری، یا عیب‌یابی بپرسید.</p>
                 <div class="chat-suggestions">
-                    <button class="chat-chip" @onclick='() => SendSuggestion("What services does VWare offer?")'>What services does VWare offer?</button>
-                    <button class="chat-chip" @onclick='() => SendSuggestion("How does the Crawler service work?")'>How does the Crawler work?</button>
-                    <button class="chat-chip" @onclick='() => SendSuggestion("Explain BuyBox optimization")'>Explain BuyBox optimization</button>
+                    <button class="chat-chip" @onclick='() => SendSuggestion("سرویس\u200Cهای ویوِیر چه هستند؟")'>سرویس‌های ویوِیر چه هستند؟</button>
+                    <button class="chat-chip" @onclick='() => SendSuggestion("قیمت خرید چگونه تعیین می\u200Cشود؟")'>قیمت خرید چگونه تعیین می‌شود؟</button>
+                    <button class="chat-chip" @onclick='() => SendSuggestion("BuyBox را توضیح بده")'>BuyBox را توضیح بده</button>
                 </div>
             </div>
         }
@@ -33,8 +33,8 @@
         @foreach (var msg in messages)
         {
             <div class="chat-bubble @(msg.Role == "user" ? "chat-user" : "chat-ai") fade-in">
-                <div class="chat-role">@(msg.Role == "user" ? "You" : "VWare AI")</div>
-                <div class="chat-text">@((MarkupString)FormatContent(msg.Content))</div>
+                <div class="chat-role">@(msg.Role == "user" ? "شما" : "ویوِیر AI")</div>
+                <div class="chat-text" dir="auto">@((MarkupString)FormatContent(msg.Content))</div>
             </div>
         }
 
@@ -50,7 +50,8 @@
     <div class="chat-bar">
         <input type="text"
                class="form-input"
-               placeholder="@(AiClient.IsAvailable ? "Type your message..." : "AI not configured")"
+               dir="auto"
+               placeholder="@(AiClient.IsAvailable ? "پیام خود را بنویسید..." : "هوش مصنوعی پیکربندی نشده")"
                @bind="currentInput"
                @bind:event="oninput"
                @onkeydown="HandleKeyDown"
@@ -58,7 +59,7 @@
         <button class="btn btn-primary"
                 @onclick="SendMessage"
                 disabled="@(!AiClient.IsAvailable || isLoading || string.IsNullOrWhiteSpace(currentInput))">
-            Send ➤
+            ارسال ➤
         </button>
     </div>
 </div>
@@ -134,6 +135,7 @@
     /* Welcome state */
     .chat-welcome {
         text-align: center;
+        direction: rtl;
         padding: 3rem 1rem 2rem;
         color: var(--vw-text-secondary);
     }
@@ -172,6 +174,7 @@
         border-radius: 14px;
         line-height: 1.55;
         font-size: .93rem;
+        text-align: start;
     }
     .chat-user {
         align-self: flex-end;
