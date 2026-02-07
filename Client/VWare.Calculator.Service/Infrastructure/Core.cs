@@ -93,6 +93,11 @@ public class Core : BaseClass
         public List<ProductList_Data> ProductListData { get; } = new();
         public Dictionary<string, (string CategoryId, string? CategoryTitle)> PanelCategoryLookup { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<SnappShopProduct> SnappShopProducts { get; } = new();
+        /// <summary>
+        /// Product IDs with "skip" status (s, S, ss, SS) that should be excluded from all VWare operations.
+        /// These products are managed manually and VWare should not reset stock or update them.
+        /// </summary>
+        public HashSet<string> SkipProductIds { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     public Core(
@@ -265,7 +270,7 @@ public class Core : BaseClass
                 break;
 
             case CalculatorType.SnappShopAdmin:
-                await RunSnappShopAdminAsync(context.FilteredValues, context.ProductListData, context.SnappShopProducts, context.PanelCategoryLookup);
+                await RunSnappShopAdminAsync(context.FilteredValues, context.ProductListData, context.SnappShopProducts, context.PanelCategoryLookup, context.SkipProductIds);
                 break;
 
             case CalculatorType.SnappShopFinal:
@@ -556,6 +561,32 @@ public class Core : BaseClass
                 }
             }
 
+            // Collect product IDs with "skip" status (s, S, ss, SS) - these should be excluded from all VWare operations
+            var skipRows = dataList
+                .Skip(1)
+                .Where(q =>
+                    q != null &&
+                    q.Count > Math.Max(snappShopLinkIndex, statusIndex) &&
+                    !string.IsNullOrWhiteSpace(q[snappShopIdIndex]?.ToString()) &&
+                    StatusHelper.IsSkipStatus(q[statusIndex]?.ToString()))
+                .ToList();
+
+            foreach (var skipRow in skipRows)
+            {
+                var productId = skipRow[snappShopIdIndex]?.ToString()?.Trim();
+                if (!string.IsNullOrEmpty(productId))
+                {
+                    context.SkipProductIds.Add(productId);
+                }
+            }
+
+            if (context.SkipProductIds.Count > 0)
+            {
+                _logger.Warning("{Method}: Found {Count} products with SKIP status (s/ss) - these will be excluded from stock reset and updates: {Products}",
+                    GetThis(), context.SkipProductIds.Count,
+                    string.Join(", ", context.SkipProductIds.Take(10)) + (context.SkipProductIds.Count > 10 ? "..." : ""));
+            }
+
             var rows = dataList
                 .Skip(1)
                 .Where(q =>
@@ -581,6 +612,32 @@ public class Core : BaseClass
         }
         else
         {
+            // Collect product IDs with "skip" status (s, S, ss, SS) - these should be excluded from all VWare operations
+            var skipRows = dataList
+                .Skip(1)
+                .Where(q =>
+                    q != null &&
+                    q.Count > Math.Max(snappShopIdIndex, statusIndex) &&
+                    !string.IsNullOrWhiteSpace(q[snappShopIdIndex]?.ToString()) &&
+                    StatusHelper.IsSkipStatus(q[statusIndex]?.ToString()))
+                .ToList();
+
+            foreach (var skipRow in skipRows)
+            {
+                var productId = skipRow[snappShopIdIndex]?.ToString()?.Trim();
+                if (!string.IsNullOrEmpty(productId))
+                {
+                    context.SkipProductIds.Add(productId);
+                }
+            }
+
+            if (context.SkipProductIds.Count > 0)
+            {
+                _logger.Warning("{Method}: Found {Count} products with SKIP status (s/ss) - these will be excluded from stock reset and updates: {Products}",
+                    GetThis(), context.SkipProductIds.Count,
+                    string.Join(", ", context.SkipProductIds.Take(10)) + (context.SkipProductIds.Count > 10 ? "..." : ""));
+            }
+
             context.FilteredValues.AddRange(dataList
                 .Skip(1)
                 .Where(q =>
@@ -1091,17 +1148,19 @@ public class Core : BaseClass
         List<List<object>> filteredValues,
         List<ProductList_Data> productListData,
         List<SnappShopProduct> snappShopProducts,
-        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup)
+        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup,
+        HashSet<string>? skipProductIds = null)
     {
         // reuse main calculator pipeline for SnappShopAdmin
-        return await RunCalculatorAsync(filteredValues, productListData, snappShopProducts, panelCategoryLookup);
+        return await RunCalculatorAsync(filteredValues, productListData, snappShopProducts, panelCategoryLookup, skipProductIds);
     }
 
     private async Task<bool> RunCalculatorAsync(
         List<List<object>> filteredValues,
         List<ProductList_Data>? productListData = null,
         List<SnappShopProduct>? snappShopProducts = null,
-        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup = null)
+        Dictionary<string, (string CategoryId, string? CategoryTitle)>? panelCategoryLookup = null,
+        HashSet<string>? skipProductIds = null)
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var startedAtTehran = _clock.TehranNow;
@@ -1209,7 +1268,7 @@ public class Core : BaseClass
                         _logger.Warning("{Method}: First run detected - performing FULL inventory reset", GetThis());
 
                         var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
-                        var (resetOk, resetCount, disabledCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable);
+                        var (resetOk, resetCount, disabledCount, skippedCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable, skipProductIds);
 
                         if (!resetOk)
                         {
@@ -1217,7 +1276,7 @@ public class Core : BaseClass
                             return false;
                         }
 
-                        _logger.Warning("{Method}: Full reset complete: {Count} products", GetThis(), resetCount);
+                        _logger.Warning("{Method}: Full reset complete: {Count} products (skipped: {Skipped} with skip status)", GetThis(), resetCount, skippedCount);
                     }
                     else
                     {
@@ -1233,12 +1292,12 @@ public class Core : BaseClass
                     _logger.Warning("{Method}: Resetting all product inventory to 0...", GetThis());
 
                     var alsoDisable = _settings.Calculator.SnappShop.ResetAlsoDisable;
-                    var (resetOk, resetCount, disabledCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable);
+                    var (resetOk, resetCount, disabledCount, skippedCount) = await _snappShopInventoryService.ResetSnappShopInventoryAsync(alsoDisable, skipProductIds);
 
                     if (resetOk)
                     {
-                        _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount})",
-                            GetThis(), resetCount, disabledCount);
+                        _logger.Warning("{Method}: Successfully reset inventory for {Count} products (disabled: {DisabledCount}, skipped: {Skipped} with skip status)",
+                            GetThis(), resetCount, disabledCount, skippedCount);
                     }
                     else
                     {
@@ -1975,7 +2034,11 @@ public class Core : BaseClass
                         _logger.Warning("{Method}: Resetting {Count} products that lost prices...",
                             GetThis(), smartResult.ProductsToReset.Count);
 
-                        await _snappShopInventoryService.ResetSpecificProductsStockAsync(smartResult.ProductsToReset);
+                        var (_, resetCount, skippedFromReset) = await _snappShopInventoryService.ResetSpecificProductsStockAsync(smartResult.ProductsToReset, skipProductIds);
+                        if (skippedFromReset > 0)
+                        {
+                            _logger.Warning("{Method}: Skipped {Count} products with SKIP status from incremental reset", GetThis(), skippedFromReset);
+                        }
                     }
                 }
             }

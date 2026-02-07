@@ -37,10 +37,13 @@ public class SnappShopInventoryService : BaseClass
     /// Resets all SnappShop product inventory and optionally disables products.
     /// </summary>
     /// <param name="alsoDisable">If true, also disables all products after resetting stock.</param>
-    /// <returns>Success status, count of stock resets, and count of disabled products.</returns>
-    public async Task<(bool Success, int StockResetCount, int DisabledCount)> ResetSnappShopInventoryAsync(bool alsoDisable)
+    /// <param name="skipProductIds">Product IDs to exclude from reset (e.g., products with "skip" status that are managed manually).</param>
+    /// <returns>Success status, count of stock resets, count of disabled products, and count of skipped products.</returns>
+    public async Task<(bool Success, int StockResetCount, int DisabledCount, int SkippedCount)> ResetSnappShopInventoryAsync(
+        bool alsoDisable,
+        HashSet<string>? skipProductIds = null)
     {
-        var (stockOk, stockCount) = await ChangeAllProductStockAsync();
+        var (stockOk, stockCount, skippedCount) = await ChangeAllProductStockAsync(0, skipProductIds);
 
         bool success = stockOk;
         int disabledCount = 0;
@@ -52,7 +55,7 @@ public class SnappShopInventoryService : BaseClass
             disabledCount = disabled;
         }
 
-        return (success, stockCount, disabledCount);
+        return (success, stockCount, disabledCount, skippedCount);
     }
 
     /// <summary>
@@ -60,12 +63,35 @@ public class SnappShopInventoryService : BaseClass
     /// Used for incremental reset when products lose their prices.
     /// </summary>
     /// <param name="productIds">List of product IDs to reset.</param>
-    /// <returns>Success status and count of products reset.</returns>
-    public async Task<(bool Success, int Count)> ResetSpecificProductsStockAsync(List<string> productIds)
+    /// <param name="skipProductIds">Product IDs to exclude from reset (e.g., products with "skip" status that are managed manually).</param>
+    /// <returns>Success status, count of products reset, and count of skipped products.</returns>
+    public async Task<(bool Success, int Count, int SkippedCount)> ResetSpecificProductsStockAsync(
+        List<string> productIds,
+        HashSet<string>? skipProductIds = null)
     {
         if (productIds == null || productIds.Count == 0)
         {
-            return (true, 0);
+            return (true, 0, 0);
+        }
+
+        // Filter out products with skip status
+        int skippedCount = 0;
+        if (skipProductIds != null && skipProductIds.Count > 0)
+        {
+            var originalCount = productIds.Count;
+            productIds = productIds.Where(id => !skipProductIds.Contains(id)).ToList();
+            skippedCount = originalCount - productIds.Count;
+
+            if (skippedCount > 0)
+            {
+                _logger.Warning("{Method}: Skipping {Count} products with SKIP status from specific reset", GetThis(), skippedCount);
+            }
+
+            if (productIds.Count == 0)
+            {
+                _logger.Information("{Method}: All products were skipped, nothing to reset", GetThis());
+                return (true, 0, skippedCount);
+            }
         }
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -114,15 +140,15 @@ public class SnappShopInventoryService : BaseClass
             }
 
             stopwatch.Stop();
-            _logger.Information("{Method}: Reset {Count}/{Total} products in {Duration}",
-                GetThis(), successCount, productIds.Count, stopwatch.Elapsed);
+            _logger.Information("{Method}: Reset {Count}/{Total} products in {Duration} (skipped: {Skipped})",
+                GetThis(), successCount, productIds.Count, stopwatch.Elapsed, skippedCount);
 
-            return (errors.Count == 0, successCount);
+            return (errors.Count == 0, successCount, skippedCount);
         }
         catch (Exception ex)
         {
             _logger.Error(ex, "{Method}: Failed to reset specific products", GetThis());
-            return (false, 0);
+            return (false, 0, skippedCount);
         }
     }
 
@@ -226,8 +252,11 @@ public class SnappShopInventoryService : BaseClass
     /// Changes stock for all SnappShop products.
     /// </summary>
     /// <param name="stock">Target stock value (default: 0).</param>
-    /// <returns>Success status and count of affected products.</returns>
-    public async Task<(bool Success, int AffectedCount)> ChangeAllProductStockAsync(int stock = 0)
+    /// <param name="skipProductIds">Product IDs to exclude from stock change (e.g., products with "skip" status that are managed manually).</param>
+    /// <returns>Success status, count of affected products, and count of skipped products.</returns>
+    public async Task<(bool Success, int AffectedCount, int SkippedCount)> ChangeAllProductStockAsync(
+        int stock = 0,
+        HashSet<string>? skipProductIds = null)
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         bool result = false;
@@ -237,14 +266,32 @@ public class SnappShopInventoryService : BaseClass
         var dbContext = dbScope.Context;
 
         int affected = 0;
+        int skippedCount = 0;
 
         try
         {
-            var products = dbContext.SnappShopProducts
+            var allProducts = dbContext.SnappShopProducts
                 .Where(p =>
                     !string.IsNullOrWhiteSpace(p.UniqId) &&
                     p.ShopCode == shopCode)
                 .ToList();
+
+            // Filter out products with skip status
+            List<SnappShopProduct> products;
+            if (skipProductIds != null && skipProductIds.Count > 0)
+            {
+                products = allProducts.Where(p => !skipProductIds.Contains(p.UniqId)).ToList();
+                skippedCount = allProducts.Count - products.Count;
+
+                if (skippedCount > 0)
+                {
+                    _logger.Warning("{Method}: Skipping {Count} products with SKIP status from stock reset", GetThis(), skippedCount);
+                }
+            }
+            else
+            {
+                products = allProducts;
+            }
 
             List<ProductAutomationChangeUpdate_Product> productUpdateList = new();
             ProductAutomationChangeUpdateModel updateList = new();
@@ -366,9 +413,9 @@ public class SnappShopInventoryService : BaseClass
 
         _logger.Information("{Method}: Finish Change All Product Stock", GetThis());
         stopwatch.Stop();
-        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration})", stock, stopwatch.Elapsed);
+        _logger.Warning("Changed All Products Stock (set to: {Stock}) (Duration: {Duration}) (Skipped: {Skipped})", stock, stopwatch.Elapsed, skippedCount);
 
-        return (result, affected);
+        return (result, affected, skippedCount);
     }
 
     private string GetPanelToken()
