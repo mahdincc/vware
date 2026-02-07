@@ -242,26 +242,47 @@ class ProductIndex:
         Get candidate products for a CSV row.
 
         Uses brand filtering if available, otherwise token-based search.
+        Ranks candidates by token overlap count for better matching.
         """
-        # Try brand-filtered search first
+        # Get all matching candidates first
         if row_tokens.brand:
             candidates = self.search(
                 tokens=row_tokens.tokens,
                 brand=row_tokens.brand,
                 storage_gb=row_tokens.storage_gb,
                 ram_gb=row_tokens.ram_gb,
-                limit=limit
+                limit=limit * 5  # Get more, then rank
             )
-            if candidates:
-                return candidates
+            if not candidates:
+                # Fall back to token-based search without brand
+                candidates = self.search(
+                    tokens=row_tokens.tokens,
+                    storage_gb=row_tokens.storage_gb,
+                    ram_gb=row_tokens.ram_gb,
+                    limit=limit * 5
+                )
+        else:
+            candidates = self.search(
+                tokens=row_tokens.tokens,
+                storage_gb=row_tokens.storage_gb,
+                ram_gb=row_tokens.ram_gb,
+                limit=limit * 5
+            )
 
-        # Fall back to token-based search
-        return self.search(
-            tokens=row_tokens.tokens,
-            storage_gb=row_tokens.storage_gb,
-            ram_gb=row_tokens.ram_gb,
-            limit=limit
-        )
+        if not candidates:
+            return []
+
+        # Rank by token overlap count (higher is better)
+        def overlap_score(product: ProductEntry) -> int:
+            overlap = len(row_tokens.tokens & product.tokens)
+            # Bonus for model match
+            if row_tokens.model and product.model:
+                if row_tokens.model.lower() == product.model.lower():
+                    overlap += 10
+            return overlap
+
+        candidates.sort(key=overlap_score, reverse=True)
+        return candidates[:limit]
 
     def get_all_urls(self) -> List[str]:
         """Get all URLs in the index"""
