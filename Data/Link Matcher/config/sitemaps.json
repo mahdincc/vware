@@ -1,0 +1,195 @@
+{
+  "version": "1.0",
+  "description": "Sitemap source URLs and update schedules for VWare Link Matcher",
+
+  "sources": {
+    "technolife": {
+      "url": "https://www.technolife.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product-", "pdp"],
+      "notes": "Large sitemap with 300K+ URLs"
+    },
+
+    "farnaa": {
+      "url": "https://farnaa.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 5,
+      "product_patterns": ["product/"],
+      "notes": "Medium-sized sitemap"
+    },
+
+    "digikala": {
+      "url": "https://www.digikala.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 3,
+      "product_patterns": ["dkp-"],
+      "notes": "Very large marketplace, frequent updates"
+    },
+
+    "lipak": {
+      "url": "https://lipak.com/__sitemap__/sitemap_index.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["categories/"],
+      "notes": "Custom sitemap path"
+    },
+
+    "zitro": {
+      "url": "https://zitro.ir/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["products/"]
+    },
+
+    "mobile140": {
+      "url": "https://mobile140.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product-single/"]
+    },
+
+    "gooshishop": {
+      "url": "https://gooshishop.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["gsp-"]
+    },
+
+    "kalamik": {
+      "url": "https://www.kalamik.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "avaneed": {
+      "url": "https://avaneed.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "hamrahseeb": {
+      "url": "https://hamrahseeb.net/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "gooshiplaza": {
+      "url": "https://gooshiplaza.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "19kala": {
+      "url": "https://www.19kala.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "kalatik": {
+      "url": "https://kalatik.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "barsamgd": {
+      "url": "https://barsamgd.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": ["product/"]
+    },
+
+    "gooshionline": {
+      "url": "https://gooshi.online/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "hamrahtel": {
+      "url": "https://hamrahtel.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "ctelecom": {
+      "url": "https://ctelecom.ir/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "persiamobile": {
+      "url": "https://persiamobile.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "tellstar": {
+      "url": "https://tellstar.ir/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "sanahamrah": {
+      "url": "https://sanahamrah.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "ttaria": {
+      "url": "https://ttaria.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "ubile": {
+      "url": "https://ubile.ir/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    },
+
+    "sadraland": {
+      "url": "https://sadraland.com/sitemap.xml",
+      "enabled": true,
+      "update_interval_days": 7,
+      "product_patterns": []
+    }
+  },
+
+  "defaults": {
+    "update_interval_days": 7,
+    "timeout_seconds": 30,
+    "max_retries": 3,
+    "user_agent": "Mozilla/5.0 (compatible; VWareLinkMatcher/2.0; +https://snappshop.ir)"
+  },
+
+  "output": {
+    "directory": "sitemaps",
+    "format": "xml",
+    "include_timestamp": true
+  },
+
+  "filtering": {
+    "filter_products_only": true,
+    "exclude_patterns": [
+      "/category/",
+      "/tag/",
+      "/blog/",
+      "/news/",
+      "/page/"
+    ]
+  }
+}

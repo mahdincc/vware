@@ -1,0 +1,142 @@
+{
+  "version": "2.0",
+  "description": "Product filters for VWare Link Matcher",
+
+  "non_snappshop_products": {
+    "description": "Products that are not sold on SnappShop and should be excluded",
+    "keywords": [
+      "laptop", "macbook", "notebook", "لپتاپ", "لپ‌تاپ",
+      "console", "playstation", "ps5", "ps4", "xbox", "کنسول",
+      "tv", "television", "تلویزیون",
+      "refrigerator", "یخچال", "freezer", "فریزر",
+      "printer", "پرینتر",
+      "washing", "لباسشویی",
+      "microwave", "مایکروویو",
+      "vacuum", "جاروبرقی"
+    ]
+  },
+
+  "accessory_patterns": {
+    "description": "Accessory products that should not match main products",
+    "keywords": [
+      "گلس", "screen-protector", "محافظ-صفحه",
+      "کاور", "قاب", "case", "cover",
+      "کیف", "pouch", "sleeve",
+      "بند", "band", "strap",
+      "استند", "stand", "holder",
+      "شارژر", "charger", "adapter",
+      "کابل", "cable", "cord"
+    ],
+    "url_patterns": [
+      "/accessories/",
+      "/cover/",
+      "/case/",
+      "/glass/",
+      "/band/"
+    ]
+  },
+
+  "snappshop_hints": {
+    "description": "Keywords that indicate SnappShop product categories",
+    "main_products": [
+      "گوشی", "موبایل", "mobile", "phone", "smartphone",
+      "تبلت", "tablet", "ipad",
+      "ساعت", "watch", "smartwatch",
+      "هندزفری", "هدفون", "airpods", "earbuds", "headphone",
+      "اسپیکر", "speaker",
+      "پاوربانک", "powerbank"
+    ],
+    "model_patterns": [
+      "iphone", "galaxy", "xiaomi", "redmi", "poco",
+      "airpods", "apple-watch", "galaxy-buds"
+    ]
+  },
+
+  "noise_tokens": {
+    "description": "Tokens to exclude from matching",
+    "size_units": ["gb", "tb", "mb", "ram", "rom", "inch", "mm", "mah"],
+    "generic_words": [
+      "dual", "sim", "mobile", "phone", "stock",
+      "html", "edition", "version", "original", "wireless", "bluetooth",
+      "product", "capacity", "model", "gen", "generation",
+      "active", "with", "wifi", "of", "ch", "lp", "and", "phones",
+      "single", "official", "global", "international", "vietnam"
+    ],
+    "url_parts": [
+      "loc", "url", "www", "com", "ir", "net", "https", "http",
+      "fa", "en", "categories", "product", "products"
+    ],
+    "persian": [
+      "ظرفیت", "رم", "گیگابایت", "دو", "سیم", "کارت",
+      "رنگ", "مدل", "سری", "نسخه", "با", "و"
+    ]
+  },
+
+  "exclusion_rules": {
+    "description": "Rules for excluding bad matches",
+    "brand_mismatch": {
+      "enabled": true,
+      "penalty": -50.0
+    },
+    "storage_mismatch": {
+      "enabled": true,
+      "penalty": -100.0,
+      "applies_to": ["Mobile", "Tablet"]
+    },
+    "ram_mismatch": {
+      "enabled": true,
+      "penalty": -100.0,
+      "applies_to": ["Mobile", "Tablet"]
+    },
+    "category_cross": {
+      "enabled": true,
+      "description": "Prevent matching mobile to tablet, etc."
+    }
+  },
+
+  "special_handling": {
+    "iphone_left_right": {
+      "description": "Filter out single AirPod pieces",
+      "patterns": ["سمت چپ", "سمت راست", "left", "right"],
+      "action": "exclude"
+    },
+    "charging_case": {
+      "description": "Filter out charging cases",
+      "patterns": ["کیس شارژ", "charging case", "case only"],
+      "action": "exclude"
+    },
+    "refurbished": {
+      "description": "Filter out refurbished/used products",
+      "patterns": ["استوک", "refurbished", "used", "renewed", "like new"],
+      "action": "exclude"
+    },
+    "sim_cards": {
+      "description": "Filter out SIM card products",
+      "patterns": ["سیم-کارت", "sim-card", "simcard"],
+      "action": "exclude"
+    }
+  },
+
+  "product_line_words": {
+    "description": "Words that are part of product line names (for compound tokens)",
+    "apple": ["iphone", "ipad", "airpods", "airpod", "watch", "macbook", "imac"],
+    "samsung": ["galaxy", "note", "tab", "buds", "fold", "flip", "fit"],
+    "xiaomi": ["redmi", "poco", "band", "buds"],
+    "generic": ["gt", "gts", "gtr", "series", "pro", "plus", "ultra", "max", "lite", "mini", "se"]
+  },
+
+  "spec_patterns": {
+    "storage": {
+      "patterns": ["(\\d+)\\s*gb", "(\\d+)\\s*گیگابایت", "(\\d+)\\s*گیگ"],
+      "valid_values": [8, 16, 32, 64, 128, 256, 512, 1024]
+    },
+    "ram": {
+      "patterns": ["(\\d+)\\s*gb\\s*ram", "رم\\s*(\\d+)\\s*گیگ", "(\\d+)gb-ram"],
+      "valid_values": [2, 3, 4, 6, 8, 12, 16, 18, 24]
+    },
+    "network": {
+      "patterns": ["5g", "4g", "lte", "3g"],
+      "priority": ["5g", "4g", "lte", "3g"]
+    }
+  }
+}

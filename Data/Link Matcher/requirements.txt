@@ -1,0 +1,16 @@
+# VWare Link Matcher Dependencies
+
+# Optional: For full CLI
+click>=8.0.0
+
+# Optional: For async sitemap fetching
+aiohttp>=3.8.0
+
+# Optional: For Excel export
+openpyxl>=3.0.0
+
+# Optional: For scheduled tasks
+apscheduler>=3.9.0
+
+# Testing
+pytest>=7.0.0

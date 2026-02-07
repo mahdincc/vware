@@ -1,0 +1,524 @@
+{
+  "version": "2.0",
+  "description": "Supplier configurations for VWare Link Matcher",
+  "suppliers": {
+    "mobile140": {
+      "name": "Mobile140",
+      "enabled": true,
+      "columns": {
+        "link": "21-Mobile140 Links",
+        "color": "22-Mobile140 color"
+      },
+      "url_config": {
+        "domain": "mobile140.com",
+        "prefix": "https://mobile140.com/product-single/",
+        "product_pattern": "/product-single/"
+      },
+      "sitemap": {
+        "fixture_dir": "mobile140/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "gooshishop": {
+      "name": "Gooshi Shop",
+      "enabled": true,
+      "columns": {
+        "link": "25-Gooshi Shop Links",
+        "color": "26-Gooshi Shop Color"
+      },
+      "url_config": {
+        "domain": "gooshishop.com",
+        "prefix": "https://gooshishop.com/gsp-",
+        "product_pattern": "/gsp-\\d+/"
+      },
+      "sitemap": {
+        "fixture_dir": "gooshishop/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "lipak": {
+      "name": "Lipak",
+      "enabled": true,
+      "columns": {
+        "link": "30-Lipak Link",
+        "color": "31-Lipak Color"
+      },
+      "url_config": {
+        "domain": "lipak.com",
+        "prefix": "https://lipak.com/categories/",
+        "product_pattern": "/categories/"
+      },
+      "sitemap": {
+        "fixture_dir": "lipak/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "farnaa": {
+      "name": "Farnaa",
+      "enabled": true,
+      "columns": {
+        "link": "34-Farnaa Link",
+        "color": "35-Farnaa Color"
+      },
+      "url_config": {
+        "domain": "farnaa.com",
+        "prefix": "https://farnaa.com/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "Farnaa/Sitemap",
+        "files": ["products_links.txt"],
+        "format": "plain_urls"
+      },
+      "brand_typos": {
+        "aamsung": "Samsung",
+        "samsang": "Samsung"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      },
+      "notes": "Brand typo 'aamsung' common in sitemap"
+    },
+
+    "technolife": {
+      "name": "Technolife",
+      "enabled": true,
+      "columns": {
+        "link": "37-Technolife Link",
+        "color": "38-Technolife Color"
+      },
+      "url_config": {
+        "domain": "technolife.com",
+        "prefix": "https://www.technolife.com/product-",
+        "product_pattern": "/product-\\d+/"
+      },
+      "sitemap": {
+        "fixture_dir": "technolife/sitemap",
+        "files": ["sitemap-pdp-*.xml"],
+        "format": "xml"
+      },
+      "filters": {
+        "include_hints": ["گوشی", "موبایل", "تبلت", "ساعت", "هندزفری"],
+        "exclude_patterns": ["laptop", "تلویزیون", "یخچال", "پرینتر"]
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      },
+      "notes": "Large sitemap (300K+ URLs), Persian slugs"
+    },
+
+    "hamrahtel": {
+      "name": "Hamrahtel",
+      "enabled": true,
+      "columns": {
+        "link": "40-Hamrahtel Link",
+        "color": "41-Hamrahtel Color"
+      },
+      "url_config": {
+        "domain": "hamrahtel.com",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "hamrahtel/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "avaneed": {
+      "name": "Avaneed",
+      "enabled": true,
+      "columns": {
+        "link": "45-Avaneed Link",
+        "color": "46-Avaneed Color"
+      },
+      "url_config": {
+        "domain": "avaneed.com",
+        "prefix": "https://avaneed.com/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "avaneed/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "barsamgd": {
+      "name": "Barsam GD",
+      "enabled": true,
+      "columns": {
+        "link": "Barsam Links",
+        "color": "49-Barsam GD Color"
+      },
+      "url_config": {
+        "domain": "barsamgd.com",
+        "prefix": "https://barsamgd.com/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "barsamgd/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "ctelecom": {
+      "name": "Ctelecom",
+      "enabled": true,
+      "columns": {
+        "link": "51-Ctelecom Links",
+        "color": "52-Ctelecom color"
+      },
+      "url_config": {
+        "domain": "ctelecom.ir",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "ctelecom/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "gooshionline": {
+      "name": "Gooshi Online",
+      "enabled": true,
+      "columns": {
+        "link": "54-Gooshi Online Links",
+        "color": "55-Gooshi Online Color"
+      },
+      "url_config": {
+        "domain": "gooshi.online",
+        "prefix": "https://gooshi.online/",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "gooshionline/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "gooshiplaza": {
+      "name": "Gooshi Plaza",
+      "enabled": true,
+      "columns": {
+        "link": "59-Gooshi Plaza Links",
+        "color": "60-Gooshi Plaza Color"
+      },
+      "url_config": {
+        "domain": "gooshiplaza.com",
+        "prefix": "https://gooshiplaza.com/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "gooshiplaza/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "persiamobile": {
+      "name": "Persia Mobile",
+      "enabled": true,
+      "columns": {
+        "link": "64-Pershia mobile Links",
+        "color": "65-Pershia Mobile Color"
+      },
+      "url_config": {
+        "domain": "persiamobile.com",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "persiamobile/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "tellstar": {
+      "name": "Tellstar",
+      "enabled": true,
+      "columns": {
+        "link": "67-Tellstar Links",
+        "color": "68-Tellstar Color"
+      },
+      "url_config": {
+        "domain": "tellstar.ir",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "tellstar/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "hamrahseeb": {
+      "name": "Hamrahseeb",
+      "enabled": true,
+      "columns": {
+        "link": "71-Hamrahseeb Links",
+        "color": "72-Hamrahseeb Color"
+      },
+      "url_config": {
+        "domain": "hamrahseeb.net",
+        "prefix": "https://hamrahseeb.net/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "hamrahseeb/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "kalamik": {
+      "name": "Kalamik",
+      "enabled": true,
+      "columns": {
+        "link": "74-Kalamik Links",
+        "color": "75-Kalamik Color"
+      },
+      "url_config": {
+        "domain": "kalamik.com",
+        "prefix": "https://www.kalamik.com/fa/product/",
+        "product_pattern": "/fa/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "kalamik/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "digikala": {
+      "name": "Digikala",
+      "enabled": true,
+      "columns": {
+        "link": "77-Digikala Links",
+        "color": "78-Digikala Color"
+      },
+      "url_config": {
+        "domain": "digikala.com",
+        "prefix": "",
+        "product_pattern": "/product/dkp-\\d+/"
+      },
+      "sitemap": {
+        "fixture_dir": "digikala/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      },
+      "notes": "Large marketplace, product IDs start with dkp-"
+    },
+
+    "sanahamrah": {
+      "name": "Sanahamrah",
+      "enabled": true,
+      "columns": {
+        "link": "sanahamrah Link",
+        "color": "sanahamrah Color"
+      },
+      "url_config": {
+        "domain": "sanahamrah.com",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "sanahamrah/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "zitro": {
+      "name": "Zitro",
+      "enabled": true,
+      "columns": {
+        "link": "Zitro Links",
+        "color": "Zitro Color"
+      },
+      "url_config": {
+        "domain": "zitro.ir",
+        "prefix": "https://zitro.ir/products/",
+        "product_pattern": "/products/"
+      },
+      "sitemap": {
+        "fixture_dir": "zitro/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "ttaria": {
+      "name": "TTAria",
+      "enabled": true,
+      "columns": {
+        "link": "81-TTAria Link",
+        "color": "82-TTAria Color"
+      },
+      "url_config": {
+        "domain": "ttaria.com",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "ttaria/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "ubile": {
+      "name": "Ubile",
+      "enabled": true,
+      "columns": {
+        "link": "85-ubile Link",
+        "color": "86-ubile Color"
+      },
+      "url_config": {
+        "domain": "ubile.ir",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "ubile/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "19kala": {
+      "name": "19Kala",
+      "enabled": true,
+      "columns": {
+        "link": "19kala.com Link",
+        "color": "19kala.com color"
+      },
+      "url_config": {
+        "domain": "19kala.com",
+        "prefix": "https://www.19kala.com/",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "19kala/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "sadraland": {
+      "name": "Sadraland",
+      "enabled": true,
+      "columns": {
+        "link": "Sadraland Link",
+        "color": "Sadraland Color"
+      },
+      "url_config": {
+        "domain": "sadraland.com",
+        "prefix": "",
+        "product_pattern": ""
+      },
+      "sitemap": {
+        "fixture_dir": "sadraland/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    },
+
+    "kalatik": {
+      "name": "Kalatik",
+      "enabled": true,
+      "columns": {
+        "link": "kalatik link",
+        "color": "kalatik color"
+      },
+      "url_config": {
+        "domain": "kalatik.com",
+        "prefix": "https://kalatik.com/product/",
+        "product_pattern": "/product/"
+      },
+      "sitemap": {
+        "fixture_dir": "kalatik/sitemap",
+        "format": "xml"
+      },
+      "matching": {
+        "use_cross_supplier": true,
+        "min_score": 35.0
+      }
+    }
+  }
+}

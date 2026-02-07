@@ -1,0 +1,151 @@
+{
+  "version": "2.0",
+  "description": "Brand aliases and mappings for VWare Link Matcher",
+
+  "aliases": {
+    "apple": "Apple",
+    "samsung": "Samsung",
+    "xiaomi": "Xiaomi",
+    "redmi": "Xiaomi",
+    "poco": "Xiaomi",
+    "honor": "Honor",
+    "realme": "Realme",
+    "nothing": "Nothing",
+    "huawei": "Huawei",
+    "nokia": "Nokia",
+    "motorola": "Motorola",
+    "sony": "Sony",
+    "oppo": "Oppo",
+    "oneplus": "OnePlus",
+    "google": "Google",
+    "lg": "LG",
+    "htc": "HTC",
+    "vivo": "Vivo",
+    "infinix": "Infinix",
+    "tecno": "Tecno",
+    "asus": "Asus",
+    "lenovo": "Lenovo",
+    "jbl": "JBL",
+    "anker": "Anker",
+    "soundcore": "Anker",
+    "amazfit": "Amazfit",
+    "mibro": "Mibro",
+    "haylou": "Haylou",
+    "kieslect": "Kieslect",
+    "imilab": "Imilab",
+    "energizer": "Energizer",
+    "cat": "CAT",
+    "blackview": "Blackview",
+    "doogee": "Doogee",
+    "oukitel": "Oukitel",
+    "ulefone": "Ulefone",
+    "cubot": "Cubot",
+    "umidigi": "UMIDIGI",
+    "oscal": "Oscal",
+    "zte": "ZTE",
+    "meizu": "Meizu",
+    "alcatel": "Alcatel",
+    "tcl": "TCL",
+    "iqoo": "iQOO",
+    "nubia": "Nubia",
+    "blackshark": "Black Shark",
+    "rog": "ASUS ROG"
+  },
+
+  "persian_map": {
+    "سامسونگ": "Samsung",
+    "اپل": "Apple",
+    "شیائومی": "Xiaomi",
+    "آنر": "Honor",
+    "نوکیا": "Nokia",
+    "هواوی": "Huawei",
+    "ریلمی": "Realme",
+    "ناتینگ": "Nothing",
+    "موتورولا": "Motorola",
+    "سونی": "Sony",
+    "انکر": "Anker",
+    "آمازفیت": "Amazfit",
+    "گوگل": "Google",
+    "ردمی": "Xiaomi",
+    "پوکو": "Xiaomi",
+    "اوپو": "Oppo",
+    "وان‌پلاس": "OnePlus",
+    "ال‌جی": "LG",
+    "اچ‌تی‌سی": "HTC",
+    "ویوو": "Vivo",
+    "اینفینیکس": "Infinix",
+    "تکنو": "Tecno",
+    "ایسوس": "Asus",
+    "لنوو": "Lenovo",
+    "جی‌بی‌ال": "JBL",
+    "می‌برو": "Mibro",
+    "هایلو": "Haylou"
+  },
+
+  "subbrands": {
+    "xiaomi": ["poco", "redmi", "amazfit", "mibro", "haylou", "kieslect", "imilab"],
+    "anker": ["soundcore"],
+    "samsung": ["galaxy"],
+    "apple": ["iphone", "ipad", "airpods"],
+    "huawei": ["honor"],
+    "asus": ["rog"]
+  },
+
+  "typos": {
+    "aamsung": "Samsung",
+    "samsang": "Samsung",
+    "samsuong": "Samsung",
+    "appel": "Apple",
+    "aplle": "Apple",
+    "xioami": "Xiaomi",
+    "xiami": "Xiaomi",
+    "xiaomii": "Xiaomi",
+    "huawey": "Huawei",
+    "huwaei": "Huawei",
+    "onplus": "OnePlus",
+    "nothng": "Nothing",
+    "realmi": "Realme",
+    "honur": "Honor"
+  },
+
+  "product_lines": {
+    "apple": {
+      "iphone": ["pro", "pro max", "plus", "mini", "se"],
+      "ipad": ["pro", "air", "mini"],
+      "watch": ["ultra", "se", "series"],
+      "airpods": ["pro", "max"]
+    },
+    "samsung": {
+      "galaxy": {
+        "s": ["ultra", "plus", "fe"],
+        "z": ["fold", "flip"],
+        "a": ["series"],
+        "m": ["series"],
+        "f": ["series"]
+      },
+      "tab": ["s", "a"],
+      "buds": ["pro", "fe", "live"],
+      "watch": ["ultra", "classic"]
+    },
+    "xiaomi": {
+      "main": ["ultra", "pro", "lite", "t", "t pro"],
+      "redmi": ["note", "a", "k"],
+      "poco": ["x", "m", "c", "f"]
+    }
+  },
+
+  "excluded_from_brand_check": [
+    "pro",
+    "plus",
+    "ultra",
+    "max",
+    "mini",
+    "lite",
+    "se",
+    "series",
+    "edition",
+    "5g",
+    "4g",
+    "lte"
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "version": "2.0",
+  "description": "Category definitions and hints for VWare Link Matcher",
+
+  "major_categories": [
+    "Mobile",
+    "Tablet",
+    "Handsfree",
+    "SmartWatch",
+    "Speaker",
+    "Charger",
+    "PowerBank",
+    "Cable"
+  ],
+
+  "persian_map": {
+    "موبایل": "Mobile",
+    "گوشی": "Mobile",
+    "گوشی موبایل": "Mobile",
+    "موبايل": "Mobile",
+    "تبلت": "Tablet",
+    "ساعت هوشمند": "SmartWatch",
+    "ساعت": "SmartWatch",
+    "هدفون، هدست و هندزفری": "Handsfree",
+    "هندزفری": "Handsfree",
+    "هدفون": "Handsfree",
+    "اسپیکر": "Speaker",
+    "شارژر": "Charger",
+    "پاوربانک": "PowerBank",
+    "کابل": "Cable"
+  },
+
+  "hints": {
+    "mobile": {
+      "keywords": ["گوشی", "موبایل", "mobile", "phone", "smartphone", "گوشی-موبایل", "موبايل"],
+      "patterns": [
+        "iphone", "galaxy-s", "galaxy-a", "galaxy-z", "galaxy-m", "galaxy-f",
+        "redmi-", "poco-", "pixel", "nokia-", "honor-", "آیفون",
+        "oneplus", "realme", "vivo", "oppo", "infinix", "tecno",
+        "motorola", "moto-", "nothing-phone"
+      ],
+      "priority": 10
+    },
+    "tablet": {
+      "keywords": ["تبلت", "tablet", "tab", "ipad", "آیپد"],
+      "patterns": ["galaxy-tab", "ipad-", "tab-s", "tab-a", "matepad"],
+      "priority": 20
+    },
+    "watch": {
+      "keywords": ["ساعت", "watch", "smartwatch", "band", "بند", "ساعت-هوشمند"],
+      "patterns": ["apple-watch", "galaxy-watch", "amazfit", "mi-band", "huawei-watch"],
+      "priority": 30
+    },
+    "earbuds": {
+      "keywords": ["هندزفری", "ایرپاد", "airpods", "earbuds", "buds", "هدفون", "headphone", "earphone", "tws"],
+      "patterns": ["airpods", "galaxy-buds", "freebuds", "redmi-buds", "enco"],
+      "priority": 40
+    },
+    "speaker": {
+      "keywords": ["اسپیکر", "speaker", "بلندگو"],
+      "patterns": ["jbl-", "soundcore", "anker-speaker"],
+      "priority": 50
+    },
+    "accessory": {
+      "keywords": ["کاور", "گارد", "case", "cover", "قاب", "شارژر", "charger", "کابل", "cable", "گلس", "glass", "محافظ", "protector", "پاوربانک", "powerbank", "باتری", "battery"],
+      "patterns": [],
+      "priority": 100
+    },
+    "laptop": {
+      "keywords": ["لپتاپ", "laptop", "notebook", "macbook"],
+      "patterns": ["macbook-", "thinkpad", "ideapad", "vivobook"],
+      "priority": 200
+    }
+  },
+
+  "hints_ordered": [
+    {"hint": "هندزفری", "category": "Handsfree"},
+    {"hint": "هدفون", "category": "Handsfree"},
+    {"hint": "earbuds", "category": "Handsfree"},
+    {"hint": "airpods", "category": "Handsfree"},
+    {"hint": "buds", "category": "Handsfree"},
+    {"hint": "ساعت", "category": "SmartWatch"},
+    {"hint": "watch", "category": "SmartWatch"},
+    {"hint": "band", "category": "SmartWatch"},
+    {"hint": "تبلت", "category": "Tablet"},
+    {"hint": "tablet", "category": "Tablet"},
+    {"hint": "ipad", "category": "Tablet"},
+    {"hint": "گوشی", "category": "Mobile"},
+    {"hint": "mobile", "category": "Mobile"},
+    {"hint": "phone", "category": "Mobile"},
+    {"hint": "اسپیکر", "category": "Speaker"},
+    {"hint": "speaker", "category": "Speaker"},
+    {"hint": "شارژر", "category": "Charger"},
+    {"hint": "charger", "category": "Charger"},
+    {"hint": "پاوربانک", "category": "PowerBank"},
+    {"hint": "powerbank", "category": "PowerBank"},
+    {"hint": "کابل", "category": "Cable"},
+    {"hint": "cable", "category": "Cable"}
+  ],
+
+  "cross_category_conflicts": {
+    "mobile": ["tablet", "laptop", "accessory"],
+    "tablet": ["mobile", "laptop"],
+    "watch": ["earbuds"],
+    "earbuds": ["watch", "speaker"]
+  },
+
+  "spec_requirements": {
+    "mobile": {
+      "storage": true,
+      "ram": true,
+      "network": false
+    },
+    "tablet": {
+      "storage": true,
+      "ram": true,
+      "network": true
+    },
+    "watch": {
+      "storage": false,
+      "ram": false,
+      "size": true
+    },
+    "earbuds": {
+      "storage": false,
+      "ram": false,
+      "anc": true
+    }
+  }
+}
