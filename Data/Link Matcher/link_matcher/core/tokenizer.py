@@ -155,15 +155,17 @@ class Tokenizer:
         Tokenize a CSV row using multiple fields.
 
         Combines tokens from:
-        - 1-Name En (English name)
-        - 2-Name (Persian name)
+        - 2-Normallized Name (English name) - primary
+        - 1-Name En (English name) - fallback
+        - 2-Name (Persian name) - fallback
+        - 8-Snappshop Name (product name)
         - 4-Brand
         - 3-Category
         """
         combined_result = TokenResult(tokens=set())
 
-        # Tokenize English name
-        name_en = row.get('1-Name En', '')
+        # Tokenize English name - try multiple column names
+        name_en = row.get('2-Normallized Name', '') or row.get('1-Name En', '')
         if name_en:
             en_result = self.tokenize_text(name_en)
             combined_result.tokens.update(en_result.tokens)
@@ -171,6 +173,15 @@ class Tokenizer:
             combined_result.model = combined_result.model or en_result.model
             combined_result.storage_gb = combined_result.storage_gb or en_result.storage_gb
             combined_result.ram_gb = combined_result.ram_gb or en_result.ram_gb
+
+        # Tokenize Snappshop name if available
+        snappshop_name = row.get('8-Snappshop Name', '')
+        if snappshop_name:
+            ss_result = self.tokenize_text(snappshop_name)
+            combined_result.tokens.update(ss_result.tokens)
+            combined_result.model = combined_result.model or ss_result.model
+            combined_result.storage_gb = combined_result.storage_gb or ss_result.storage_gb
+            combined_result.ram_gb = combined_result.ram_gb or ss_result.ram_gb
 
         # Tokenize Persian name
         name_fa = row.get('2-Name', '')
@@ -228,15 +239,25 @@ class Tokenizer:
         """Extract meaningful tokens from text"""
         tokens = set()
 
+        # Patterns to exclude (RAM/storage indicators)
+        # r4, r6, r8, r12, r16 = RAM; g64, g128, g256 = storage
+        spec_pattern = re.compile(r'^r\d+$|^g\d+$', re.IGNORECASE)
+
         # Extract English tokens (letters followed by alphanumeric)
         eng_tokens = re.findall(r'[a-z][a-z0-9.+]*', text)
         for token in eng_tokens:
             if len(token) > 1 and token not in self.noise_tokens:
+                # Skip RAM/storage indicators
+                if spec_pattern.match(token):
+                    continue
                 tokens.add(token)
 
         # Extract model codes (e.g., a54, s24, m52)
         model_codes = re.findall(r'\b([a-z]\d{1,2}[a-z]?)\b', text)
         for code in model_codes:
+            # Skip RAM/storage indicators
+            if spec_pattern.match(code):
+                continue
             if code not in self.noise_tokens:
                 tokens.add(code)
 
@@ -267,21 +288,52 @@ class Tokenizer:
 
     def _extract_model(self, text: str) -> Optional[str]:
         """Extract model identifier from text"""
+        # Normalize separators to spaces for matching
+        normalized = re.sub(r'[-_]+', ' ', text)
+
         # iPhone patterns
-        match = re.search(r'iphone\s*(\d+)\s*(pro|max|plus|mini)?', text)
+        match = re.search(r'iphone\s*(\d+)\s*(pro|max|plus|mini)?', normalized)
         if match:
             model = f"iphone{match.group(1)}"
             if match.group(2):
                 model += match.group(2)
             return model
 
-        # Galaxy patterns
-        match = re.search(r'galaxy\s*([a-z]?\d+[a-z]*)', text)
+        # Galaxy S series patterns (S24, S25, S25 Ultra, S25 FE, etc.)
+        match = re.search(r'galaxy\s*s\s*(\d+)\s*(ultra|plus|fe)?', normalized)
         if match:
-            return f"galaxy{match.group(1)}"
+            model = f"galaxys{match.group(1)}"
+            if match.group(2):
+                model += match.group(2)
+            return model
+
+        # Galaxy A series patterns (A07, A36, A55, A05, etc.)
+        match = re.search(r'galaxy\s*a\s*(\d+)', normalized)
+        if match:
+            return f"galaxya{match.group(1)}"
+
+        # Galaxy M series patterns (M52, M33, etc.)
+        match = re.search(r'galaxy\s*m\s*(\d+)', normalized)
+        if match:
+            return f"galaxym{match.group(1)}"
+
+        # Galaxy Z series patterns (Z Fold, Z Flip)
+        match = re.search(r'galaxy\s*z\s*(fold|flip)\s*(\d+)?', normalized)
+        if match:
+            model = f"galaxyz{match.group(1)}"
+            if match.group(2):
+                model += match.group(2)
+            return model
+
+        # Generic Galaxy pattern (fallback)
+        match = re.search(r'galaxy\s*([a-z]?\s*\d+[a-z]*)', normalized)
+        if match:
+            # Remove any whitespace from captured group
+            model_part = re.sub(r'\s+', '', match.group(1))
+            return f"galaxy{model_part}"
 
         # Redmi patterns
-        match = re.search(r'redmi\s*(note\s*)?(\d+[a-z]*)', text)
+        match = re.search(r'redmi\s*(note\s*)?(\d+[a-z]*)', normalized)
         if match:
             model = "redmi"
             if match.group(1):
@@ -290,7 +342,7 @@ class Tokenizer:
             return model
 
         # Poco patterns
-        match = re.search(r'poco\s*([a-z]\d+[a-z]*|\w+)', text)
+        match = re.search(r'poco\s*([a-z]\d+[a-z]*|\w+)', normalized)
         if match:
             return f"poco{match.group(1)}"
 
@@ -300,38 +352,74 @@ class Tokenizer:
         """Extract storage and RAM from text"""
         specs = {'storage_gb': None, 'ram_gb': None}
 
-        # Find all GB values
-        gb_patterns = [
-            r'(\d+)\s*gb',
-            r'(\d+)\s*گیگابایت',
-            r'(\d+)\s*گیگ',
-            r'ظرفیت[_\-\s]*(\d+)',
-            r'رم[_\-\s]*(\d+)',
+        # Find all storage values (GB format)
+        storage_patterns = [
+            r'(\d+)\s*gb',           # 256gb, 256 gb
+            r'(\d+)-gb',             # 256-gb (URL format)
+            r'(\d+)g\b',             # 256G (product name format)
+            r'(\d+)\s*گیگابایت',    # Persian
+            r'(\d+)\s*گیگ',          # Persian short
+            r'ظرفیت[_\-\s]*(\d+)',  # ظرفیت 256
         ]
 
-        gb_values = []
-        for pattern in gb_patterns:
-            matches = re.findall(pattern, text)
+        # Find RAM values explicitly (R8, R12, ram-8gb patterns)
+        ram_patterns = [
+            r'\br(\d+)\b',           # R8, R12 (product name format)
+            r'ram[_\-\s]*(\d+)',     # ram-8gb, ram 8gb
+            r'رم[_\-\s]*(\d+)',      # Persian RAM
+        ]
+
+        storage_values = []
+        ram_values = []
+
+        # Extract storage
+        for pattern in storage_patterns:
+            matches = re.findall(pattern, text, re.IGNORECASE)
             for m in matches:
                 val = int(m)
-                if val in {4, 6, 8, 12, 16, 32, 64, 128, 256, 512, 1024}:
-                    gb_values.append(val)
+                if val in {32, 64, 128, 256, 512, 1024}:
+                    storage_values.append(val)
+
+        # Extract RAM explicitly
+        for pattern in ram_patterns:
+            matches = re.findall(pattern, text, re.IGNORECASE)
+            for m in matches:
+                val = int(m)
+                if val in {1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32}:
+                    ram_values.append(val)
 
         # Deduplicate
-        gb_values = list(set(gb_values))
+        storage_values = list(set(storage_values))
+        ram_values = list(set(ram_values))
 
-        # Assign based on heuristics
-        if len(gb_values) >= 2:
-            specs['storage_gb'] = max(gb_values)
-            specs['ram_gb'] = min(gb_values)
-        elif len(gb_values) == 1:
-            val = gb_values[0]
-            if val >= 32:
-                specs['storage_gb'] = val
-            elif val <= 16:
-                # Could be RAM or storage for small devices
-                # Leave ambiguous
-                pass
+        # Assign storage (prefer larger values)
+        if storage_values:
+            specs['storage_gb'] = max(storage_values)
+
+        # Assign RAM (prefer the value from explicit patterns)
+        if ram_values:
+            # If multiple, take most common RAM sizes first
+            for preferred in [8, 12, 6, 4, 16, 3, 2]:
+                if preferred in ram_values:
+                    specs['ram_gb'] = preferred
+                    break
+            if specs['ram_gb'] is None:
+                specs['ram_gb'] = min(ram_values)
+
+        # Fallback: if we only found GB values without explicit RAM
+        if specs['ram_gb'] is None and specs['storage_gb'] is None:
+            # Old logic for simple cases like "128gb 8gb"
+            gb_matches = re.findall(r'(\d+)\s*gb', text, re.IGNORECASE)
+            gb_values = [int(m) for m in gb_matches if int(m) in {4, 6, 8, 12, 16, 32, 64, 128, 256, 512, 1024}]
+            gb_values = list(set(gb_values))
+
+            if len(gb_values) >= 2:
+                specs['storage_gb'] = max(gb_values)
+                specs['ram_gb'] = min(gb_values)
+            elif len(gb_values) == 1:
+                val = gb_values[0]
+                if val >= 32:
+                    specs['storage_gb'] = val
 
         return specs
 
