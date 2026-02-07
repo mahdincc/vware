@@ -243,7 +243,7 @@ def run_single_supplier(supplier_key):
                      'kalatik', 'avaneed', 'barsamgd', '19kala', 'zitro']
 
     supplier_idx = supplier_names.index(supplier_key)
-    col_offset = 4 + (supplier_idx * 3)  # A=ID, B=Name, C=Brand, D=Category, then 3 cols per supplier
+    col_offset = 5 + (supplier_idx * 3)  # A=ID, B=Name, C=Brand, D=Category, E=SnappshopLink, then 3 cols per supplier
 
     # Column letter conversion
     def col_to_letter(col):

@@ -279,6 +279,16 @@ class Tokenizer:
             if 2 <= n <= 99 and n not in SPEC_NUMBERS:
                 tokens.add(num)
 
+        # Extract year tokens (2020-2030)
+        years = re.findall(r'\b(20[2-3]\d)\b', text)
+        for year in years:
+            tokens.add(year)
+
+        # Extract mm size tokens (e.g., 40mm, 42mm, 44mm, 46mm)
+        mm_sizes = re.findall(r'\b(\d{2})[\s-]?mm\b', text, re.IGNORECASE)
+        for size in mm_sizes:
+            tokens.add(f'{size}mm')
+
         # Expand token aliases (e.g., "noise" -> also add "anc")
         alias_tokens = set()
         for token in tokens:

@@ -278,7 +278,13 @@ class ProductIndex:
         # Distinctive tokens that MUST match if present in query
         # These are product-specific identifiers
         distinctive_tokens = {'fe', 'ultra', 'classic', 'pro', 'max', 'plus', 'mini',
-                             'lite', 'note', 'fold', 'flip', 'se', 'edge'}
+                             'lite', 'note', 'fold', 'flip', 'se', 'edge', 'active'}
+
+        # Year tokens - must match if present
+        year_tokens = {'2020', '2021', '2022', '2023', '2024', '2025', '2026'}
+
+        # Size tokens (mm) - must match if present
+        size_tokens = {'40mm', '41mm', '42mm', '43mm', '44mm', '45mm', '46mm', '47mm', '49mm'}
 
         # Product type tokens that indicate category
         product_type_tokens = {'watch', 'phone', 'mobile', 'tablet', 'buds', 'pods',
@@ -287,6 +293,8 @@ class ProductIndex:
         # Find distinctive tokens in the query
         query_distinctive = row_tokens.tokens & distinctive_tokens
         query_product_type = row_tokens.tokens & product_type_tokens
+        query_years = row_tokens.tokens & year_tokens
+        query_sizes = row_tokens.tokens & size_tokens
 
         # Rank by weighted token overlap (higher is better)
         def overlap_score(product: ProductEntry) -> float:
@@ -305,6 +313,26 @@ class ProductIndex:
                 missing = query_distinctive - candidate_distinctive
                 if missing:
                     score -= 5 * len(missing)
+
+            # Year tokens must match exactly if present
+            if query_years:
+                candidate_years = product.tokens & year_tokens
+                if query_years == candidate_years:
+                    score += 15  # Year matches exactly
+                elif query_years & candidate_years:
+                    score += 5  # Partial year match
+                else:
+                    score -= 20  # Year mismatch - strong penalty
+
+            # Size tokens must match exactly if present
+            if query_sizes:
+                candidate_sizes = product.tokens & size_tokens
+                if query_sizes == candidate_sizes:
+                    score += 15  # Size matches exactly
+                elif query_sizes & candidate_sizes:
+                    score += 5  # Partial size match
+                else:
+                    score -= 20  # Size mismatch - strong penalty
 
             # Bonus for matching product type tokens (e.g., 'watch' in both)
             if query_product_type:

@@ -227,7 +227,7 @@ class ProductScorer:
         # Distinctive tokens that must match if present in query
         # Missing these is a strong signal of wrong product
         distinctive_tokens = {'fe', 'ultra', 'classic', 'pro', 'max', 'plus', 'mini',
-                             'lite', 'note', 'fold', 'flip', 'se', 'edge'}
+                             'lite', 'note', 'fold', 'flip', 'se', 'edge', 'active'}
 
         query_distinctive = row_set & distinctive_tokens
         if query_distinctive:
@@ -238,6 +238,30 @@ class ProductScorer:
                 penalty = -20.0 * len(missing)
                 result.score += penalty
                 result.reasons.append(f'missing_distinctive:{missing}')
+
+        # Year tokens must match if present
+        year_tokens = {'2020', '2021', '2022', '2023', '2024', '2025', '2026'}
+        query_years = row_set & year_tokens
+        if query_years:
+            candidate_years = cand_set & year_tokens
+            if query_years != candidate_years:
+                # Year mismatch - strong penalty
+                result.score += self.config.storage_mismatch_penalty  # -100
+                result.reasons.append(f'year_mismatch:{query_years}vs{candidate_years}')
+                result.passed_gates = False
+                result.gate_failures.append('year_mismatch')
+
+        # Size tokens (mm) must match if present
+        size_tokens = {'40mm', '41mm', '42mm', '43mm', '44mm', '45mm', '46mm', '47mm', '49mm'}
+        query_sizes = row_set & size_tokens
+        if query_sizes:
+            candidate_sizes = cand_set & size_tokens
+            if query_sizes != candidate_sizes:
+                # Size mismatch - strong penalty
+                result.score += self.config.storage_mismatch_penalty  # -100
+                result.reasons.append(f'size_mismatch:{query_sizes}vs{candidate_sizes}')
+                result.passed_gates = False
+                result.gate_failures.append('size_mismatch')
 
     def _score_specs(
         self,
