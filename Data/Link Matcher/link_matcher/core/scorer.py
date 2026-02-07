@@ -224,6 +224,21 @@ class ProductScorer:
         result.score += token_score
         result.reasons.append(f'tokens:{common_count}/{len(row_set)}({overlap_ratio:.0%})')
 
+        # Distinctive tokens that must match if present in query
+        # Missing these is a strong signal of wrong product
+        distinctive_tokens = {'fe', 'ultra', 'classic', 'pro', 'max', 'plus', 'mini',
+                             'lite', 'note', 'fold', 'flip', 'se', 'edge'}
+
+        query_distinctive = row_set & distinctive_tokens
+        if query_distinctive:
+            candidate_distinctive = cand_set & distinctive_tokens
+            missing = query_distinctive - candidate_distinctive
+            if missing:
+                # Penalty for missing distinctive tokens
+                penalty = -20.0 * len(missing)
+                result.score += penalty
+                result.reasons.append(f'missing_distinctive:{missing}')
+
     def _score_specs(
         self,
         row_tokens: TokenResult,

@@ -272,14 +272,49 @@ class ProductIndex:
         if not candidates:
             return []
 
-        # Rank by token overlap count (higher is better)
-        def overlap_score(product: ProductEntry) -> int:
-            overlap = len(row_tokens.tokens & product.tokens)
+        # Distinctive tokens that MUST match if present in query
+        # These are product-specific identifiers
+        distinctive_tokens = {'fe', 'ultra', 'classic', 'pro', 'max', 'plus', 'mini',
+                             'lite', 'note', 'fold', 'flip', 'se', 'edge'}
+
+        # Product type tokens that indicate category
+        product_type_tokens = {'watch', 'phone', 'mobile', 'tablet', 'buds', 'pods',
+                              'smartwatch', 'earbuds', 'headphone', 'charger', 'cable'}
+
+        # Find distinctive tokens in the query
+        query_distinctive = row_tokens.tokens & distinctive_tokens
+        query_product_type = row_tokens.tokens & product_type_tokens
+
+        # Rank by weighted token overlap (higher is better)
+        def overlap_score(product: ProductEntry) -> float:
+            overlap = row_tokens.tokens & product.tokens
+            score = float(len(overlap))
+
+            # Big bonus if candidate has ALL distinctive tokens from query
+            if query_distinctive:
+                candidate_distinctive = product.tokens & distinctive_tokens
+                matched_distinctive = query_distinctive & candidate_distinctive
+                if matched_distinctive == query_distinctive:
+                    score += 10  # All distinctive tokens match
+                elif matched_distinctive:
+                    score += 5 * len(matched_distinctive)  # Partial match
+                # Penalty if query has distinctive but candidate doesn't
+                missing = query_distinctive - candidate_distinctive
+                if missing:
+                    score -= 5 * len(missing)
+
+            # Bonus for matching product type tokens (e.g., 'watch' in both)
+            if query_product_type:
+                candidate_product_type = product.tokens & product_type_tokens
+                matched_type = query_product_type & candidate_product_type
+                score += 3 * len(matched_type)  # +3 for each matching type token
+
             # Bonus for model match
             if row_tokens.model and product.model:
                 if row_tokens.model.lower() == product.model.lower():
-                    overlap += 10
-            return overlap
+                    score += 10
+
+            return score
 
         candidates.sort(key=overlap_score, reverse=True)
         return candidates[:limit]
