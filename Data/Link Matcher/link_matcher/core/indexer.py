@@ -245,13 +245,16 @@ class ProductIndex:
         Ranks candidates by token overlap count for better matching.
         """
         # Get all matching candidates first
+        # Use high limit to ensure we don't miss good matches before ranking
+        search_limit = max(limit * 20, 500)
+
         if row_tokens.brand:
             candidates = self.search(
                 tokens=row_tokens.tokens,
                 brand=row_tokens.brand,
                 storage_gb=row_tokens.storage_gb,
                 ram_gb=row_tokens.ram_gb,
-                limit=limit * 5  # Get more, then rank
+                limit=search_limit
             )
             if not candidates:
                 # Fall back to token-based search without brand
@@ -259,14 +262,14 @@ class ProductIndex:
                     tokens=row_tokens.tokens,
                     storage_gb=row_tokens.storage_gb,
                     ram_gb=row_tokens.ram_gb,
-                    limit=limit * 5
+                    limit=search_limit
                 )
         else:
             candidates = self.search(
                 tokens=row_tokens.tokens,
                 storage_gb=row_tokens.storage_gb,
                 ram_gb=row_tokens.ram_gb,
-                limit=limit * 5
+                limit=search_limit
             )
 
         if not candidates:

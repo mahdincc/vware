@@ -175,14 +175,19 @@ NOISE_TOKENS = {
     'product', 'capacity', 'model', 'gen', 'generation', 'inch',
     'active', 'with', 'wifi', 'of', 'ch', 'lp', 'and', 'phones',
     'single', 'official', 'global', 'international', 'vietnam',
+    'type', 'nd', 'handsfree', 'headphones', 'earbuds', 'headset',
 
     # URL parts
     'loc', 'url', 'www', 'com', 'ir', 'net', 'https', 'http',
     'fa', 'en', 'categories', 'product',
 
-    # Persian noise
+    # Persian noise - warranty and general
     'ظرفیت', 'رم', 'گیگابایت', 'دو', 'سیم', 'کارت',
-    'رنگ', 'مدل', 'سری', 'نسخه',
+    'رنگ', 'مدل', 'سری', 'نسخه', 'گارانتی', 'ماهه', 'ماه',
+    'شرکتی', 'سفید', 'مشکی', 'آبی', 'قرمز', 'سبز', 'بنفش',
+    'طلایی', 'نقره', 'صورتی', 'خاکستری', 'بژ', 'کرم',
+    'هدفون', 'ایرفون', 'بلوتوثی', 'بی', 'سیم', 'دارای',
+    'با', 'و', 'از', 'به', 'در', 'که', 'این', 'آن',
 }
 
 # Product line words for compound tokens
@@ -231,6 +236,29 @@ SUPPLIER_COLUMNS = {
     '19kala': ('19kala.com Link', '19kala.com color'),
     'sadraland': ('Sadraland Link', 'Sadraland Color'),
     'kalatik': ('kalatik link', 'kalatik color'),
+}
+
+# Token aliases for terminology normalization
+# Maps query terms to index terms (both directions checked)
+TOKEN_ALIASES = {
+    # Noise canceling variants (English)
+    'noise': 'anc',
+    'canceling': 'anc',
+    'cancelling': 'anc',
+    'noisecanceling': 'anc',
+    'noisecancelling': 'anc',
+
+    # Noise canceling variants (Persian)
+    'نویز': 'anc',
+    'کنسلینگ': 'anc',
+    'نویزکنسلینگ': 'anc',
+
+    # Wireless variants
+    'wireless': 'bluetooth',
+    'bt': 'bluetooth',
+
+    # Active variants
+    'active': 'anc',
 }
 
 # URL prefixes for slug extraction

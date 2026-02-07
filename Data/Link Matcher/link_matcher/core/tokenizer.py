@@ -23,6 +23,7 @@ from ..utils.constants import (
     PRODUCT_LINE_WORDS,
     SPEC_NUMBERS,
     BRAND_ALIASES,
+    TOKEN_ALIASES,
 )
 from ..utils.persian import normalize_persian, is_persian
 
@@ -73,6 +74,7 @@ class Tokenizer:
             self.noise_tokens = noise_tokens or NOISE_TOKENS
             self.brand_aliases = brand_aliases or BRAND_ALIASES
             self.product_line_words = product_line_words or PRODUCT_LINE_WORDS
+            self.token_aliases = TOKEN_ALIASES
 
     def _load_from_config(self):
         """Load settings from JSON config files"""
@@ -88,12 +90,14 @@ class Tokenizer:
             filters = loader.load_filters()
             self.noise_tokens = filters.get_all_noise_tokens()
             self.product_line_words = filters.get_product_line_words()
+            self.token_aliases = TOKEN_ALIASES
 
         except Exception:
             # Fall back to constants
             self.noise_tokens = NOISE_TOKENS
             self.brand_aliases = BRAND_ALIASES
             self.product_line_words = PRODUCT_LINE_WORDS
+            self.token_aliases = TOKEN_ALIASES
 
     def tokenize_url(self, url: str, supplier_key: str = None) -> TokenResult:
         """
@@ -252,6 +256,12 @@ class Tokenizer:
                     continue
                 tokens.add(token)
 
+        # Extract Persian tokens (continuous Persian character sequences)
+        persian_tokens = re.findall(r'[\u0600-\u06FF]+', text)
+        for token in persian_tokens:
+            if len(token) > 1 and token not in self.noise_tokens:
+                tokens.add(token)
+
         # Extract model codes (e.g., a54, s24, m52)
         model_codes = re.findall(r'\b([a-z]\d{1,2}[a-z]?)\b', text)
         for code in model_codes:
@@ -268,6 +278,13 @@ class Tokenizer:
             # Include if it's a likely model number (not a spec)
             if 2 <= n <= 99 and n not in SPEC_NUMBERS:
                 tokens.add(num)
+
+        # Expand token aliases (e.g., "noise" -> also add "anc")
+        alias_tokens = set()
+        for token in tokens:
+            if token in self.token_aliases:
+                alias_tokens.add(self.token_aliases[token])
+        tokens.update(alias_tokens)
 
         return tokens
 
