@@ -13,6 +13,11 @@ from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass, field
 
 from .tokenizer import Tokenizer, TokenResult
+from ..utils.constants import (
+    CATEGORY_INCOMPATIBLE,
+    NETWORK_INCOMPATIBLE,
+    DISTINCTIVE_TOKENS,
+)
 
 
 @dataclass
@@ -29,6 +34,11 @@ class ScoringConfig:
     storage_mismatch_penalty: float = -100.0  # Hard reject
     ram_mismatch_penalty: float = -100.0  # Hard reject
     brand_mismatch_penalty: float = -50.0  # Strong penalty
+    distinctive_token_penalty: float = -50.0  # Missing pro/fe/plus etc.
+    model_number_mismatch_penalty: float = -100.0  # C61 vs C75
+    category_mismatch_penalty: float = -100.0  # Mobile vs Tablet
+    network_mismatch_penalty: float = -100.0  # WiFi vs Cellular
+    secondhand_penalty: float = -100.0  # Used/refurbished products
 
     # Thresholds
     min_token_overlap: int = 2
@@ -44,6 +54,8 @@ class ScoringConfig:
     high_overlap_boost: float = 10.0  # When >80% token overlap
     multi_supplier_boost: float = 1.2  # Boost when 3+ suppliers agree
     min_suppliers_for_boost: int = 3
+    model_number_match_boost: float = 15.0  # Model number exact match
+    distinctive_token_match_boost: float = 10.0  # All distinctive tokens match
 
 
 @dataclass
@@ -87,11 +99,27 @@ class ProductScorer:
         """
         result = ScoreResult()
 
+        # Gate 0: Second-hand check (hard reject)
+        if not self._check_secondhand_gate(candidate_tokens, result):
+            return result
+
         # Gate 1: Brand check
         if not self._check_brand_gate(row_tokens, candidate_tokens, result):
             return result
 
-        # Gate 2: Category check (soft gate - penalizes but doesn't reject)
+        # Gate 2: Category compatibility check (hard gate)
+        if not self._check_category_compatibility_gate(row_tokens, candidate_tokens, result):
+            return result
+
+        # Gate 3: Model number check (hard gate)
+        if not self._check_model_number_gate(row_tokens, candidate_tokens, result):
+            return result
+
+        # Gate 4: Network type check (hard gate for tablets/watches)
+        if not self._check_network_gate(row_tokens, candidate_tokens, result):
+            return result
+
+        # Gate 5: Category hints check (soft gate - penalizes but doesn't reject)
         self._check_category_gate(row_tokens, candidate_tokens, result)
 
         # Scoring: Token overlap
@@ -102,6 +130,9 @@ class ProductScorer:
 
         # Scoring: Model matching
         self._score_model(row_tokens, candidate_tokens, result)
+
+        # Scoring: Distinctive tokens
+        self._score_distinctive_tokens(row_tokens, candidate_tokens, result)
 
         # Apply boosts
         self._apply_boosts(row_tokens, candidate_tokens, result)
@@ -169,6 +200,186 @@ class ProductScorer:
         result.score += self.config.brand_mismatch_penalty
         return False
 
+    def _check_secondhand_gate(
+        self,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> bool:
+        """
+        Check if candidate is a second-hand/used product.
+
+        Returns False if candidate appears to be used/refurbished.
+        """
+        if candidate_tokens.is_secondhand:
+            result.passed_gates = False
+            result.gate_failures.append('secondhand_product')
+            result.score += self.config.secondhand_penalty
+            return False
+        return True
+
+    def _check_category_compatibility_gate(
+        self,
+        row_tokens: TokenResult,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> bool:
+        """
+        Check category compatibility (hard gate).
+
+        Returns False if categories are incompatible (e.g., mobile vs tablet).
+        """
+        row_cat = row_tokens.category or row_tokens.detected_category
+        cand_cat = candidate_tokens.detected_category
+
+        if not row_cat or not cand_cat:
+            return True  # Can't verify - pass gate
+
+        row_cat_lower = row_cat.lower()
+        cand_cat_lower = cand_cat.lower()
+
+        # Check incompatibility matrix
+        if row_cat_lower in CATEGORY_INCOMPATIBLE:
+            if cand_cat_lower in CATEGORY_INCOMPATIBLE[row_cat_lower]:
+                result.passed_gates = False
+                result.gate_failures.append(f'category_incompatible:{row_cat}!={cand_cat}')
+                result.score += self.config.category_mismatch_penalty
+                return False
+
+        return True
+
+    def _check_model_number_gate(
+        self,
+        row_tokens: TokenResult,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> bool:
+        """
+        Check if model numbers match (hard gate).
+
+        If row has explicit model number (e.g., C61, Note 50), candidate must match.
+        Returns False if model numbers are different.
+        """
+        row_num = row_tokens.model_number
+        cand_num = candidate_tokens.model_number
+
+        if not row_num or not cand_num:
+            return True  # Can't verify - pass gate
+
+        if row_num != cand_num:
+            # Check if they're close (within 1) - might be typo
+            try:
+                diff = abs(int(row_num) - int(cand_num))
+                if diff > 5:  # Allow small differences like 50/51
+                    result.passed_gates = False
+                    result.gate_failures.append(f'model_number_mismatch:{row_num}!={cand_num}')
+                    result.score += self.config.model_number_mismatch_penalty
+                    return False
+            except ValueError:
+                # Non-numeric model numbers - must match exactly
+                result.passed_gates = False
+                result.gate_failures.append(f'model_number_mismatch:{row_num}!={cand_num}')
+                result.score += self.config.model_number_mismatch_penalty
+                return False
+
+        # Model numbers match - add boost
+        result.score += self.config.model_number_match_boost
+        result.reasons.append(f'model_number_match:{row_num}')
+        return True
+
+    def _check_network_gate(
+        self,
+        row_tokens: TokenResult,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> bool:
+        """
+        Check network type compatibility (hard gate).
+
+        WiFi-only products cannot match cellular and vice versa.
+        4G products cannot match 5G and vice versa.
+        """
+        row_net = row_tokens.network_type
+        cand_net = candidate_tokens.network_type
+
+        if not row_net or not cand_net:
+            return True  # Can't verify - pass gate
+
+        # Check incompatibility
+        if row_net in NETWORK_INCOMPATIBLE:
+            if cand_net in NETWORK_INCOMPATIBLE[row_net]:
+                result.passed_gates = False
+                result.gate_failures.append(f'network_mismatch:{row_net}!={cand_net}')
+                result.score += self.config.network_mismatch_penalty
+                return False
+
+        # Also check 4G vs 5G mismatch (important for phones)
+        if row_net == '4g' and cand_net == '5g':
+            result.passed_gates = False
+            result.gate_failures.append(f'network_mismatch:4g!=5g')
+            result.score += self.config.network_mismatch_penalty
+            return False
+        if row_net == '5g' and cand_net == '4g':
+            result.passed_gates = False
+            result.gate_failures.append(f'network_mismatch:5g!=4g')
+            result.score += self.config.network_mismatch_penalty
+            return False
+
+        return True
+
+    def _score_distinctive_tokens(
+        self,
+        row_tokens: TokenResult,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> None:
+        """
+        Score based on distinctive token matching.
+
+        Distinctive tokens (pro, fe, plus, etc.) should match between
+        row and candidate. Missing distinctive tokens is a strong
+        signal of wrong product.
+        """
+        row_distinctive = row_tokens.distinctive_tokens or set()
+        cand_distinctive = candidate_tokens.distinctive_tokens or set()
+
+        if not row_distinctive:
+            return  # No distinctive tokens to check
+
+        # Find missing and extra distinctive tokens
+        missing = row_distinctive - cand_distinctive
+        extra = cand_distinctive - row_distinctive
+
+        if missing:
+            # Penalty for each missing distinctive token
+            penalty = self.config.distinctive_token_penalty * len(missing)
+            result.score += penalty
+            result.reasons.append(f'missing_distinctive:{missing}')
+
+            # If important suffix is missing, it's a hard fail
+            important_suffixes = {'pro', 'fe', 'plus', 'ultra', 'max', 's'}
+            if missing & important_suffixes:
+                result.passed_gates = False
+                result.gate_failures.append(f'missing_suffix:{missing & important_suffixes}')
+
+        if extra:
+            # Candidate has extra distinctive tokens not in row
+            # This is also problematic (e.g., row is "AirPods 3", candidate is "AirPods 3 Pro")
+            important_extras = extra & {'pro', 'max', 'ultra', 'plus', 'fe', 'lite', 'mini', 'nc', 'anc', 'active'}
+            if important_extras:
+                # Hard fail for important extras like pro, max, ultra
+                result.passed_gates = False
+                result.gate_failures.append(f'extra_suffix:{important_extras}')
+                penalty = self.config.distinctive_token_penalty * len(important_extras)
+            else:
+                penalty = self.config.distinctive_token_penalty * len(extra) * 0.5  # Lighter penalty
+            result.score += penalty
+            result.reasons.append(f'extra_distinctive:{extra}')
+
+        # If all distinctive tokens match, add boost
+        if not missing and not extra and row_distinctive:
+            result.score += self.config.distinctive_token_match_boost
+            result.reasons.append('distinctive_match')
+
     def _check_category_gate(
         self,
         row_tokens: TokenResult,
@@ -224,20 +435,8 @@ class ProductScorer:
         result.score += token_score
         result.reasons.append(f'tokens:{common_count}/{len(row_set)}({overlap_ratio:.0%})')
 
-        # Distinctive tokens that must match if present in query
-        # Missing these is a strong signal of wrong product
-        distinctive_tokens = {'fe', 'ultra', 'classic', 'pro', 'max', 'plus', 'mini',
-                             'lite', 'note', 'fold', 'flip', 'se', 'edge', 'active'}
-
-        query_distinctive = row_set & distinctive_tokens
-        if query_distinctive:
-            candidate_distinctive = cand_set & distinctive_tokens
-            missing = query_distinctive - candidate_distinctive
-            if missing:
-                # Penalty for missing distinctive tokens
-                penalty = -20.0 * len(missing)
-                result.score += penalty
-                result.reasons.append(f'missing_distinctive:{missing}')
+        # NOTE: Distinctive token scoring moved to _score_distinctive_tokens()
+        # which uses enhanced extraction from TokenResult.distinctive_tokens
 
         # Year tokens must match if present
         year_tokens = {'2020', '2021', '2022', '2023', '2024', '2025', '2026'}

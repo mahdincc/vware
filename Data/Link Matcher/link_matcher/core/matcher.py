@@ -45,6 +45,7 @@ class MatcherStats:
     new_matches: int = 0
     no_match: int = 0
     conflicts: int = 0
+    excluded_urls_loaded: int = 0  # URLs excluded from matching
     by_confidence: Dict[str, int] = field(default_factory=dict)
     by_method: Dict[str, int] = field(default_factory=dict)
 
@@ -70,6 +71,7 @@ class LinkMatcher:
     - Direct matching (token-based)
     - Cross-supplier correlation (hybrid matching)
     - Configurable per supplier
+    - URL exclusion (to avoid re-matching already assigned URLs)
     """
 
     def __init__(
@@ -86,6 +88,9 @@ class LinkMatcher:
         self.scorer = ProductScorer(self.scoring_config)
         self.index: Optional[ProductIndex] = None
         self.hybrid_matcher: Optional[HybridMatcher] = None
+
+        # URLs to exclude from matching (already assigned in Robot sheet)
+        self._excluded_urls: set = set()
 
         self._stats = MatcherStats()
 
@@ -114,6 +119,90 @@ class LinkMatcher:
             self.index.build_from_urls(urls)
 
         return self
+
+    def load_excluded_urls(self, source) -> 'LinkMatcher':
+        """
+        Load URLs to exclude from matching.
+
+        These are URLs already assigned in the Robot sheet or other
+        sources that should not be suggested again.
+
+        Args:
+            source: Can be:
+                - Path to text file (one URL per line)
+                - Path to CSV file (extracts URLs from link columns)
+                - Set or list of URLs
+                - Path to JSON file with URL list
+
+        Returns:
+            Self for chaining
+        """
+        if isinstance(source, (set, list)):
+            self._excluded_urls.update(self._normalize_urls(source))
+            return self
+
+        source = Path(source) if not isinstance(source, Path) else source
+
+        if not source.exists():
+            return self  # No exclusion file - continue without
+
+        if source.suffix == '.txt':
+            # Text file with one URL per line
+            with open(source, 'r', encoding='utf-8') as f:
+                urls = [line.strip() for line in f if line.strip().startswith('http')]
+            self._excluded_urls.update(self._normalize_urls(urls))
+
+        elif source.suffix == '.csv':
+            # CSV file - extract URLs from all link columns
+            urls = self._extract_urls_from_csv(source)
+            self._excluded_urls.update(self._normalize_urls(urls))
+
+        elif source.suffix == '.json':
+            # JSON file with URL list
+            with open(source, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                if isinstance(data, list):
+                    self._excluded_urls.update(self._normalize_urls(data))
+                elif isinstance(data, dict) and 'urls' in data:
+                    self._excluded_urls.update(self._normalize_urls(data['urls']))
+
+        return self
+
+    def _normalize_urls(self, urls) -> set:
+        """Normalize URLs for comparison (lowercase, strip trailing slash)."""
+        normalized = set()
+        for url in urls:
+            if url and isinstance(url, str):
+                url = url.lower().strip().rstrip('/')
+                if url.startswith('http'):
+                    normalized.add(url)
+        return normalized
+
+    def _extract_urls_from_csv(self, csv_path: Path) -> List[str]:
+        """Extract all URLs from a CSV file's link columns."""
+        urls = []
+        rows = CSVHandler.read_all(csv_path)
+
+        for row in rows:
+            for key, value in row.items():
+                # Check if column is a link column
+                if 'link' in key.lower() and value:
+                    value = str(value).strip()
+                    if value.startswith('http'):
+                        urls.append(value)
+
+        return urls
+
+    def is_url_excluded(self, url: str) -> bool:
+        """Check if a URL is in the exclusion list."""
+        if not url:
+            return False
+        normalized = url.lower().strip().rstrip('/')
+        return normalized in self._excluded_urls
+
+    def get_excluded_count(self) -> int:
+        """Get the number of excluded URLs."""
+        return len(self._excluded_urls)
 
     def load_cross_supplier_index(self, csv_path: Path) -> 'LinkMatcher':
         """
@@ -280,6 +369,7 @@ class LinkMatcher:
                 'new_matches': self._stats.new_matches,
                 'no_match': self._stats.no_match,
                 'conflicts': self._stats.conflicts,
+                'excluded_urls_loaded': self.get_excluded_count(),
                 'by_confidence': self._stats.by_confidence,
                 'by_method': self._stats.by_method,
             }, f, indent=2)
@@ -310,12 +400,22 @@ class LinkMatcher:
         best_reasons = []
 
         for candidate in candidates:
+            # Skip excluded URLs (already assigned in Robot sheet)
+            if self.is_url_excluded(candidate.url):
+                continue
+
             candidate_tokens = TokenResult(
                 tokens=candidate.tokens,
                 brand=candidate.brand,
                 model=candidate.model,
+                model_number=candidate.model_number,
+                model_suffix=candidate.model_suffix,
                 storage_gb=candidate.storage_gb,
                 ram_gb=candidate.ram_gb,
+                detected_category=candidate.detected_category,
+                is_secondhand=candidate.is_secondhand,
+                distinctive_tokens=candidate.distinctive_tokens,
+                network_type=candidate.network_type,
             )
 
             score_result = self.scorer.score(row_tokens, candidate_tokens)

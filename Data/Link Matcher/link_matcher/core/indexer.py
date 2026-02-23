@@ -25,10 +25,16 @@ class ProductEntry:
     tokens: Set[str] = field(default_factory=set)
     brand: Optional[str] = None
     model: Optional[str] = None
+    model_number: Optional[str] = None  # Extracted number (e.g., "61" from C61)
+    model_suffix: Optional[str] = None  # Extracted suffix (e.g., "pro", "fe")
     storage_gb: Optional[int] = None
     ram_gb: Optional[int] = None
     category: Optional[str] = None
+    detected_category: Optional[str] = None  # Category detected from URL
     is_persian: bool = False
+    is_secondhand: bool = False  # True if appears to be used/refurbished
+    distinctive_tokens: Set[str] = field(default_factory=set)  # Must-match tokens
+    network_type: Optional[str] = None  # wifi, cellular, 5g, etc.
 
 
 @dataclass
@@ -142,9 +148,15 @@ class ProductIndex:
             tokens=token_result.tokens,
             brand=token_result.brand,
             model=token_result.model,
+            model_number=token_result.model_number,
+            model_suffix=token_result.model_suffix,
             storage_gb=token_result.storage_gb,
             ram_gb=token_result.ram_gb,
             is_persian=token_result.is_persian,
+            is_secondhand=token_result.is_secondhand,
+            distinctive_tokens=token_result.distinctive_tokens or set(),
+            detected_category=token_result.detected_category,
+            network_type=token_result.network_type,
         )
 
         return self._add_entry(entry)

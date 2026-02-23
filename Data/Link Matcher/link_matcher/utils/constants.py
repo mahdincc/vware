@@ -278,3 +278,193 @@ URL_PREFIXES = {
     'kalatik': 'https://kalatik.com/product/',
     'barsamgd': 'https://barsamgd.com/product/',
 }
+
+# =============================================================================
+# MODEL MATCHING CONFIGURATION (Reusable across all suppliers)
+# =============================================================================
+
+# Distinctive tokens that MUST match if present in the source product
+# Missing these in a candidate is a strong signal of wrong product
+DISTINCTIVE_TOKENS = {
+    # Model suffixes (common across brands)
+    'fe', 'se', 'pro', 'max', 'plus', 'mini', 'lite', 'ultra', 'edge',
+    'note', 'fold', 'flip', 'active', 'classic', 'standard',
+
+    # Version suffixes (e.g., A05 vs A05s)
+    's',  # Samsung A05s vs A05
+
+    # Generation markers
+    '2', '3', '4', '5', '6',  # Buds 2, Buds 3, etc.
+
+    # Connectivity variants
+    'wifi', 'cellular', 'lte',
+
+    # Special editions
+    'upgraded',
+
+    # Noise canceling variants (important for earbuds)
+    'nc', 'anc', 'noisecanceling', 'noisecancelling',
+}
+
+# Model number tokens - if these appear in source, candidate MUST have matching number
+# These are extracted as standalone tokens and must match exactly
+MODEL_NUMBER_TOKENS = {
+    # Two-digit model numbers (phones, tablets, watches)
+    '05', '07', '11', '12', '13', '14', '15', '16', '17',  # Samsung A05, A07, iPad 11, iPhone 14-17
+    '50', '51', '52', '53', '54', '55', '56',  # Samsung A50-A56, Realme Note 50
+    '60', '61', '63', '65', '67', '75',  # Realme C61, C63, C65, C67, C75, Note 60
+    '23', '24', '25', '36',  # Samsung S23, S24, S25, A36
+
+    # Watch sizes (mm)
+    '40', '41', '42', '44', '45', '46', '47', '49',
+}
+
+# Model series patterns - brand-specific model extraction patterns
+# Format: (brand, pattern_name, regex_pattern, group_format)
+MODEL_SERIES_PATTERNS = [
+    # Samsung Galaxy Buds
+    ('samsung', 'buds', r'(?:galaxy\s*)?buds\s*(\d+)?\s*(pro|fe|plus|live)?', 'buds{0}{1}'),
+
+    # Samsung Galaxy A series (A05, A05s, A07, A17, A36, A55, A56)
+    ('samsung', 'galaxy_a', r'galaxy\s*a\s*(\d+)\s*(s)?', 'a{0}{1}'),
+
+    # Samsung Galaxy S series (S23, S24, S25 + Ultra/Plus/FE)
+    ('samsung', 'galaxy_s', r'galaxy\s*s\s*(\d+)\s*(ultra|plus|fe)?', 's{0}{1}'),
+
+    # Samsung Galaxy M series
+    ('samsung', 'galaxy_m', r'galaxy\s*m\s*(\d+)', 'm{0}'),
+
+    # Samsung Galaxy Z Fold/Flip
+    ('samsung', 'galaxy_z', r'galaxy\s*z\s*(fold|flip)\s*(\d+)?', 'z{0}{1}'),
+
+    # iPhone (14, 15, 16 + Pro/Max/Plus)
+    ('apple', 'iphone', r'iphone\s*(\d+)\s*(pro\s*max|pro|plus|mini)?', 'iphone{0}{1}'),
+
+    # Apple Watch (Series 9, SE, Ultra)
+    ('apple', 'watch', r'(?:apple\s*)?watch\s*(?:series\s*)?(\d+|se|ultra)\s*(\d+mm)?', 'watch{0}{1}'),
+
+    # AirPods (Pro, Max, 2, 3)
+    ('apple', 'airpods', r'airpods?\s*(pro|max)?\s*(\d+)?', 'airpods{0}{1}'),
+
+    # iPad (Pro, Air, Mini + generation)
+    ('apple', 'ipad', r'ipad\s*(pro|air|mini)?\s*(\d+)?', 'ipad{0}{1}'),
+
+    # Realme C series (C61, C63, C65, C67, C75)
+    ('realme', 'c_series', r'(?:realme\s*)?c\s*(\d+)', 'c{0}'),
+
+    # Realme Note series (Note 50, Note 60)
+    ('realme', 'note', r'(?:realme\s*)?note\s*(\d+)', 'note{0}'),
+
+    # Realme GT series
+    ('realme', 'gt', r'(?:realme\s*)?gt\s*(\d+)?\s*(pro|neo|master)?', 'gt{0}{1}'),
+
+    # Realme number series (Realme 12, Realme 13)
+    ('realme', 'number', r'realme\s*(\d+)\s*(pro|plus)?', 'realme{0}{1}'),
+
+    # Xiaomi numbered series (Xiaomi 14, 14T, 14T Pro)
+    ('xiaomi', 'number', r'xiaomi\s*(\d+)\s*(t)?\s*(pro|ultra)?', 'xiaomi{0}{1}{2}'),
+
+    # Redmi Note series
+    ('xiaomi', 'redmi_note', r'redmi\s*note\s*(\d+)\s*(pro|plus|s)?', 'redminote{0}{1}'),
+
+    # Redmi number series
+    ('xiaomi', 'redmi', r'redmi\s*(\d+)\s*(a|c|pro)?', 'redmi{0}{1}'),
+
+    # POCO series
+    ('xiaomi', 'poco', r'poco\s*([a-z]?\d+|[a-z]+)\s*(pro|plus)?', 'poco{0}{1}'),
+
+    # Honor series
+    ('honor', 'number', r'honor\s*(\d+)\s*(pro|lite)?', 'honor{0}{1}'),
+
+    # Nothing Phone
+    ('nothing', 'phone', r'(?:nothing\s*)?phone\s*\(?(\d+)\)?\s*(a|pro)?', 'phone{0}{1}'),
+
+    # Anker/Soundcore earbuds
+    ('anker', 'soundcore', r'(?:soundcore\s*)?(life|liberty|space|sport)\s*(p\d+|a\d+|q\d+)?\s*(mini|plus|nc)?', '{0}{1}{2}'),
+]
+
+# =============================================================================
+# CATEGORY MATCHING CONFIGURATION
+# =============================================================================
+
+# Category incompatibility matrix - if source is X, candidate cannot be Y
+# Format: source_category -> set of incompatible candidate categories
+CATEGORY_INCOMPATIBLE = {
+    'mobile': {'tablet', 'laptop', 'accessory', 'earbuds'},
+    'tablet': {'mobile', 'laptop', 'earbuds'},
+    'watch': {'mobile', 'tablet', 'laptop', 'earbuds'},
+    'earbuds': {'mobile', 'tablet', 'laptop', 'watch'},
+    'laptop': {'mobile', 'tablet', 'watch', 'earbuds'},
+}
+
+# Keywords that indicate a category in URL/product name
+CATEGORY_KEYWORDS = {
+    'mobile': {'mobile', 'phone', 'smartphone', 'گوشی', 'موبایل'},
+    'tablet': {'tablet', 'tab', 'ipad', 'تبلت', 'آیپد'},
+    'watch': {'watch', 'smartwatch', 'ساعت', 'band', 'بند'},
+    'earbuds': {'buds', 'airpods', 'earbuds', 'earphone', 'headphone', 'handsfree',
+                'هندزفری', 'ایرپاد', 'هدفون', 'ایرفون'},
+    'laptop': {'laptop', 'notebook', 'macbook', 'لپتاپ'},
+    'accessory': {'case', 'cover', 'charger', 'cable', 'glass', 'protector',
+                  'کاور', 'قاب', 'شارژر', 'کابل', 'گلس', 'محافظ'},
+}
+
+# =============================================================================
+# SECOND-HAND / USED PRODUCT FILTERS
+# =============================================================================
+
+# URL/text indicators for used/second-hand products (should be excluded)
+SECONDHAND_INDICATORS = {
+    # English
+    'used', 'secondhand', 'second-hand', 'refurbished', 'renewed',
+    'pre-owned', 'preowned', 'open-box', 'openbox',
+
+    # Persian
+    'کارکرده', 'دست‌دوم', 'دست دوم', 'استوک', 'stock',
+    'کار کرده', 'دسته دوم',
+}
+
+# =============================================================================
+# NETWORK / CONNECTIVITY MATCHING
+# =============================================================================
+
+# Network tokens that must match if present (for tablets/watches especially)
+NETWORK_TOKENS = {
+    'wifi', 'wi-fi', 'cellular', 'lte', '4g', '5g', '3g',
+}
+
+# Network incompatibilities - WiFi-only cannot match Cellular and vice versa
+NETWORK_INCOMPATIBLE = {
+    'wifi': {'cellular', 'lte'},
+    'cellular': {'wifi'},
+    'lte': {'wifi'},
+}
+
+# =============================================================================
+# RAM / STORAGE MATCHING CONFIGURATION
+# =============================================================================
+
+# Valid RAM sizes (GB)
+VALID_RAM_SIZES = {1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32}
+
+# Valid storage sizes (GB)
+VALID_STORAGE_SIZES = {8, 16, 32, 64, 128, 256, 512, 1024, 2048}
+
+# RAM extraction patterns (ordered by priority)
+RAM_PATTERNS = [
+    r'\br(\d+)\b',                    # R8, R12
+    r'ram[_\-\s]*(\d+)\s*g?b?',       # ram-8gb, ram 8, RAM8GB
+    r'(\d+)\s*gb?\s*ram',             # 8gb ram, 8 ram
+    r'رم[_\-\s]*(\d+)',               # Persian RAM
+    r'(\d+)\s*گیگ(?:ابایت)?\s*رم',   # Persian: 8 گیگ رم
+]
+
+# Storage extraction patterns (ordered by priority)
+STORAGE_PATTERNS = [
+    r'(\d+)\s*gb',                    # 256gb, 256 gb
+    r'(\d+)-gb',                      # 256-gb (URL format)
+    r'(\d+)g\b',                      # 256G
+    r'ظرفیت[_\-\s]*(\d+)',            # Persian: ظرفیت 256
+    r'(\d+)\s*گیگابایت',              # Persian: 256 گیگابایت
+    r'(\d+)\s*گیگ(?!\s*رم)',          # Persian: 256 گیگ (not followed by رم)
+]
