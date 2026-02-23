@@ -12,11 +12,11 @@
     },
 
     "farnaa": {
-      "url": "https://farnaa.com/sitemap.xml",
+      "url": "https://farnaa.com/product-sitemap.xml",
       "enabled": true,
       "update_interval_days": 5,
       "product_patterns": ["product/"],
-      "notes": "Medium-sized sitemap"
+      "notes": "Direct product sitemap (not index)"
     },
 
     "digikala": {
@@ -36,10 +36,11 @@
     },
 
     "zitro": {
-      "url": "https://zitro.ir/sitemap.xml",
+      "url": "https://zitro.ir/product-sitemap.xml",
       "enabled": true,
       "update_interval_days": 7,
-      "product_patterns": ["products/"]
+      "product_patterns": ["products/"],
+      "notes": "Direct product sitemap (not index)"
     },
 
     "mobile140": {
