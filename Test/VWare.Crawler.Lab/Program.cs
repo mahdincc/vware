@@ -26,6 +26,7 @@ using Google.Apis.Sheets.v4;
 using Google.Apis.Sheets.v4.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Serilog;
 using VWare.Crawler.Service.Configuration;
 using VWare.Crawler.Service.Domain;
@@ -904,7 +905,8 @@ static async Task<int> RunFixturePipelineAsync(
         new KalamikFixtureParser(kalamikProvider),
         new SnappShopFixtureParser(),
         new GooshiOnlineFixtureParser(),
-        new Mobile140FixtureParser()
+        new Mobile140FixtureParser(),
+        new MoboniazFixtureParser()
     };
 
     var parserRegistry = new ShopParserRegistry(parsers);
@@ -912,11 +914,16 @@ static async Task<int> RunFixturePipelineAsync(
     var executorResolver = new MethodExecutorResolver(new IMethodExecutor[] { executor });
     var throttle = new ShopThrottle(settings.Throttling);
     var shopCrawler = new ShopCrawler(settings, throttle, executorResolver, NullLogger<ShopCrawler>.Instance);
-    var resultSink = new CrawlResultSink(
-        NullCrawlRepository.Instance,
-        new DefaultNormalizer(),
-        NullCrawlerQaExporter.Instance,
-        NullLogger<CrawlResultSink>.Instance);
+            var kpiEvaluator = new VWare.Crawler.Service.Diagnostics.KpiEvaluator(
+                Options.Create(new VWare.Crawler.Service.Configuration.KpiThresholdOptions()),
+                NullLogger<VWare.Crawler.Service.Diagnostics.KpiEvaluator>.Instance);
+
+            var resultSink = new CrawlResultSink(
+                NullCrawlRepository.Instance,
+                new DefaultNormalizer(),
+                NullCrawlerQaExporter.Instance,
+                kpiEvaluator,
+                NullLogger<CrawlResultSink>.Instance);
 
     var plan = new CrawlPlan
     {
@@ -1989,3 +1996,5 @@ internal sealed class GoogleSheetClient
         return response.Values ?? new List<IList<object>>();
     }
 }
+
+// Note: real KpiEvaluator from VWare.Crawler.Service.Diagnostics is used above in test wiring.

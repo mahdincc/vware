@@ -29,11 +29,18 @@ using VWare.Crawler.Service.Core.AI.Indexing;
 using VWare.Crawler.Service.Core.AI.Indexing.FeaturePacks;
 
 var cli = CrawlCliOptions.Parse(args);
+// Validate Google credentials early to fail fast when missing/invalid
+StartupValidations.ValidateGoogleCredentials();
 if (cli.ShowHelp)
 {
     PrintUsage();
     return 0;
 }
+
+// Startup-time validation: ensure Google Sheets credentials are present
+// This runs when the program is loaded (Design-time / dev) and prevents
+// surprising runtime SSL/credentials errors due to missing file.
+// StartupValidations moved to separate file to avoid top-level ordering issues
 
 // Handle health diagnostics mode
 if (cli.Health)
@@ -447,6 +454,7 @@ try
             services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
             services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
             services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
+            services.AddSingleton<IShopPageParser, MoboniazFixtureParser>();
             services.AddSingleton<MethodExecutorResolver>();
             services.AddSingleton<IMethodExecutor, LiveMethodExecutor>();
             services.AddSingleton<IMethodExecutor, FixtureMethodExecutor>();
@@ -2567,6 +2575,7 @@ static async Task<int> RunBuildSupplierIndexAsync(CrawlCliOptions cli)
         services.AddSingleton<IShopPageParser, Mobile140FixtureParser>();
         services.AddSingleton<IShopPageParser, GooshiOnlineFixtureParser>();
         services.AddSingleton<IShopPageParser, SnappShopFixtureParser>();
+        services.AddSingleton<IShopPageParser, MoboniazFixtureParser>();
         // Note: KalamikFixtureParser requires KalamikProvider - skip for now
 
         // Register HttpClient factory

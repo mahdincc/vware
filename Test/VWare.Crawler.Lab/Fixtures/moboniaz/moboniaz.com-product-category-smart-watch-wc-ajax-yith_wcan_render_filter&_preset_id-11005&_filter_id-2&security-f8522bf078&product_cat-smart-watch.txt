@@ -1,0 +1,74 @@
+request :
+
+Method: GET
+URL
+https://moboniaz.com/product-category/smart-watch/?wc-ajax=yith_wcan_render_filter&_preset_id=11005&_filter_id=2&security=f8522bf078&product_cat=smart-watch
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+sbjs_migrations=1418474375998%3D1; sbjs_current_add=fd%3D2026-02-23%2013%3A26%3A06%7C%7C%7Cep%3Dhttps%3A%2F%2Fmoboniaz.com%2F%7C%7C%7Crf%3D%28none%29; sbjs_first_add=fd%3D2026-02-23%2013%3A26%3A06%7C%7C%7Cep%3Dhttps%3A%2F%2Fmoboniaz.com%2F%7C%7C%7Crf%3D%28none%29; sbjs_current=typ%3Dtypein%7C%7C%7Csrc%3D%28direct%29%7C%7C%7Cmdm%3D%28none%29%7C%7C%7Ccmp%3D%28none%29%7C%7C%7Ccnt%3D%28none%29%7C%7C%7Ctrm%3D%28none%29%7C%7C%7Cid%3D%28none%29%7C%7C%7Cplt%3D%28none%29%7C%7C%7Cfmt%3D%28none%29%7C%7C%7Ctct%3D%28none%29; sbjs_first=typ%3Dtypein%7C%7C%7Csrc%3D%28direct%29%7C%7C%7Cmdm%3D%28none%29%7C%7C%7Ccmp%3D%28none%29%7C%7C%7Ccnt%3D%28none%29%7C%7C%7Ctrm%3D%28none%29%7C%7C%7Cid%3D%28none%29%7C%7C%7Cplt%3D%28none%29%7C%7C%7Cfmt%3D%28none%29%7C%7C%7Ctct%3D%28none%29; sbjs_udata=vst%3D1%7C%7C%7Cuip%3D%28none%29%7C%7C%7Cuag%3DMozilla%2F5.0%20%28Windows%20NT%2010.0%3B%20Win64%3B%20x64%29%20AppleWebKit%2F537.36%20%28KHTML%2C%20like%20Gecko%29%20Chrome%2F145.0.0.0%20Safari%2F537.36; _clck=937epl%5E2%5Eg3t%5E0%5E2245; sbjs_session=pgs%3D10%7C%7C%7Ccpg%3Dhttps%3A%2F%2Fmoboniaz.com%2Fproduct-category%2Fsmart-watch%2F; _clsk=novvgj%5E1771855423476%5E9%5E1%5Ee.clarity.ms%2Fcollect
+Host:
+moboniaz.com
+Referer:
+https://moboniaz.com/product-category/smart-watch/
+sec-ch-ua:
+"Not:A-Brand";v="99", "Google Chrome";v="145", "Chromium";v="145"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36
+X-Requested-With:
+XMLHttpRequest
+
+response :
+
+Status: 200 OK
+Headers
+Alt-Svc:
+h3=":60418"; ma=2592000,h3=":60413"; ma=2592000,h3=":60414"; ma=2592000
+Cache-Control:
+no-cache, must-revalidate, max-age=0, no-store, private
+Content-Length:
+7965
+Content-Type:
+application/json; charset=UTF-8
+Date:
+Mon, 23 Feb 2026 13:59:45 GMT
+Expires:
+Wed, 11 Jan 1984 05:00:00 GMT
+Server:
+BitNinja-Waf3
+Server:
+nginx
+Vary:
+Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Robots-Tag:
+noindex
+
+response body :
+
+{
+  "success": true,
+  "data": {
+    "preset_id": 11005,
+    "filter_id": 2,
+    "html": "\n\n<div\n\tclass=\"yith-wcan-filter filter-tax checkbox-design\"\n\tid=\"filter_11005_2\"\n\tdata-filter-type=\"tax\"\n\tdata-filter-id=\"2\"\n\tdata-taxonomy=\"filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a\"\n\tdata-multiple=\"no\"\n\tdata-relation=\"\"\n>\n\t<h4 class=\"filter-title\">\u0627\u0646\u062a\u062e\u0627\u0628 \u0628\u0631\u0646\u062f<\/h4>\n\t<div class=\"filter-content\">\n\t\t\n\t<ul class=\"filter-items filter-checkbox  level-0\">\n\n\t\t\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1935\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1935\" name=\"filter[11005][2]\" value=\"dtno-1\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=dtno-1\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\tDTNO.1\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1938\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1938\" name=\"filter[11005][2]\" value=\"\u0622\u0645\u0627\u0632\u0641\u06cc\u062a\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d8%a2%d9%85%d8%a7%d8%b2%d9%81%db%8c%d8%aa\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0622\u0645\u0627\u0632\u0641\u06cc\u062a\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1939\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1939\" name=\"filter[11005][2]\" value=\"\u0627\u06cc\u0645\u06cc\u06a9\u06cc\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d8%a7%db%8c%d9%85%db%8c%da%a9%db%8c\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0627\u06cc\u0645\u06cc\u06a9\u06cc\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1940\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1940\" name=\"filter[11005][2]\" value=\"\u0627\u06cc\u0645\u06cc\u0644\u0628\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d8%a7%db%8c%d9%85%db%8c%d9%84%d8%a8\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0627\u06cc\u0645\u06cc\u0644\u0628\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1936\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1936\" name=\"filter[11005][2]\" value=\"\u062c\u06cc-\u062a\u0628\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d8%ac%db%8c-%d8%aa%d8%a8\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u062c\u06cc \u062a\u0628\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1949\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1949\" name=\"filter[11005][2]\" value=\"jiekemi\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=jiekemi\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u062c\u06cc\u06a9\u0645\u06cc\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1937\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1937\" name=\"filter[11005][2]\" value=\"\u0634\u06cc\u0627\u0626\u0648\u0645\u06cc\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d8%b4%db%8c%d8%a7%d8%a6%d9%88%d9%85%db%8c\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0634\u06cc\u0627\u0626\u0648\u0645\u06cc\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1942\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1942\" name=\"filter[11005][2]\" value=\"\u06a9\u06cc\u0633\u0644\u06a9\u062a\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%da%a9%db%8c%d8%b3%d9%84%da%a9%d8%aa\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u06a9\u06cc\u0633\u0644\u06a9\u062a\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1943\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1943\" name=\"filter[11005][2]\" value=\"\u06a9\u06cc\u0648-\u0633\u06cc-\u0648\u0627\u06cc\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%da%a9%db%8c%d9%88-%d8%b3%db%8c-%d9%88%d8%a7%db%8c\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u06a9\u06cc\u0648 \u0633\u06cc \u0648\u0627\u06cc\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1944\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1944\" name=\"filter[11005][2]\" value=\"\u06af\u0644\u0648\u0631\u06cc\u0645\u06cc\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%da%af%d9%84%d9%88%d8%b1%db%8c%d9%85%db%8c\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u06af\u0644\u0648\u0631\u06cc\u0645\u06cc\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1947\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1947\" name=\"filter[11005][2]\" value=\"\u0645\u062a\u0641\u0631\u0642\u0647\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d9%85%d8%aa%d9%81%d8%b1%d9%82%d9%87\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0645\u062a\u0641\u0631\u0642\u0647\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1945\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1945\" name=\"filter[11005][2]\" value=\"\u0645\u06cc\u0628\u0631\u0648\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d9%85%db%8c%d8%a8%d8%b1%d9%88\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0645\u06cc\u0628\u0631\u0648\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n<li class=\"filter-item checkbox  level-0\">\n\t<label for=\"filter_11005_2_1946\">\n\t\t<input type=\"checkbox\" id=\"filter_11005_2_1946\" name=\"filter[11005][2]\" value=\"\u0647\u0627\u06cc\u0644\u0648\"  \/>\n\n\t\t<a href=\"https:\/\/moboniaz.com\/product-category\/smart-watch?yith_wcan=1&#038;product_cat=smart-watch&#038;filter_\u0628\u0631\u0646\u062f-\u0633\u0627\u0639\u062a=%d9%87%d8%a7%db%8c%d9%84%d9%88\" rel=\"nofollow\" role=\"button\" class=\"term-label\"  >\n\t\t\t\u0647\u0627\u06cc\u0644\u0648\t\t\t\t\t<\/a>\n\t<\/label>\n\n\t<\/li>\n\n\t\t\n\t<\/ul><!-- .filter-items -->\n\n\t\t\t<\/div>\n<\/div>\n"
+  }
+}

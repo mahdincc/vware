@@ -27,6 +27,7 @@
         TapsiShop = 22,
         NineteenKala = 23,
         Kalatik = 24,
+        Moboniaz = 25,
     }
 
     public enum Delivery : int

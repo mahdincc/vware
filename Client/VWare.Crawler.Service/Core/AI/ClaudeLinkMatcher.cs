@@ -29,7 +29,8 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         [Shop.Digikala] = "https://digikala.com",
         [Shop.NineteenKala] = "https://www.19kala.com",
         [Shop.Zitro] = "https://zitro.ir",
-        [Shop.Kalatik] = "https://kalatik.com"
+        [Shop.Kalatik] = "https://kalatik.com",
+        [Shop.Moboniaz] = "https://moboniaz.com"
     };
 
     private static readonly Dictionary<Shop, string> ShopSearchPatterns = new()
@@ -44,7 +45,8 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
         [Shop.Digikala] = "https://digikala.com/search/?q={0}",
         [Shop.NineteenKala] = "https://www.19kala.com/product/search?search={0}",
         [Shop.Zitro] = "https://zitro.ir/shop?search={0}",
-        [Shop.Kalatik] = "https://kalatik.com/?s={0}&post_type=product"
+        [Shop.Kalatik] = "https://kalatik.com/?s={0}&post_type=product",
+        [Shop.Moboniaz] = "https://moboniaz.com/?s={0}&post_type=product"
     };
 
     /// <summary>
@@ -521,6 +523,8 @@ public sealed class ClaudeLinkMatcher : ILinkMatcher
             Shop.Zitro => new[] { @"href=""(/products/\d+/[^""]+)""" },
             // Kalatik: /product/{id}/{slug}
             Shop.Kalatik => new[] { @"href=""(/product/\d+/[^""]+)""", @"href=""(https://kalatik\.com/product/\d+/[^""]+)""" },
+            // Moboniaz: /product/{slug}
+            Shop.Moboniaz => new[] { @"href=""(/product/[^""]+)""", @"href=""(https://moboniaz\.com/product/[^""]+)""" },
             _ => Array.Empty<string>()
         };
 

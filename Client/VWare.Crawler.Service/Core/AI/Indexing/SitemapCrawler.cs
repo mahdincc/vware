@@ -61,6 +61,13 @@ namespace VWare.Crawler.Service.Core.AI.Indexing
                 SitemapUrls = new[] { "https://lipak.com/sitemap.xml" },
                 ProductUrlPattern = @"lipak\.com/product/",
                 Category = "Mobile"
+            },
+            ["Moboniaz"] = new SitemapConfig
+            {
+                BaseUrl = "https://moboniaz.com",
+                SitemapUrls = new[] { "https://moboniaz.com/sitemap_index.xml" },
+                ProductUrlPattern = @"moboniaz\.com/product/[^/]+/?$",
+                Category = "Mobile"
             }
         };
 

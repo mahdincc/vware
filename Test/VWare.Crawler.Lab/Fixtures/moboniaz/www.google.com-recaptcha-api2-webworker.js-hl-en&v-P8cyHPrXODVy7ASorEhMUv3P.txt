@@ -1,0 +1,79 @@
+request :
+
+Method: GET
+URL
+https://www.google.com/recaptcha/api2/webworker.js?hl=en&v=P8cyHPrXODVy7ASorEhMUv3P
+Headers
+Accept:
+*/*
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Host:
+www.google.com
+Referer:
+https://www.google.com/recaptcha/api2/anchor?ar=1&k=6Lcet2oqAAAAALaMfmlKKIBlXQN_DzccvzD3OcWe&co=aHR0cHM6Ly9tb2Jvbmlhei5jb206NDQz&hl=en&v=P8cyHPrXODVy7ASorEhMUv3P&size=normal&anchor-ms=20000&execute-ms=30000&cb=756hrk120yo6
+Sec-Fetch-Dest:
+worker
+Sec-Fetch-Mode:
+same-origin
+Sec-Fetch-Site:
+same-origin
+Sec-Fetch-Storage-Access:
+active
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36
+X-Browser-Channel:
+stable
+X-Browser-Copyright:
+Copyright 2026 Google LLC. All Rights reserved.
+X-Browser-Validation:
+xxrIX3dZRZi19rZl4YpAY8HN4/I=
+X-Browser-Year:
+2026
+X-Client-Data:
+CMD6ygE=
+
+response :
+
+Status: 200 OK
+Headers
+Alt-Svc:
+h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Cache-Control:
+private, max-age=300
+Content-Encoding:
+gzip
+Content-Type:
+text/javascript; charset=utf-8
+Cross-Origin-Embedder-Policy:
+require-corp
+Cross-Origin-Opener-Policy-Report-Only:
+same-origin; report-to="coop_38fac9d5b82543fc4729580d18ff2d3d"
+Cross-Origin-Resource-Policy:
+same-site
+Date:
+Mon, 23 Feb 2026 14:41:21 GMT
+Expires:
+Mon, 23 Feb 2026 14:41:21 GMT
+Report-To:
+{"group":"recaptcha","max_age":2592000,"endpoints":[{"url":"https://csp.withgoogle.com/csp/report-to/recaptcha"}]}
+Report-To:
+{"group":"coop_38fac9d5b82543fc4729580d18ff2d3d","max_age":2592000,"endpoints":[{"url":"https://csp.withgoogle.com/csp/report-to/38fac9d5b82543fc4729580d18ff2d3d"}]}
+Server:
+ESF
+Transfer-Encoding:
+chunked
+X-Content-Type-Options:
+nosniff
+X-Frame-Options:
+SAMEORIGIN
+X-XSS-Protection:
+0
+
+response body :
+
+importScripts('https://www.gstatic.com/recaptcha/releases/P8cyHPrXODVy7ASorEhMUv3P/recaptcha__en.js');

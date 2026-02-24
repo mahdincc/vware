@@ -1,0 +1,3686 @@
+request :
+
+Method: GET
+URL
+https://moboniaz.com/wp-json/wc/store/v1?_locale=user
+Headers
+Accept:
+application/json, */*;q=0.1
+Accept-Encoding:
+gzip, deflate, br, zstd
+Accept-Language:
+en-US,en;q=0.9
+Connection:
+keep-alive
+Cookie:
+sbjs_migrations=1418474375998%3D1; sbjs_current_add=fd%3D2026-02-23%2013%3A26%3A06%7C%7C%7Cep%3Dhttps%3A%2F%2Fmoboniaz.com%2F%7C%7C%7Crf%3D%28none%29; sbjs_first_add=fd%3D2026-02-23%2013%3A26%3A06%7C%7C%7Cep%3Dhttps%3A%2F%2Fmoboniaz.com%2F%7C%7C%7Crf%3D%28none%29; sbjs_current=typ%3Dtypein%7C%7C%7Csrc%3D%28direct%29%7C%7C%7Cmdm%3D%28none%29%7C%7C%7Ccmp%3D%28none%29%7C%7C%7Ccnt%3D%28none%29%7C%7C%7Ctrm%3D%28none%29%7C%7C%7Cid%3D%28none%29%7C%7C%7Cplt%3D%28none%29%7C%7C%7Cfmt%3D%28none%29%7C%7C%7Ctct%3D%28none%29; sbjs_first=typ%3Dtypein%7C%7C%7Csrc%3D%28direct%29%7C%7C%7Cmdm%3D%28none%29%7C%7C%7Ccmp%3D%28none%29%7C%7C%7Ccnt%3D%28none%29%7C%7C%7Ctrm%3D%28none%29%7C%7C%7Cid%3D%28none%29%7C%7C%7Cplt%3D%28none%29%7C%7C%7Cfmt%3D%28none%29%7C%7C%7Ctct%3D%28none%29; sbjs_udata=vst%3D1%7C%7C%7Cuip%3D%28none%29%7C%7C%7Cuag%3DMozilla%2F5.0%20%28Windows%20NT%2010.0%3B%20Win64%3B%20x64%29%20AppleWebKit%2F537.36%20%28KHTML%2C%20like%20Gecko%29%20Chrome%2F145.0.0.0%20Safari%2F537.36; _clck=937epl%5E2%5Eg3t%5E0%5E2245; sbjs_session=pgs%3D10%7C%7C%7Ccpg%3Dhttps%3A%2F%2Fmoboniaz.com%2Fproduct-category%2Fsmart-watch%2F; _clsk=novvgj%5E1771855423476%5E9%5E1%5Ee.clarity.ms%2Fcollect
+Host:
+moboniaz.com
+Referer:
+https://moboniaz.com/product-category/smart-watch/
+sec-ch-ua:
+"Not:A-Brand";v="99", "Google Chrome";v="145", "Chromium";v="145"
+sec-ch-ua-mobile:
+?0
+sec-ch-ua-platform:
+"Windows"
+Sec-Fetch-Dest:
+empty
+Sec-Fetch-Mode:
+cors
+Sec-Fetch-Site:
+same-origin
+User-Agent:
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36
+X-WP-Nonce:
+bebb51489e
+
+response :
+
+Status: 200 OK
+Headers
+Access-Control-Allow-Credentials:
+true
+Access-Control-Allow-Headers:
+Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type, X-HTTP-Method-Override, Cart-Token, Nonce
+Access-Control-Allow-Methods:
+OPTIONS, GET, POST, PUT, PATCH, DELETE
+Access-Control-Expose-Headers:
+X-WP-Total, X-WP-TotalPages, Link, Cart-Token
+Allow:
+GET
+Alt-Svc:
+h3=":60418"; ma=2592000,h3=":60413"; ma=2592000,h3=":60414"; ma=2592000
+Cache-Control:
+public, max-age=0
+Content-Type:
+application/json; charset=UTF-8
+Date:
+Mon, 23 Feb 2026 13:59:46 GMT
+Expires:
+Mon, 23 Feb 2026 13:59:46 GMT
+Link:
+<https://moboniaz.com/wp-json/>; rel="https://api.w.org/"
+Server:
+BitNinja-Waf3
+Server:
+nginx
+Transfer-Encoding:
+chunked
+Vary:
+Origin,Accept-Encoding
+X-Content-Type-Options:
+nosniff
+X-Robots-Tag:
+noindex
+
+response body :
+
+{
+  "namespace": "wc/store/v1",
+  "routes": {
+    "/wc/store/v1": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "args": {
+            "namespace": {
+              "default": "wc/store/v1",
+              "required": false
+            },
+            "context": {
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/batch": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "args": {
+            "validation": {
+              "type": "string",
+              "enum": [
+                "require-all-validate",
+                "normal"
+              ],
+              "default": "normal",
+              "required": false
+            },
+            "requests": {
+              "type": "array",
+              "maxItems": 25,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "POST",
+                      "PUT",
+                      "PATCH",
+                      "DELETE"
+                    ],
+                    "default": "POST"
+                  },
+                  "path": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "body": {
+                    "type": "object",
+                    "properties": [],
+                    "additionalProperties": true
+                  },
+                  "headers": {
+                    "type": "object",
+                    "properties": [],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "array"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "required": true
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/batch"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/add-item": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "id": {
+              "description": "شناسه محصول یا متغیر آیتم سبد خرید.",
+              "type": "integer",
+              "required": false
+            },
+            "quantity": {
+              "description": "Quantity of this item to add to the cart.",
+              "type": "number",
+              "required": false
+            },
+            "variation": {
+              "description": "ویژگی‌های انتخاب شده (برای متغیرها)",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "attribute": {
+                    "description": "نام ویژگی متغیر.",
+                    "type": "string",
+                    "context": [
+                      "view",
+                      "edit"
+                    ]
+                  },
+                  "value": {
+                    "description": "مقدار ویژگی متغیر.",
+                    "type": "string",
+                    "context": [
+                      "view",
+                      "edit"
+                    ]
+                  }
+                }
+              },
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/add-item"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/apply-coupon": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "code": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/apply-coupon"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/coupons": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "code": {
+              "description": "شناسه یکتای کد تخفیف.",
+              "type": "string",
+              "required": false
+            },
+            "discount_type": {
+              "description": "نوع تخفیف کوپن (به عنوان مثال درصد یا مبلغ ثابت)",
+              "type": "string",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "DELETE"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": []
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/coupons"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/coupons/(?P<code>[\\w-]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET",
+        "DELETE"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "code": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "DELETE"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "code": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/cart/extensions": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "namespace": {
+              "description": "نام افزونه - این برای اطمینان از هدایت صحیح داده‌ها در درخواست استفاده خواهد شد.",
+              "type": "string",
+              "required": false
+            },
+            "data": {
+              "description": "Additional data to pass to the extension",
+              "type": "object",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/extensions"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/items": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "extensions": {
+              "type": "object",
+              "properties": [],
+              "default": [],
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "DELETE"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": []
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/items"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/items/(?P<key>[\\w-]{32})": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "key": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "POST",
+            "PUT",
+            "PATCH"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "key": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            },
+            "extensions": {
+              "type": "object",
+              "properties": [],
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "DELETE"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "key": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/cart/remove-coupon": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "code": {
+              "description": "شناسه منحصر به فرد برای مورد موجود در سبد خرید.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/remove-coupon"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/remove-item": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "key": {
+              "description": "شناسه (کلید) منحصر به فرد برای کالای خرید.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/remove-item"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/select-shipping-rate": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "package_id": {
+              "description": "The ID of the package being shipped. Leave blank to apply to all packages.",
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ],
+              "required": false
+            },
+            "rate_id": {
+              "description": "شناسه نرخ انتخاب شده برای بسته.",
+              "type": "string",
+              "required": true
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/select-shipping-rate"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/update-item": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "key": {
+              "description": "شناسه (کلید) منحصر به فرد برای بروزرسانی کالای سبد خرید.",
+              "type": "string",
+              "required": false
+            },
+            "quantity": {
+              "description": "مقدار جدیدی از کالای موجود در سبد خرید.",
+              "type": "number",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/update-item"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/cart/update-customer": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "billing_address": {
+              "description": "آدرس صورت حساب.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "email": {
+                  "description": "ایمیل",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            },
+            "shipping_address": {
+              "description": "آدرس حمل و نقل.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/cart/update-customer"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/checkout": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET",
+        "POST",
+        "POST",
+        "PUT",
+        "PATCH"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "payment_data": {
+              "description": "داده هایی که هنگام پردازش پرداخت به روش پرداخت منتقل می شوند.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "boolean"
+                    ]
+                  }
+                }
+              },
+              "required": false
+            },
+            "customer_password": {
+              "description": "Customer password for new accounts, if applicable.",
+              "type": "string",
+              "required": false
+            },
+            "customer_note": {
+              "description": "یادداشت توسط مشتری در هنگام پرداخت به سفارش اضافه شده است.",
+              "type": "string",
+              "required": false
+            },
+            "billing_address": {
+              "description": "آدرس صورت حساب.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "email": {
+                  "description": "ایمیل",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "shipping_address": {
+              "description": "آدرس حمل و نقل.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            },
+            "payment_method": {
+              "description": "شناسه روش پرداختی که برای پردازش پرداخت استفاده می شود.",
+              "type": "string",
+              "enum": [
+                "",
+                "WC_Gateway_TorobPay",
+                "tara360",
+                "WC_ZarinPlus",
+                "WCDigiPay",
+                "WC_ZPal",
+                "wc_zibal",
+                "bacs",
+                "cheque",
+                "cod"
+              ],
+              "required": false
+            },
+            "create_account": {
+              "description": "امکان ایجاد یک حساب کاربری جدید بعنوان بخشی از روند سفارش.",
+              "type": "boolean",
+              "required": false
+            },
+            "additional_fields": {
+              "description": "Additional fields to be persisted on the order.",
+              "type": "object",
+              "properties": [],
+              "required": false
+            },
+            "extensions": {
+              "type": "object",
+              "properties": {
+                "woocommerce/order-attribution": {
+                  "description": "داده های پسوند ثبت شده توسط woocommerce/order-attribution",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "properties": {
+                    "source_type": {
+                      "description": "Order attribution field: source_type",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "referrer": {
+                      "description": "Order attribution field: referrer",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_campaign": {
+                      "description": "Order attribution field: utm_campaign",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source": {
+                      "description": "Order attribution field: utm_source",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_medium": {
+                      "description": "Order attribution field: utm_medium",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_content": {
+                      "description": "Order attribution field: utm_content",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_id": {
+                      "description": "Order attribution field: utm_id",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_term": {
+                      "description": "Order attribution field: utm_term",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source_platform": {
+                      "description": "Order attribution field: utm_source_platform",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_creative_format": {
+                      "description": "Order attribution field: utm_creative_format",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_marketing_tactic": {
+                      "description": "Order attribution field: utm_marketing_tactic",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_entry": {
+                      "description": "Order attribution field: session_entry",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_start_time": {
+                      "description": "Order attribution field: session_start_time",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_pages": {
+                      "description": "Order attribution field: session_pages",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_count": {
+                      "description": "Order attribution field: session_count",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "user_agent": {
+                      "description": "Order attribution field: user_agent",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    }
+                  }
+                }
+              },
+              "default": {
+                "woocommerce/order-attribution": []
+              },
+              "required": false
+            }
+          }
+        },
+        {
+          "methods": [
+            "POST",
+            "PUT",
+            "PATCH"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "additional_fields": {
+              "description": "Additional fields to be persisted on the order.",
+              "type": "object",
+              "properties": [],
+              "required": false
+            },
+            "payment_method": {
+              "description": "شناسه روش پرداختی که برای پردازش پرداخت استفاده می شود.",
+              "type": "string",
+              "enum": [
+                "",
+                "WC_Gateway_TorobPay",
+                "tara360",
+                "WC_ZarinPlus",
+                "WCDigiPay",
+                "WC_ZPal",
+                "wc_zibal",
+                "bacs",
+                "cheque",
+                "cod"
+              ],
+              "required": false
+            },
+            "order_notes": {
+              "description": "Order notes.",
+              "type": "string",
+              "required": false
+            },
+            "customer_note": {
+              "description": "یادداشت توسط مشتری در هنگام پرداخت به سفارش اضافه شده است.",
+              "type": "string",
+              "required": false
+            },
+            "billing_address": {
+              "description": "آدرس صورت حساب.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "email": {
+                  "description": "ایمیل",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            },
+            "shipping_address": {
+              "description": "آدرس حمل و نقل.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            },
+            "create_account": {
+              "description": "امکان ایجاد یک حساب کاربری جدید بعنوان بخشی از روند سفارش.",
+              "type": "boolean",
+              "required": false
+            },
+            "extensions": {
+              "type": "object",
+              "properties": {
+                "woocommerce/order-attribution": {
+                  "description": "داده های پسوند ثبت شده توسط woocommerce/order-attribution",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "properties": {
+                    "source_type": {
+                      "description": "Order attribution field: source_type",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "referrer": {
+                      "description": "Order attribution field: referrer",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_campaign": {
+                      "description": "Order attribution field: utm_campaign",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source": {
+                      "description": "Order attribution field: utm_source",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_medium": {
+                      "description": "Order attribution field: utm_medium",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_content": {
+                      "description": "Order attribution field: utm_content",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_id": {
+                      "description": "Order attribution field: utm_id",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_term": {
+                      "description": "Order attribution field: utm_term",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source_platform": {
+                      "description": "Order attribution field: utm_source_platform",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_creative_format": {
+                      "description": "Order attribution field: utm_creative_format",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_marketing_tactic": {
+                      "description": "Order attribution field: utm_marketing_tactic",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_entry": {
+                      "description": "Order attribution field: session_entry",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_start_time": {
+                      "description": "Order attribution field: session_start_time",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_pages": {
+                      "description": "Order attribution field: session_pages",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_count": {
+                      "description": "Order attribution field: session_count",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "user_agent": {
+                      "description": "Order attribution field: user_agent",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    }
+                  }
+                }
+              },
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/checkout"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/checkout/(?P<id>[\\d]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "POST"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "POST"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "payment_data": {
+              "description": "داده هایی که هنگام پردازش پرداخت به روش پرداخت منتقل می شوند.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "boolean"
+                    ]
+                  }
+                }
+              },
+              "required": false
+            },
+            "customer_note": {
+              "description": "یادداشت توسط مشتری در هنگام پرداخت به سفارش اضافه شده است.",
+              "type": "string",
+              "required": false
+            },
+            "billing_address": {
+              "description": "آدرس صورت حساب.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "email": {
+                  "description": "ایمیل",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "shipping_address": {
+              "description": "آدرس حمل و نقل.",
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "description": "نام",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "last_name": {
+                  "description": "نام خانوادگی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "company": {
+                  "description": "شرکت",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_1": {
+                  "description": "آدرس",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "address_2": {
+                  "description": "آپارتمان، مجتمع، واحد و... (اختیاری)",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "city": {
+                  "description": "شهر",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "state": {
+                  "description": "کد یا نام استان.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "postcode": {
+                  "description": "کد پستی",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "country": {
+                  "description": "کد کشور / منطقه با فرمت ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                },
+                "phone": {
+                  "description": "تلفن",
+                  "type": "string",
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "required": true
+                }
+              },
+              "required": false
+            },
+            "payment_method": {
+              "description": "شناسه روش پرداختی که برای پردازش پرداخت استفاده می شود.",
+              "type": "string",
+              "enum": [
+                "",
+                "WC_Gateway_TorobPay",
+                "tara360",
+                "WC_ZarinPlus",
+                "WCDigiPay",
+                "WC_ZPal",
+                "wc_zibal",
+                "bacs",
+                "cheque",
+                "cod"
+              ],
+              "required": false
+            },
+            "additional_fields": {
+              "description": "Additional fields to be persisted on the order.",
+              "type": "object",
+              "properties": [],
+              "required": false
+            },
+            "extensions": {
+              "type": "object",
+              "properties": {
+                "woocommerce/order-attribution": {
+                  "description": "داده های پسوند ثبت شده توسط woocommerce/order-attribution",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "context": [
+                    "view",
+                    "edit"
+                  ],
+                  "properties": {
+                    "source_type": {
+                      "description": "Order attribution field: source_type",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "referrer": {
+                      "description": "Order attribution field: referrer",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_campaign": {
+                      "description": "Order attribution field: utm_campaign",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source": {
+                      "description": "Order attribution field: utm_source",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_medium": {
+                      "description": "Order attribution field: utm_medium",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_content": {
+                      "description": "Order attribution field: utm_content",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_id": {
+                      "description": "Order attribution field: utm_id",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_term": {
+                      "description": "Order attribution field: utm_term",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_source_platform": {
+                      "description": "Order attribution field: utm_source_platform",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_creative_format": {
+                      "description": "Order attribution field: utm_creative_format",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "utm_marketing_tactic": {
+                      "description": "Order attribution field: utm_marketing_tactic",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_entry": {
+                      "description": "Order attribution field: session_entry",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_start_time": {
+                      "description": "Order attribution field: session_start_time",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_pages": {
+                      "description": "Order attribution field: session_pages",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "session_count": {
+                      "description": "Order attribution field: session_count",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    },
+                    "user_agent": {
+                      "description": "Order attribution field: user_agent",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "context": []
+                    }
+                  }
+                }
+              },
+              "default": {
+                "woocommerce/order-attribution": []
+              },
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/order/(?P<id>[\\d]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/attributes": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/attributes"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/attributes/(?P<id>[\\d]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "id": {
+              "description": "شناسه یکتا برای منبع .",
+              "type": "integer",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/attributes/(?P<attribute_id>[\\d]+)/terms": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "attribute_id": {
+              "description": "شناسه منحصر به فرد برای این ویژگی.",
+              "type": "integer",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "order": {
+              "description": "مرتب سازی صعودی یا نزولی.",
+              "type": "string",
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "ترتیب براساس شرایط ویژگی.",
+              "type": "string",
+              "default": "name",
+              "enum": [
+                "name",
+                "slug",
+                "count",
+                "menu_order",
+                "name_num",
+                "id"
+              ],
+              "required": false
+            },
+            "hide_empty": {
+              "description": "در صورت صحت ، شرایط خالی بازگردانده نمی شوند.",
+              "type": "boolean",
+              "default": true,
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/categories": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "embed",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "order": {
+              "description": "مرتب سازی صعودی یا نزولی.",
+              "type": "string",
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "ترتیب براساس شرایط ویژگی.",
+              "type": "string",
+              "default": "name",
+              "enum": [
+                "name",
+                "slug",
+                "count"
+              ],
+              "required": false
+            },
+            "hide_empty": {
+              "description": "در صورت صحت ، شرایط خالی بازگردانده نمی شوند.",
+              "type": "boolean",
+              "default": true,
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/categories"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/categories/(?P<id>[\\d]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "id": {
+              "description": "شناسه یکتا برای منبع .",
+              "type": "integer",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "embed",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/brands": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "embed",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "order": {
+              "description": "مرتب سازی صعودی یا نزولی.",
+              "type": "string",
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "ترتیب براساس شرایط ویژگی.",
+              "type": "string",
+              "default": "name",
+              "enum": [
+                "name",
+                "slug",
+                "count"
+              ],
+              "required": false
+            },
+            "hide_empty": {
+              "description": "در صورت صحت ، شرایط خالی بازگردانده نمی شوند.",
+              "type": "boolean",
+              "default": true,
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/brands"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/brands/(?P<identifier>[\\w-]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "identifier": {
+              "description": "شناسه یکتا برای منبع .",
+              "type": "string",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "embed",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/collection-data": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "default": 10,
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "slug": {
+              "description": "Limit result set to products with specific slug(s). Use commas to separate.",
+              "type": "string",
+              "required": false
+            },
+            "after": {
+              "description": "پاسخ به منابع ایجاد شده پس از تاریخ سازگار با ISO8601 را محدود کنید.",
+              "type": "string",
+              "format": "date-time",
+              "required": false
+            },
+            "before": {
+              "description": "پاسخ به منابع ایجاد شده قبل از تاریخ سازگار ISO8601 را محدود کنید.",
+              "type": "string",
+              "format": "date-time",
+              "required": false
+            },
+            "date_column": {
+              "description": "هنگام محدود کردن پاسخ با استفاده از بعد / قبل ، کدام ستون تاریخ را در برابر مقایسه کنید.",
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "date_gmt",
+                "modified",
+                "modified_gmt"
+              ],
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "offset": {
+              "description": "افست در نتیجه تعیین شده توسط یک شماره خاص از اقلام است.",
+              "type": "integer",
+              "required": false
+            },
+            "order": {
+              "description": "ترتیب چیدمان ویژگی سفارش به صورت نزولی یا صعودی.",
+              "type": "string",
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "مرتب سازی مجموعه به وسیله ویژگی شی.",
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "modified",
+                "id",
+                "include",
+                "title",
+                "slug",
+                "price",
+                "popularity",
+                "rating",
+                "menu_order",
+                "comment_count"
+              ],
+              "required": false
+            },
+            "parent": {
+              "description": "مجموعه نتیجه محدود به شناسه‌های والد خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "parent_exclude": {
+              "description": "مجموعه نتیجه محدود به همه موارد بجز شناسه والد خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "type": {
+              "description": "تنظیم محدودیت نتیجه به محصولات به همراه یک نوع اختصاص داده شده خاص.",
+              "type": "string",
+              "enum": [
+                "simple",
+                "grouped",
+                "external",
+                "variable",
+                "variation"
+              ],
+              "required": false
+            },
+            "sku": {
+              "description": "نتیجه محدود شده به محصولات با SKU(s) تعریف شده. برای جداسازی از کاما استفاده کنید.",
+              "type": "string",
+              "required": false
+            },
+            "featured": {
+              "description": "تنظیم محدودیت نتیجه به محصولات ویژه.",
+              "type": "boolean",
+              "required": false
+            },
+            "category": {
+              "description": "Limit result set to products assigned a set of category IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "category_operator": {
+              "description": "اپراتور برای مقایسه شرایط دسته بندی محصولات.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "brand": {
+              "description": "Limit result set to products assigned a set of brand IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "brand_operator": {
+              "description": "Operator to compare product brand terms.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "tag": {
+              "description": "Limit result set to products assigned a set of tag IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "tag_operator": {
+              "description": "عملگر برای مقایسه برچسب‌های محصول.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "on_sale": {
+              "description": "تنظیم محدودیت نتیجه به محصولات در حراجی.",
+              "type": "boolean",
+              "required": false
+            },
+            "min_price": {
+              "description": "نتیجه محدود برای محصولات براساس حداقل قیمت تعیین می شود که با استفاده از کوچکترین واحد ارز ارائه می شود.",
+              "type": "string",
+              "required": false
+            },
+            "max_price": {
+              "description": "نتیجه محدود برای محصولات براساس حداکثر قیمت ارائه می شود که با استفاده از کوچکترین واحد ارز ارائه می شود.",
+              "type": "string",
+              "required": false
+            },
+            "stock_status": {
+              "description": "مجموعه نتیجه محدود به محصولات با وضعیت موجودی.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "instock",
+                  "outofstock",
+                  "onbackorder"
+                ],
+                "sanitize_callback": "sanitize_text_field",
+                "validate_callback": "rest_validate_request_arg"
+              },
+              "default": [],
+              "required": false
+            },
+            "attributes": {
+              "description": "نتیجه محدود به محصولات دارای ویژگی‌های جهانی انتخاب شده محدود شود.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "attribute": {
+                    "description": "نام طبقه‌بندی ویژگی.",
+                    "type": "string",
+                    "sanitize_callback": "wc_sanitize_taxonomy_name"
+                  },
+                  "term_id": {
+                    "description": "لیست شناسه های شرایط متغیر.",
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "sanitize_callback": "wp_parse_id_list"
+                  },
+                  "slug": {
+                    "description": "لیست شناسه (های) ویژگی. اگر شناسه ای ارائه شده باشد ، این مورد نادیده گرفته نمی شود.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "sanitize_callback": "wp_parse_slug_list"
+                  },
+                  "operator": {
+                    "description": "اپراتور برای مقایسه شرایط ویژگی محصول.",
+                    "type": "string",
+                    "enum": [
+                      "in",
+                      "not_in",
+                      "and"
+                    ]
+                  }
+                }
+              },
+              "default": [],
+              "required": false
+            },
+            "attribute_relation": {
+              "description": "رابطه منطقی بین صفات هنگام فیلتر کردن چندین در یک بار.",
+              "type": "string",
+              "enum": [
+                "in",
+                "and"
+              ],
+              "default": "and",
+              "required": false
+            },
+            "catalog_visibility": {
+              "description": "تعیین می کند که محصولات فهرست پنهان یا قابل مشاهده نشان داده شده اند یا خیر.",
+              "type": "string",
+              "enum": [
+                "any",
+                "visible",
+                "catalog",
+                "search",
+                "hidden"
+              ],
+              "required": false
+            },
+            "rating": {
+              "description": "نتیجه محدود به محصولات با میانگین متوسط مشخص تنظیم شود.",
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "default": [],
+              "required": false
+            },
+            "calculate_price_range": {
+              "description": "در صورت صحت ، حداقل و حداکثر قیمت محصول را برای مجموعه محاسبه کنید.",
+              "type": "boolean",
+              "default": false,
+              "required": false
+            },
+            "calculate_stock_status_counts": {
+              "description": "If true, calculates stock counts for products in the collection.",
+              "type": "boolean",
+              "default": false,
+              "required": false
+            },
+            "calculate_attribute_counts": {
+              "description": "در صورت درخواست ، تعداد اصطلاحات صفت را برای محصولات موجود در مجموعه محاسبه کنید.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "taxonomy": {
+                    "description": "نام طبقه‌بندی.",
+                    "type": "string",
+                    "context": [
+                      "view",
+                      "edit"
+                    ],
+                    "readonly": true
+                  },
+                  "query_type": {
+                    "description": "Filter condition\t being performed which may affect counts. Valid values include \"and\" and \"or\".",
+                    "type": "string",
+                    "enum": [
+                      "and",
+                      "or"
+                    ],
+                    "context": [
+                      "view",
+                      "edit"
+                    ],
+                    "readonly": true
+                  }
+                }
+              },
+              "default": [],
+              "required": false
+            },
+            "calculate_rating_counts": {
+              "description": "در صورت صحت ، شمارش امتیاز برای محصولات موجود در مجموعه را محاسبه می کند.",
+              "type": "boolean",
+              "default": false,
+              "required": false
+            },
+            "calculate_taxonomy_counts": {
+              "description": "If requested, calculates taxonomy term counts for products in the collection.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "نام طبقه‌بندی."
+              },
+              "default": [],
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/collection-data"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/reviews": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "default": 10,
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "offset": {
+              "description": "افست در نتیجه تعیین شده توسط یک شماره خاص از اقلام است.",
+              "type": "integer",
+              "required": false
+            },
+            "order": {
+              "description": "ترتیب چیدمان ویژگی سفارش به صورت نزولی یا صعودی.",
+              "type": "string",
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "مرتب سازی مجموعه به وسیله ویژگی شی.",
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "date_gmt",
+                "id",
+                "rating",
+                "product"
+              ],
+              "required": false
+            },
+            "category_id": {
+              "description": "تنظیم نتیجه برای بررسی از شناسه های دسته خاص.",
+              "type": "string",
+              "required": false
+            },
+            "product_id": {
+              "description": "تنظیم نتیجه برای بررسی از شناسه محصول خاص.",
+              "type": "string",
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/reviews"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/tags": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "order": {
+              "description": "مرتب سازی صعودی یا نزولی.",
+              "type": "string",
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "ترتیب براساس شرایط ویژگی.",
+              "type": "string",
+              "default": "name",
+              "enum": [
+                "name",
+                "slug",
+                "count"
+              ],
+              "required": false
+            },
+            "hide_empty": {
+              "description": "در صورت صحت ، شرایط خالی بازگردانده نمی شوند.",
+              "type": "boolean",
+              "default": true,
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products/tags"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            },
+            "page": {
+              "description": "صفحه جاری از مجموعه.",
+              "type": "integer",
+              "default": 1,
+              "minimum": 1,
+              "required": false
+            },
+            "per_page": {
+              "description": "حداکثر تعداد مواردی که در نتیجه تنظیم می شود برگردانده شود در صورت خالی ماندن به طور پیش فرض بدون محدودیت است.",
+              "type": "integer",
+              "default": 10,
+              "minimum": 0,
+              "maximum": 100,
+              "required": false
+            },
+            "search": {
+              "description": "محدود کردن نتایج به آن یک رشته تطبیق شده.",
+              "type": "string",
+              "required": false
+            },
+            "slug": {
+              "description": "Limit result set to products with specific slug(s). Use commas to separate.",
+              "type": "string",
+              "required": false
+            },
+            "after": {
+              "description": "پاسخ به منابع ایجاد شده پس از تاریخ سازگار با ISO8601 را محدود کنید.",
+              "type": "string",
+              "format": "date-time",
+              "required": false
+            },
+            "before": {
+              "description": "پاسخ به منابع ایجاد شده قبل از تاریخ سازگار ISO8601 را محدود کنید.",
+              "type": "string",
+              "format": "date-time",
+              "required": false
+            },
+            "date_column": {
+              "description": "هنگام محدود کردن پاسخ با استفاده از بعد / قبل ، کدام ستون تاریخ را در برابر مقایسه کنید.",
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "date_gmt",
+                "modified",
+                "modified_gmt"
+              ],
+              "required": false
+            },
+            "exclude": {
+              "description": "تنظیم تضمین نتایج به استثنای شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "include": {
+              "description": "محدود کردن نتایج به شناسه‌های خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "offset": {
+              "description": "افست در نتیجه تعیین شده توسط یک شماره خاص از اقلام است.",
+              "type": "integer",
+              "required": false
+            },
+            "order": {
+              "description": "ترتیب چیدمان ویژگی سفارش به صورت نزولی یا صعودی.",
+              "type": "string",
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "required": false
+            },
+            "orderby": {
+              "description": "مرتب سازی مجموعه به وسیله ویژگی شی.",
+              "type": "string",
+              "default": "date",
+              "enum": [
+                "date",
+                "modified",
+                "id",
+                "include",
+                "title",
+                "slug",
+                "price",
+                "popularity",
+                "rating",
+                "menu_order",
+                "comment_count"
+              ],
+              "required": false
+            },
+            "parent": {
+              "description": "مجموعه نتیجه محدود به شناسه‌های والد خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "parent_exclude": {
+              "description": "مجموعه نتیجه محدود به همه موارد بجز شناسه والد خاص.",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "default": [],
+              "required": false
+            },
+            "type": {
+              "description": "تنظیم محدودیت نتیجه به محصولات به همراه یک نوع اختصاص داده شده خاص.",
+              "type": "string",
+              "enum": [
+                "simple",
+                "grouped",
+                "external",
+                "variable",
+                "variation"
+              ],
+              "required": false
+            },
+            "sku": {
+              "description": "نتیجه محدود شده به محصولات با SKU(s) تعریف شده. برای جداسازی از کاما استفاده کنید.",
+              "type": "string",
+              "required": false
+            },
+            "featured": {
+              "description": "تنظیم محدودیت نتیجه به محصولات ویژه.",
+              "type": "boolean",
+              "required": false
+            },
+            "category": {
+              "description": "Limit result set to products assigned a set of category IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "category_operator": {
+              "description": "اپراتور برای مقایسه شرایط دسته بندی محصولات.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "brand": {
+              "description": "Limit result set to products assigned a set of brand IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "brand_operator": {
+              "description": "Operator to compare product brand terms.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "tag": {
+              "description": "Limit result set to products assigned a set of tag IDs or slugs, separated by commas.",
+              "type": "string",
+              "required": false
+            },
+            "tag_operator": {
+              "description": "عملگر برای مقایسه برچسب‌های محصول.",
+              "type": "string",
+              "enum": [
+                "in",
+                "not_in",
+                "and"
+              ],
+              "default": "in",
+              "required": false
+            },
+            "on_sale": {
+              "description": "تنظیم محدودیت نتیجه به محصولات در حراجی.",
+              "type": "boolean",
+              "required": false
+            },
+            "min_price": {
+              "description": "نتیجه محدود برای محصولات براساس حداقل قیمت تعیین می شود که با استفاده از کوچکترین واحد ارز ارائه می شود.",
+              "type": "string",
+              "required": false
+            },
+            "max_price": {
+              "description": "نتیجه محدود برای محصولات براساس حداکثر قیمت ارائه می شود که با استفاده از کوچکترین واحد ارز ارائه می شود.",
+              "type": "string",
+              "required": false
+            },
+            "stock_status": {
+              "description": "مجموعه نتیجه محدود به محصولات با وضعیت موجودی.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "instock",
+                  "outofstock",
+                  "onbackorder"
+                ],
+                "sanitize_callback": "sanitize_text_field",
+                "validate_callback": "rest_validate_request_arg"
+              },
+              "default": [],
+              "required": false
+            },
+            "attributes": {
+              "description": "نتیجه محدود به محصولات دارای ویژگی‌های جهانی انتخاب شده محدود شود.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "attribute": {
+                    "description": "نام طبقه‌بندی ویژگی.",
+                    "type": "string",
+                    "sanitize_callback": "wc_sanitize_taxonomy_name"
+                  },
+                  "term_id": {
+                    "description": "لیست شناسه های شرایط متغیر.",
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "sanitize_callback": "wp_parse_id_list"
+                  },
+                  "slug": {
+                    "description": "لیست شناسه (های) ویژگی. اگر شناسه ای ارائه شده باشد ، این مورد نادیده گرفته نمی شود.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "sanitize_callback": "wp_parse_slug_list"
+                  },
+                  "operator": {
+                    "description": "اپراتور برای مقایسه شرایط ویژگی محصول.",
+                    "type": "string",
+                    "enum": [
+                      "in",
+                      "not_in",
+                      "and"
+                    ]
+                  }
+                }
+              },
+              "default": [],
+              "required": false
+            },
+            "attribute_relation": {
+              "description": "رابطه منطقی بین صفات هنگام فیلتر کردن چندین در یک بار.",
+              "type": "string",
+              "enum": [
+                "in",
+                "and"
+              ],
+              "default": "and",
+              "required": false
+            },
+            "catalog_visibility": {
+              "description": "تعیین می کند که محصولات فهرست پنهان یا قابل مشاهده نشان داده شده اند یا خیر.",
+              "type": "string",
+              "enum": [
+                "any",
+                "visible",
+                "catalog",
+                "search",
+                "hidden"
+              ],
+              "required": false
+            },
+            "rating": {
+              "description": "نتیجه محدود به محصولات با میانگین متوسط مشخص تنظیم شود.",
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              },
+              "default": [],
+              "required": false
+            }
+          }
+        }
+      ],
+      "_links": {
+        "self": [
+          {
+            "href": "https://moboniaz.com/wp-json/wc/store/v1/products"
+          }
+        ]
+      }
+    },
+    "/wc/store/v1/products/(?P<id>[\\d]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "id": {
+              "description": "شناسه یکتا برای منبع .",
+              "type": "integer",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    },
+    "/wc/store/v1/products/(?P<slug>[\\S]+)": {
+      "namespace": "wc/store/v1",
+      "methods": [
+        "GET"
+      ],
+      "endpoints": [
+        {
+          "methods": [
+            "GET"
+          ],
+          "allow_batch": {
+            "v1": true
+          },
+          "args": {
+            "slug": {
+              "description": "نامک منبع.",
+              "type": "string",
+              "required": false
+            },
+            "context": {
+              "description": "حوزه مورد نظر که درخواست داده شده است ; در زمینه پاسخ مشخص شده است.",
+              "type": "string",
+              "enum": [
+                "view",
+                "edit"
+              ],
+              "default": "view",
+              "required": false
+            }
+          }
+        }
+      ]
+    }
+  },
+  "_links": {
+    "up": [
+      {
+        "href": "https://moboniaz.com/wp-json/"
+      }
+    ]
+  }
+}
