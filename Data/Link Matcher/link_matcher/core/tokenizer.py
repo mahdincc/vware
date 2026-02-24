@@ -33,6 +33,8 @@ from ..utils.constants import (
     STORAGE_PATTERNS,
     VALID_RAM_SIZES,
     VALID_STORAGE_SIZES,
+    ACCESSORY_INDICATORS,
+    MAIN_PRODUCT_INDICATORS,
 )
 from ..utils.persian import normalize_persian, is_persian
 
@@ -51,6 +53,7 @@ class TokenResult:
     detected_category: Optional[str] = None  # Category detected from text
     is_persian: bool = False
     is_secondhand: bool = False  # True if appears to be used/refurbished
+    is_accessory: bool = False  # True if product is an accessory (case, glass, etc.)
     distinctive_tokens: Set[str] = None  # Tokens that must match (pro, fe, etc.)
     network_type: Optional[str] = None  # wifi, cellular, 5g, etc.
 
@@ -156,6 +159,9 @@ class Tokenizer:
 
         # Check for second-hand indicators
         result.is_secondhand = self._check_secondhand(text_lower)
+
+        # Check for accessory indicators (case, glass, cover, etc.)
+        result.is_accessory = self._check_accessory(text_lower)
 
         # Extract tokens
         result.tokens = self._extract_tokens(text_lower)
@@ -488,6 +494,41 @@ class Tokenizer:
             if indicator in text_lower:
                 return True
         return False
+
+    def _check_accessory(self, text: str) -> bool:
+        """
+        Check if text indicates an accessory product (case, glass, charger, etc.).
+
+        Returns True if product appears to be an accessory rather than
+        the main product (phone, tablet, watch, etc.).
+        """
+        text_lower = text.lower()
+
+        # Check for accessory indicators
+        has_accessory_indicator = False
+        for indicator in ACCESSORY_INDICATORS:
+            if indicator in text_lower:
+                has_accessory_indicator = True
+                break
+
+        if not has_accessory_indicator:
+            return False
+
+        # If has accessory indicator AND main product indicator,
+        # it might be "iPhone 15 case" - the case is an accessory
+        # But "iPhone 15 with case" might be a phone bundle
+        # So we check if accessory keyword appears in a prominent position
+
+        # Strong accessory indicators that override main product indicators
+        strong_accessory = {'گلس', 'محافظ', 'قاب', 'کاور', 'glass', 'case', 'cover',
+                          'protector', 'tempered', 'charger', 'شارژر', 'cable', 'کابل'}
+
+        for indicator in strong_accessory:
+            if indicator in text_lower:
+                # Found strong accessory indicator - this is an accessory
+                return True
+
+        return has_accessory_indicator
 
     def _extract_distinctive_tokens(self, text: str) -> Set[str]:
         """Extract tokens that must match (pro, fe, plus, etc.)."""

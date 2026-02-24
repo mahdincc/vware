@@ -76,6 +76,139 @@ def load_snappshop_names(service):
     print(f"  Loaded {len(snappshop_names)} Snappshop names")
     return snappshop_names
 
+
+def load_products_from_robot_data_model(service, supplier_key=None):
+    """
+    Load products from Robot - Data Model sheet with filtering.
+
+    Filters:
+    1. Snappshop Status (column E) = "ok"
+    2. If supplier_key is provided, only items without existing supplier link
+
+    Returns dict of {snappshop_id: product_data}
+    """
+    print("Loading products from Robot - Data Model...")
+
+    # Read columns: A=Normallized Name, B=Brand, C=Category, D=Snappshop Link,
+    # E=Snappshop Status, F=Snappshop ID, G=?, H=Snappshop Name
+    result = service.spreadsheets().values().get(
+        spreadsheetId=SPREADSHEET_ID,
+        range='Robot - Data Model!A:H'
+    ).execute()
+
+    rows = result.get('values', [])
+    print(f"  Total rows in Robot - Data Model: {len(rows)}")
+
+    # Get column mappings for supplier links from link_matcher_result if filtering by supplier
+    existing_links = {}
+    if supplier_key:
+        existing_links = get_existing_supplier_links(service, supplier_key)
+        print(f"  Found {len(existing_links)} existing {supplier_key} links")
+
+    products = {}
+    filtered_count = 0
+    status_ok_count = 0
+    has_link_count = 0
+
+    for row in rows[1:]:  # Skip header
+        if len(row) < 6:
+            continue
+
+        # Parse columns
+        normalized_name = row[0].strip() if len(row) > 0 and row[0] else ''
+        brand = row[1].strip() if len(row) > 1 and row[1] else ''
+        category = row[2].strip() if len(row) > 2 and row[2] else ''
+        snappshop_link = row[3].strip() if len(row) > 3 and row[3] else ''
+        snappshop_status = row[4].strip().lower() if len(row) > 4 and row[4] else ''
+        snappshop_id = row[5].strip() if len(row) > 5 and row[5] else ''
+        snappshop_name = row[7].strip() if len(row) > 7 and row[7] else ''
+
+        if not snappshop_id:
+            continue
+
+        # Filter 1: Status must be "ok"
+        if snappshop_status != 'ok':
+            filtered_count += 1
+            continue
+
+        status_ok_count += 1
+
+        # Filter 2: Skip if already has supplier link (when running single supplier)
+        if supplier_key and snappshop_id in existing_links:
+            if existing_links[snappshop_id]:  # Has non-empty link
+                has_link_count += 1
+                continue
+
+        # Build row dict for tokenizer compatibility
+        row_dict = {
+            '2-Normallized Name': normalized_name,
+            '4-Brand': brand,
+            '3-Category': category,
+            '6-Snappshop ID': snappshop_id,
+            '8-Snappshop Name': snappshop_name,
+        }
+
+        products[snappshop_id] = {
+            'name': normalized_name,
+            'snappshop_name': snappshop_name,
+            'brand': brand,
+            'category': category,
+            'snappshop_link': snappshop_link,
+            'row': row_dict
+        }
+
+    print(f"  Status='ok': {status_ok_count}")
+    if supplier_key:
+        print(f"  Already has {supplier_key} link: {has_link_count}")
+    print(f"  Products to match: {len(products)}")
+
+    return products
+
+
+def get_existing_supplier_links(service, supplier_key):
+    """Get existing supplier links from link_matcher_result sheet"""
+    # Map supplier key to column in link_matcher_result
+    supplier_names = ['mobile140', 'farnaa', 'technolife', 'lipak', 'gooshishop',
+                     'gooshionline', 'gooshiplaza', 'hamrahseeb', 'kalamik',
+                     'kalatik', 'avaneed', 'barsamgd', '19kala', 'zitro']
+
+    if supplier_key not in supplier_names:
+        return {}
+
+    supplier_idx = supplier_names.index(supplier_key)
+    col_offset = 5 + (supplier_idx * 3)  # A=ID, B=Name, C=Brand, D=Category, E=SnappshopLink, then 3 cols per supplier
+
+    # Column letter conversion
+    def col_to_letter(col):
+        result = ""
+        while col >= 0:
+            result = chr(col % 26 + ord('A')) + result
+            col = col // 26 - 1
+        return result
+
+    link_col = col_to_letter(col_offset)
+
+    # Read Snappshop ID (column A) and supplier link column
+    result = service.spreadsheets().values().get(
+        spreadsheetId=SPREADSHEET_ID,
+        range=f'{SHEET_NAME}!A2:A'
+    ).execute()
+    ids = [row[0] if row else '' for row in result.get('values', [])]
+
+    result = service.spreadsheets().values().get(
+        spreadsheetId=SPREADSHEET_ID,
+        range=f'{SHEET_NAME}!{link_col}2:{link_col}'
+    ).execute()
+    links = [row[0] if row else '' for row in result.get('values', [])]
+
+    existing = {}
+    for i, snappshop_id in enumerate(ids):
+        if snappshop_id:
+            link = links[i] if i < len(links) else ''
+            existing[snappshop_id] = link.strip()
+
+    return existing
+
 def load_products_from_csv():
     """Load product data from Result_Template.csv"""
     csv_path = Path(__file__).parent / 'Result_Template.csv'
@@ -230,7 +363,16 @@ def update_sheet(service, products, all_results, snappshop_names):
     print("Done!")
 
 def run_single_supplier(supplier_key):
-    """Run link matcher for a single supplier and update sheet"""
+    """
+    Run link matcher for a single supplier and update sheet.
+
+    New flow:
+    1. Load products from Robot - Data Model with filters:
+       - Snappshop Status = "ok"
+       - No existing supplier link in link_matcher_result
+    2. Run link matcher for filtered products
+    3. Update only the matched rows in link_matcher_result
+    """
     print(f"\n{'='*60}")
     print(f"Link Matcher - Running {supplier_key}")
     print(f"{'='*60}")
@@ -246,10 +388,19 @@ def run_single_supplier(supplier_key):
         print(f"Unknown supplier: {supplier_key}")
         return
 
-    # Load products
-    print("\nLoading products from CSV...")
-    products = load_products_from_csv()
-    print(f"Loaded {len(products)} products")
+    # Initialize Google Sheets service
+    service = get_sheets_service()
+
+    # Load products from Robot - Data Model with filters
+    print(f"\nLoading products (status='ok', no existing {supplier_key} link)...")
+    products = load_products_from_robot_data_model(service, supplier_key)
+
+    if not products:
+        print("No products to match. Either all have status != 'ok' or already have links.")
+        return
+
+    # Load Snappshop names for display
+    snappshop_names = load_snappshop_names(service)
 
     # Run matcher
     print(f"\nRunning matcher for {supplier_key}...")
@@ -258,9 +409,6 @@ def run_single_supplier(supplier_key):
         supplier_config[1],
         products
     )
-
-    # Update sheet
-    service = get_sheets_service()
 
     # Find column index for this supplier
     supplier_names = ['mobile140', 'farnaa', 'technolife', 'lipak', 'gooshishop',
@@ -281,42 +429,86 @@ def run_single_supplier(supplier_key):
     link_col = col_to_letter(col_offset)
     score_col = col_to_letter(col_offset + 1)
 
-    print(f"\nUpdating columns {link_col} and {score_col}...")
+    print(f"\nUpdating columns {link_col} (link) and {score_col} (score)...")
 
-    # Read existing Snappshop IDs
+    # Read existing Snappshop IDs and their row positions
     result = service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
-        range=f'{SHEET_NAME}!A2:A'
+        range=f'{SHEET_NAME}!A2:E'
     ).execute()
-    sheet_ids = [row[0] if row else '' for row in result.get('values', [])]
+    sheet_rows = result.get('values', [])
 
-    # Build update data
-    link_values = []
-    score_values = []
+    # Build a map of snappshop_id -> row_index
+    id_to_row = {}
+    for i, row in enumerate(sheet_rows):
+        snappshop_id = row[0] if row else ''
+        if snappshop_id:
+            id_to_row[snappshop_id] = i + 2  # +2 for 1-based and header
 
-    for snappshop_id in sheet_ids:
-        match = results.get(snappshop_id, {'url': '', 'score': 0})
-        link_values.append([match['url']])
-        score_values.append([str(match['score']) if match['score'] else ''])
+    # Prepare batch updates
+    updates = []
+    matched_count = 0
+    new_rows = []
 
-    # Update link column
-    service.spreadsheets().values().update(
-        spreadsheetId=SPREADSHEET_ID,
-        range=f'{SHEET_NAME}!{link_col}2',
-        valueInputOption='RAW',
-        body={'values': link_values}
-    ).execute()
+    for snappshop_id, match_data in results.items():
+        if not match_data.get('url'):
+            continue
 
-    # Update score column
-    service.spreadsheets().values().update(
-        spreadsheetId=SPREADSHEET_ID,
-        range=f'{SHEET_NAME}!{score_col}2',
-        valueInputOption='RAW',
-        body={'values': score_values}
-    ).execute()
+        product = products.get(snappshop_id, {})
 
-    matched = sum(1 for r in results.values() if r.get('url'))
-    print(f"\nCompleted {supplier_key}: {matched}/{len(sheet_ids)} matched")
+        if snappshop_id not in id_to_row:
+            # Product not in link_matcher_result yet - need to add as new row
+            # Build full row: A-E base columns + supplier columns
+            row = [
+                snappshop_id,
+                snappshop_names.get(snappshop_id, product.get('snappshop_name', '')),
+                product.get('brand', ''),
+                product.get('category', ''),
+                product.get('snappshop_link', '')
+            ]
+            # Add empty columns for suppliers before this one
+            for _ in range(supplier_idx * 3):
+                row.append('')
+            # Add this supplier's link and score
+            row.extend([match_data['url'], str(round(match_data['score'], 1)), ''])
+            new_rows.append(row)
+            matched_count += 1
+            continue
+
+        row_num = id_to_row[snappshop_id]
+
+        # Update: supplier link and score columns
+        updates.append({
+            'range': f'{SHEET_NAME}!{link_col}{row_num}:{score_col}{row_num}',
+            'values': [[match_data['url'], str(round(match_data['score'], 1))]]
+        })
+        matched_count += 1
+
+    # Execute batch update for existing rows
+    if updates:
+        body = {
+            'valueInputOption': 'RAW',
+            'data': updates
+        }
+        service.spreadsheets().values().batchUpdate(
+            spreadsheetId=SPREADSHEET_ID,
+            body=body
+        ).execute()
+        print(f"  Updated {len(updates)} existing rows")
+
+    # Append new rows
+    if new_rows:
+        body = {'values': new_rows}
+        service.spreadsheets().values().append(
+            spreadsheetId=SPREADSHEET_ID,
+            range=f'{SHEET_NAME}!A:A',
+            valueInputOption='RAW',
+            insertDataOption='INSERT_ROWS',
+            body=body
+        ).execute()
+        print(f"  Added {len(new_rows)} new rows")
+
+    print(f"\nCompleted {supplier_key}: {matched_count}/{len(products)} matched and updated")
 
 def main():
     """Main entry point"""

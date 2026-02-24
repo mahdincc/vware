@@ -17,6 +17,7 @@ from ..utils.constants import (
     CATEGORY_INCOMPATIBLE,
     NETWORK_INCOMPATIBLE,
     DISTINCTIVE_TOKENS,
+    ACCESSORY_INDICATORS,
 )
 
 
@@ -39,6 +40,7 @@ class ScoringConfig:
     category_mismatch_penalty: float = -100.0  # Mobile vs Tablet
     network_mismatch_penalty: float = -100.0  # WiFi vs Cellular
     secondhand_penalty: float = -100.0  # Used/refurbished products
+    accessory_mismatch_penalty: float = -100.0  # Phone matched to phone case
 
     # Thresholds
     min_token_overlap: int = 2
@@ -101,6 +103,10 @@ class ProductScorer:
 
         # Gate 0: Second-hand check (hard reject)
         if not self._check_secondhand_gate(candidate_tokens, result):
+            return result
+
+        # Gate 0.5: Accessory mismatch check (phone vs phone case)
+        if not self._check_accessory_gate(row_tokens, candidate_tokens, result):
             return result
 
         # Gate 1: Brand check
@@ -217,6 +223,31 @@ class ProductScorer:
             return False
         return True
 
+    def _check_accessory_gate(
+        self,
+        row_tokens: TokenResult,
+        candidate_tokens: TokenResult,
+        result: ScoreResult
+    ) -> bool:
+        """
+        Check if candidate is an accessory when source is a main product.
+
+        Prevents matching phones to phone cases, screen protectors, etc.
+        Returns False if source is NOT an accessory but candidate IS an accessory.
+        """
+        # If source is an accessory, allow accessory matches
+        if row_tokens.is_accessory:
+            return True
+
+        # If candidate is an accessory but source is NOT, reject
+        if candidate_tokens.is_accessory:
+            result.passed_gates = False
+            result.gate_failures.append('accessory_mismatch:source_not_accessory')
+            result.score += self.config.accessory_mismatch_penalty
+            return False
+
+        return True
+
     def _check_category_compatibility_gate(
         self,
         row_tokens: TokenResult,
@@ -258,6 +289,9 @@ class ProductScorer:
 
         If row has explicit model number (e.g., C61, Note 50), candidate must match.
         Returns False if model numbers are different.
+
+        Model numbers must match exactly - no tolerance for differences.
+        Examples of rejections: 61 vs 67, 13 vs 14, 50 vs 51
         """
         row_num = row_tokens.model_number
         cand_num = candidate_tokens.model_number
@@ -265,21 +299,12 @@ class ProductScorer:
         if not row_num or not cand_num:
             return True  # Can't verify - pass gate
 
+        # Model numbers must match exactly
         if row_num != cand_num:
-            # Check if they're close (within 1) - might be typo
-            try:
-                diff = abs(int(row_num) - int(cand_num))
-                if diff > 5:  # Allow small differences like 50/51
-                    result.passed_gates = False
-                    result.gate_failures.append(f'model_number_mismatch:{row_num}!={cand_num}')
-                    result.score += self.config.model_number_mismatch_penalty
-                    return False
-            except ValueError:
-                # Non-numeric model numbers - must match exactly
-                result.passed_gates = False
-                result.gate_failures.append(f'model_number_mismatch:{row_num}!={cand_num}')
-                result.score += self.config.model_number_mismatch_penalty
-                return False
+            result.passed_gates = False
+            result.gate_failures.append(f'model_number_mismatch:{row_num}!={cand_num}')
+            result.score += self.config.model_number_mismatch_penalty
+            return False
 
         # Model numbers match - add boost
         result.score += self.config.model_number_match_boost

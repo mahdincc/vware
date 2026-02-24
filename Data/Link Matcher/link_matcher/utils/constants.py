@@ -290,8 +290,12 @@ DISTINCTIVE_TOKENS = {
     'fe', 'se', 'pro', 'max', 'plus', 'mini', 'lite', 'ultra', 'edge',
     'note', 'fold', 'flip', 'active', 'classic', 'standard',
 
-    # Version suffixes (e.g., A05 vs A05s)
+    # Version suffixes (e.g., A05 vs A05s, Redmi 13X vs Redmi 13)
     's',  # Samsung A05s vs A05
+    'x',  # Redmi 13X vs Redmi 13
+    'c',  # Redmi 13C vs Redmi 13
+    'a',  # POCO M6 vs POCO M6A
+    't',  # Xiaomi 14T vs Xiaomi 14
 
     # Generation markers
     '2', '3', '4', '5', '6',  # Buds 2, Buds 3, etc.
@@ -407,6 +411,42 @@ CATEGORY_KEYWORDS = {
     'laptop': {'laptop', 'notebook', 'macbook', 'لپتاپ'},
     'accessory': {'case', 'cover', 'charger', 'cable', 'glass', 'protector',
                   'کاور', 'قاب', 'شارژر', 'کابل', 'گلس', 'محافظ'},
+}
+
+# =============================================================================
+# ACCESSORY DETECTION (to prevent matching phones to phone accessories)
+# =============================================================================
+
+# Keywords that indicate a product is an ACCESSORY (case, screen protector, etc.)
+# If candidate has these but source doesn't, should be rejected
+ACCESSORY_INDICATORS = {
+    # English
+    'case', 'cover', 'glass', 'protector', 'screen protector', 'tempered',
+    'holder', 'stand', 'mount', 'grip', 'strap', 'band', 'loop',
+    'charger', 'cable', 'adapter', 'dock', 'cradle',
+    'skin', 'decal', 'sticker', 'wrap',
+    'pouch', 'sleeve', 'bag', 'wallet',
+    'lens', 'camera lens', 'filter',
+
+    # Persian
+    'گلس', 'محافظ', 'محافظ صفحه', 'گیره', 'نگهدارنده', 'استند',
+    'قاب', 'کاور', 'کیف', 'بند', 'لوپ',
+    'شارژر', 'کابل', 'آداپتور',
+    'برچسب', 'اسکین',
+}
+
+# Keywords that indicate a product is the MAIN product (not accessory)
+# These help distinguish "iPhone 15" from "iPhone 15 case"
+MAIN_PRODUCT_INDICATORS = {
+    # English
+    'phone', 'mobile', 'smartphone', 'tablet', 'watch', 'smartwatch',
+    'earbuds', 'headphone', 'earphone', 'airpods', 'buds',
+    'laptop', 'notebook', 'macbook', 'ipad',
+
+    # Persian
+    'گوشی', 'موبایل', 'تبلت', 'ساعت', 'هوشمند',
+    'هندزفری', 'هدفون', 'ایرپاد', 'ایرفون',
+    'لپتاپ',
 }
 
 # =============================================================================
