@@ -53,6 +53,29 @@ def get_sheets_service():
     creds = service_account.Credentials.from_service_account_file(CREDS_PATH, scopes=SCOPES)
     return build('sheets', 'v4', credentials=creds)
 
+def load_snappshop_names(service):
+    """Load Snappshop names from Robot - Data Model sheet (column H)"""
+    print("Loading Snappshop names from Robot - Data Model...")
+
+    # Read Snappshop ID (column F) and Snappshop Name (column H)
+    result = service.spreadsheets().values().get(
+        spreadsheetId=SPREADSHEET_ID,
+        range='Robot - Data Model!F:H'
+    ).execute()
+
+    rows = result.get('values', [])
+    snappshop_names = {}
+
+    for row in rows[1:]:  # Skip header
+        if len(row) >= 3:
+            snappshop_id = row[0].strip() if row[0] else ''
+            snappshop_name = row[2].strip() if len(row) > 2 and row[2] else ''
+            if snappshop_id and snappshop_name:
+                snappshop_names[snappshop_id] = snappshop_name
+
+    print(f"  Loaded {len(snappshop_names)} Snappshop names")
+    return snappshop_names
+
 def load_products_from_csv():
     """Load product data from Result_Template.csv"""
     csv_path = Path(__file__).parent / 'Result_Template.csv'
@@ -67,6 +90,7 @@ def load_products_from_csv():
                     'name': row.get('2-Normallized Name', '').strip(),
                     'brand': row.get('4-Brand', '').strip(),
                     'category': row.get('3-Category', '').strip(),
+                    'snappshop_link': row.get('10-Snappshop Link', '').strip(),
                     'row': row
                 }
 
@@ -139,7 +163,7 @@ def run_matcher_for_supplier(supplier_key, index_file, products):
     print(f"    Matched: {matched_count}/{len(products)}")
     return results
 
-def update_sheet(service, products, all_results):
+def update_sheet(service, products, all_results, snappshop_names):
     """Update the Google Sheet with results"""
     print("\nUpdating Google Sheet...")
 
@@ -157,20 +181,21 @@ def update_sheet(service, products, all_results):
 
     for i, snappshop_id in enumerate(sheet_ids):
         if not snappshop_id:
-            rows_to_update.append([''] * 46)  # Empty row
+            rows_to_update.append([''] * 47)  # Empty row (5 base cols + 14 suppliers * 3 cols)
             continue
 
         product = products.get(snappshop_id, {})
 
-        # Build row: ID, Name, Brand, Category, then supplier results
+        # Build row: ID, Name (from Robot - Data Model), Brand, Category, Snappshop Link, then supplier results
         row = [
             snappshop_id,
-            product.get('name', ''),
+            snappshop_names.get(snappshop_id, ''),  # Column B - Snappshop Name from Robot - Data Model
             product.get('brand', ''),
-            product.get('category', '')
+            product.get('category', ''),
+            product.get('snappshop_link', '')  # Column E - Snappshop Link
         ]
 
-        # Add results for each supplier
+        # Add results for each supplier (starting from column F)
         supplier_names = ['mobile140', 'farnaa', 'technolife', 'lipak', 'gooshishop',
                          'gooshionline', 'gooshiplaza', 'hamrahseeb', 'kalamik',
                          'kalatik', 'avaneed', 'barsamgd', '19kala', 'zitro']
@@ -320,7 +345,8 @@ def main():
 
         # Update sheet
         service = get_sheets_service()
-        update_sheet(service, products, all_results)
+        snappshop_names = load_snappshop_names(service)
+        update_sheet(service, products, all_results, snappshop_names)
 
 if __name__ == '__main__':
     main()
