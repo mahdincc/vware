@@ -10,6 +10,7 @@ This script:
 import sys
 import csv
 import json
+import time
 from pathlib import Path
 from datetime import datetime
 
@@ -18,6 +19,21 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
+
+
+def retry_api_call(func, max_retries=5, delay=10):
+    """Retry an API call with exponential backoff"""
+    for attempt in range(max_retries):
+        try:
+            return func()
+        except Exception as e:
+            if attempt < max_retries - 1:
+                wait_time = delay * (2 ** attempt)
+                print(f"  API error (attempt {attempt + 1}/{max_retries}): {type(e).__name__}")
+                print(f"  Retrying in {wait_time}s...")
+                time.sleep(wait_time)
+            else:
+                raise
 
 from link_matcher.core.tokenizer import Tokenizer
 from link_matcher.core.scorer import ProductScorer
@@ -58,10 +74,10 @@ def load_snappshop_names(service):
     print("Loading Snappshop names from Robot - Data Model...")
 
     # Read Snappshop ID (column F) and Snappshop Name (column H)
-    result = service.spreadsheets().values().get(
+    result = retry_api_call(lambda: service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
         range='Robot - Data Model!F:H'
-    ).execute()
+    ).execute())
 
     rows = result.get('values', [])
     snappshop_names = {}
@@ -91,10 +107,10 @@ def load_products_from_robot_data_model(service, supplier_key=None):
 
     # Read columns: A=Normallized Name, B=Brand, C=Category, D=Snappshop Link,
     # E=Snappshop Status, F=Snappshop ID, G=?, H=Snappshop Name
-    result = service.spreadsheets().values().get(
+    result = retry_api_call(lambda: service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
         range='Robot - Data Model!A:H'
-    ).execute()
+    ).execute())
 
     rows = result.get('values', [])
     print(f"  Total rows in Robot - Data Model: {len(rows)}")
@@ -189,16 +205,16 @@ def get_existing_supplier_links(service, supplier_key):
     link_col = col_to_letter(col_offset)
 
     # Read Snappshop ID (column A) and supplier link column
-    result = service.spreadsheets().values().get(
+    result = retry_api_call(lambda: service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
         range=f'{SHEET_NAME}!A2:A'
-    ).execute()
+    ).execute())
     ids = [row[0] if row else '' for row in result.get('values', [])]
 
-    result = service.spreadsheets().values().get(
+    result = retry_api_call(lambda: service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
         range=f'{SHEET_NAME}!{link_col}2:{link_col}'
-    ).execute()
+    ).execute())
     links = [row[0] if row else '' for row in result.get('values', [])]
 
     existing = {}
@@ -432,10 +448,10 @@ def run_single_supplier(supplier_key):
     print(f"\nUpdating columns {link_col} (link) and {score_col} (score)...")
 
     # Read existing Snappshop IDs and their row positions
-    result = service.spreadsheets().values().get(
+    result = retry_api_call(lambda: service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID,
         range=f'{SHEET_NAME}!A2:E'
-    ).execute()
+    ).execute())
     sheet_rows = result.get('values', [])
 
     # Build a map of snappshop_id -> row_index
@@ -490,22 +506,22 @@ def run_single_supplier(supplier_key):
             'valueInputOption': 'RAW',
             'data': updates
         }
-        service.spreadsheets().values().batchUpdate(
+        retry_api_call(lambda: service.spreadsheets().values().batchUpdate(
             spreadsheetId=SPREADSHEET_ID,
             body=body
-        ).execute()
+        ).execute())
         print(f"  Updated {len(updates)} existing rows")
 
     # Append new rows
     if new_rows:
         body = {'values': new_rows}
-        service.spreadsheets().values().append(
+        retry_api_call(lambda: service.spreadsheets().values().append(
             spreadsheetId=SPREADSHEET_ID,
             range=f'{SHEET_NAME}!A:A',
             valueInputOption='RAW',
             insertDataOption='INSERT_ROWS',
             body=body
-        ).execute()
+        ).execute())
         print(f"  Added {len(new_rows)} new rows")
 
     print(f"\nCompleted {supplier_key}: {matched_count}/{len(products)} matched and updated")

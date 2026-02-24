@@ -306,6 +306,10 @@ DISTINCTIVE_TOKENS = {
     # Special editions
     'upgraded',
 
+    # Anker/Soundcore series
+    'life', 'liberty', 'space', 'sport', 'motion',
+    'r500', 'q30', 'q35', 'q20', 'p2i', 'p41i', 'k20i', 'r50i',
+
     # Noise canceling variants (important for earbuds)
     'nc', 'anc', 'noisecanceling', 'noisecancelling',
 }
@@ -321,6 +325,10 @@ MODEL_NUMBER_TOKENS = {
 
     # Watch sizes (mm)
     '40', '41', '42', '44', '45', '46', '47', '49',
+
+    # Anker/Soundcore model numbers
+    '20', '30', '35',  # Q20, Q30, Q35
+    '500',  # R500
 }
 
 # Model series patterns - brand-specific model extraction patterns
@@ -383,8 +391,14 @@ MODEL_SERIES_PATTERNS = [
     # Nothing Phone
     ('nothing', 'phone', r'(?:nothing\s*)?phone\s*\(?(\d+)\)?\s*(a|pro)?', 'phone{0}{1}'),
 
-    # Anker/Soundcore earbuds
-    ('anker', 'soundcore', r'(?:soundcore\s*)?(life|liberty|space|sport)\s*(p\d+|a\d+|q\d+)?\s*(mini|plus|nc)?', '{0}{1}{2}'),
+    # Anker/Soundcore earbuds and headphones
+    ('anker', 'soundcore', r'(?:soundcore\s*)?(life|liberty|space|sport)\s*(p\d+[a-z]*|a\d+|q\d+|r\d+)?\s*(mini|plus|nc|i)?', '{0}{1}{2}'),
+
+    # Anker chargers and powerbanks (model codes like A2637, A1287, B2640)
+    ('anker', 'charger', r'(?:anker\s*)?([ab]\d{4}[a-z]?\d*)', '{0}'),
+
+    # Anker model codes standalone (R500, Q30, Q35, P2i, P41i, K20i)
+    ('anker', 'model', r'(?:anker\s*|soundcore\s*)?([rpqk]\d+[a-z]*)', '{0}'),
 ]
 
 # =============================================================================
@@ -394,11 +408,14 @@ MODEL_SERIES_PATTERNS = [
 # Category incompatibility matrix - if source is X, candidate cannot be Y
 # Format: source_category -> set of incompatible candidate categories
 CATEGORY_INCOMPATIBLE = {
-    'mobile': {'tablet', 'laptop', 'accessory', 'earbuds'},
-    'tablet': {'mobile', 'laptop', 'earbuds'},
-    'watch': {'mobile', 'tablet', 'laptop', 'earbuds'},
-    'earbuds': {'mobile', 'tablet', 'laptop', 'watch'},
-    'laptop': {'mobile', 'tablet', 'watch', 'earbuds'},
+    'mobile': {'tablet', 'laptop', 'accessory', 'earbuds', 'powerbank', 'charger', 'cable'},
+    'tablet': {'mobile', 'laptop', 'earbuds', 'powerbank', 'charger'},
+    'watch': {'mobile', 'tablet', 'laptop', 'earbuds', 'powerbank', 'charger'},
+    'earbuds': {'mobile', 'tablet', 'laptop', 'watch', 'powerbank', 'charger', 'speaker'},
+    'laptop': {'mobile', 'tablet', 'watch', 'earbuds', 'powerbank'},
+    'powerbank': {'mobile', 'tablet', 'watch', 'earbuds', 'laptop', 'charger'},
+    'charger': {'mobile', 'tablet', 'watch', 'earbuds', 'laptop', 'powerbank'},
+    'speaker': {'mobile', 'tablet', 'watch', 'earbuds', 'laptop'},
 }
 
 # Keywords that indicate a category in URL/product name
@@ -407,10 +424,14 @@ CATEGORY_KEYWORDS = {
     'tablet': {'tablet', 'tab', 'ipad', 'تبلت', 'آیپد'},
     'watch': {'watch', 'smartwatch', 'ساعت', 'band', 'بند'},
     'earbuds': {'buds', 'airpods', 'earbuds', 'earphone', 'headphone', 'handsfree',
-                'هندزفری', 'ایرپاد', 'هدفون', 'ایرفون'},
+                'هندزفری', 'ایرپاد', 'هدفون', 'ایرفون', 'هدست'},
     'laptop': {'laptop', 'notebook', 'macbook', 'لپتاپ'},
-    'accessory': {'case', 'cover', 'charger', 'cable', 'glass', 'protector',
-                  'کاور', 'قاب', 'شارژر', 'کابل', 'گلس', 'محافظ'},
+    'accessory': {'case', 'cover', 'glass', 'protector', 'holder', 'گیره',
+                  'کاور', 'قاب', 'گلس', 'محافظ', 'نگهدارنده'},
+    'powerbank': {'powerbank', 'power bank', 'پاوربانک', 'شارژر همراه', 'پاور بانک'},
+    'charger': {'charger', 'شارژر', 'شارژر دیواری', 'شارژر فندکی', 'آداپتور'},
+    'cable': {'cable', 'کابل'},
+    'speaker': {'speaker', 'اسپیکر', 'بلندگو'},
 }
 
 # =============================================================================
