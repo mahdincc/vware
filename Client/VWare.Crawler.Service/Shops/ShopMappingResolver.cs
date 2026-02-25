@@ -52,6 +52,7 @@ namespace VWare.Crawler.Service.Shops
             TryAddSupplierMapping(mappings, Shop.SanaHamrah, schema, profiles);
             TryAddSupplierMapping(mappings, Shop.Kalamik, schema, profiles);
             TryAddSupplierMapping(mappings, Shop.Zitro, schema, profiles);
+            TryAddSupplierMapping(mappings, Shop.Moboniaz, schema, profiles);
 
             AddOfflineMapping(mappings, Shop.OfflinePurchased, schema);
             AddOfflineMapping(mappings, Shop.OfflineInput1, schema);

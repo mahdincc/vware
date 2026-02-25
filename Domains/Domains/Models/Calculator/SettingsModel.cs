@@ -123,6 +123,8 @@ namespace Domains.Models.Calculator
         public int KalatikLink { get; set; } = -1;
         public int KalatikColor { get; set; } = -1;
         public int KalatikPartNumber { get; set; } = -1;
+        public int MoboniazLink { get; set; } = -1;
+        public int MoboniazColor { get; set; } = -1;
     }
     #endregion
 
@@ -173,6 +175,7 @@ namespace Domains.Models.Calculator
         public required Zitro_Model Zitro { get; set; }
         public NineteenKala_Model? NineteenKala { get; set; }
         public Kalatik_Model? Kalatik { get; set; }
+        public Moboniaz_Model? Moboniaz { get; set; }
     }
 
     #region SnappShop
@@ -469,6 +472,18 @@ namespace Domains.Models.Calculator
 
     #region Kalatik
     public class Kalatik_Model
+    {
+        public required bool IsActive { get; set; }
+        public required CrawlerMethod Method { get; set; }
+        public required bool ShowChrome { get; set; }
+        public required int NumberCrawlAttempts { get; set; }
+        public required decimal TaskDelay { get; set; }
+        public required int BatchSizeForRunTasks { get; set; }
+    }
+    #endregion
+
+    #region Moboniaz
+    public class Moboniaz_Model
     {
         public required bool IsActive { get; set; }
         public required CrawlerMethod Method { get; set; }

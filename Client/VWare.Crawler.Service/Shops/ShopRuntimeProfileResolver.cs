@@ -42,6 +42,7 @@ namespace VWare.Crawler.Service.Shops
             AddProfile(profiles, Shop.SanaHamrah, calculator.SanaHamrah, () => new ShopCreator<SanaHamrahProvider>());
             AddProfile(profiles, Shop.Kalamik, calculator.Kalamik, () => new ShopCreator<KalamikProvider>());
             AddProfile(profiles, Shop.Zitro, calculator.Zitro, () => new ShopCreator<ZitroProvider>());
+            AddProfile(profiles, Shop.Moboniaz, calculator.Moboniaz, () => new ShopCreator<MoboniazProvider>());
 
             return profiles;
         }

@@ -27,7 +27,8 @@ namespace VWare.Crawler.Service.Shops
                 { Shop.PershiaMobile, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.SanaHamrah, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
                 { Shop.Kalamik, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack, CrawlerMethod.Selenium } },
-                { Shop.Zitro, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } }
+                { Shop.Zitro, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } },
+                { Shop.Moboniaz, new HashSet<CrawlerMethod> { CrawlerMethod.HtmlAgilityPack } }
             };
 
         public static bool IsSupported(Shop shop, CrawlerMethod method)
