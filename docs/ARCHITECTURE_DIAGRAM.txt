@@ -1,0 +1,111 @@
+```
+╔═══════════════════════════════════════════════════════════════════════════════════════════╗
+║                              VWare Data Architecture                                       ║
+║                              Status: Phase 4 Validated ✅                                 ║
+╚═══════════════════════════════════════════════════════════════════════════════════════════╝
+
+
+                              MIGRATION PROGRESS
+╔═══════════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                            ║
+║   Phase 1 ✅        Phase 2 ✅        Phase 3 ✅       Phase 4 ✅       Phase 5 ⏳        ║
+║   ─────────         ─────────         ─────────        ─────────        ─────────         ║
+║   Schema            Parallel          Calculator       Data             Cleanup           ║
+║   Creation          Write             Migration        Validation                         ║
+║                                                                                            ║
+║   [████████████]    [████████████]    [████████████]   [████████████]   [░░░░░░░░░░░░]   ║
+║       DONE              DONE              DONE           VALIDATED         PENDING         ║
+║                                                                                            ║
+╚═══════════════════════════════════════════════════════════════════════════════════════════╝
+
+
+                              PHASE 4 VALIDATION RESULTS
+╔═══════════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                            ║
+║   NEW SCHEMA TABLE COUNTS (after test crawl max 50):                                       ║
+║   ┌──────────────────────┬──────┐                                                         ║
+║   │ VWareProducts        │    6 │                                                         ║
+║   │ VWareProductVariants │    6 │                                                         ║
+║   │ SupplierOffers       │    9 │                                                         ║
+║   │ SupplierPriceEvents  │    9 │                                                         ║
+║   │ CrawlAttempts        │   37 │                                                         ║
+║   └──────────────────────┴──────┘                                                         ║
+║                                                                                            ║
+║   OFFER STATUS DISTRIBUTION:                                                               ║
+║   ┌──────────────┬───────┐                                                                ║
+║   │ OK           │     1 │ ← Price matches old schema exactly                            ║
+║   │ NOT_FOUND    │     5 │                                                                ║
+║   │ PARSE_FAILED │     3 │                                                                ║
+║   └──────────────┴───────┘                                                                ║
+║                                                                                            ║
+║   PRICE PARITY CHECK:                                                                      ║
+║   ✅ Zitro AirPods 4 ANC: 21,800,000 IRR - MATCHES old schema                            ║
+║                                                                                            ║
+║   CALCULATOR QA MODE:                                                                      ║
+║   ✅ 2627 items processed, 0 errors                                                       ║
+║   ✅ ReadFromNewSchema path confirmed working                                             ║
+║   ✅ GetRecentShopsFromNewSchemaAsync() returned valid data                               ║
+║                                                                                            ║
+║   BUG FIXED:                                                                               ║
+║   ⚠️  DUPLICATE_SKIPPED overwrite bug in SupplierOfferPersisterV2.cs                      ║
+║       Was overwriting OK offers with DUPLICATE_SKIPPED status                             ║
+║       Fixed with early return guard                                                       ║
+║                                                                                            ║
+╚═══════════════════════════════════════════════════════════════════════════════════════════╝
+
+
+                              CURRENT DATA FLOW
+┌─────────────────┐                                              ┌─────────────────┐
+│  Google Sheet   │                                              │   SnappShop     │
+│  (Source Data)  │                                              │      API        │
+└────────┬────────┘                                              └────────▲────────┘
+         │                                                                │
+         ▼                                                                │
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                                   VWare Services                                         │
+│                                                                                          │
+│   ┌──────────────────────┐                           ┌──────────────────────┐           │
+│   │   Crawler Service    │                           │  Calculator Service  │           │
+│   │                      │                           │                      │           │
+│   │  EnableNewSchema: ✅  │                           │  ReadFromNew: ✅      │           │
+│   │                      │                           │                      │           │
+│   │  Writes to:          │                           │  Reads from:         │           │
+│   │  ├─ Old Schema ✓     │                           │  └─ New Schema ONLY  │           │
+│   │  └─ New Schema ✓     │                           │                      │           │
+│   └──────────────────────┘                           └──────────────────────┘           │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+                              NEXT STEPS
+╔═══════════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                            ║
+║   [✅] Phase 1-4 Complete                                                                  ║
+║   [🔄] Run full crawl (no max limit) to populate new schema with all products             ║
+║   [🔄] Monitor for 1 week - check logs for errors, verify price outputs                   ║
+║   [⏳] Phase 5: Remove dual-write, archive old tables, remove feature flags               ║
+║                                                                                            ║
+║   TO POPULATE FULL DATA:                                                                   ║
+║   ┌─────────────────────────────────────────────────────────────────────────────────────┐ ║
+║   │ cd Client/VWare.Crawler.Service                                                      │ ║
+║   │ dotnet run -- --source Live                                                          │ ║
+║   └─────────────────────────────────────────────────────────────────────────────────────┘ ║
+║                                                                                            ║
+║   Run across all shops for several cycles until new schema has comparable data            ║
+║   to old schema's 132 OK offers.                                                          ║
+║                                                                                            ║
+╚═══════════════════════════════════════════════════════════════════════════════════════════╝
+
+
+                              ROLLBACK (If Needed)
+╔═══════════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                            ║
+║   CRAWLER (stop new schema writes):                                                        ║
+║   { "FeatureFlags": { "EnableNewSchemaPersistence": false } }                             ║
+║                                                                                            ║
+║   CALCULATOR (revert to old schema reads):                                                 ║
+║   { "FeatureFlags": { "ReadFromNewSchema": false } }                                      ║
+║                                                                                            ║
+║   Both instant, no data loss.                                                             ║
+║                                                                                            ║
+╚═══════════════════════════════════════════════════════════════════════════════════════════╝
+```

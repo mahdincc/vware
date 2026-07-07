@@ -1,0 +1,23 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using VWare.Dashboard.Shared
+
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand">
+            VWare
+            <span class="brand-badge">Dashboard</span>
+        </div>
+        <NavMenu />
+    </header>
+
+    <div class="page-container">
+        <main class="content">
+            @Body
+        </main>
+    </div>
+
+    <footer class="footer">&copy; @DateTimeOffset.UtcNow.Year VWare</footer>
+</div>

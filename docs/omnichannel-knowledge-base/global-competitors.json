@@ -1,0 +1,349 @@
+{
+  "lastUpdated": "2026-01-29",
+  "categories": {
+    "unifiedApi": {
+      "name": "Unified API & Integration Platforms",
+      "description": "Connect multiple ecommerce systems via single API",
+      "platforms": [
+        {
+          "name": "API2Cart",
+          "website": "https://api2cart.com/",
+          "founded": null,
+          "description": "Unified API connecting B2B software to 60+ shopping platforms and marketplaces",
+          "pricing": {
+            "model": "Subscription",
+            "startingPrice": "$500/month",
+            "freeTrial": "14 days"
+          },
+          "features": [
+            "Single API for 60+ platforms",
+            "100+ API methods",
+            "Orders, products, customers, shipments management",
+            "Dedicated support",
+            "SOC compliant security"
+          ],
+          "supportedPlatforms": [
+            "Shopify", "Magento", "WooCommerce", "BigCommerce", "OpenCart",
+            "PrestaShop", "Etsy", "Amazon", "eBay", "Volusion"
+          ],
+          "strengths": [
+            "Reduces integration costs by 9x",
+            "Fast time-to-market",
+            "Handles platform updates",
+            "Excellent support"
+          ],
+          "weaknesses": [
+            "Expensive for small businesses",
+            "Dependent on API2Cart for updates"
+          ],
+          "targetMarket": "SaaS vendors needing multi-platform integration"
+        },
+        {
+          "name": "PriceSpider",
+          "website": "https://www.pricespider.com/",
+          "description": "Where-to-buy experiences, pricing insights, and seller compliance monitoring",
+          "features": [
+            "Where-to-buy widgets",
+            "Retailer compliance monitoring",
+            "Price tracking",
+            "Digital shelf analytics",
+            "Review syndication"
+          ],
+          "targetMarket": "Brands and manufacturers"
+        }
+      ]
+    },
+    "enterpriseCommerce": {
+      "name": "Enterprise Commerce Platforms",
+      "description": "Full-stack commerce solutions for large businesses",
+      "platforms": [
+        {
+          "name": "VTEX",
+          "website": "https://vtex.com/",
+          "ticker": "NYSE: VTEX",
+          "description": "Composable commerce platform for B2B and B2C, serving 2,400+ brands",
+          "awards": ["Gartner Customers Choice 2024", "Gartner Customers Choice 2025"],
+          "pricing": {
+            "model": "Subscription + Transaction fees",
+            "type": "Enterprise pricing"
+          },
+          "features": [
+            "Native B2C, B2B, Marketplace",
+            "Headless/composable architecture",
+            "Built-in OMS",
+            "Global inventory visibility",
+            "AI-powered search",
+            "Agentic AI workforce"
+          ],
+          "aiFeatures": [
+            "Customer Service Agent (92% auto-resolution)",
+            "Visual Editor Agent",
+            "Data Insights Agent",
+            "AI Semantic Search",
+            "AI Product Recommendations"
+          ],
+          "strengths": [
+            "Unified platform",
+            "Strong B2B capabilities",
+            "Excellent scalability",
+            "109 days average implementation",
+            "54% conversion rate increase"
+          ],
+          "customers": ["Colgate", "Sony", "Stanley Black & Decker", "Whirlpool", "UNICEF"],
+          "gmv": "$7.9B B2C (2020)"
+        },
+        {
+          "name": "BigCommerce",
+          "website": "https://www.bigcommerce.com/",
+          "description": "Open SaaS commerce platform for mid-market and enterprise",
+          "features": [
+            "Headless commerce",
+            "Multi-storefront",
+            "Native B2B",
+            "Extensive app marketplace",
+            "Built-in SEO"
+          ]
+        },
+        {
+          "name": "Adobe Commerce",
+          "website": "https://business.adobe.com/products/magento/magento-commerce.html",
+          "formerName": "Magento",
+          "description": "Flexible, scalable commerce platform for complex B2B and B2C",
+          "features": [
+            "Highly customizable",
+            "Strong B2B",
+            "AI personalization",
+            "Adobe Experience Cloud integration",
+            "Multi-site management"
+          ]
+        },
+        {
+          "name": "Shopify Plus",
+          "website": "https://www.shopify.com/plus",
+          "description": "Premium Shopify for high-volume merchants",
+          "features": [
+            "Ease of use at scale",
+            "Rich app ecosystem",
+            "Native POS integration",
+            "B2B/wholesale portal"
+          ]
+        },
+        {
+          "name": "Sana Commerce",
+          "website": "https://www.sana-commerce.com/",
+          "description": "ERP-integrated commerce for SAP and Microsoft Dynamics",
+          "features": [
+            "Deep ERP integration",
+            "Real-time data sync",
+            "B2B focus",
+            "Self-service portals"
+          ]
+        }
+      ]
+    },
+    "marketingAutomation": {
+      "name": "Marketing Automation Platforms",
+      "description": "Omnichannel customer engagement and marketing",
+      "platforms": [
+        {
+          "name": "HubSpot",
+          "website": "https://www.hubspot.com/",
+          "description": "All-in-one CRM with marketing, sales, and service hubs",
+          "pricing": {
+            "model": "Freemium to Enterprise",
+            "startingPrice": "Free",
+            "enterprisePrice": "$3,600/month"
+          },
+          "features": [
+            "Marketing automation",
+            "Email, chat, social integration",
+            "Contact management",
+            "Analytics",
+            "Free CRM tier"
+          ]
+        },
+        {
+          "name": "Emarsys",
+          "website": "https://emarsys.com/",
+          "parent": "SAP",
+          "description": "AI-powered customer engagement platform",
+          "features": [
+            "AI-driven personalization",
+            "Unified customer profiles",
+            "Cross-channel automation",
+            "Pre-built industry tactics"
+          ]
+        },
+        {
+          "name": "Klaviyo",
+          "website": "https://www.klaviyo.com/",
+          "description": "Marketing automation for ecommerce",
+          "features": [
+            "Shopify integration",
+            "Predictive analytics",
+            "Email and SMS marketing",
+            "Segmentation"
+          ]
+        },
+        {
+          "name": "Braze",
+          "website": "https://www.braze.com/",
+          "description": "Mobile-first customer engagement",
+          "features": [
+            "Push notifications",
+            "In-app messaging",
+            "Campaign experimentation",
+            "Real-time data"
+          ]
+        }
+      ]
+    },
+    "customerService": {
+      "name": "Contact Center & CX Platforms",
+      "description": "Customer service across all channels",
+      "platforms": [
+        {
+          "name": "Zendesk",
+          "website": "https://www.zendesk.com/",
+          "description": "Cloud-based customer service platform",
+          "pricing": {
+            "model": "Per user/month",
+            "range": "$19-$115"
+          },
+          "features": [
+            "Unified agent workspace",
+            "AI-powered bots",
+            "Email, chat, voice, social",
+            "Knowledge base",
+            "Analytics"
+          ]
+        },
+        {
+          "name": "Oracle CX",
+          "website": "https://www.oracle.com/cx/",
+          "description": "Enterprise CX suite",
+          "features": [
+            "Commerce Cloud",
+            "Marketing Cloud",
+            "Service Cloud",
+            "Sales Cloud"
+          ]
+        },
+        {
+          "name": "Freshworks",
+          "website": "https://www.freshworks.com/",
+          "description": "Customer engagement suite for SMBs",
+          "features": [
+            "Freshdesk (support)",
+            "Freshchat (messaging)",
+            "Freshsales (CRM)"
+          ]
+        }
+      ]
+    },
+    "inventoryManagement": {
+      "name": "Inventory & Order Management",
+      "description": "Backend operations and multi-channel listing",
+      "platforms": [
+        {
+          "name": "Sellbrite",
+          "website": "https://www.sellbrite.com/",
+          "description": "Multi-channel listing and inventory software",
+          "features": [
+            "Centralized inventory",
+            "Multi-channel listing",
+            "Order management",
+            "Shipping integration"
+          ]
+        },
+        {
+          "name": "xSellco",
+          "website": "https://www.xsellco.com/",
+          "description": "Ecommerce helpdesk and feedback",
+          "features": [
+            "Multi-channel support",
+            "Feedback management",
+            "Repricer tools"
+          ]
+        },
+        {
+          "name": "Linnworks",
+          "website": "https://www.linnworks.com/",
+          "description": "Centralized ecommerce management",
+          "features": [
+            "Inventory management",
+            "Order management",
+            "Multichannel listings",
+            "Shipping network"
+          ]
+        },
+        {
+          "name": "Magestore",
+          "website": "https://www.magestore.com/",
+          "description": "Magento POS and retail solutions",
+          "features": [
+            "POS for Magento",
+            "Inventory management",
+            "Store operations",
+            "Loyalty programs"
+          ]
+        }
+      ]
+    },
+    "cms": {
+      "name": "Content Management Systems",
+      "description": "Headless and omnichannel content delivery",
+      "platforms": [
+        {
+          "name": "Magnolia CMS",
+          "website": "https://www.magnolia-cms.com/",
+          "description": "Enterprise headless CMS",
+          "features": [
+            "Headless architecture",
+            "Commerce integrations",
+            "Personalization",
+            "Multi-site management"
+          ]
+        },
+        {
+          "name": "Contentful",
+          "website": "https://www.contentful.com/",
+          "description": "API-first content platform",
+          "features": [
+            "Headless CMS",
+            "Content modeling",
+            "Multi-channel delivery"
+          ]
+        }
+      ]
+    },
+    "conversationalAI": {
+      "name": "Conversational AI",
+      "description": "AI-powered chatbots and virtual assistants",
+      "platforms": [
+        {
+          "name": "Druid AI",
+          "website": "https://www.druidai.com/",
+          "description": "Enterprise conversational AI platform",
+          "features": [
+            "No-code bot builder",
+            "Multi-channel deployment",
+            "NLP capabilities",
+            "Enterprise integrations"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": {
+    "totalPlatforms": 22,
+    "categories": 7,
+    "keyInsights": [
+      "None support Iranian marketplaces (SnappShop, Digikala)",
+      "All major platforms are SaaS/cloud-based",
+      "Enterprise platforms charge ongoing subscriptions",
+      "AI integration becoming standard",
+      "MACH/Composable architecture trending"
+    ]
+  }
+}

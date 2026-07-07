@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VWare E-Commerce Platform | Vision 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f0ff;
+            --secondary: #7b2dff;
+            --accent: #ff2d7b;
+            --dark: #0a0a1a;
+            --darker: #050510;
+            --light: #ffffff;
+            --gold: #ffd700;
+            --success: #00ff88;
+            --gradient-1: linear-gradient(135deg, #00f0ff 0%, #7b2dff 50%, #ff2d7b 100%);
+            --gradient-2: linear-gradient(45deg, #0a0a1a 0%, #1a1a3a 100%);
+            --glow-primary: 0 0 30px rgba(0, 240, 255, 0.5);
+            --glow-secondary: 0 0 30px rgba(123, 45, 255, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-snap-type: y mandatory;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--darker);
+            color: var(--light);
+            overflow-x: hidden;
+            cursor: default;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--darker);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--gradient-1);
+            border-radius: 4px;
+        }
+
+        /* Particle Canvas */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 10, 26, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-link {
+            color: var(--light);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient-1);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--gradient-1);
+            z-index: 1001;
+            transition: width 0.1s ease;
+        }
+
+        /* Slide Section */
+        .slide {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 100px 50px;
+            scroll-snap-align: start;
+            overflow: hidden;
+        }
+
+        .slide-content {
+            max-width: 1400px;
+            width: 100%;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slide.active .slide-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: radial-gradient(ellipse at center, rgba(123, 45, 255, 0.15) 0%, transparent 70%);
+        }
+
+        .hero-content {
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 10px 25px;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.4); }
+            50% { box-shadow: 0 0 0 15px rgba(0, 240, 255, 0); }
+        }
+
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 30px;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.5)); }
+            100% { filter: drop-shadow(0 0 40px rgba(123, 45, 255, 0.8)); }
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 50px;
+            font-weight: 300;
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 18px 45px;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: var(--dark);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--glow-primary);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: var(--dark);
+            box-shadow: var(--glow-primary);
+        }
+
+        /* 3D Floating Elements */
+        .floating-elements {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            perspective: 1000px;
+        }
+
+        .float-shape {
+            position: absolute;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(123, 45, 255, 0.1));
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            backdrop-filter: blur(10px);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .float-shape:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 5%;
+            animation-delay: 0s;
+        }
+
+        .float-shape:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .float-shape:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            bottom: 20%;
+            left: 15%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotateX(0) rotateY(0); }
+            50% { transform: translateY(-30px) rotateX(10deg) rotateY(10deg); }
+        }
+
+        /* Section Titles */
+        .section-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(123, 45, 255, 0.2);
+            border: 1px solid var(--secondary);
+            border-radius: 50px;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            color: var(--secondary);
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        .section-title span {
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-description {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.6);
+            max-width: 600px;
+            line-height: 1.8;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .stat-card:hover::before {
+            left: 100%;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Feature Cards */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, rgba(10, 10, 26, 0.8), rgba(26, 26, 58, 0.5));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 50px 40px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-1);
+            transform: scaleX(0);
+            transition: transform 0.5s ease;
+        }
+
+        .feature-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3), var(--glow-primary);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--gradient-1);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            box-shadow: var(--glow-primary);
+        }
+
+        .feature-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .feature-description {
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.7;
+        }
+
+        /* Architecture Diagram */
+        .architecture-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .architecture-visual {
+            position: relative;
+        }
+
+        .arch-layer {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .arch-layer:hover {
+            border-color: var(--primary);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .arch-layer-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            color: var(--primary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .arch-item {
+            padding: 8px 16px;
+            background: rgba(123, 45, 255, 0.2);
+            border: 1px solid var(--secondary);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--light);
+        }
+
+        .arch-connector {
+            width: 2px;
+            height: 30px;
+            background: var(--gradient-1);
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .arch-connector::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 10px solid var(--primary);
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 50px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--gradient-1);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 50px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: all 0.6s ease;
+        }
+
+        .timeline-item.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -58px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            background: var(--dark);
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+            box-shadow: var(--glow-primary);
+        }
+
+        .timeline-phase {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: var(--primary);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .timeline-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .timeline-description {
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.7;
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 50px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 25px 30px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .comparison-table th {
+            background: rgba(123, 45, 255, 0.2);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .comparison-table tr:hover td {
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .comparison-table .check {
+            color: var(--success);
+            font-size: 1.3rem;
+        }
+
+        .comparison-table .cross {
+            color: var(--accent);
+            font-size: 1.3rem;
+        }
+
+        .comparison-table .highlight {
+            background: rgba(0, 240, 255, 0.1);
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Tech Stack */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin-top: 50px;
+        }
+
+        .tech-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 30px 20px;
+            text-align: center;
+            transition: all 0.4s ease;
+        }
+
+        .tech-card:hover {
+            transform: scale(1.05);
+            border-color: var(--secondary);
+            box-shadow: var(--glow-secondary);
+        }
+
+        .tech-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .tech-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .tech-role {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Call to Action */
+        .cta-section {
+            background: radial-gradient(ellipse at center, rgba(123, 45, 255, 0.2) 0%, transparent 70%);
+        }
+
+        .cta-content {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .cta-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin-bottom: 30px;
+            line-height: 1.2;
+        }
+
+        .cta-description {
+            font-size: 1.3rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 50px;
+            line-height: 1.8;
+        }
+
+        /* Footer */
+        .footer {
+            padding: 50px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--darker);
+        }
+
+        .footer-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+        }
+
+        .footer-text {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .tech-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .hero-title { font-size: 3rem; }
+            .section-title { font-size: 2.5rem; }
+            .slide { padding: 100px 25px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .features-grid { grid-template-columns: 1fr; }
+            .architecture-container { grid-template-columns: 1fr; }
+            .nav { padding: 15px 25px; }
+            .nav-links { display: none; }
+        }
+
+        /* Glow effects */
+        .glow-text {
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        /* Mouse follower */
+        .mouse-follower {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: var(--gradient-1);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: screen;
+            transition: transform 0.1s ease;
+            opacity: 0.7;
+        }
+
+        .mouse-follower-outer {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9998;
+            transition: transform 0.2s ease;
+            opacity: 0.5;
+        }
+
+        /* Slide indicators */
+        .slide-indicators {
+            position: fixed;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .slide-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .slide-indicator.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        .slide-indicator:hover {
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Mouse Followers -->
+    <div class="mouse-follower"></div>
+    <div class="mouse-follower-outer"></div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Particles Canvas -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="logo">VWARE</div>
+        <div class="nav-links">
+            <a href="#hero" class="nav-link">Home</a>
+            <a href="#overview" class="nav-link">Overview</a>
+            <a href="#features" class="nav-link">Features</a>
+            <a href="#architecture" class="nav-link">Architecture</a>
+            <a href="#roadmap" class="nav-link">Roadmap</a>
+            <a href="#tech" class="nav-link">Technology</a>
+        </div>
+    </nav>
+
+    <!-- Slide Indicators -->
+    <div class="slide-indicators">
+        <div class="slide-indicator active" data-slide="0"></div>
+        <div class="slide-indicator" data-slide="1"></div>
+        <div class="slide-indicator" data-slide="2"></div>
+        <div class="slide-indicator" data-slide="3"></div>
+        <div class="slide-indicator" data-slide="4"></div>
+        <div class="slide-indicator" data-slide="5"></div>
+        <div class="slide-indicator" data-slide="6"></div>
+        <div class="slide-indicator" data-slide="7"></div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="slide hero active" id="hero">
+        <div class="floating-elements">
+            <div class="float-shape"></div>
+            <div class="float-shape"></div>
+            <div class="float-shape"></div>
+        </div>
+        <div class="slide-content hero-content">
+            <div class="hero-badge">Multi-Tenant E-Commerce Platform</div>
+            <h1 class="hero-title">VWARE<br>COMMERCE</h1>
+            <p class="hero-subtitle">Transform your marketplace vision into reality with<br>AI-powered pricing & competitive intelligence</p>
+            <div class="hero-cta">
+                <button class="btn btn-primary" onclick="scrollToSlide(1)">Explore Platform</button>
+                <button class="btn btn-outline" onclick="scrollToSlide(4)">View Roadmap</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Overview Section -->
+    <section class="slide" id="overview">
+        <div class="slide-content">
+            <div class="section-badge">Platform Overview</div>
+            <h2 class="section-title">Built on <span>Battle-Tested</span> Foundation</h2>
+            <p class="section-description">VWare brings enterprise-grade e-commerce automation capabilities to a modern multi-tenant SaaS platform</p>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" data-count="26">0</div>
+                    <div class="stat-label">Marketplace Integrations</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-count="15">0</div>
+                    <div class="stat-label">Crawler Providers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-count="20">0</div>
+                    <div class="stat-label">DB Migrations</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" data-count="100">0</div>
+                    <div class="stat-label">Core Entities</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Current vs Target -->
+    <section class="slide" id="comparison">
+        <div class="slide-content">
+            <div class="section-badge">Gap Analysis</div>
+            <h2 class="section-title">Current State vs <span>Shopify Model</span></h2>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Capability</th>
+                        <th>VWare Current</th>
+                        <th>Shopify Model</th>
+                        <th>Gap Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="highlight">
+                        <td>Product Catalog</td>
+                        <td><span class="check">&#10004;</span> Robust variants</td>
+                        <td><span class="check">&#10004;</span> Full catalog</td>
+                        <td style="color: var(--success);">Ready</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td>Dynamic Pricing</td>
+                        <td><span class="check">&#10004;</span> AI-powered</td>
+                        <td><span class="cross">&#10008;</span> Basic rules</td>
+                        <td style="color: var(--gold);">Exceeds!</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td>Inventory Sync</td>
+                        <td><span class="check">&#10004;</span> Real-time</td>
+                        <td><span class="check">&#10004;</span> Standard</td>
+                        <td style="color: var(--success);">Ready</td>
+                    </tr>
+                    <tr>
+                        <td>Order Management</td>
+                        <td><span class="cross">&#10008;</span> Missing</td>
+                        <td><span class="check">&#10004;</span> Full lifecycle</td>
+                        <td style="color: var(--accent);">Critical</td>
+                    </tr>
+                    <tr>
+                        <td>Payment Processing</td>
+                        <td><span class="cross">&#10008;</span> Missing</td>
+                        <td><span class="check">&#10004;</span> Multi-gateway</td>
+                        <td style="color: var(--accent);">Critical</td>
+                    </tr>
+                    <tr>
+                        <td>Customer Storefront</td>
+                        <td><span class="cross">&#10008;</span> Missing</td>
+                        <td><span class="check">&#10004;</span> Themes</td>
+                        <td style="color: var(--accent);">Critical</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td>Competitive Intel</td>
+                        <td><span class="check">&#10004;</span> 26+ sources</td>
+                        <td><span class="cross">&#10008;</span> None</td>
+                        <td style="color: var(--gold);">Unique!</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="slide" id="features">
+        <div class="slide-content">
+            <div class="section-badge">Core Features</div>
+            <h2 class="section-title">Platform <span>Superpowers</span></h2>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">&#128202;</div>
+                    <h3 class="feature-title">Competitive Intelligence</h3>
+                    <p class="feature-description">Real-time price monitoring across 26+ marketplaces. Know your competition before they know themselves.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#129302;</div>
+                    <h3 class="feature-title">AI-Powered Pricing</h3>
+                    <p class="feature-description">Claude-integrated pricing engine with category-aware margins, buy-box optimization, and competitor analysis.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#127760;</div>
+                    <h3 class="feature-title">Multi-Marketplace Sync</h3>
+                    <p class="feature-description">Sell on SnappShop, TapsiShop, Digikala simultaneously. One catalog, infinite reach.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#128176;</div>
+                    <h3 class="feature-title">Multi-Tenant SaaS</h3>
+                    <p class="feature-description">Enterprise-grade tenant isolation with subdomain routing, custom domains, and per-tenant databases.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#128722;</div>
+                    <h3 class="feature-title">Complete Commerce</h3>
+                    <p class="feature-description">Full order lifecycle, cart management, customer profiles, and payment processing with Iranian gateways.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#127912;</div>
+                    <h3 class="feature-title">Customizable Storefronts</h3>
+                    <p class="feature-description">Liquid-compatible theming engine. Drag-drop sections, custom CSS, mobile-first responsive design.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture Section -->
+    <section class="slide" id="architecture">
+        <div class="slide-content">
+            <div class="architecture-container">
+                <div>
+                    <div class="section-badge">System Design</div>
+                    <h2 class="section-title">Multi-Tenant <span>Architecture</span></h2>
+                    <p class="section-description">Hybrid database strategy with tenant isolation, global query filters, and enterprise-grade security.</p>
+
+                    <div style="margin-top: 40px;">
+                        <h4 style="color: var(--primary); margin-bottom: 15px; font-family: 'Orbitron';">Tenant Resolution</h4>
+                        <ul style="list-style: none; color: rgba(255,255,255,0.7);">
+                            <li style="padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">&#x2022; Subdomain: store.platform.com</li>
+                            <li style="padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">&#x2022; Custom Domain: www.mystore.com</li>
+                            <li style="padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">&#x2022; API Header: X-Tenant-Id</li>
+                            <li style="padding: 10px 0;">&#x2022; JWT Claim: tenant_id</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="architecture-visual">
+                    <div class="arch-layer">
+                        <div class="arch-layer-title">Shared Database (Core)</div>
+                        <div class="arch-items">
+                            <span class="arch-item">Tenants</span>
+                            <span class="arch-item">Users</span>
+                            <span class="arch-item">Plans</span>
+                            <span class="arch-item">Settings</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-connector"></div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                        <div class="arch-layer" style="margin-bottom: 0;">
+                            <div class="arch-layer-title">Enterprise DB 1</div>
+                            <div class="arch-items">
+                                <span class="arch-item">Products</span>
+                                <span class="arch-item">Orders</span>
+                            </div>
+                        </div>
+                        <div class="arch-layer" style="margin-bottom: 0;">
+                            <div class="arch-layer-title">Enterprise DB 2</div>
+                            <div class="arch-items">
+                                <span class="arch-item">Products</span>
+                                <span class="arch-item">Orders</span>
+                            </div>
+                        </div>
+                        <div class="arch-layer" style="margin-bottom: 0;">
+                            <div class="arch-layer-title">Shared Pool</div>
+                            <div class="arch-items">
+                                <span class="arch-item">TenantId Filter</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Roadmap Section -->
+    <section class="slide" id="roadmap">
+        <div class="slide-content">
+            <div class="section-badge">Implementation</div>
+            <h2 class="section-title">Development <span>Roadmap</span></h2>
+
+            <div class="timeline" style="margin-top: 50px;">
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 1</div>
+                    <h3 class="timeline-title">Multi-Tenancy Foundation</h3>
+                    <p class="timeline-description">Add Tenant entity, ITenantScoped interface, EF Core global query filters, tenant resolution middleware, and tenant-aware DbContext.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 2</div>
+                    <h3 class="timeline-title">Customer Commerce</h3>
+                    <p class="timeline-description">Create Customer, Order, OrderLine, Cart entities. Implement order lifecycle state machine and inventory reservation system.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 3</div>
+                    <h3 class="timeline-title">Payment & Checkout</h3>
+                    <p class="timeline-description">Design payment gateway abstraction. Integrate ZarinPal, IDPay for Iranian market. Implement checkout flow and refund handling.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 4</div>
+                    <h3 class="timeline-title">Storefront Engine</h3>
+                    <p class="timeline-description">Build Liquid-compatible theme system, default themes, product pages, collections, cart UI, search and filtering.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 5</div>
+                    <h3 class="timeline-title">Merchant Admin</h3>
+                    <p class="timeline-description">Extend VWare.Dashboard for multi-tenant. Add product, order, customer management UIs and analytics dashboard.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-phase">Phase 6</div>
+                    <h3 class="timeline-title">Platform Features</h3>
+                    <p class="timeline-description">Subscription billing, app marketplace, third-party API, webhook system, email/SMS notifications.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Section -->
+    <section class="slide" id="tech">
+        <div class="slide-content">
+            <div class="section-badge">Stack</div>
+            <h2 class="section-title">Technology <span>Arsenal</span></h2>
+
+            <div class="tech-grid">
+                <div class="tech-card">
+                    <div class="tech-icon">&#9889;</div>
+                    <div class="tech-name">.NET 9</div>
+                    <div class="tech-role">Runtime</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128452;</div>
+                    <div class="tech-name">SQL Server</div>
+                    <div class="tech-role">Database</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128640;</div>
+                    <div class="tech-name">EF Core 9</div>
+                    <div class="tech-role">ORM</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128225;</div>
+                    <div class="tech-name">SignalR</div>
+                    <div class="tech-role">Real-time</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#129302;</div>
+                    <div class="tech-name">Claude AI</div>
+                    <div class="tech-role">Intelligence</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128269;</div>
+                    <div class="tech-name">Meilisearch</div>
+                    <div class="tech-role">Search Engine</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128203;</div>
+                    <div class="tech-name">Redis</div>
+                    <div class="tech-role">Caching</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128230;</div>
+                    <div class="tech-name">RabbitMQ</div>
+                    <div class="tech-role">Message Queue</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#127912;</div>
+                    <div class="tech-name">Blazor</div>
+                    <div class="tech-role">Frontend</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128274;</div>
+                    <div class="tech-name">IdentityServer</div>
+                    <div class="tech-role">Auth</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128444;</div>
+                    <div class="tech-name">MinIO</div>
+                    <div class="tech-role">File Storage</div>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">&#128200;</div>
+                    <div class="tech-name">Serilog</div>
+                    <div class="tech-role">Logging</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="slide cta-section" id="cta">
+        <div class="slide-content cta-content">
+            <h2 class="cta-title">Ready to <span style="background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Build the Future</span> of E-Commerce?</h2>
+            <p class="cta-description">VWare provides a battle-tested foundation with unique competitive advantages. Transform your marketplace vision into a powerful multi-tenant platform.</p>
+            <div class="hero-cta">
+                <button class="btn btn-primary" onclick="window.location.href='VWare-Ecommerce-Platform-Research.md'">View Full Documentation</button>
+                <button class="btn btn-outline" onclick="scrollToSlide(0)">Back to Top</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-logo">VWARE COMMERCE</div>
+        <p class="footer-text">Research & Architecture Analysis | March 2026 | Powered by Claude Code</p>
+    </footer>
+
+    <script>
+        // Particle System
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.hue = Math.random() * 60 + 180; // Cyan to purple range
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 70%, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const particleCount = Math.floor((canvas.width * canvas.height) / 15000);
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            const maxDistance = 150;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < maxDistance) {
+                        const opacity = (1 - distance / maxDistance) * 0.2;
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(0, 240, 255, ${opacity})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            connectParticles();
+            requestAnimationFrame(animateParticles);
+        }
+
+        resizeCanvas();
+        initParticles();
+        animateParticles();
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        // Mouse Follower
+        const follower = document.querySelector('.mouse-follower');
+        const followerOuter = document.querySelector('.mouse-follower-outer');
+        let mouseX = 0, mouseY = 0;
+        let followerX = 0, followerY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function animateFollower() {
+            followerX += (mouseX - followerX) * 0.2;
+            followerY += (mouseY - followerY) * 0.2;
+
+            follower.style.left = mouseX - 10 + 'px';
+            follower.style.top = mouseY - 10 + 'px';
+
+            followerOuter.style.left = followerX - 20 + 'px';
+            followerOuter.style.top = followerY - 20 + 'px';
+
+            requestAnimationFrame(animateFollower);
+        }
+        animateFollower();
+
+        // Scroll Progress
+        const progressBar = document.getElementById('progressBar');
+
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            progressBar.style.width = progress + '%';
+        });
+
+        // Slide Activation
+        const slides = document.querySelectorAll('.slide');
+        const indicators = document.querySelectorAll('.slide-indicator');
+
+        const observerOptions = {
+            threshold: 0.5
+        };
+
+        const slideObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+
+                    // Update indicators
+                    const index = Array.from(slides).indexOf(entry.target);
+                    indicators.forEach((ind, i) => {
+                        ind.classList.toggle('active', i === index);
+                    });
+
+                    // Animate timeline items
+                    if (entry.target.id === 'roadmap') {
+                        const items = entry.target.querySelectorAll('.timeline-item');
+                        items.forEach((item, i) => {
+                            setTimeout(() => {
+                                item.classList.add('visible');
+                            }, i * 200);
+                        });
+                    }
+
+                    // Animate stat numbers
+                    if (entry.target.id === 'overview') {
+                        animateNumbers();
+                    }
+                }
+            });
+        }, observerOptions);
+
+        slides.forEach(slide => slideObserver.observe(slide));
+
+        // Indicator Click
+        indicators.forEach(indicator => {
+            indicator.addEventListener('click', () => {
+                const slideIndex = parseInt(indicator.dataset.slide);
+                scrollToSlide(slideIndex);
+            });
+        });
+
+        function scrollToSlide(index) {
+            slides[index].scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Number Animation
+        function animateNumbers() {
+            const stats = document.querySelectorAll('.stat-number');
+            stats.forEach(stat => {
+                const target = parseInt(stat.dataset.count);
+                let current = 0;
+                const increment = target / 50;
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        stat.textContent = target + '+';
+                        clearInterval(timer);
+                    } else {
+                        stat.textContent = Math.floor(current);
+                    }
+                }, 30);
+            });
+        }
+
+        // Navigation smooth scroll
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = document.querySelector(link.getAttribute('href'));
+                target.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            const currentSlide = Array.from(slides).findIndex(slide =>
+                slide.classList.contains('active')
+            );
+
+            if (e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                if (currentSlide < slides.length - 1) {
+                    scrollToSlide(currentSlide + 1);
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (currentSlide > 0) {
+                    scrollToSlide(currentSlide - 1);
+                }
+            }
+        });
+
+        // Hover effects on cards
+        document.querySelectorAll('.feature-card, .stat-card, .tech-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+
+        // Initial activation
+        slides[0].classList.add('active');
+    </script>
+</body>
+</html>

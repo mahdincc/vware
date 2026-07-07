@@ -1,0 +1,483 @@
+@page "/skill-search"
+@using VWare.Dashboard.Models
+@using VWare.Dashboard.Services
+@inject ISkillsmpClient SkillsClient
+
+<div class="page-header">
+    <h3>Skill Search</h3>
+    <div class="subtitle">Find agent skills from the SkillsMP marketplace</div>
+</div>
+
+@if (!SkillsClient.IsAvailable)
+{
+    <div class="alert alert-warning" style="margin-bottom:1rem;">
+        SkillsMP API key is not configured. Set it in <code>appsettings.json</code> &rarr; <code>Skillsmp:ApiKey</code>.
+    </div>
+}
+
+<!-- Search bar -->
+<div class="search-panel card fade-in">
+    <div class="card-body">
+        <div class="search-row">
+            <div class="search-input-wrap">
+                <span class="search-icon">&#128269;</span>
+                <input type="text"
+                       class="form-input search-input"
+                       placeholder="@(searchMode == SearchMode.Keyword ? "Search by keyword — e.g. blazor, react, testing..." : "Describe what you need — e.g. How to build a REST API with caching")"
+                       @bind="query"
+                       @bind:event="oninput"
+                       @onkeydown="HandleKeyDown"
+                       disabled="@(!SkillsClient.IsAvailable || isLoading)" />
+            </div>
+            <button class="btn btn-primary"
+                    @onclick="DoSearch"
+                    disabled="@(!SkillsClient.IsAvailable || isLoading || string.IsNullOrWhiteSpace(query))">
+                @(isLoading ? "Searching..." : "Search")
+            </button>
+        </div>
+        <div class="search-modes">
+            <button class="mode-btn @(searchMode == SearchMode.Keyword ? "active" : "")"
+                    @onclick='() => SetMode(SearchMode.Keyword)'>
+                <span class="mode-icon">&#9889;</span> Keyword
+            </button>
+            <button class="mode-btn @(searchMode == SearchMode.AiSemantic ? "active" : "")"
+                    @onclick='() => SetMode(SearchMode.AiSemantic)'>
+                <span class="mode-icon">&#129302;</span> AI Semantic
+            </button>
+            @if (responseTimeMs > 0)
+            {
+                <span class="search-meta">@totalResults results in @responseTimeMs ms</span>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Quick suggestions -->
+@if (skills.Count == 0 && !isLoading && !hasSearched)
+{
+    <div class="suggestions-panel fade-in">
+        <p class="suggestions-label">Try searching for:</p>
+        <div class="suggestions-row">
+            <button class="chip" @onclick='() => QuickSearch("web scraping")'>web scraping</button>
+            <button class="chip" @onclick='() => QuickSearch("blazor")'>blazor</button>
+            <button class="chip" @onclick='() => QuickSearch("REST API")'>REST API</button>
+            <button class="chip" @onclick='() => QuickSearch("testing")'>testing</button>
+            <button class="chip" @onclick='() => QuickSearch("database")'>database</button>
+            <button class="chip" @onclick='() => QuickSearch("deployment")'>deployment</button>
+            <button class="chip" @onclick='() => QuickSearch("code review")'>code review</button>
+            <button class="chip" @onclick='() => QuickSearch("security")'>security</button>
+        </div>
+    </div>
+}
+
+<!-- Loading -->
+@if (isLoading)
+{
+    <div class="loading-panel fade-in">
+        <div class="loading-spinner"></div>
+        <span>@(searchMode == SearchMode.AiSemantic ? "Running AI semantic search..." : "Searching skills...")</span>
+    </div>
+}
+
+<!-- Error -->
+@if (errorMessage is not null)
+{
+    <div class="alert alert-warning fade-in" style="margin-top:1rem;">@errorMessage</div>
+}
+
+<!-- Results -->
+@if (skills.Count > 0)
+{
+    <div class="results-grid fade-in">
+        @foreach (var (skill, score) in skills)
+        {
+            <div class="skill-card">
+                <div class="skill-header">
+                    <div class="skill-name-row">
+                        <span class="skill-name">@skill.Name</span>
+                        @if (score.HasValue)
+                        {
+                            <span class="badge badge-info">@($"{score.Value:P0}") match</span>
+                        }
+                    </div>
+                    <div class="skill-author">by @skill.Author</div>
+                </div>
+                <div class="skill-desc">@TruncateDescription(skill.Description)</div>
+                <div class="skill-footer">
+                    <div class="skill-stats">
+                        <span class="skill-stars" title="GitHub stars">&#11088; @FormatStars(skill.Stars)</span>
+                        <span class="skill-date" title="Last updated">@FormatDate(skill.UpdatedAt)</span>
+                    </div>
+                    <div class="skill-actions">
+                        @if (!string.IsNullOrEmpty(skill.GithubUrl))
+                        {
+                            <a href="@skill.GithubUrl" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">GitHub</a>
+                        }
+                        @if (!string.IsNullOrEmpty(skill.SkillUrl))
+                        {
+                            <a href="@skill.SkillUrl" target="_blank" rel="noopener" class="btn btn-sm btn-primary">View Skill</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Empty state after search -->
+@if (hasSearched && skills.Count == 0 && !isLoading && errorMessage is null)
+{
+    <div class="empty-state fade-in">
+        <div class="empty-icon">&#128270;</div>
+        <h4>No skills found</h4>
+        <p>Try different keywords or switch to AI semantic search for natural language queries.</p>
+    </div>
+}
+
+<!-- Pagination (keyword mode only) -->
+@if (searchMode == SearchMode.Keyword && pagination is not null && pagination.TotalPages > 1)
+{
+    <div class="pagination-bar fade-in">
+        <button class="btn btn-sm btn-ghost" disabled="@(!pagination.HasPrev)" @onclick="PrevPage">&#8592; Prev</button>
+        <span class="page-info">Page @pagination.Page of @pagination.TotalPages</span>
+        <button class="btn btn-sm btn-ghost" disabled="@(!pagination.HasNext)" @onclick="NextPage">Next &#8594;</button>
+    </div>
+}
+
+@code {
+    enum SearchMode { Keyword, AiSemantic }
+
+    string query = string.Empty;
+    SearchMode searchMode = SearchMode.Keyword;
+    bool isLoading = false;
+    bool hasSearched = false;
+    string? errorMessage = null;
+    int responseTimeMs = 0;
+    int totalResults = 0;
+    int currentPage = 1;
+    PaginationInfo? pagination;
+
+    // Unified list: skill + optional relevance score
+    List<(SkillsmpSkill Skill, double? Score)> skills = new();
+
+    void SetMode(SearchMode mode)
+    {
+        if (searchMode == mode) return;
+        searchMode = mode;
+        skills.Clear();
+        pagination = null;
+        hasSearched = false;
+        errorMessage = null;
+        responseTimeMs = 0;
+        totalResults = 0;
+        currentPage = 1;
+    }
+
+    async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !isLoading && !string.IsNullOrWhiteSpace(query))
+            await DoSearch();
+    }
+
+    async Task QuickSearch(string term)
+    {
+        query = term;
+        await DoSearch();
+    }
+
+    async Task DoSearch()
+    {
+        if (string.IsNullOrWhiteSpace(query) || isLoading) return;
+
+        isLoading = true;
+        hasSearched = true;
+        errorMessage = null;
+        skills.Clear();
+        pagination = null;
+        StateHasChanged();
+
+        if (searchMode == SearchMode.Keyword)
+            await RunKeywordSearch();
+        else
+            await RunAiSearch();
+
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    async Task RunKeywordSearch()
+    {
+        var resp = await SkillsClient.KeywordSearchAsync(query, currentPage);
+        if (resp is null || !resp.Success)
+        {
+            errorMessage = "Search request failed. Check your API key and try again.";
+            return;
+        }
+
+        responseTimeMs = resp.Meta?.ResponseTimeMs ?? 0;
+        pagination = resp.Data?.Pagination;
+        totalResults = pagination?.Total ?? 0;
+
+        foreach (var s in resp.Data?.Skills ?? Enumerable.Empty<SkillsmpSkill>())
+            skills.Add((s, null));
+    }
+
+    async Task RunAiSearch()
+    {
+        var resp = await SkillsClient.AiSearchAsync(query);
+        if (resp is null || !resp.Success)
+        {
+            errorMessage = "AI search request failed. Check your API key and try again.";
+            return;
+        }
+
+        responseTimeMs = resp.Meta?.ResponseTimeMs ?? 0;
+        var results = resp.Data?.Results ?? new();
+        totalResults = results.Count;
+
+        foreach (var r in results)
+        {
+            if (r.Skill is not null)
+                skills.Add((r.Skill, r.Score));
+        }
+    }
+
+    async Task PrevPage()
+    {
+        if (currentPage > 1) { currentPage--; await DoSearch(); }
+    }
+
+    async Task NextPage()
+    {
+        if (pagination?.HasNext == true) { currentPage++; await DoSearch(); }
+    }
+
+    static string TruncateDescription(string desc)
+    {
+        if (string.IsNullOrEmpty(desc)) return "No description available.";
+        return desc.Length > 200 ? desc[..200] + "..." : desc;
+    }
+
+    static string FormatStars(int stars) =>
+        stars >= 1000 ? $"{stars / 1000.0:F1}k" : stars.ToString();
+
+    static string FormatDate(long unixSeconds)
+    {
+        if (unixSeconds <= 0) return "";
+        var dt = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
+        var diff = DateTimeOffset.UtcNow - dt;
+        if (diff.TotalDays < 1) return "today";
+        if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d ago";
+        if (diff.TotalDays < 30) return $"{(int)(diff.TotalDays / 7)}w ago";
+        return dt.ToString("MMM yyyy");
+    }
+}
+
+<style>
+    /* Search panel */
+    .search-panel { margin-bottom: 1.25rem; }
+    .search-row {
+        display: flex;
+        gap: .75rem;
+        align-items: stretch;
+    }
+    .search-input-wrap {
+        flex: 1;
+        position: relative;
+    }
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 1rem;
+        opacity: .45;
+        pointer-events: none;
+    }
+    .search-input {
+        padding-left: 2.4rem !important;
+        font-size: .95rem !important;
+        height: 46px;
+    }
+
+    /* Mode toggle */
+    .search-modes {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin-top: .75rem;
+    }
+    .mode-btn {
+        background: var(--vw-surface-alt);
+        border: 1px solid var(--vw-border);
+        border-radius: 100px;
+        padding: .35rem .9rem;
+        font-size: .82rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--vw-transition);
+        color: var(--vw-text-secondary);
+        font-family: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+    }
+    .mode-btn:hover { border-color: var(--vw-primary); color: var(--vw-primary); }
+    .mode-btn.active {
+        background: var(--vw-primary);
+        color: #fff;
+        border-color: var(--vw-primary);
+    }
+    .mode-icon { font-size: .9rem; }
+    .search-meta {
+        margin-left: auto;
+        font-size: .8rem;
+        color: var(--vw-text-muted);
+    }
+
+    /* Suggestions */
+    .suggestions-panel {
+        text-align: center;
+        padding: 2.5rem 1rem 1.5rem;
+    }
+    .suggestions-label {
+        color: var(--vw-text-secondary);
+        font-size: .9rem;
+        margin-bottom: .75rem;
+    }
+    .suggestions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        justify-content: center;
+    }
+    .chip {
+        background: var(--vw-surface);
+        border: 1px solid var(--vw-border);
+        border-radius: 100px;
+        padding: .4rem 1rem;
+        font-size: .84rem;
+        cursor: pointer;
+        transition: all var(--vw-transition);
+        color: var(--vw-text);
+        font-family: inherit;
+    }
+    .chip:hover {
+        background: var(--vw-primary);
+        color: #fff;
+        border-color: var(--vw-primary);
+    }
+
+    /* Loading */
+    .loading-panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .75rem;
+        padding: 3rem 1rem;
+        color: var(--vw-text-secondary);
+        font-size: .92rem;
+    }
+    .loading-spinner {
+        width: 22px;
+        height: 22px;
+        border: 3px solid var(--vw-border);
+        border-top-color: var(--vw-primary);
+        border-radius: 50%;
+        animation: spin .7s linear infinite;
+    }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results grid */
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    @@media (max-width: 800px) { .results-grid { grid-template-columns: 1fr; } }
+
+    /* Skill card */
+    .skill-card {
+        background: var(--vw-surface);
+        border: 1px solid var(--vw-border);
+        border-radius: var(--vw-radius-md);
+        padding: 1.15rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: .65rem;
+        box-shadow: var(--vw-shadow-sm);
+        transition: box-shadow var(--vw-transition), border-color var(--vw-transition);
+    }
+    .skill-card:hover {
+        box-shadow: var(--vw-shadow-md);
+        border-color: var(--vw-primary-light);
+    }
+    .skill-header { display: flex; flex-direction: column; gap: .2rem; }
+    .skill-name-row {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        flex-wrap: wrap;
+    }
+    .skill-name {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--vw-text);
+        font-family: var(--vw-font-mono);
+    }
+    .skill-author {
+        font-size: .8rem;
+        color: var(--vw-text-muted);
+    }
+    .skill-desc {
+        font-size: .88rem;
+        color: var(--vw-text-secondary);
+        line-height: 1.55;
+        flex: 1;
+    }
+    .skill-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        padding-top: .5rem;
+        border-top: 1px solid var(--vw-border);
+    }
+    .skill-stats {
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        font-size: .8rem;
+        color: var(--vw-text-muted);
+    }
+    .skill-stars { font-weight: 600; }
+    .skill-actions {
+        display: flex;
+        gap: .4rem;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--vw-text-secondary);
+    }
+    .empty-icon { font-size: 2.5rem; margin-bottom: .5rem; opacity: .5; }
+    .empty-state h4 { color: var(--vw-text); margin-bottom: .35rem; }
+    .empty-state p { font-size: .9rem; }
+
+    /* Pagination */
+    .pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 1.25rem 0;
+    }
+    .page-info {
+        font-size: .88rem;
+        color: var(--vw-text-secondary);
+        font-weight: 500;
+    }
+</style>

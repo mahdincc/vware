@@ -1,0 +1,43 @@
+{
+  "testId": "GOLD-005",
+  "description": "VWare already owns the BuyBox as lowest price",
+  "input": {
+    "productKey": {
+      "snappShopProductId": "prod-multi",
+      "colorName": "مشکی",
+      "variationId": null
+    },
+    "purchaseCost": 400000,
+    "offers": [
+      {
+        "vendorProductInfoId": "vpi-vware",
+        "vendorId": "vware-001",
+        "vendorName": "کوییک سل",
+        "price": 950000,
+        "stock": 10,
+        "isVWare": true,
+        "hasStandardShipping": true,
+        "hasExpressShipping": true,
+        "vendorRate": "excellent"
+      },
+      {
+        "vendorProductInfoId": "vpi-comp",
+        "vendorId": "vendor-001",
+        "vendorName": "Competitor",
+        "price": 1000000,
+        "stock": 5,
+        "isVWare": false,
+        "hasStandardShipping": true,
+        "vendorRate": "good"
+      }
+    ]
+  },
+  "expected": {
+    "success": true,
+    "reason": "VWareAlreadyWinner",
+    "canWinBuyBox": true,
+    "winnerVendorId": "vware-001",
+    "winnerPrice": 950000,
+    "filteredOffersCount": 2
+  }
+}

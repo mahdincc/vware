@@ -1,0 +1,57 @@
+# EditorConfig - VWare Time Policy Enforcement
+# See docs/TimePolicy.md for rationale
+
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = crlf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.cs]
+# =============================================================================
+# TIME POLICY ENFORCEMENT - These APIs are BANNED
+# =============================================================================
+# Use DateTimeOffset.UtcNow or IAppClock instead of DateTime.Now/DateTimeOffset.Now
+# Use IAppClock.FormatTehran() instead of .ToFa()
+# See docs/TimePolicy.md for approved patterns
+
+# Roslyn analyzer configuration for banned APIs
+# Note: Requires Microsoft.CodeAnalysis.BannedApiAnalyzers package in Directory.Build.props
+
+# General code style
+dotnet_sort_system_directives_first = true
+csharp_using_directive_placement = outside_namespace
+
+# Nullable reference types
+dotnet_diagnostic.CS8600.severity = warning
+dotnet_diagnostic.CS8601.severity = warning
+dotnet_diagnostic.CS8602.severity = warning
+dotnet_diagnostic.CS8603.severity = warning
+dotnet_diagnostic.CS8604.severity = warning
+
+# =============================================================================
+# BANNED API ANALYZER RULES (RS0030)
+# =============================================================================
+# These trigger errors when banned APIs from BannedSymbols.txt are used
+dotnet_diagnostic.RS0030.severity = error
+
+# Additional code analysis rules
+dotnet_diagnostic.CA1305.severity = warning  # Specify IFormatProvider
+dotnet_diagnostic.CA1307.severity = warning  # Specify StringComparison
+dotnet_diagnostic.CA1310.severity = warning  # Specify StringComparison for correctness
+
+[*.json]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.yml]
+indent_size = 2
+
+[*.yaml]
+indent_size = 2

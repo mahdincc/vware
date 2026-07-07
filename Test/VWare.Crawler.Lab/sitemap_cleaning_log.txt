@@ -1,0 +1,19 @@
+Found 211 sitemap files to process
+
+Cleaned: barsamgd.com-wp-sitemap-posts-product-1.xml.txt (507 -> 507 lines)
+Cleaned: brand site map.txt (2528 -> 843 lines)
+Cleaned: category sitemap.txt (474 -> 159 lines)
+Cleaned: category-seri-sitemap.txt (503 -> 171 lines)
+Cleaned: Farnaa sitemap.txt (35 -> 34 lines)
+Cleaned: page-sitemap.txt (72 -> 28 lines)
+Cleaned: gooshiplaza.com-sitemap_index.xml.txt (28 -> 25 lines)
+Cleaned: hamrahseeb.net-post-sitemap.xml.txt (205 -> 202 lines)
+Cleaned: hamrahseeb.net-product-sitemap.xml.txt (462 -> 459 lines)
+Cleaned: hamrahseeb.net-product_cat-sitemap.xml.txt (43 -> 40 lines)
+
+================================================================================
+Summary:
+  Files cleaned: 10
+  Files skipped (already clean): 201
+  Total processed: 211
+================================================================================

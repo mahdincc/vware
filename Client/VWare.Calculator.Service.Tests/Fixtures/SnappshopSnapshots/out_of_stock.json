@@ -1,0 +1,64 @@
+{
+  "status": true,
+  "data": {
+    "product_id": "prod-oos",
+    "vendors": [
+      { "id": "vendor-001", "title": "Store A" },
+      { "id": "vendor-002", "title": "Store B" },
+      { "id": "vendor-003", "title": "Store C" }
+    ],
+    "warranties": [
+      { "id": "warranty-12", "name": "12 Month Warranty", "duration": "12 ماه" }
+    ],
+    "configurable_attribute": [
+      {
+        "type": "color",
+        "value": { "id": "color-white", "title": "سفید" }
+      }
+    ],
+    "variants": [
+      {
+        "variation_id": "var-001",
+        "attribute_ids": [
+          { "attribute_value_id": "color-white" }
+        ],
+        "vendor": [
+          {
+            "vendor_product_info_id": "vpi-oos-001",
+            "vendor_id": "vendor-001",
+            "price": 900000,
+            "stock": 0,
+            "vendor_rate": "excellent",
+            "warranty_id": "warranty-12",
+            "shipment": {
+              "asap": { "enabled": true },
+              "normal": { "enabled": true }
+            }
+          },
+          {
+            "vendor_product_info_id": "vpi-oos-002",
+            "vendor_id": "vendor-002",
+            "price": 850000,
+            "stock": 0,
+            "vendor_rate": "good",
+            "warranty_id": "warranty-12",
+            "shipment": {
+              "normal": { "enabled": true }
+            }
+          },
+          {
+            "vendor_product_info_id": "vpi-oos-003",
+            "vendor_id": "vendor-003",
+            "price": 920000,
+            "stock": 5,
+            "vendor_rate": "average",
+            "warranty_id": "warranty-12",
+            "shipment": {
+              "normal": { "enabled": true }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

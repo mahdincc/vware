@@ -1,0 +1,168 @@
+{
+  "lastUpdated": "2026-01-29",
+  "categories": [
+    {
+      "name": "Getting Started",
+      "questions": [
+        {
+          "id": "gs-1",
+          "question": "What is VWare?",
+          "questionFa": "ویوِیر چیست؟",
+          "answer": "VWare is an intelligent omnichannel pricing platform that automatically crawls competitor prices, calculates optimal selling prices, and updates your listings on marketplaces like SnappShop and TapsiShop.",
+          "answerFa": "ویوِیر یک پلتفرم هوشمند قیمت‌گذاری چندکاناله است که به صورت خودکار قیمت رقبا را جمع‌آوری می‌کند، قیمت فروش بهینه را محاسبه می‌کند و لیست محصولات شما را در مارکت‌پلیس‌هایی مانند اسنپ‌شاپ و تپسی‌شاپ به‌روز می‌کند."
+        },
+        {
+          "id": "gs-2",
+          "question": "How do I install VWare?",
+          "questionFa": "چگونه ویوِیر را نصب کنم؟",
+          "answer": "Download the latest release from GitHub, extract to a folder, and run the executable with --init to set up the workspace. No additional installation required - VWare is a portable application.",
+          "answerFa": "آخرین نسخه را از گیت‌هاب دانلود کنید، در یک پوشه اکسترکت کنید و فایل اجرایی را با --init اجرا کنید تا فضای کاری راه‌اندازی شود. نیازی به نصب اضافی نیست - ویوِیر یک برنامه پرتابل است."
+        },
+        {
+          "id": "gs-3",
+          "question": "What are the system requirements?",
+          "questionFa": "نیازمندی‌های سیستم چیست؟",
+          "answer": "Windows 10/11 (64-bit), PowerShell 5.1 or later, and internet connection for crawling. VWare runs locally and doesn't require cloud services.",
+          "answerFa": "ویندوز ۱۰/۱۱ (۶۴ بیتی)، پاورشل ۵.۱ یا جدیدتر و اتصال اینترنت برای کراول. ویوِیر به صورت محلی اجرا می‌شود و نیازی به سرویس‌های ابری ندارد."
+        }
+      ]
+    },
+    {
+      "name": "Crawler Service",
+      "questions": [
+        {
+          "id": "cr-1",
+          "question": "Which suppliers does VWare crawl?",
+          "questionFa": "ویوِیر از کدام تأمین‌کنندگان کراول می‌کند؟",
+          "answer": "VWare currently crawls prices from: Lipak, Farnaa, GooshiOnline, Zitro, 19Kala (NineteenKala), Kalatik, Mobile140, and Digikala.",
+          "answerFa": "ویوِیر در حال حاضر قیمت‌ها را از این منابع جمع‌آوری می‌کند: لیپاک، فرنا، گوشی‌آنلاین، زیترو، ۱۹کالا، کالاتیک، موبایل۱۴۰ و دیجی‌کالا."
+        },
+        {
+          "id": "cr-2",
+          "question": "How often should I run crawls?",
+          "questionFa": "هر چند وقت یکبار باید کراول کنم؟",
+          "answer": "For competitive categories, every 2-4 hours is recommended. For stable categories, daily crawls are sufficient. You can schedule crawls using Windows Task Scheduler.",
+          "answerFa": "برای دسته‌های رقابتی، هر ۲ تا ۴ ساعت توصیه می‌شود. برای دسته‌های پایدار، کراول روزانه کافی است. می‌توانید با Task Scheduler ویندوز زمان‌بندی کنید."
+        },
+        {
+          "id": "cr-3",
+          "question": "What is dry-run mode?",
+          "questionFa": "حالت dry-run چیست؟",
+          "answer": "Dry-run mode simulates the crawl without making any actual changes or API calls. Use it to preview what would happen and validate your configuration before running live.",
+          "answerFa": "حالت dry-run عملیات کراول را بدون ایجاد تغییر واقعی یا فراخوانی API شبیه‌سازی می‌کند. از آن برای پیش‌نمایش و اعتبارسنجی تنظیمات قبل از اجرای واقعی استفاده کنید."
+        },
+        {
+          "id": "cr-4",
+          "question": "Why are some products not being crawled?",
+          "questionFa": "چرا بعضی محصولات کراول نمی‌شوند؟",
+          "answer": "Products need valid supplier links in the Robot Data Model sheet. Check that: 1) Links are correct and accessible, 2) Product is in stock at supplier, 3) Color/variant matching is configured correctly.",
+          "answerFa": "محصولات باید لینک‌های معتبر تأمین‌کننده در شیت Robot Data Model داشته باشند. بررسی کنید: ۱) لینک‌ها صحیح و قابل دسترسی باشند، ۲) محصول در تأمین‌کننده موجود باشد، ۳) تطبیق رنگ/واریانت درست تنظیم شده باشد."
+        }
+      ]
+    },
+    {
+      "name": "Calculator Service",
+      "questions": [
+        {
+          "id": "ca-1",
+          "question": "How does pricing calculation work?",
+          "questionFa": "محاسبه قیمت چگونه کار می‌کند؟",
+          "answer": "VWare uses the formula: FinalPrice = (PurchasePrice × (1 + Markup) + FixedCost) / (1 - Commission). It ensures your minimum margin is protected while competing for BuyBox.",
+          "answerFa": "ویوِیر از این فرمول استفاده می‌کند: قیمت نهایی = (قیمت خرید × (۱ + سود) + هزینه ثابت) / (۱ - کمیسیون). این تضمین می‌کند که حداقل سود شما محافظت شود در حالی که برای BuyBox رقابت می‌کنید."
+        },
+        {
+          "id": "ca-2",
+          "question": "What is BuyBox optimization?",
+          "questionFa": "بهینه‌سازی BuyBox چیست؟",
+          "answer": "BuyBox is the featured seller position on marketplace product pages. VWare analyzes competitor prices and calculates the optimal price to win the BuyBox while maintaining your minimum profit margin.",
+          "answerFa": "BuyBox موقعیت فروشنده برجسته در صفحات محصول مارکت‌پلیس است. ویوِیر قیمت‌های رقبا را تحلیل می‌کند و قیمت بهینه را برای برنده شدن در BuyBox با حفظ حداقل سود شما محاسبه می‌کند."
+        },
+        {
+          "id": "ca-3",
+          "question": "What happens if margin is too low?",
+          "questionFa": "اگر سود خیلی کم باشد چه اتفاقی می‌افتد؟",
+          "answer": "If the calculated price would violate your minimum margin setting, VWare blocks the update and logs it as 'MARGIN_BLOCKED'. You can review these in the QA sheet and decide manually.",
+          "answerFa": "اگر قیمت محاسبه‌شده حداقل سود تنظیم‌شده شما را نقض کند، ویوِیر آپدیت را مسدود می‌کند و آن را به عنوان 'MARGIN_BLOCKED' ثبت می‌کند. می‌توانید این موارد را در شیت QA بررسی کرده و به صورت دستی تصمیم بگیرید."
+        }
+      ]
+    },
+    {
+      "name": "Marketplace Integration",
+      "questions": [
+        {
+          "id": "mp-1",
+          "question": "Which marketplaces are supported?",
+          "questionFa": "کدام مارکت‌پلیس‌ها پشتیبانی می‌شوند؟",
+          "answer": "VWare currently supports SnappShop (full API integration) and TapsiShop. Digikala support is planned for Q2 2026.",
+          "answerFa": "ویوِیر در حال حاضر از اسنپ‌شاپ (یکپارچه‌سازی کامل API) و تپسی‌شاپ پشتیبانی می‌کند. پشتیبانی از دیجی‌کالا برای سه‌ماهه دوم ۱۴۰۵ برنامه‌ریزی شده است."
+        },
+        {
+          "id": "mp-2",
+          "question": "How do I get my SnappShop API token?",
+          "questionFa": "چگونه توکن API اسنپ‌شاپ را بگیرم؟",
+          "answer": "Login to SnappShop vendor panel, go to Settings > API Access, and generate a new token. Copy it and set as environment variable: $env:SNAPPSHOP_TOKEN = 'your_token'",
+          "answerFa": "وارد پنل فروشندگان اسنپ‌شاپ شوید، به تنظیمات > دسترسی API بروید و یک توکن جدید بسازید. آن را کپی کنید و به عنوان متغیر محیطی تنظیم کنید: $env:SNAPPSHOP_TOKEN = 'your_token'"
+        },
+        {
+          "id": "mp-3",
+          "question": "Why are my prices not updating?",
+          "questionFa": "چرا قیمت‌هایم آپدیت نمی‌شوند؟",
+          "answer": "Check: 1) API token is valid and not expired, 2) Product exists in marketplace, 3) No margin violations blocking updates, 4) Network connectivity. Run with --dry-run first to diagnose.",
+          "answerFa": "بررسی کنید: ۱) توکن API معتبر و منقضی نشده باشد، ۲) محصول در مارکت‌پلیس وجود داشته باشد، ۳) نقض سود مانع آپدیت نشده باشد، ۴) اتصال شبکه برقرار باشد. ابتدا با --dry-run اجرا کنید تا مشکل را تشخیص دهید."
+        }
+      ]
+    },
+    {
+      "name": "Troubleshooting",
+      "questions": [
+        {
+          "id": "tr-1",
+          "question": "What do the error codes mean?",
+          "questionFa": "کدهای خطا چه معنی‌ای دارند؟",
+          "answer": "PARSE_FAILED: HTML structure changed, update selectors. TIMEOUT: Request took too long, check network. HTTP_403: Access forbidden, rotate user agent. HTTP_429: Rate limited, increase delay. MARGIN_BLOCKED: Price violates margin rules.",
+          "answerFa": "PARSE_FAILED: ساختار HTML تغییر کرده، سلکتورها را به‌روز کنید. TIMEOUT: درخواست زمان زیادی برد، شبکه را بررسی کنید. HTTP_403: دسترسی ممنوع، user agent را تغییر دهید. HTTP_429: محدودیت نرخ، تأخیر را افزایش دهید. MARGIN_BLOCKED: قیمت قوانین سود را نقض می‌کند."
+        },
+        {
+          "id": "tr-2",
+          "question": "Where are logs stored?",
+          "questionFa": "لاگ‌ها کجا ذخیره می‌شوند؟",
+          "answer": "Logs are stored in the logs/ folder within each tool's directory. Health reports and diagnostics go to output/. You can also check QA sheets in Google Sheets.",
+          "answerFa": "لاگ‌ها در پوشه logs/ درون دایرکتوری هر ابزار ذخیره می‌شوند. گزارش‌های سلامت و تشخیصی به output/ می‌روند. همچنین می‌توانید شیت‌های QA را در Google Sheets بررسی کنید."
+        },
+        {
+          "id": "tr-3",
+          "question": "How do I run diagnostics?",
+          "questionFa": "چگونه تشخیص عیب را اجرا کنم؟",
+          "answer": "Run: .\\Scripts\\diagnose.ps1 to generate a complete diagnostics package. For individual services, use: .\\VWare-Crawler-Lite.exe --health",
+          "answerFa": "اجرا کنید: .\\Scripts\\diagnose.ps1 برای تولید پکیج تشخیص کامل. برای سرویس‌های منفرد، استفاده کنید: .\\VWare-Crawler-Lite.exe --health"
+        },
+        {
+          "id": "tr-4",
+          "question": "The dashboard shows 'Offline Mode' - what does this mean?",
+          "questionFa": "داشبورد 'حالت آفلاین' نشان می‌دهد - این چه معنی‌ای دارد؟",
+          "answer": "The dashboard cannot connect to the VWare API backend. Services may still be running. Use the generated PowerShell commands to control services directly, or start the API with: dotnet run --project VWare.Dashboard",
+          "answerFa": "داشبورد نمی‌تواند به بک‌اند API ویوِیر متصل شود. سرویس‌ها ممکن است همچنان در حال اجرا باشند. از دستورات PowerShell تولید شده برای کنترل مستقیم سرویس‌ها استفاده کنید، یا API را با دستور dotnet run --project VWare.Dashboard شروع کنید."
+        }
+      ]
+    },
+    {
+      "name": "Comparison with Competitors",
+      "questions": [
+        {
+          "id": "cp-1",
+          "question": "How is VWare different from StarBot?",
+          "questionFa": "ویوِیر چه تفاوتی با استاربات دارد؟",
+          "answer": "VWare supports SnappShop (StarBot doesn't), runs locally (no SaaS dependency), crawls multiple suppliers (StarBot focuses on Digikala only), and has no monthly fees.",
+          "answerFa": "ویوِیر از اسنپ‌شاپ پشتیبانی می‌کند (استاربات نمی‌کند)، به صورت محلی اجرا می‌شود (بدون وابستگی به SaaS)، از چندین تأمین‌کننده کراول می‌کند (استاربات فقط روی دیجی‌کالا تمرکز دارد) و هزینه ماهانه ندارد."
+        },
+        {
+          "id": "cp-2",
+          "question": "Why choose VWare over Markito or Mobisha?",
+          "questionFa": "چرا ویوِیر را به جای مارکیتو یا موبیشا انتخاب کنم؟",
+          "answer": "VWare is the ONLY solution with SnappShop integration. It runs on your computer (data privacy), has no recurring fees, and supports multi-supplier price crawling that others don't offer.",
+          "answerFa": "ویوِیر تنها راه‌حل با یکپارچه‌سازی اسنپ‌شاپ است. روی کامپیوتر شما اجرا می‌شود (حفظ حریم خصوصی داده‌ها)، هزینه تکراری ندارد و از کراول قیمت چند تأمین‌کننده که دیگران ارائه نمی‌دهند پشتیبانی می‌کند."
+        }
+      ]
+    }
+  ]
+}

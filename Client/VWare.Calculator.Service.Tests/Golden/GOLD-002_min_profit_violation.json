@@ -1,0 +1,22 @@
+{
+  "testId": "GOLD-002",
+  "description": "Cannot win BuyBox - price below minimum profit",
+  "input": {
+    "productKey": {
+      "snappShopProductId": "prod-001",
+      "colorName": null,
+      "variationId": null
+    },
+    "purchaseCost": 900000,
+    "snapshotFixturePath": "full_product.json"
+  },
+  "expected": {
+    "success": true,
+    "reason": "MinProfitViolation",
+    "canWinBuyBox": false,
+    "minProfitPrice": 1140000,
+    "winnerVendorId": "vendor-001",
+    "winnerPrice": 950000,
+    "filteredOffersCount": 4
+  }
+}

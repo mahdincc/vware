@@ -1,0 +1,1020 @@
+@page "/tapsishop-panel"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="page-header">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+            <h3>TapsiShop Seller Panel</h3>
+            <div class="subtitle">
+                Real-time TapsiShop seller metrics
+                @if (panelData != null)
+                {
+                    <span class="badge @(panelData.IsLive ? "badge-success" : "badge-muted")" style="margin-left:.5rem;">
+                        @(panelData.IsLive ? "LIVE" : "DEMO")
+                    </span>
+                }
+            </div>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+            @if (lastRefresh.HasValue)
+            {
+                <span style="font-size:.8rem;color:var(--vw-text-muted);">
+                    Last refresh: @lastRefresh.Value.ToLocalTime().ToString("HH:mm:ss")
+                </span>
+            }
+            <button class="btn btn-success" @onclick="ShowAddProductModal">
+                ➕ Add Product
+            </button>
+            <button class="btn btn-ghost btn-sm" @onclick="ToggleAutoRefresh">
+                @(autoRefreshEnabled ? "⏸" : "▶") Auto
+            </button>
+            <button class="btn btn-primary" @onclick="RefreshDataAsync" disabled="@isRefreshing">
+                @(isRefreshing ? "⏳ Refreshing..." : "↻ Refresh")
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="card fade-in" style="padding:3rem;text-align:center;">
+        <div style="font-size:2rem;margin-bottom:1rem;">⏳</div>
+        <div>Loading TapsiShop panel data...</div>
+    </div>
+}
+else if (panelData == null)
+{
+    <div class="alert alert-warning">
+        <span>Unable to load TapsiShop panel data. Please check your configuration.</span>
+    </div>
+}
+else
+{
+    <!-- Vendor Header -->
+    <div class="card fade-in" style="margin-bottom:1rem;padding:1rem 1.25rem;background:linear-gradient(135deg, #f97316 0%, #ea580c 100%);color:white;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <div style="width:48px;height:48px;background:white;border-radius:var(--vw-radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:#f97316;font-weight:700;">
+                    T
+                </div>
+                <div>
+                    <div style="font-weight:700;font-size:1.15rem;">@panelData.VendorName</div>
+                    <div style="font-size:.85rem;opacity:.9;">
+                        @panelData.Email | @panelData.Phone
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;">@panelData.TotalProducts.ToString("N0")</div>
+                    <div style="font-size:.75rem;opacity:.8;">Products</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;">@panelData.ActiveApiTokens/@panelData.TotalApiTokens</div>
+                    <div style="font-size:.75rem;opacity:.8;">API Tokens</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;color:@(panelData.GrowthPercent >= 0 ? "#86efac" : "#fca5a5");">
+                        @(panelData.GrowthPercent >= 0 ? "+" : "")@panelData.GrowthPercent.ToString("F1")%
+                    </div>
+                    <div style="font-size:.75rem;opacity:.8;">Growth</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    @if (panelData.Alerts?.Count > 0)
+    {
+        <div style="margin-bottom:1rem;display:flex;flex-direction:column;gap:.5rem;">
+            @foreach (var alert in panelData.Alerts.Take(3))
+            {
+                <div class="alert @GetAlertClass(alert.Type) fade-in">
+                    <strong>@alert.Title:</strong> @alert.Message
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Add Product Modal -->
+    @if (showAddProductModal)
+    {
+        <div class="modal-overlay" @onclick="HideAddProductModal">
+            <div class="modal-content" @onclick:stopPropagation="true">
+                <div class="modal-header">
+                    <h4>Add Product to Inventory</h4>
+                    <button class="btn btn-ghost btn-sm" @onclick="HideAddProductModal">✕</button>
+                </div>
+                <div class="modal-body">
+                    @if (addProductStep == 1)
+                    {
+                        <!-- Step 1: Search Catalog -->
+                        <div class="form-group">
+                            <label>Search Product in Catalog</label>
+                            <div style="display:flex;gap:.5rem;">
+                                <input type="text" class="form-input" placeholder="Search by name or brand..."
+                                       @bind="catalogSearchQuery" @bind:event="oninput" />
+                                <button class="btn btn-primary" @onclick="SearchCatalogAsync" disabled="@isSearchingCatalog">
+                                    @(isSearchingCatalog ? "..." : "Search")
+                                </button>
+                            </div>
+                        </div>
+
+                        @if (catalogSearchResults?.Count > 0)
+                        {
+                            <div class="catalog-results">
+                                @foreach (var product in catalogSearchResults)
+                                {
+                                    <div class="catalog-item @(selectedCatalogProduct?.ProductId == product.ProductId ? "selected" : "")"
+                                         @onclick="() => SelectCatalogProduct(product)">
+                                        <div class="catalog-item-info">
+                                            <div class="catalog-item-name">@TruncateText(product.ProductName, 40)</div>
+                                            <div class="catalog-item-meta">
+                                                @FormatCurrency(product.MinPrice) - @FormatCurrency(product.MaxPrice) | @product.VendorsCount sellers
+                                            </div>
+                                        </div>
+                                        <div class="catalog-item-action">
+                                            @if (selectedCatalogProduct?.ProductId == product.ProductId)
+                                            {
+                                                <span style="color:var(--vw-success);">✓</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else if (catalogSearchQuery?.Length >= 2 && !isSearchingCatalog)
+                        {
+                            <div class="empty-state">No products found. Try a different search term.</div>
+                        }
+                    }
+                    else if (addProductStep == 2)
+                    {
+                        <!-- Step 2: Set Price & Quantity -->
+                        <div class="selected-product-preview">
+                            <strong>@selectedCatalogProduct?.ProductName</strong>
+                            <div style="font-size:.85rem;color:var(--vw-text-muted);margin-top:.25rem;">
+                                Market range: @FormatCurrency(selectedCatalogProduct?.MinPrice ?? 0) - @FormatCurrency(selectedCatalogProduct?.MaxPrice ?? 0)
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Original Price (Rials)</label>
+                                <input type="number" class="form-input" @bind="newProductOriginalPrice" min="0" />
+                            </div>
+                            <div class="form-group">
+                                <label>Selling Price (Rials)</label>
+                                <input type="number" class="form-input" @bind="newProductFinalPrice" min="0" />
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Quantity in Stock</label>
+                                <input type="number" class="form-input" @bind="newProductQuantity" min="1" />
+                            </div>
+                            <div class="form-group">
+                                <label>Preparation Time (Hours)</label>
+                                <input type="number" class="form-input" @bind="newProductPrepTime" min="1" max="168" />
+                            </div>
+                        </div>
+
+                        @if (newProductOriginalPrice > 0 && newProductFinalPrice > 0)
+                        {
+                            <div class="price-summary">
+                                <span>Discount: @(((1 - (decimal)newProductFinalPrice / newProductOriginalPrice) * 100).ToString("F1"))%</span>
+                                <span>Total Value: @FormatCurrency(newProductFinalPrice * newProductQuantity)</span>
+                            </div>
+                        }
+                    }
+
+                    @if (!string.IsNullOrEmpty(addProductMessage))
+                    {
+                        <div class="alert @(addProductSuccess ? "alert-success" : "alert-warning")" style="margin-top:1rem;">
+                            @addProductMessage
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    @if (addProductStep == 1)
+                    {
+                        <button class="btn btn-ghost" @onclick="HideAddProductModal">Cancel</button>
+                        <button class="btn btn-primary" @onclick="GoToStep2" disabled="@(selectedCatalogProduct == null)">
+                            Next: Set Price →
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-ghost" @onclick="GoToStep1">← Back</button>
+                        <button class="btn btn-success" @onclick="AddProductAsync" disabled="@isAddingProduct">
+                            @(isAddingProduct ? "Adding..." : "Add Product")
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- KPI Cards Row 1: Sales -->
+    <div class="grid grid-4" style="margin-bottom:1rem;">
+        <div class="stat-card fade-in">
+            <div class="stat-icon" style="background:rgba(249,115,22,.1);color:#f97316;">💰</div>
+            <div class="stat-info">
+                <div class="stat-label">Today Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.TodaySales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.TodayOrders orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon blue">📊</div>
+            <div class="stat-info">
+                <div class="stat-label">Week Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.WeekSales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.WeekOrders orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon teal">📈</div>
+            <div class="stat-info">
+                <div class="stat-label">Month Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.MonthSales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.MonthOrders orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon @(panelData.GrowthPercent >= 0 ? "green" : "red")">
+                @(panelData.GrowthPercent >= 0 ? "📈" : "📉")
+            </div>
+            <div class="stat-info">
+                <div class="stat-label">Growth</div>
+                <div class="stat-value" style="font-size:1.25rem;color:@(panelData.GrowthPercent >= 0 ? "var(--vw-success)" : "var(--vw-danger)");">
+                    @(panelData.GrowthPercent >= 0 ? "+" : "")@panelData.GrowthPercent.ToString("F1")%
+                </div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">vs last week</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards Row 2: Inventory -->
+    <div class="grid grid-4" style="margin-bottom:1rem;">
+        <div class="stat-card fade-in">
+            <div class="stat-icon teal">🏷️</div>
+            <div class="stat-info">
+                <div class="stat-label">Total Products</div>
+                <div class="stat-value">@panelData.TotalProducts.ToString("N0")</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.ActiveProducts active / @panelData.DraftProducts draft</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon green">✓</div>
+            <div class="stat-info">
+                <div class="stat-label">In Stock</div>
+                <div class="stat-value" style="color:var(--vw-success);">@panelData.InStockProducts.ToString("N0")</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.OutOfStockProducts out of stock</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon amber">⚠</div>
+            <div class="stat-info">
+                <div class="stat-label">Running Out</div>
+                <div class="stat-value" style="color:var(--vw-warning);">@panelData.RunningOutProducts</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">Low stock warning</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon blue">💵</div>
+            <div class="stat-info">
+                <div class="stat-label">Inventory Value</div>
+                <div class="stat-value" style="font-size:1.1rem;">@FormatCurrency(panelData.TotalInventoryValue)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">Avg: @FormatCurrency(panelData.AverageProductPrice)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Column Layout: Orders & Sales Trend -->
+    <div class="grid grid-2" style="margin-bottom:1rem;">
+        <!-- Order Status -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Order Status</span>
+                <span class="badge badge-warning" style="margin-left:auto;">@panelData.PendingOrders pending</span>
+            </div>
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;">
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-warning);">@panelData.PendingOrders</div>
+                        <div class="mini-stat-label">Pending</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-info);">@panelData.ProcessingOrders</div>
+                        <div class="mini-stat-label">Processing</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-primary);">@panelData.ShippedOrders</div>
+                        <div class="mini-stat-label">Shipped</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-success);">@panelData.DeliveredOrders.ToString("N0")</div>
+                        <div class="mini-stat-label">Delivered</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-danger);">@panelData.CancelledOrders</div>
+                        <div class="mini-stat-label">Cancelled</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value">@panelData.HighDiscountProducts</div>
+                        <div class="mini-stat-label">High Discount</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales Trend Chart -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Sales Trend (7 Days)</span>
+            </div>
+            <div class="card-body">
+                @if (panelData.SalesTrend?.Count > 0)
+                {
+                    <div class="simple-chart">
+                        @{
+                            var maxSales = panelData.SalesTrend.Max(s => s.SalesAmount);
+                        }
+                        @foreach (var point in panelData.SalesTrend)
+                        {
+                            var heightPercent = maxSales > 0 ? (point.SalesAmount / maxSales * 100) : 0;
+                            <div class="chart-bar-container">
+                                <div class="chart-bar" style="height:@heightPercent%;" title="@FormatCurrency(point.SalesAmount)"></div>
+                                <div class="chart-label">@point.Label</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Three Column Layout: Top Products, Running Out, Categories -->
+    <div class="grid grid-3" style="margin-bottom:1rem;">
+        <!-- Top Products -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Top Products</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.TopProducts?.Count > 0)
+                    {
+                        @foreach (var product in panelData.TopProducts.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;" title="@product.ProductName">
+                                        @TruncateText(product.ProductName, 25)
+                                    </div>
+                                    <div style="font-size:.75rem;color:var(--vw-text-muted);">
+                                        @product.BrandName | @product.SalesCount sold
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-weight:600;font-size:.85rem;">@FormatCurrency(product.Price)</div>
+                                    <div style="font-size:.7rem;color:var(--vw-text-muted);">@product.Stock in stock</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No data available</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Running Out Alerts -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Running Out</span>
+                <span class="badge badge-danger" style="margin-left:auto;">@panelData.RunningOutProducts</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.RunningOutAlerts?.Count > 0)
+                    {
+                        @foreach (var product in panelData.RunningOutAlerts.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;" title="@product.ProductName">
+                                        @TruncateText(product.ProductName, 25)
+                                    </div>
+                                    <div style="font-size:.75rem;color:var(--vw-text-muted);">
+                                        @product.BrandName
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-weight:700;color:var(--vw-danger);">@product.Stock</div>
+                                    <div style="font-size:.7rem;color:var(--vw-text-muted);">in stock</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No low stock alerts</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Distribution -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Categories</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.CategoryDistribution?.Count > 0)
+                    {
+                        @foreach (var cat in panelData.CategoryDistribution.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;">@cat.CategoryName</div>
+                                    <div style="height:4px;background:var(--vw-border);border-radius:2px;margin-top:.25rem;">
+                                        <div style="height:100%;width:@(cat.Percentage)%;background:var(--vw-primary);border-radius:2px;"></div>
+                                    </div>
+                                </div>
+                                <div style="text-align:right;min-width:60px;">
+                                    <div style="font-weight:600;font-size:.85rem;">@cat.ProductCount</div>
+                                    <div style="font-size:.7rem;color:var(--vw-text-muted);">@cat.Percentage%</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No data available</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sync Info Footer -->
+    <div class="card fade-in" style="padding:.75rem 1rem;background:var(--vw-surface-alt);">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--vw-text-muted);">
+            <div>
+                Last synced: @panelData.LastSyncUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                @if (panelData.NextScheduledSync.HasValue)
+                {
+                    <span> | Next sync: @panelData.NextScheduledSync.Value.ToLocalTime().ToString("HH:mm:ss")</span>
+                }
+            </div>
+            <div>
+                @if (panelData.SyncErrorCount > 0)
+                {
+                    <span style="color:var(--vw-danger);">@panelData.SyncErrorCount errors</span>
+                }
+                else
+                {
+                    <span style="color:var(--vw-success);">Sync healthy</span>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .mini-stat {
+        text-align: center;
+        padding: .75rem;
+        background: var(--vw-surface-alt);
+        border-radius: var(--vw-radius-sm);
+    }
+    .mini-stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .mini-stat-label {
+        font-size: .75rem;
+        color: var(--vw-text-muted);
+        margin-top: .25rem;
+    }
+    .list-view {
+        max-height: 280px;
+        overflow-y: auto;
+    }
+    .list-item {
+        display: flex;
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--vw-border);
+        align-items: center;
+        gap: .75rem;
+    }
+    .list-item:last-child {
+        border-bottom: none;
+    }
+    .list-empty {
+        padding: 2rem;
+        text-align: center;
+        color: var(--vw-text-muted);
+        font-size: .9rem;
+    }
+    .simple-chart {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        height: 120px;
+        gap: .5rem;
+    }
+    .chart-bar-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+    }
+    .chart-bar {
+        width: 100%;
+        background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+        border-radius: 4px 4px 0 0;
+        min-height: 4px;
+        transition: height 0.3s ease;
+    }
+    .chart-label {
+        font-size: .7rem;
+        color: var(--vw-text-muted);
+        margin-top: .25rem;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-content {
+        background: var(--vw-surface);
+        border-radius: var(--vw-radius);
+        width: 90%;
+        max-width: 600px;
+        max-height: 85vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .modal-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--vw-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        color: white;
+    }
+    .modal-header h4 { margin: 0; font-weight: 600; }
+    .modal-body {
+        padding: 1.25rem;
+        overflow-y: auto;
+        flex: 1;
+    }
+    .modal-footer {
+        padding: 1rem 1.25rem;
+        border-top: 1px solid var(--vw-border);
+        display: flex;
+        justify-content: flex-end;
+        gap: .5rem;
+    }
+    .form-group {
+        margin-bottom: 1rem;
+    }
+    .form-group label {
+        display: block;
+        font-size: .85rem;
+        font-weight: 500;
+        margin-bottom: .4rem;
+        color: var(--vw-text);
+    }
+    .form-input {
+        width: 100%;
+        padding: .6rem .75rem;
+        border: 1px solid var(--vw-border);
+        border-radius: var(--vw-radius-sm);
+        background: var(--vw-surface);
+        color: var(--vw-text);
+        font-size: .9rem;
+    }
+    .form-input:focus {
+        outline: none;
+        border-color: var(--vw-primary);
+        box-shadow: 0 0 0 2px rgba(249,115,22,0.2);
+    }
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+    .catalog-results {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid var(--vw-border);
+        border-radius: var(--vw-radius-sm);
+        margin-top: .75rem;
+    }
+    .catalog-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--vw-border);
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .catalog-item:last-child { border-bottom: none; }
+    .catalog-item:hover { background: var(--vw-surface-alt); }
+    .catalog-item.selected {
+        background: rgba(249,115,22,0.1);
+        border-left: 3px solid #f97316;
+    }
+    .catalog-item-name {
+        font-weight: 500;
+        font-size: .9rem;
+    }
+    .catalog-item-meta {
+        font-size: .75rem;
+        color: var(--vw-text-muted);
+        margin-top: .2rem;
+    }
+    .selected-product-preview {
+        padding: 1rem;
+        background: var(--vw-surface-alt);
+        border-radius: var(--vw-radius-sm);
+        margin-bottom: 1rem;
+        border-left: 3px solid #f97316;
+    }
+    .price-summary {
+        display: flex;
+        justify-content: space-between;
+        padding: .75rem 1rem;
+        background: var(--vw-surface-alt);
+        border-radius: var(--vw-radius-sm);
+        font-size: .85rem;
+        color: var(--vw-text-muted);
+    }
+    .empty-state {
+        padding: 2rem;
+        text-align: center;
+        color: var(--vw-text-muted);
+        font-size: .9rem;
+    }
+    .btn-success {
+        background: var(--vw-success);
+        color: white;
+    }
+    .btn-success:hover { background: #16a34a; }
+</style>
+
+@code {
+    private TapsiShopSellerPanelDto? panelData;
+    private bool isLoading = true;
+    private bool isRefreshing = false;
+    private bool autoRefreshEnabled = false;
+    private DateTimeOffset? lastRefresh;
+    private System.Threading.Timer? refreshTimer;
+
+    // Add Product Modal State
+    private bool showAddProductModal = false;
+    private int addProductStep = 1;
+    private string catalogSearchQuery = "";
+    private bool isSearchingCatalog = false;
+    private List<CatalogProductDto>? catalogSearchResults;
+    private CatalogProductDto? selectedCatalogProduct;
+    private long newProductOriginalPrice = 0;
+    private long newProductFinalPrice = 0;
+    private int newProductQuantity = 1;
+    private int newProductPrepTime = 59;
+    private bool isAddingProduct = false;
+    private string? addProductMessage;
+    private bool addProductSuccess = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        isLoading = true;
+        try
+        {
+            panelData = await Http.GetFromJsonAsync<TapsiShopSellerPanelDto>(
+                Navigation.ToAbsoluteUri("api/tapsishop/panel"));
+            lastRefresh = DateTimeOffset.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading TapsiShop panel data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        if (isRefreshing) return;
+
+        isRefreshing = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PostAsync(
+                Navigation.ToAbsoluteUri("api/tapsishop/refresh"),
+                null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Task.Delay(500);
+                await LoadDataAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error refreshing: {ex.Message}");
+        }
+        finally
+        {
+            isRefreshing = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ToggleAutoRefresh()
+    {
+        autoRefreshEnabled = !autoRefreshEnabled;
+
+        if (autoRefreshEnabled)
+        {
+            refreshTimer = new System.Threading.Timer(async _ =>
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (!isRefreshing)
+                    {
+                        await LoadDataAsync();
+                        StateHasChanged();
+                    }
+                });
+            }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        }
+        else
+        {
+            refreshTimer?.Dispose();
+            refreshTimer = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+
+    #region Add Product Methods
+
+    private void ShowAddProductModal()
+    {
+        showAddProductModal = true;
+        addProductStep = 1;
+        catalogSearchQuery = "";
+        catalogSearchResults = null;
+        selectedCatalogProduct = null;
+        ResetNewProductForm();
+        addProductMessage = null;
+    }
+
+    private void HideAddProductModal()
+    {
+        showAddProductModal = false;
+    }
+
+    private void ResetNewProductForm()
+    {
+        newProductOriginalPrice = 0;
+        newProductFinalPrice = 0;
+        newProductQuantity = 1;
+        newProductPrepTime = 59;
+    }
+
+    private async Task SearchCatalogAsync()
+    {
+        if (string.IsNullOrWhiteSpace(catalogSearchQuery) || catalogSearchQuery.Length < 2) return;
+
+        isSearchingCatalog = true;
+        StateHasChanged();
+
+        try
+        {
+            catalogSearchResults = await Http.GetFromJsonAsync<List<CatalogProductDto>>(
+                Navigation.ToAbsoluteUri($"api/tapsishop/catalog/search?query={Uri.EscapeDataString(catalogSearchQuery)}"));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Catalog search error: {ex.Message}");
+            catalogSearchResults = new List<CatalogProductDto>();
+        }
+        finally
+        {
+            isSearchingCatalog = false;
+            StateHasChanged();
+        }
+    }
+
+    private void SelectCatalogProduct(CatalogProductDto product)
+    {
+        selectedCatalogProduct = product;
+        // Pre-fill prices from market range
+        newProductOriginalPrice = (long)product.MaxPrice;
+        newProductFinalPrice = (long)product.MinPrice;
+    }
+
+    private void GoToStep2()
+    {
+        if (selectedCatalogProduct != null)
+        {
+            addProductStep = 2;
+            addProductMessage = null;
+        }
+    }
+
+    private void GoToStep1()
+    {
+        addProductStep = 1;
+        addProductMessage = null;
+    }
+
+    private async Task AddProductAsync()
+    {
+        if (selectedCatalogProduct == null) return;
+        if (newProductFinalPrice <= 0 || newProductQuantity <= 0)
+        {
+            addProductMessage = "Please enter valid price and quantity";
+            addProductSuccess = false;
+            return;
+        }
+
+        isAddingProduct = true;
+        addProductMessage = null;
+        StateHasChanged();
+
+        try
+        {
+            var request = new
+            {
+                SourceProductId = selectedCatalogProduct.ProductId,
+                OriginalPrice = newProductOriginalPrice,
+                FinalPrice = newProductFinalPrice,
+                Quantity = newProductQuantity,
+                PreparationTimeHours = newProductPrepTime
+            };
+
+            var response = await Http.PostAsJsonAsync(
+                Navigation.ToAbsoluteUri("api/tapsishop/products/add"),
+                request);
+
+            var result = await response.Content.ReadFromJsonAsync<AddProductResponseDto>();
+
+            if (result?.Success == true)
+            {
+                addProductSuccess = true;
+                addProductMessage = $"Product added successfully! ID: {result.NewProductId}";
+
+                // Refresh panel data after short delay
+                await Task.Delay(1000);
+                await LoadDataAsync();
+            }
+            else
+            {
+                addProductSuccess = false;
+                addProductMessage = result?.Message ?? "Failed to add product";
+            }
+        }
+        catch (Exception ex)
+        {
+            addProductSuccess = false;
+            addProductMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isAddingProduct = false;
+            StateHasChanged();
+        }
+    }
+
+    #endregion
+
+    private string FormatCurrency(decimal value)
+    {
+        if (value >= 1_000_000_000)
+            return $"{(value / 1_000_000_000):F1}B";
+        if (value >= 1_000_000)
+            return $"{(value / 1_000_000):F1}M";
+        if (value >= 1_000)
+            return $"{(value / 1_000):F0}K";
+        return value.ToString("N0");
+    }
+
+    private string TruncateText(string? text, int maxLength)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        return text.Length <= maxLength ? text : text.Substring(0, maxLength - 3) + "...";
+    }
+
+    private string GetAlertClass(string? type) => type?.ToLower() switch
+    {
+        "warning" => "alert-warning",
+        "error" => "alert-warning",
+        "success" => "alert-success",
+        _ => "alert-info"
+    };
+
+    public record TapsiShopSellerPanelDto
+    {
+        public string VendorId { get; set; } = "";
+        public string VendorName { get; set; } = "";
+        public string VendorStatus { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public int TotalProducts { get; set; }
+        public int ActiveProducts { get; set; }
+        public int DraftProducts { get; set; }
+        public int InStockProducts { get; set; }
+        public int OutOfStockProducts { get; set; }
+        public int RunningOutProducts { get; set; }
+        public int OriginalProducts { get; set; }
+        public decimal TotalInventoryValue { get; set; }
+        public decimal AverageProductPrice { get; set; }
+        public decimal TotalDiscountValue { get; set; }
+        public int HighDiscountProducts { get; set; }
+        public decimal TodaySales { get; set; }
+        public decimal WeekSales { get; set; }
+        public decimal MonthSales { get; set; }
+        public int TodayOrders { get; set; }
+        public int WeekOrders { get; set; }
+        public int MonthOrders { get; set; }
+        public decimal GrowthPercent { get; set; }
+        public string GrowthDirection { get; set; } = "";
+        public int PendingOrders { get; set; }
+        public int ProcessingOrders { get; set; }
+        public int ShippedOrders { get; set; }
+        public int DeliveredOrders { get; set; }
+        public int CancelledOrders { get; set; }
+        public int TotalApiTokens { get; set; }
+        public int ActiveApiTokens { get; set; }
+        public int ExpiredApiTokens { get; set; }
+        public List<AlertDto> Alerts { get; set; } = new();
+        public List<ProductSummaryDto> TopProducts { get; set; } = new();
+        public List<ProductSummaryDto> RunningOutAlerts { get; set; } = new();
+        public List<SalesPointDto> SalesTrend { get; set; } = new();
+        public List<CategoryDistributionDto> CategoryDistribution { get; set; } = new();
+        public DateTimeOffset LastSyncUtc { get; set; }
+        public DateTimeOffset? NextScheduledSync { get; set; }
+        public int SyncErrorCount { get; set; }
+        public bool IsLive { get; set; }
+    }
+
+    public record AlertDto { public string Type { get; set; } = ""; public string Title { get; set; } = ""; public string Message { get; set; } = ""; }
+    public record ProductSummaryDto { public string ProductName { get; set; } = ""; public string BrandName { get; set; } = ""; public decimal Price { get; set; } public int Stock { get; set; } public int? SalesCount { get; set; } }
+    public record SalesPointDto { public DateTimeOffset Date { get; set; } public decimal SalesAmount { get; set; } public int OrderCount { get; set; } public string Label { get; set; } = ""; }
+    public record CategoryDistributionDto { public string CategoryName { get; set; } = ""; public int ProductCount { get; set; } public decimal Percentage { get; set; } }
+
+    // Add Product DTOs
+    public record CatalogProductDto {
+        public string ProductId { get; set; } = "";
+        public string ProductName { get; set; } = "";
+        public string ImageUrl { get; set; } = "";
+        public decimal MinPrice { get; set; }
+        public decimal MaxPrice { get; set; }
+        public int VendorsCount { get; set; }
+    }
+    public record AddProductResponseDto {
+        public bool Success { get; set; }
+        public string? Message { get; set; }
+        public string? NewProductId { get; set; }
+    }
+}

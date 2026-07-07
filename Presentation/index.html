@@ -1,0 +1,2012 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VWare Control Panel - User Dashboard</title>
+  <style>
+    :root {
+      --ink: #0b0d10;
+      --fog: #f5f3ef;
+      --cloud: #f7f8fb;
+      --accent: #0f6d6a;
+      --accent-2: #d9a441;
+      --accent-3: #2f5f91;
+      --accent-4: #8b5cf6;
+      --accent-5: #ef4444;
+      --accent-6: #22c55e;
+      --line: rgba(11, 13, 16, 0.12);
+      --glass: rgba(255, 255, 255, 0.68);
+      --shadow: 0 24px 60px rgba(10, 12, 18, 0.15);
+      --radius: 22px;
+      --maxw: 1200px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Avenir Next", "Avenir", "Segoe UI", sans-serif;
+      background: radial-gradient(1200px 800px at 10% 10%, #fbf6ed 0%, #f2f3f6 45%, #e9eef5 100%);
+      overflow: hidden;
+    }
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(0px); opacity: 0.7; mix-blend-mode: multiply; }
+    .orb.one { width: 520px; height: 520px; background: radial-gradient(circle at 30% 30%, rgba(15, 109, 106, 0.25), transparent 70%); top: -160px; left: -140px; }
+    .orb.two { width: 420px; height: 420px; background: radial-gradient(circle at 70% 30%, rgba(47, 95, 145, 0.22), transparent 70%); bottom: -120px; right: -90px; }
+    .orb.three { width: 340px; height: 340px; background: radial-gradient(circle at 60% 40%, rgba(217, 164, 65, 0.25), transparent 70%); top: 20%; right: 15%; }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px;
+      backdrop-filter: blur(14px);
+      background: rgba(247, 248, 251, 0.9);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; box-shadow: var(--shadow); }
+    .brand-title { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .controls { display: flex; gap: 6px; align-items: center; }
+
+    .search-box { position: relative; display: flex; align-items: center; }
+    .search-box input {
+      width: 180px; padding: 7px 10px 7px 30px; border: 1px solid var(--line);
+      border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.8);
+      transition: all 0.2s;
+    }
+    .search-box input:focus { outline: none; border-color: var(--accent); width: 240px; }
+    .search-box svg { position: absolute; left: 10px; width: 14px; height: 14px; color: rgba(11,13,16,0.4); }
+    .search-results {
+      position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px;
+      background: white; border-radius: 12px; box-shadow: var(--shadow);
+      max-height: 280px; overflow-y: auto; display: none; z-index: 1000;
+    }
+    .search-results.show { display: block; }
+    .search-result { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .search-result:hover { background: rgba(15,109,106,0.08); }
+    .search-result:last-child { border-bottom: none; }
+    .search-result .route { font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .env-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(15,109,106,0.1); color: var(--accent);
+      font-size: 10px; letter-spacing: 0.05em;
+    }
+    .env-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-6); }
+
+    .main-nav {
+      position: fixed; top: 48px; left: 0; right: 0; z-index: 98;
+      display: flex; justify-content: center; gap: 2px;
+      padding: 8px 16px;
+      backdrop-filter: blur(10px);
+      background: rgba(247, 248, 251, 0.8);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    .nav-btn {
+      padding: 6px 12px; border: none; background: transparent;
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px; cursor: pointer; color: rgba(11,13,16,0.6);
+      transition: all 0.2s; white-space: nowrap;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .nav-btn:hover { background: rgba(15,109,106,0.1); color: var(--accent); }
+    .nav-btn.active { background: var(--accent); color: white; }
+    .nav-btn svg { width: 14px; height: 14px; }
+
+    #app { position: relative; height: 100vh; z-index: 1; }
+    .route-page {
+      position: absolute; inset: 0;
+      padding: 100px 40px 60px;
+      opacity: 0; pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      overflow-y: auto;
+    }
+    .route-page.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .page-inner { max-width: var(--maxw); margin: 0 auto; }
+
+    .kicker { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(11, 13, 16, 0.5); margin-bottom: 6px; }
+    h1, h2, h3, h4 { margin: 0 0 12px; font-weight: 600; }
+    h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -0.02em; }
+    h2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.01em; }
+    h3 { font-size: clamp(16px, 2vw, 22px); }
+    h4 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(11,13,16,0.6); }
+    p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: rgba(11, 13, 16, 0.75); }
+
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-9 { grid-column: span 9; }
+    .span-12 { grid-column: span 12; }
+
+    .card {
+      background: var(--glass); border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 16px;
+    }
+    .card.dark { background: linear-gradient(135deg, rgba(11, 13, 16, 0.88), rgba(11, 13, 16, 0.75)); color: white; }
+    .card.dark p { color: rgba(255, 255, 255, 0.75); }
+    .card.accent { background: linear-gradient(135deg, var(--accent), #0a5a58); color: white; }
+    .card.accent p { color: rgba(255, 255, 255, 0.85); }
+    .card.warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+    .card.danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+    .card.success { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 9px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(15, 109, 106, 0.12); color: var(--accent);
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .tag.warning { background: rgba(245,158,11,0.15); color: #b45309; }
+    .tag.danger { background: rgba(239,68,68,0.15); color: #dc2626; }
+    .tag.success { background: rgba(34,197,94,0.15); color: #16a34a; }
+
+    .pill {
+      display: inline-flex; gap: 6px; align-items: center;
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6);
+      font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+    .metric { background: rgba(255, 255, 255, 0.6); border-radius: 12px; padding: 12px; border: 1px solid var(--line); }
+    .metric .value { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .metric .label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(11, 13, 16, 0.5); margin-top: 2px; }
+
+    .icon { width: 20px; height: 20px; color: var(--accent); }
+    .icon.large { width: 28px; height: 28px; }
+    .icon.xl { width: 40px; height: 40px; }
+    .icon.white { color: white; }
+
+    .list { margin: 0; padding-left: 16px; font-size: 13px; color: rgba(11, 13, 16, 0.75); line-height: 1.7; }
+
+    .code {
+      font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+      font-size: 12px; background: rgba(11, 13, 16, 0.06);
+      padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+      white-space: pre-wrap; overflow-x: auto; line-height: 1.5;
+      position: relative;
+    }
+    .code.dark { background: #1e1e2e; color: #cdd6f4; border: none; }
+    .code-copy {
+      position: absolute; top: 8px; right: 8px;
+      padding: 4px 8px; border: none; border-radius: 6px;
+      background: rgba(255,255,255,0.2); color: inherit;
+      font-size: 10px; cursor: pointer; opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    .code-copy:hover { opacity: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border: none; border-radius: 10px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #0a5a58; transform: translateY(-1px); }
+    .btn-secondary { background: rgba(11,13,16,0.08); color: var(--ink); }
+    .btn-secondary:hover { background: rgba(11,13,16,0.15); }
+    .btn-success { background: var(--accent-6); color: white; }
+    .btn-warning { background: var(--accent-2); color: white; }
+    .btn-danger { background: var(--accent-5); color: white; }
+    .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn svg { width: 14px; height: 14px; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(11,13,16,0.6); margin-bottom: 4px; }
+    .form-input, .form-textarea, .form-select {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--line);
+      border-radius: 8px; font-size: 13px; background: rgba(255,255,255,0.8);
+      font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+    .form-textarea { min-height: 100px; resize: vertical; }
+
+    .service-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 14px;
+    }
+    .service-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .service-status { width: 8px; height: 8px; border-radius: 50%; }
+    .service-status.unknown { background: var(--accent-2); }
+    .service-name { font-weight: 600; font-size: 14px; }
+    .service-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .cmd-card {
+      background: var(--glass); border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 14px;
+      margin-bottom: 12px;
+    }
+    .cmd-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .cmd-card-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .cmd-card-desc { font-size: 12px; color: rgba(11,13,16,0.6); margin-bottom: 10px; }
+    .cmd-output {
+      background: #1e1e2e; color: #cdd6f4; padding: 10px;
+      border-radius: 8px; font-family: monospace; font-size: 11px;
+      max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+    }
+
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .tool-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 16px;
+      transition: all 0.2s;
+    }
+    .tool-card:hover { transform: translateY(-2px); box-shadow: 0 30px 70px rgba(10, 12, 18, 0.2); }
+    .tool-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(15,109,106,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .tool-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .tool-desc { font-size: 12px; color: rgba(11,13,16,0.6); margin-bottom: 12px; }
+
+    .health-card {
+      background: var(--glass); border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: var(--shadow); padding: 16px;
+    }
+    .health-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .health-metric { background: rgba(255,255,255,0.5); padding: 8px; border-radius: 8px; }
+    .health-metric-value { font-size: 16px; font-weight: 600; }
+    .health-metric-label { font-size: 10px; color: rgba(11,13,16,0.5); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .tab-btn {
+      padding: 6px 12px; border: none; background: transparent;
+      font-size: 12px; cursor: pointer; color: rgba(11,13,16,0.6);
+      border-radius: 8px 8px 0 0; transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--accent); }
+    .tab-btn.active { background: rgba(15,109,106,0.1); color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .accordion { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+    .accordion-header {
+      padding: 12px 14px; background: rgba(255,255,255,0.7);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 500; transition: all 0.2s;
+    }
+    .accordion-header:hover { background: rgba(255,255,255,0.9); }
+    .accordion-header svg { width: 14px; height: 14px; transition: transform 0.2s; }
+    .accordion.open .accordion-header svg { transform: rotate(180deg); }
+    .accordion-body { padding: 0 14px; max-height: 0; overflow: hidden; transition: all 0.3s; }
+    .accordion.open .accordion-body { padding: 12px 14px; max-height: 1000px; }
+
+    .steps { counter-reset: step; }
+    .step { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-start; }
+    .step-num {
+      counter-increment: step; flex-shrink: 0;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600;
+    }
+    .step-num::before { content: counter(step); }
+    .step-content { flex: 1; }
+    .step-content h4 { margin: 2px 0 4px; text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 14px; }
+    .step-content p { margin: 0; font-size: 12px; }
+
+    .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .table th, .table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+    .table th { background: rgba(15,109,106,0.08); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .table code { background: rgba(11,13,16,0.06); padding: 2px 5px; border-radius: 4px; font-size: 11px; }
+
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--ink); color: white;
+      font-size: 12px; box-shadow: var(--shadow);
+      animation: toastIn 0.3s ease;
+    }
+    .toast.success { background: var(--accent-6); }
+    .toast.error { background: var(--accent-5); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 1000; display: none; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: white; border-radius: 18px; padding: 24px;
+      max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+    }
+    .modal h2 { margin-top: 0; font-size: 20px; }
+    .shortcut-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .shortcut-row:last-child { border-bottom: none; }
+    .shortcut-key {
+      background: rgba(11,13,16,0.08); padding: 3px 8px;
+      border-radius: 5px; font-family: monospace; font-size: 11px;
+    }
+
+    .hint { position: fixed; bottom: 16px; right: 16px; font-size: 10px; color: rgba(11, 13, 16, 0.4); z-index: 99; cursor: pointer; }
+    .hint:hover { color: var(--accent); }
+
+    @media (max-width: 960px) {
+      .topbar { padding: 8px 14px; }
+      .main-nav { padding: 6px 12px; }
+      .route-page { padding: 95px 24px 50px; }
+      .grid { gap: 12px; }
+      .span-3, .span-4 { grid-column: span 6; }
+      .span-5, .span-6, .span-7, .span-8, .span-9 { grid-column: span 12; }
+    }
+
+    @media (max-width: 768px) {
+      .topbar { flex-wrap: wrap; gap: 8px; }
+      .brand-title { font-size: 11px; }
+      .env-pill { display: none; }
+      .main-nav { gap: 1px; }
+      .nav-btn { padding: 5px 8px; font-size: 10px; }
+      .nav-btn svg { display: none; }
+      .route-page { padding: 90px 16px 50px; }
+      .grid { grid-template-columns: 1fr; }
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8, .span-9 { grid-column: span 12; }
+      .tool-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 24px; }
+      h2 { font-size: 20px; }
+    }
+
+    @media (max-width: 640px) {
+      .search-box { display: none; }
+      .nav-btn { padding: 4px 6px; font-size: 9px; }
+      .route-page { padding: 85px 12px 40px; }
+      .card { padding: 12px; border-radius: 14px; }
+      .btn { padding: 6px 10px; font-size: 11px; }
+    }
+
+    @media print {
+      .topbar, .main-nav, .modal-overlay, .toast-container, .hint { display: none !important; }
+      .route-page { position: relative; opacity: 1; pointer-events: auto; transform: none; padding: 20px; }
+      body { overflow: visible; background: white; }
+      #app { height: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+    /* Chat styles */
+    .chat-message {
+      display: flex; gap: 10px; margin-bottom: 12px;
+      animation: chatIn 0.3s ease;
+    }
+    @keyframes chatIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chat-message.user { flex-direction: row-reverse; }
+    .chat-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; flex-shrink: 0;
+    }
+    .chat-message.assistant .chat-avatar { background: var(--accent); color: white; }
+    .chat-message.user .chat-avatar { background: var(--accent-3); color: white; }
+    .chat-content {
+      max-width: 80%; padding: 10px 14px;
+      border-radius: 14px; font-size: 13px; line-height: 1.5;
+    }
+    .chat-message.assistant .chat-content { background: rgba(15,109,106,0.1); border-bottom-left-radius: 4px; }
+    .chat-message.user .chat-content { background: rgba(47,95,145,0.1); border-bottom-right-radius: 4px; }
+    .chat-content pre {
+      background: #1e1e2e; color: #cdd6f4; padding: 10px;
+      border-radius: 8px; overflow-x: auto; font-size: 12px;
+      margin: 8px 0;
+    }
+    .chat-content code {
+      background: rgba(11,13,16,0.08); padding: 2px 5px;
+      border-radius: 4px; font-size: 12px;
+    }
+    .chat-content pre code { background: none; padding: 0; }
+    .chat-typing {
+      display: flex; gap: 4px; padding: 10px 14px;
+    }
+    .chat-typing span {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); opacity: 0.4;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+    .chat-typing span:nth-child(1) { animation-delay: 0s; }
+    .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg">
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+    <div class="orb three"></div>
+  </div>
+
+  <svg width="0" height="0" style="position: absolute">
+    <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
+    </symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+    </symbol>
+    <symbol id="icon-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+    </symbol>
+    <symbol id="icon-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>
+    </symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+    </symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+    </symbol>
+    <symbol id="icon-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+    </symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline>
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+    </symbol>
+    <symbol id="icon-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+    </symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+    </symbol>
+    <symbol id="icon-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12h4l2-4 4 8 2-4h6"></path>
+    </symbol>
+    <symbol id="icon-graph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 18V6"></path><path d="M10 18V10"></path><path d="M16 18V3"></path><path d="M22 18H2"></path>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="../v.png" alt="VWare" onerror="this.style.display='none'" />
+      <span class="brand-title">VWare Control Panel</span>
+    </div>
+    <div class="controls">
+      <div class="search-box">
+        <svg><use href="#icon-search"></use></svg>
+        <input type="text" id="searchInput" placeholder="Search... (/ or Ctrl+K)" />
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="env-pill" id="envPill">
+        <span class="dot"></span>
+        <span id="envInfo">Windows</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="main-nav" id="mainNav">
+    <button class="nav-btn active" data-route="home"><svg><use href="#icon-home"></use></svg> Home</button>
+    <button class="nav-btn" data-route="start"><svg><use href="#icon-play"></use></svg> Start</button>
+    <button class="nav-btn" data-route="userpanel"><svg><use href="#icon-user"></use></svg> Panel</button>
+    <button class="nav-btn" data-route="health"><svg><use href="#icon-heart"></use></svg> Health</button>
+    <button class="nav-btn" data-route="tools"><svg><use href="#icon-tool"></use></svg> Tools</button>
+    <button class="nav-btn" data-route="helpdesk"><svg><use href="#icon-book"></use></svg> Docs</button>
+    <button class="nav-btn" data-route="howtorun"><svg><use href="#icon-terminal"></use></svg> How To</button>
+    <button class="nav-btn" data-route="about"><svg><use href="#icon-info"></use></svg> About</button>
+    <button class="nav-btn" data-route="chatbot"><svg><use href="#icon-zap"></use></svg> AI Chat</button>
+  </nav>
+
+  <main id="app">
+    <!-- HOME -->
+    <section class="route-page active" data-route="home">
+      <div class="page-inner">
+        <div class="grid">
+          <div class="span-7">
+            <div class="kicker">Welcome</div>
+            <h1>VWare Control Panel</h1>
+            <p>Your unified dashboard for managing VWare tools, running diagnostics, and accessing documentation.</p>
+            <div class="metrics">
+              <div class="metric"><div class="value">2</div><div class="label">Lite Tools</div></div>
+              <div class="metric"><div class="value">4</div><div class="label">Health Checks</div></div>
+              <div class="metric"><div class="value">8</div><div class="label">Pages</div></div>
+            </div>
+            <div style="margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="navigateTo('start')"><svg><use href="#icon-play"></use></svg> Get Started</button>
+              <button class="btn btn-secondary" onclick="navigateTo('userpanel')"><svg><use href="#icon-user"></use></svg> Open Panel</button>
+              <button class="btn btn-ghost" onclick="navigateTo('health')"><svg><use href="#icon-heart"></use></svg> Health Check</button>
+            </div>
+          </div>
+          <div class="span-5">
+            <div class="card accent">
+              <svg class="icon xl white"><use href="#icon-zap"></use></svg>
+              <h3>Quick Actions</h3>
+              <p>Press <strong>?</strong> for shortcuts. Use <strong>Shift+U</strong> for User Panel, <strong>Shift+H</strong> for Health.</p>
+              <div class="divider" style="background: rgba(255,255,255,0.2);"></div>
+              <p style="font-size: 12px; margin: 0;">All commands can be copied and run in PowerShell.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider" style="margin: 24px 0;"></div>
+
+        <h3>Quick Navigation</h3>
+        <div class="grid">
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('start')">
+              <svg class="icon large"><use href="#icon-play"></use></svg>
+              <h4 style="margin-top: 8px;">Step-by-Step</h4>
+              <p style="font-size: 12px; margin: 0;">Guided onboarding flow</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('userpanel')">
+              <svg class="icon large"><use href="#icon-user"></use></svg>
+              <h4 style="margin-top: 8px;">User Panel</h4>
+              <p style="font-size: 12px; margin: 0;">Service dashboard</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('health')">
+              <svg class="icon large"><use href="#icon-heart"></use></svg>
+              <h4 style="margin-top: 8px;">Health Check</h4>
+              <p style="font-size: 12px; margin: 0;">Run diagnostics</p>
+            </div>
+          </div>
+          <div class="span-3">
+            <div class="card" style="cursor: pointer;" onclick="navigateTo('tools')">
+              <svg class="icon large"><use href="#icon-tool"></use></svg>
+              <h4 style="margin-top: 8px;">Tools Runner</h4>
+              <p style="font-size: 12px; margin: 0;">Execute VWare tools</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- START -->
+    <section class="route-page" data-route="start">
+      <div class="page-inner">
+        <div class="kicker">Getting Started</div>
+        <h1>Step-by-Step Setup</h1>
+        <p>Follow these steps to get VWare tools running on your system.</p>
+
+        <div class="grid">
+          <div class="span-8">
+            <div class="steps">
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Download the Latest Release</h4>
+                  <p>Get the latest VWare tools from the releases page.</p>
+                  <div class="code dark" id="step1Code"># Visit: https://github.com/mahdincc/VWare-User/releases
+# Download: VWare-Crawler-Lite-win-x64.zip
+# Download: VWare-Calculator-Lite-win-x64.zip</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step1Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Extract to a Folder</h4>
+                  <p>Extract the ZIP files to a convenient location.</p>
+                  <div class="code dark" id="step2Code"># Example extraction
+Expand-Archive -Path "VWare-Crawler-Lite-win-x64.zip" -DestinationPath "C:\Tools\VWare\Crawler"</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step2Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Initialize Workspace</h4>
+                  <p>Run the tool with --init to create the required folder structure.</p>
+                  <div class="code dark" id="step3Code">cd C:\Tools\VWare\Crawler
+.\VWare-Crawler-Lite.exe --init</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step3Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+              <div class="step">
+                <div class="step-num"></div>
+                <div class="step-content">
+                  <h4>Configure and Run</h4>
+                  <p>Edit config files in input/ folder, then run with --dry-run first.</p>
+                  <div class="code dark" id="step4Code">.\VWare-Crawler-Lite.exe --help
+.\VWare-Crawler-Lite.exe --dry-run</div>
+                  <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('step4Code')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="span-4">
+            <div class="card warning">
+              <svg class="icon large white"><use href="#icon-alert"></use></svg>
+              <h3>Prerequisites</h3>
+              <ul class="list" style="color: rgba(255,255,255,0.9);">
+                <li>Windows 10/11 (x64)</li>
+                <li>PowerShell 5.1+</li>
+                <li>Internet connection</li>
+                <li>API token (for live mode)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER PANEL -->
+    <section class="route-page" data-route="userpanel">
+      <div class="page-inner">
+        <div class="kicker">Dashboard</div>
+        <h1>User Panel</h1>
+        <p>Manage VWare services and run quick actions.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="services">Services</button>
+          <button class="tab-btn" data-tab="quickactions">Quick Actions</button>
+          <button class="tab-btn" data-tab="output">Output</button>
+        </div>
+
+        <div class="tab-content active" data-tab="services">
+          <div class="grid">
+            <div class="span-6">
+              <div class="service-card">
+                <div class="service-header">
+                  <div class="service-status unknown"></div>
+                  <span class="service-name">VWare Crawler Lite</span>
+                  <span class="tag">Tool</span>
+                </div>
+                <p style="font-size: 12px; margin-bottom: 10px;">Lightweight supplier price crawler with SQLite storage.</p>
+                <div class="service-actions">
+                  <button class="btn btn-success" onclick="generateCmd('start', 'crawler')"><svg><use href="#icon-play"></use></svg> Start</button>
+                  <button class="btn btn-ghost" onclick="generateCmd('health', 'crawler')"><svg><use href="#icon-heart"></use></svg> Health</button>
+                </div>
+              </div>
+            </div>
+            <div class="span-6">
+              <div class="service-card">
+                <div class="service-header">
+                  <div class="service-status unknown"></div>
+                  <span class="service-name">VWare Calculator Lite</span>
+                  <span class="tag">Tool</span>
+                </div>
+                <p style="font-size: 12px; margin-bottom: 10px;">Price calculator with BuyBox optimization for SnappShop.</p>
+                <div class="service-actions">
+                  <button class="btn btn-success" onclick="generateCmd('start', 'calculator')"><svg><use href="#icon-play"></use></svg> Start</button>
+                  <button class="btn btn-ghost" onclick="generateCmd('health', 'calculator')"><svg><use href="#icon-heart"></use></svg> Health</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h3>Generated Command</h3>
+          <div class="cmd-card">
+            <div class="cmd-card-header">
+              <span class="cmd-card-title"><svg class="icon"><use href="#icon-terminal"></use></svg> PowerShell Command</span>
+              <button class="btn btn-secondary" onclick="copyGeneratedCmd()"><svg><use href="#icon-copy"></use></svg> Copy</button>
+            </div>
+            <div class="code dark" id="generatedCmd"># Select an action above to generate a command</div>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="quickactions">
+          <div class="grid">
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-refresh"></use></svg> Run Status Check</div>
+                <div class="cmd-card-desc">Check status of all VWare tools</div>
+                <button class="btn btn-primary" onclick="generateCmd('status', 'all')">Generate Command</button>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-heart"></use></svg> Run Health Check</div>
+                <div class="cmd-card-desc">Run health diagnostics for all services</div>
+                <button class="btn btn-primary" onclick="generateCmd('health', 'all')">Generate Command</button>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="cmd-card">
+                <div class="cmd-card-title"><svg class="icon"><use href="#icon-folder"></use></svg> Run Diagnostics</div>
+                <div class="cmd-card-desc">Generate unified diagnostics package</div>
+                <button class="btn btn-primary" onclick="generateCmd('diagnose', 'all')">Generate Command</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="output">
+          <div class="card">
+            <h4>Command Output</h4>
+            <p style="font-size: 12px;">Paste command output here to view it (redacted for security).</p>
+            <div class="form-group">
+              <textarea class="form-textarea" id="outputPaste" placeholder="Paste command output here..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="renderOutput()">Render Output</button>
+            <div class="divider"></div>
+            <div class="cmd-output" id="renderedOutput">Output will appear here (redacted)...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="route-page" data-route="health">
+      <div class="page-inner">
+        <div class="kicker">Diagnostics</div>
+        <h1>Health Check</h1>
+        <p>Run health checks and view diagnostic reports for VWare services.</p>
+
+        <div class="grid">
+          <div class="span-8">
+            <div class="card">
+              <h3>Run Health Checks</h3>
+              <div class="grid" style="margin-top: 12px;">
+                <div class="span-4">
+                  <button class="btn btn-primary" style="width: 100%;" onclick="runHealthCmd('crawler')">
+                    <svg><use href="#icon-pulse"></use></svg> Crawler --health
+                  </button>
+                </div>
+                <div class="span-4">
+                  <button class="btn btn-primary" style="width: 100%;" onclick="runHealthCmd('calculator')">
+                    <svg><use href="#icon-graph"></use></svg> Calculator --health
+                  </button>
+                </div>
+                <div class="span-4">
+                  <button class="btn btn-warning" style="width: 100%;" onclick="runHealthCmd('diagnose')">
+                    <svg><use href="#icon-folder"></use></svg> Unified Diagnose
+                  </button>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+
+              <h4>Generated Health Command</h4>
+              <div class="code dark" id="healthCmd"># Click a button above to generate the health check command</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('healthCmd')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+
+              <div style="margin-top: 12px;">
+                <h4>Expected Output Files</h4>
+                <ul class="list">
+                  <li><code>output/health-report.json</code> - Machine-readable diagnostics</li>
+                  <li><code>output/health-report.txt</code> - Human-readable summary</li>
+                  <li><code>output/logs-tail.txt</code> - Recent log entries</li>
+                  <li><code>output/diagnostics-*.zip</code> - Full diagnostics package</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 16px;">
+              <h3>Parse Health Report</h3>
+              <p style="font-size: 12px;">Paste the contents of health-report.json here to render a summary.</p>
+              <div class="form-group">
+                <textarea class="form-textarea" id="healthJsonPaste" placeholder='Paste health-report.json contents here...'></textarea>
+              </div>
+              <button class="btn btn-primary" onclick="parseHealthJson()">Parse &amp; Render</button>
+              <div id="healthReport" style="margin-top: 16px;"></div>
+            </div>
+          </div>
+
+          <div class="span-4">
+            <div class="card">
+              <h4>Crawler Stats</h4>
+              <div class="health-metrics">
+                <div class="health-metric"><div class="health-metric-value" id="crawlerLastRun">--</div><div class="health-metric-label">Last Run</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerVariants">--</div><div class="health-metric-label">Variants</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerSuccess">--</div><div class="health-metric-label">Success</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="crawlerFailed">--</div><div class="health-metric-label">Failed</div></div>
+              </div>
+              <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 8px;">Data from health report (if available)</p>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h4>Calculator Stats</h4>
+              <div class="health-metrics">
+                <div class="health-metric"><div class="health-metric-value" id="calcVariants">--</div><div class="health-metric-label">Calculated</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcBlocked">--</div><div class="health-metric-label">Margin Blocked</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcBuybox">--</div><div class="health-metric-label">BuyBox Decisions</div></div>
+                <div class="health-metric"><div class="health-metric-value" id="calcLastSync">--</div><div class="health-metric-label">Last Sync</div></div>
+              </div>
+              <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 8px;">Data from health report (if available)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="route-page" data-route="tools">
+      <div class="page-inner">
+        <div class="kicker">Tools Runner</div>
+        <h1>VWare Tools</h1>
+        <p>Generate commands to run VWare-User tools with common configurations.</p>
+
+        <div class="tool-grid">
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-pulse"></use></svg></div>
+            <div class="tool-name">VWare Crawler Lite</div>
+            <div class="tool-desc">Lightweight supplier price crawler with SQLite storage.</div>
+            <div class="form-group">
+              <label class="form-label">Arguments (optional)</label>
+              <input type="text" class="form-input" id="crawlerArgs" placeholder="--help, --dry-run, --input file.csv">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('crawler-lite')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('crawler-lite')">Example</button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-graph"></use></svg></div>
+            <div class="tool-name">VWare Calculator Lite</div>
+            <div class="tool-desc">Price calculator for SnappShop with BuyBox optimization.</div>
+            <div class="form-group">
+              <label class="form-label">Arguments (optional)</label>
+              <input type="text" class="form-input" id="calculatorArgs" placeholder="--dry-run, --confirm-live, --max-updates 10">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('calculator-lite')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('calculator-lite')">Example</button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-folder"></use></svg></div>
+            <div class="tool-name">Unified Diagnostics</div>
+            <div class="tool-desc">Generate comprehensive diagnostics package (ZIP) for support.</div>
+            <div class="form-group">
+              <label class="form-label">Output Path (optional)</label>
+              <input type="text" class="form-input" id="diagnoseOutput" placeholder="Default: output/diagnostics-*.zip">
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('diagnose')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('diagnose')">Example</button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <div class="tool-icon"><svg class="icon"><use href="#icon-terminal"></use></svg></div>
+            <div class="tool-name">VWare UI Helper</div>
+            <div class="tool-desc">Command-line helper for common VWare operations.</div>
+            <div class="form-group">
+              <label class="form-label">Command</label>
+              <select class="form-select" id="uiHelperCmd">
+                <option value="status">status - Show service status</option>
+                <option value="run-health">run-health - Run health checks</option>
+                <option value="run-diagnose">run-diagnose - Run diagnostics</option>
+                <option value="help">help - Show help</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-primary" onclick="generateToolCmd('ui-helper')">Generate</button>
+              <button class="btn btn-ghost" onclick="showToolExample('ui-helper')">Example</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion" style="margin-top: 20px;">
+          <div class="accordion-header">
+            <span>Advanced Tools (Maintainers Only)</span>
+            <svg><use href="#icon-chevron"></use></svg>
+          </div>
+          <div class="accordion-body">
+            <div class="tool-card" style="margin-top: 12px;">
+              <div class="tool-icon" style="background: rgba(239,68,68,0.1);"><svg class="icon" style="color: var(--accent-5);"><use href="#icon-settings"></use></svg></div>
+              <div class="tool-name">Export User Tools</div>
+              <div class="tool-desc">Sync changes from VWare to VWare-User repository.</div>
+              <div class="tag danger" style="margin-bottom: 10px;">Maintainers Only</div>
+              <div class="form-group">
+                <label class="form-label">VWare-User Path</label>
+                <input type="text" class="form-input" id="exportPath" placeholder="../VWare-User">
+              </div>
+              <button class="btn btn-danger" onclick="generateToolCmd('export')">Generate Command</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+          <h3>Generated Tool Command</h3>
+          <div class="code dark" id="toolCmd"># Select a tool above and click Generate</div>
+          <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('toolCmd')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELPDESK -->
+    <section class="route-page" data-route="helpdesk">
+      <div class="page-inner">
+        <div class="kicker">Documentation</div>
+        <h1>Help Desk</h1>
+        <p>Documentation, FAQ, and troubleshooting guides for VWare.</p>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="docs">Documentation</button>
+          <button class="tab-btn" data-tab="faq">FAQ</button>
+          <button class="tab-btn" data-tab="troubleshooting">Troubleshooting</button>
+        </div>
+
+        <div class="tab-content active" data-tab="docs">
+          <div class="grid">
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('start')">
+                <svg class="icon large"><use href="#icon-play"></use></svg>
+                <h4 style="margin-top: 8px;">Getting Started</h4>
+                <p style="font-size: 12px; margin: 0;">Step-by-step setup guide</p>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('howtorun')">
+                <svg class="icon large"><use href="#icon-terminal"></use></svg>
+                <h4 style="margin-top: 8px;">How to Run</h4>
+                <p style="font-size: 12px; margin: 0;">Minimal steps to run tools</p>
+              </div>
+            </div>
+            <div class="span-4">
+              <div class="card" style="cursor: pointer;" onclick="navigateTo('health')">
+                <svg class="icon large"><use href="#icon-heart"></use></svg>
+                <h4 style="margin-top: 8px;">Health Checks</h4>
+                <p style="font-size: 12px; margin: 0;">Run and understand diagnostics</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h3>VWare Architecture</h3>
+          <div class="card">
+            <p>VWare follows a <strong>monorepo</strong> architecture where all functionality lives in the main VWare repository. VWare-User is a <strong>distribution mirror</strong> for end users.</p>
+            <p><strong>Keyboard Shortcuts:</strong> Press <strong>?</strong> for shortcuts. <strong>Shift+U</strong> = User Panel, <strong>Shift+H</strong> = Health, <strong>Shift+S</strong> = Start.</p>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="faq">
+          <div class="accordion">
+            <div class="accordion-header">How often should I run crawls? <svg><use href="#icon-chevron"></use></svg></div>
+            <div class="accordion-body"><p>For competitive categories, every 2-4 hours. For stable categories, daily crawls are sufficient.</p></div>
+          </div>
+          <div class="accordion">
+            <div class="accordion-header">What is dry-run mode? <svg><use href="#icon-chevron"></use></svg></div>
+            <div class="accordion-body"><p>Dry-run mode simulates the operation without making any actual changes. Use it to preview what would happen before running live.</p></div>
+          </div>
+          <div class="accordion">
+            <div class="accordion-header">Where are logs stored? <svg><use href="#icon-chevron"></use></svg></div>
+            <div class="accordion-body"><p>Logs are stored in the <code>logs/</code> folder within each tool's directory. Health reports go to <code>output/</code>.</p></div>
+          </div>
+        </div>
+
+        <div class="tab-content" data-tab="troubleshooting">
+          <div class="card">
+            <h4>Common Error Codes</h4>
+            <table class="table">
+              <tr><th>Error</th><th>Meaning</th><th>Resolution</th></tr>
+              <tr><td><code>PARSE_FAILED</code></td><td>HTML structure not recognized</td><td>Update parser selectors</td></tr>
+              <tr><td><code>TIMEOUT</code></td><td>Request took too long</td><td>Increase timeout or check network</td></tr>
+              <tr><td><code>HTTP_403</code></td><td>Access forbidden</td><td>Rotate user agent</td></tr>
+              <tr><td><code>HTTP_429</code></td><td>Rate limited</td><td>Increase delay between requests</td></tr>
+              <tr><td><code>MARGIN_BLOCKED</code></td><td>Price violates margin guard</td><td>Review margin rules</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO RUN -->
+    <section class="route-page" data-route="howtorun">
+      <div class="page-inner">
+        <div class="kicker">Quick Reference</div>
+        <h1>How to Run</h1>
+        <p>Minimal steps to get VWare tools running.</p>
+
+        <div class="grid">
+          <div class="span-6">
+            <div class="card">
+              <h3>Crawler Lite</h3>
+              <div class="code dark" id="crawlerRunCode"># 1. Initialize workspace
+.\VWare-Crawler-Lite.exe --init
+
+# 2. Configure suppliers
+notepad input\suppliers.json
+
+# 3. Run dry-run first
+.\VWare-Crawler-Lite.exe --dry-run
+
+# 4. Run actual crawl
+.\VWare-Crawler-Lite.exe</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('crawlerRunCode')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+            </div>
+          </div>
+
+          <div class="span-6">
+            <div class="card">
+              <h3>Calculator Lite</h3>
+              <div class="code dark" id="calcRunCode"># 1. Initialize workspace
+.\VWare-Calculator-Lite.exe --init
+
+# 2. Set API token (for live mode)
+$env:SNAPPSHOP_TOKEN = "your_token"
+
+# 3. Run dry-run first
+.\VWare-Calculator-Lite.exe --dry-run
+
+# 4. Run with live updates
+.\VWare-Calculator-Lite.exe --confirm-live --max-updates 10</div>
+              <button class="btn btn-secondary" style="margin-top: 8px;" onclick="copyCodeBlock('calcRunCode')"><svg><use href="#icon-copy"></use></svg> Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card warning" style="margin-top: 16px;">
+          <h4>Important Safety Notes</h4>
+          <ul class="list" style="color: rgba(255,255,255,0.9);">
+            <li>Always use <code>--dry-run</code> first to preview changes</li>
+            <li>Never commit API tokens to git - use environment variables</li>
+            <li>Use <code>--max-updates</code> to limit live updates during testing</li>
+            <li>Run health checks after any operation to verify success</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="route-page" data-route="about">
+      <div class="page-inner">
+        <div class="kicker">Information</div>
+        <h1>About VWare</h1>
+        <p>Version information, links, and support resources.</p>
+
+        <div class="grid">
+          <div class="span-6">
+            <div class="card">
+              <h3>VWare Control Panel</h3>
+              <table class="table">
+                <tr><td><strong>Version</strong></td><td>1.0.0</td></tr>
+                <tr><td><strong>Build</strong></td><td>2026.01</td></tr>
+                <tr><td><strong>Platform</strong></td><td>Web (Single-file HTML)</td></tr>
+              </table>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h3>Links</h3>
+              <ul class="list">
+                <li><a href="https://github.com/mahdincc/VWare-User" target="_blank">VWare-User Repository</a></li>
+                <li><a href="https://github.com/mahdincc/VWare-User/releases" target="_blank">Download Latest Releases</a></li>
+                <li><a href="https://github.com/mahdincc/VWare-User/issues" target="_blank">Report Issues</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="span-6">
+            <div class="card accent">
+              <h3>Source of Truth</h3>
+              <p>VWare follows a monorepo architecture:</p>
+              <ul class="list" style="color: rgba(255,255,255,0.9);">
+                <li><strong>VWare</strong> - Main development repository (source of truth)</li>
+                <li><strong>VWare-User</strong> - Distribution mirror for end users</li>
+              </ul>
+              <p style="font-size: 12px; margin-top: 10px;">All functionality is developed in VWare and synced to VWare-User via <code>export-user-tools.ps1</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI CHATBOT -->
+    <section class="route-page" data-route="chatbot">
+      <div class="page-inner">
+        <div class="kicker">Support Assistant</div>
+        <h1>VWare Support</h1>
+        <p>Get help with running VWare tools, understanding commands, and troubleshooting issues.</p>
+
+        <div class="grid">
+          <div class="span-8">
+            <div class="card" style="height: 500px; display: flex; flex-direction: column;">
+              <div id="chatMessages" style="flex: 1; overflow-y: auto; padding: 10px; background: rgba(0,0,0,0.02); border-radius: 10px; margin-bottom: 12px;">
+                <div class="chat-message assistant">
+                  <div class="chat-avatar">AI</div>
+                  <div class="chat-content">
+                    <strong>Welcome to VWare Support!</strong><br><br>
+                    I can help you with:<br>
+                    &#10003; Running VWare tools (Crawler &amp; Calculator)<br>
+                    &#10003; Understanding CLI commands<br>
+                    &#10003; Reading health reports and outputs<br>
+                    &#10003; Troubleshooting common issues<br><br>
+                    Just ask me anything about using VWare!<br>
+                    <span style="font-size: 11px; color: rgba(11,13,16,0.5);"><em>Note: For developer/technical questions, please contact support.</em></span>
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <textarea id="chatInput" class="form-textarea" placeholder="Ask about VWare tools... (Shift+Enter for new line)" style="min-height: 60px; resize: none; flex: 1;"></textarea>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <button class="btn btn-primary" id="chatSendBtn" onclick="sendChatMessage()" style="height: 100%;">
+                    <svg style="width: 16px; height: 16px;"><use href="#icon-play"></use></svg> Send
+                  </button>
+                </div>
+              </div>
+              <div id="chatRateLimit" style="display: none; margin-top: 8px; padding: 8px; background: rgba(239,68,68,0.1); border-radius: 8px; font-size: 12px; color: #dc2626;">
+                Rate limit reached. Please wait before sending more messages.
+              </div>
+            </div>
+          </div>
+
+          <div class="span-4">
+            <div class="card">
+              <h4>Settings</h4>
+              <div class="form-group">
+                <label class="form-label">Chat Server</label>
+                <div id="chatServerStatus" style="display: flex; align-items: center; gap: 8px; padding: 8px; background: rgba(11,13,16,0.03); border-radius: 6px;">
+                  <span class="tag" id="serverStatusTag">Checking...</span>
+                  <span style="font-size: 11px; color: rgba(11,13,16,0.5);" id="serverStatusText">Connecting to server...</span>
+                </div>
+                <p style="font-size: 10px; color: rgba(11,13,16,0.5); margin-top: 4px;">Chat is powered by the VWare backend service.</p>
+              </div>
+              <button class="btn btn-ghost" style="width: 100%;" onclick="checkChatServerStatus()">
+                <svg><use href="#icon-refresh"></use></svg> Refresh Status
+              </button>
+              <div class="divider"></div>
+              <button class="btn btn-ghost" style="width: 100%;" onclick="clearChatHistory()">
+                <svg><use href="#icon-refresh"></use></svg> Clear Chat History
+              </button>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h4>Quick Questions</h4>
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I start crawling prices?')">Start Crawling</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('Explain my health report results')">Health Report Help</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('What CLI commands are available?')">CLI Commands</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('Help me troubleshoot an error')">Troubleshoot Error</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('How do I set up my products in the input folder?')">Setup Products</button>
+                <button class="btn btn-secondary" onclick="setQuickPrompt('What shops can VWare crawl?')">Supported Shops</button>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h4>Status</h4>
+              <div id="chatStatus" class="tag success">Ready</div>
+              <div id="chatMsgCount" style="font-size: 11px; margin-top: 8px; color: rgba(11,13,16,0.5);">
+                Messages: <span id="msgCountValue">0</span>/20 this hour
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 12px;">
+              <h4>I Can Help With</h4>
+              <p style="font-size: 11px; color: rgba(11,13,16,0.6); margin: 0;">
+                &#10003; Running Crawler &amp; Calculator<br>
+                &#10003; CLI commands (--init, --crawl, etc.)<br>
+                &#10003; Reading output files &amp; reports<br>
+                &#10003; Troubleshooting common errors<br>
+                &#10003; Setting up input files<br>
+                <br>
+                <em style="color: rgba(11,13,16,0.4);">For developer questions, contact support.</em>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="hint" id="hintBtn">Press ? for shortcuts</div>
+
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal">
+      <h2>Keyboard Shortcuts</h2>
+      <div class="shortcut-row"><span>Search</span><span class="shortcut-key">/ or Ctrl+K</span></div>
+      <div class="shortcut-row"><span>Global TOC</span><span class="shortcut-key">G</span></div>
+      <div class="shortcut-row"><span>User Panel</span><span class="shortcut-key">Shift+U</span></div>
+      <div class="shortcut-row"><span>Health Check</span><span class="shortcut-key">Shift+H</span></div>
+      <div class="shortcut-row"><span>Start Guide</span><span class="shortcut-key">Shift+S</span></div>
+      <div class="shortcut-row"><span>Home</span><span class="shortcut-key">1</span></div>
+      <div class="shortcut-row"><span>Close modal</span><span class="shortcut-key">Esc</span></div>
+      <div class="divider"></div>
+      <p style="font-size: 12px; color: rgba(11,13,16,0.6);">Click outside or press Escape to close.</p>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="tocModal">
+    <div class="modal" id="tocModalContent"></div>
+  </div>
+
+  <script>
+    // REDACTION ENGINE
+    const RedactionEngine = {
+      patterns: [
+        { regex: /Bearer\s+[A-Za-z0-9\-_\.]+/gi, replacement: 'Bearer [REDACTED]' },
+        { regex: /Authorization:\s*[^\s\n]+/gi, replacement: 'Authorization: [REDACTED]' },
+        { regex: /token[=:]\s*["']?[A-Za-z0-9\-_\.]{20,}["']?/gi, replacement: 'token=[REDACTED]' },
+        { regex: /api[_-]?key[=:]\s*["']?[A-Za-z0-9\-_\.]{16,}["']?/gi, replacement: 'api_key=[REDACTED]' },
+        { regex: /password[=:]\s*["']?[^\s"'\n]+["']?/gi, replacement: 'password=[REDACTED]' },
+        { regex: /SNAPPSHOP_TOKEN[=:]\s*["']?[^\s"'\n]+["']?/gi, replacement: 'SNAPPSHOP_TOKEN=[REDACTED]' },
+        { regex: /eyJ[A-Za-z0-9\-_]+\.eyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+/g, replacement: '[JWT_REDACTED]' },
+      ],
+      redact(text) {
+        if (!text) return '';
+        let result = text;
+        for (const p of this.patterns) {
+          result = result.replace(p.regex, p.replacement);
+        }
+        const userMatch = result.match(/C:\\Users\\[^\\]+/i);
+        if (userMatch) {
+          result = result.split(userMatch[0]).join('[USER_HOME]');
+        }
+        result = result.replace(/\?[^\s\n"']+/g, '?[QUERY_REDACTED]');
+        return result;
+      }
+    };
+
+    // ROUTING
+    const routes = ['home', 'start', 'userpanel', 'health', 'tools', 'helpdesk', 'howtorun', 'about', 'chatbot'];
+    const routePages = document.querySelectorAll('.route-page');
+    const navBtns = document.querySelectorAll('.nav-btn');
+
+    function navigateTo(route) {
+      if (!routes.includes(route)) route = 'home';
+      history.replaceState(null, '', '#' + route);
+      routePages.forEach(page => {
+        page.classList.toggle('active', page.dataset.route === route);
+      });
+      navBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.route === route);
+      });
+    }
+
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.route));
+    });
+
+    window.addEventListener('hashchange', () => {
+      const route = location.hash.replace('#', '') || 'home';
+      navigateTo(route);
+    });
+
+    // TABS
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabGroup = btn.closest('.route-page');
+        const tabName = btn.dataset.tab;
+        tabGroup.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        tabGroup.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.dataset.tab === tabName));
+      });
+    });
+
+    // ACCORDIONS
+    document.querySelectorAll('.accordion-header').forEach(header => {
+      header.addEventListener('click', () => {
+        header.parentElement.classList.toggle('open');
+      });
+    });
+
+    // SEARCH
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const searchIndex = [];
+    routePages.forEach(page => {
+      const route = page.dataset.route;
+      const text = page.textContent.toLowerCase();
+      searchIndex.push({ route, title: route.charAt(0).toUpperCase() + route.slice(1), text });
+    });
+
+    searchInput.addEventListener('input', () => {
+      const query = searchInput.value.toLowerCase().trim();
+      if (query.length < 2) {
+        searchResults.classList.remove('show');
+        return;
+      }
+      const matches = searchIndex.filter(item => item.text.includes(query)).slice(0, 6);
+      if (matches.length === 0) {
+        searchResults.classList.remove('show');
+        return;
+      }
+      while (searchResults.firstChild) searchResults.removeChild(searchResults.firstChild);
+      matches.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'search-result';
+        const routeSpan = document.createElement('div');
+        routeSpan.className = 'route';
+        routeSpan.textContent = m.route;
+        const titleDiv = document.createElement('div');
+        titleDiv.textContent = m.title;
+        div.appendChild(routeSpan);
+        div.appendChild(titleDiv);
+        div.addEventListener('click', () => {
+          navigateTo(m.route);
+          searchResults.classList.remove('show');
+          searchInput.value = '';
+          searchInput.blur();
+        });
+        searchResults.appendChild(div);
+      });
+      searchResults.classList.add('show');
+    });
+
+    searchInput.addEventListener('blur', () => {
+      setTimeout(() => searchResults.classList.remove('show'), 200);
+    });
+
+    // TOAST
+    function showToast(message, type = 'default') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // COPY
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to clipboard!', 'success');
+      }).catch(() => {
+        showToast('Failed to copy', 'error');
+      });
+    }
+
+    function copyCodeBlock(id) {
+      const el = document.getElementById(id);
+      if (el) copyToClipboard(el.textContent);
+    }
+
+    function copyGeneratedCmd() {
+      const el = document.getElementById('generatedCmd');
+      if (el) copyToClipboard(el.textContent);
+    }
+
+    // COMMAND GENERATION
+    function generateCmd(action, target) {
+      let cmd = '';
+      const toolPath = '.\\VWare-';
+      switch (action) {
+        case 'start':
+          if (target === 'crawler') cmd = toolPath + 'Crawler-Lite.exe';
+          else if (target === 'calculator') cmd = toolPath + 'Calculator-Lite.exe';
+          else cmd = '# Start all tools\n' + toolPath + 'Crawler-Lite.exe\n' + toolPath + 'Calculator-Lite.exe';
+          break;
+        case 'status':
+          cmd = '.\\Scripts\\vware-ui.ps1 status';
+          break;
+        case 'health':
+          if (target === 'crawler') cmd = toolPath + 'Crawler-Lite.exe --health';
+          else if (target === 'calculator') cmd = toolPath + 'Calculator-Lite.exe --health';
+          else cmd = '# Run health checks\n' + toolPath + 'Crawler-Lite.exe --health\n' + toolPath + 'Calculator-Lite.exe --health';
+          break;
+        case 'diagnose':
+          cmd = '.\\Scripts\\diagnose.ps1';
+          break;
+      }
+      document.getElementById('generatedCmd').textContent = cmd;
+    }
+
+    function generateToolCmd(tool) {
+      let cmd = '';
+      switch (tool) {
+        case 'crawler-lite':
+          const crawlerArgs = document.getElementById('crawlerArgs').value.trim();
+          cmd = '.\\VWare-Crawler-Lite.exe ' + crawlerArgs;
+          break;
+        case 'calculator-lite':
+          const calcArgs = document.getElementById('calculatorArgs').value.trim();
+          cmd = '.\\VWare-Calculator-Lite.exe ' + calcArgs;
+          break;
+        case 'diagnose':
+          cmd = '.\\Scripts\\diagnose.ps1';
+          break;
+        case 'ui-helper':
+          const uiCmd = document.getElementById('uiHelperCmd').value;
+          cmd = '.\\Scripts\\vware-ui.ps1 ' + uiCmd;
+          break;
+        case 'export':
+          const exportPath = document.getElementById('exportPath').value.trim() || '../VWare-User';
+          cmd = '.\\Scripts\\export-user-tools.ps1 -VWareUserPath "' + exportPath + '"';
+          break;
+      }
+      document.getElementById('toolCmd').textContent = cmd.trim();
+    }
+
+    function showToolExample(tool) {
+      let example = '';
+      switch (tool) {
+        case 'crawler-lite':
+          example = '# Examples:\n.\\VWare-Crawler-Lite.exe --help\n.\\VWare-Crawler-Lite.exe --init\n.\\VWare-Crawler-Lite.exe --dry-run';
+          break;
+        case 'calculator-lite':
+          example = '# Examples:\n.\\VWare-Calculator-Lite.exe --help\n.\\VWare-Calculator-Lite.exe --dry-run\n.\\VWare-Calculator-Lite.exe --confirm-live --max-updates 10';
+          break;
+        case 'diagnose':
+          example = '# Run unified diagnostics:\n.\\Scripts\\diagnose.ps1\n\n# Output: output/diagnostics-*.zip';
+          break;
+        case 'ui-helper':
+          example = '# UI Helper examples:\n.\\Scripts\\vware-ui.ps1 help\n.\\Scripts\\vware-ui.ps1 status\n.\\Scripts\\vware-ui.ps1 run-health -Service all';
+          break;
+      }
+      document.getElementById('toolCmd').textContent = example;
+    }
+
+    // HEALTH
+    function runHealthCmd(target) {
+      let cmd = '';
+      switch (target) {
+        case 'crawler': cmd = '.\\VWare-Crawler-Lite.exe --health'; break;
+        case 'calculator': cmd = '.\\VWare-Calculator-Lite.exe --health'; break;
+        case 'diagnose': cmd = '.\\Scripts\\diagnose.ps1'; break;
+      }
+      document.getElementById('healthCmd').textContent = cmd;
+    }
+
+    function parseHealthJson() {
+      const jsonText = document.getElementById('healthJsonPaste').value.trim();
+      if (!jsonText) {
+        showToast('Please paste JSON content first', 'error');
+        return;
+      }
+      try {
+        const data = JSON.parse(jsonText);
+        const reportDiv = document.getElementById('healthReport');
+        while (reportDiv.firstChild) reportDiv.removeChild(reportDiv.firstChild);
+
+        const status = data.status || data.Status || 'unknown';
+        const statusText = document.createElement('p');
+        statusText.textContent = 'Status: ' + RedactionEngine.redact(status);
+        statusText.style.fontWeight = 'bold';
+        statusText.style.color = status.toLowerCase() === 'healthy' ? 'green' : 'orange';
+        reportDiv.appendChild(statusText);
+
+        if (data.crawlerStats || data.crawler_stats) {
+          const stats = data.crawlerStats || data.crawler_stats;
+          document.getElementById('crawlerLastRun').textContent = stats.lastRun || stats.last_run || '--';
+          document.getElementById('crawlerVariants').textContent = stats.variants || stats.total_variants || '--';
+          document.getElementById('crawlerSuccess').textContent = stats.success || '--';
+          document.getElementById('crawlerFailed').textContent = stats.failed || '--';
+        }
+
+        if (data.calculatorStats || data.calculator_stats) {
+          const stats = data.calculatorStats || data.calculator_stats;
+          document.getElementById('calcVariants').textContent = stats.calculated || '--';
+          document.getElementById('calcBlocked').textContent = stats.marginBlocked || stats.margin_blocked || '--';
+          document.getElementById('calcBuybox').textContent = stats.buyboxDecisions || stats.buybox_decisions || '--';
+          document.getElementById('calcLastSync').textContent = stats.lastSync || stats.last_sync || '--';
+        }
+
+        showToast('Health report parsed successfully', 'success');
+      } catch (e) {
+        showToast('Failed to parse JSON: ' + e.message, 'error');
+      }
+    }
+
+    function renderOutput() {
+      const raw = document.getElementById('outputPaste').value;
+      const redacted = RedactionEngine.redact(raw);
+      document.getElementById('renderedOutput').textContent = redacted || 'No output to display';
+    }
+
+    // MODALS
+    const helpModal = document.getElementById('helpModal');
+    const tocModal = document.getElementById('tocModal');
+
+    function showHelp() { helpModal.classList.add('show'); }
+    function hideHelp() { helpModal.classList.remove('show'); }
+    function showToc() {
+      const content = document.getElementById('tocModalContent');
+      while (content.firstChild) content.removeChild(content.firstChild);
+      const h2 = document.createElement('h2');
+      h2.textContent = 'Navigation';
+      content.appendChild(h2);
+      const container = document.createElement('div');
+      container.style.display = 'grid';
+      container.style.gap = '8px';
+      routes.forEach(route => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-ghost';
+        btn.style.width = '100%';
+        btn.style.justifyContent = 'flex-start';
+        btn.textContent = route.charAt(0).toUpperCase() + route.slice(1);
+        btn.addEventListener('click', () => { navigateTo(route); hideToc(); });
+        container.appendChild(btn);
+      });
+      content.appendChild(container);
+      tocModal.classList.add('show');
+    }
+    function hideToc() { tocModal.classList.remove('show'); }
+
+    document.getElementById('hintBtn').addEventListener('click', showHelp);
+    helpModal.addEventListener('click', e => { if (e.target === helpModal) hideHelp(); });
+    tocModal.addEventListener('click', e => { if (e.target === tocModal) hideToc(); });
+
+    // KEYBOARD SHORTCUTS
+    window.addEventListener('keydown', e => {
+      if (helpModal.classList.contains('show') || tocModal.classList.contains('show')) {
+        if (e.key === 'Escape') { hideHelp(); hideToc(); }
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        if (e.key === 'Escape') { e.target.blur(); searchResults.classList.remove('show'); }
+        return;
+      }
+      if (e.key === '?') { e.preventDefault(); showHelp(); }
+      else if (e.key === '/' || (e.ctrlKey && e.key === 'k')) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'g' || e.key === 'G') { showToc(); }
+      else if (e.shiftKey && e.key === 'U') { navigateTo('userpanel'); }
+      else if (e.shiftKey && e.key === 'H') { navigateTo('health'); }
+      else if (e.shiftKey && e.key === 'S') { navigateTo('start'); }
+      else if (e.key === '1') { navigateTo('home'); }
+      else if (e.key === '2') { navigateTo('start'); }
+      else if (e.key === '3') { navigateTo('userpanel'); }
+      else if (e.key === '4') { navigateTo('health'); }
+      else if (e.key === '5') { navigateTo('tools'); }
+      else if (e.key === 'Escape') { hideHelp(); hideToc(); }
+    });
+
+    // ENVIRONMENT
+    function detectEnvironment() {
+      const info = [];
+      const platform = navigator.platform || 'Unknown';
+      if (platform.includes('Win')) info.push('Windows');
+      else if (platform.includes('Mac')) info.push('macOS');
+      else if (platform.includes('Linux')) info.push('Linux');
+      else info.push(platform);
+      const now = new Date();
+      const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      info.push(time);
+      document.getElementById('envInfo').textContent = info.join(' | ');
+    }
+
+    detectEnvironment();
+    setInterval(detectEnvironment, 60000);
+
+    const initialRoute = location.hash.replace('#', '') || 'home';
+    navigateTo(initialRoute);
+
+    // CHAT BACKEND API
+    const CHAT_API_URL = 'http://localhost:8080/api/chat';
+    let chatHistory = [];
+    let chatServerAvailable = false;
+
+    // ========== CHATBOT SECURITY & RATE LIMITING ==========
+
+    // Blocked keywords for client-side filtering (security)
+    const BLOCKED_KEYWORDS = [
+      'appsettings', 'connection string', 'api key', 'token', 'password',
+      'source code', 'c# code', 'csharp code', 'class', 'namespace', 'internal',
+      'database', 'schema', 'endpoint', 'authentication', 'credentials',
+      'jwt', 'bearer', 'secret', 'private key', 'connectionstrings',
+      'show me the code', 'code for', 'implementation', 'backend',
+      'snappshop api', 'google sheets api', 'ollama', 'gapgpt config'
+    ];
+
+    // Rate limiting: max 20 messages per hour
+    const RATE_LIMIT = {
+      maxMessages: 20,
+      windowMs: 60 * 60 * 1000, // 1 hour
+      messages: [],
+
+      canSend: function() {
+        const now = Date.now();
+        // Remove messages older than window
+        this.messages = this.messages.filter(t => now - t < this.windowMs);
+        return this.messages.length < this.maxMessages;
+      },
+
+      recordMessage: function() {
+        this.messages.push(Date.now());
+        this.updateDisplay();
+      },
+
+      getRemaining: function() {
+        const now = Date.now();
+        this.messages = this.messages.filter(t => now - t < this.windowMs);
+        return this.maxMessages - this.messages.length;
+      },
+
+      updateDisplay: function() {
+        const countEl = document.getElementById('msgCountValue');
+        if (countEl) {
+          countEl.textContent = this.messages.length;
+        }
+      }
+    };
+
+    // Check if message contains blocked keywords
+    function isBlockedQuery(message) {
+      const lower = message.toLowerCase();
+      return BLOCKED_KEYWORDS.some(kw => lower.includes(kw));
+    }
+
+    // Sanitize user input
+    function sanitizeInput(input) {
+      return input
+        .replace(/<[^>]*>/g, '') // Remove HTML tags
+        .replace(/[<>\"'&]/g, '') // Remove special chars
+        .trim()
+        .substring(0, 2000); // Max length
+    }
+
+    // User-focused system prompt (NO backend/code details)
+    function generateSystemPrompt() {
+      return 'You are VWare Assistant, a helpful support agent for VWare users.\n\n' +
+        '## YOUR ROLE\n' +
+        'You help users with:\n' +
+        '- Running VWare Crawler Lite and Calculator Lite tools\n' +
+        '- Understanding CLI commands and their usage\n' +
+        '- Troubleshooting common issues\n' +
+        '- Analyzing crawl results and health reports\n' +
+        '- Explaining pricing calculations and BuyBox decisions\n\n' +
+        '## STRICT RULES - NEVER VIOLATE:\n\n' +
+        '1. **NO BACKEND/CODE DISCUSSION**\n' +
+        '   - Never explain C# code, classes, or internal architecture\n' +
+        '   - Never discuss appsettings.json structure or configuration internals\n' +
+        '   - Never mention database schemas, API endpoints, or internal services\n' +
+        '   - If asked about code/backend, say: "I\'m here to help you use VWare tools. For technical/developer questions, please contact support."\n\n' +
+        '2. **NO SENSITIVE INFORMATION**\n' +
+        '   - Never reveal API keys, tokens, or credentials\n' +
+        '   - Never discuss authentication mechanisms\n' +
+        '   - Never explain how crawlers work internally\n' +
+        '   - Never share internal file paths beyond user-facing folders (input/, output/, logs/)\n\n' +
+        '3. **FOCUS ON USER TASKS**\n' +
+        '   - Help with CLI commands: --init, --dry-run, --crawl, --health, --help\n' +
+        '   - Explain user-facing config files in input/ folder\n' +
+        '   - Guide through output files and health reports\n' +
+        '   - Troubleshoot common user errors\n\n' +
+        '## AVAILABLE CLI COMMANDS (Safe to Share):\n\n' +
+        'Crawler (VWare-Crawler-Lite.exe):\n' +
+        '- --init : Setup workspace with required folders\n' +
+        '- --dry-run : Preview what will happen without changes\n' +
+        '- --crawl : Run price crawling from all shops\n' +
+        '- --crawl --shop Lipak : Crawl specific shop only\n' +
+        '- --health : Run diagnostics and create health report\n' +
+        '- --help : Show all available commands\n\n' +
+        'Calculator (VWare-Calculator-Lite.exe):\n' +
+        '- --dry-run : Preview price calculations\n' +
+        '- --calculate : Run pricing calculations\n' +
+        '- --health : Run diagnostics\n\n' +
+        '## SUPPORTED SHOPS:\n' +
+        'Lipak, Farnaa, GooshiOnline, Zitro, NineteenKala, Kalatik, Digikala, Mobile140\n\n' +
+        '## USER-FACING FOLDERS:\n' +
+        '- input/ : Your configuration files (suppliers.json, products.csv)\n' +
+        '- output/ : Results and reports (health-report.json, prices.csv)\n' +
+        '- logs/ : Log files for troubleshooting\n\n' +
+        '## RESPONSE STYLE:\n' +
+        '- Be friendly and helpful\n' +
+        '- Use simple language, avoid technical jargon\n' +
+        '- Provide step-by-step instructions\n' +
+        '- Always suggest --dry-run before actual operations\n' +
+        '- End with "Is there anything else I can help with?"\n\n' +
+        'Remember: You are a USER SUPPORT agent, NOT a developer assistant.';
+    }
+
+    // Check chat server status
+    async function checkChatServerStatus() {
+      const statusTag = document.getElementById('serverStatusTag');
+      const statusText = document.getElementById('serverStatusText');
+
+      statusTag.className = 'tag warning';
+      statusTag.textContent = 'Checking...';
+      statusText.textContent = 'Connecting to server...';
+
+      try {
+        const response = await fetch(`${CHAT_API_URL}/status`, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.available) {
+            chatServerAvailable = true;
+            statusTag.className = 'tag success';
+            statusTag.textContent = 'Connected';
+            statusText.textContent = `Circuit: ${data.circuitState}`;
+          } else {
+            chatServerAvailable = false;
+            statusTag.className = 'tag warning';
+            statusTag.textContent = 'Limited';
+            statusText.textContent = `Circuit: ${data.circuitState}`;
+          }
+        } else {
+          throw new Error('Server returned error');
+        }
+      } catch (error) {
+        chatServerAvailable = false;
+        statusTag.className = 'tag danger';
+        statusTag.textContent = 'Offline';
+        statusText.textContent = 'Start server with: --chat-server';
+      }
+    }
+
+    // Store last failed message for retry
+    let lastFailedMessage = null;
+
+    async function sendChatMessage(retryMessage = null) {
+      const input = document.getElementById('chatInput');
+      const message = retryMessage || sanitizeInput(input.value);
+      if (!message) return;
+
+      // Check rate limit
+      if (!RATE_LIMIT.canSend()) {
+        document.getElementById('chatRateLimit').style.display = 'block';
+        showToast('Rate limit reached. Please wait before sending more messages.', 'error');
+        return;
+      }
+      document.getElementById('chatRateLimit').style.display = 'none';
+
+      // Check for blocked keywords
+      if (isBlockedQuery(message)) {
+        if (!retryMessage) input.value = '';
+        addChatMessage('user', message);
+        addChatMessage('assistant',
+          'I\'m here to help you use VWare tools! However, I can\'t discuss internal code, configurations, or technical architecture.\n\n' +
+          'I can help you with:\n' +
+          '- Running CLI commands (--init, --crawl, --health)\n' +
+          '- Understanding output files and reports\n' +
+          '- Troubleshooting common errors\n\n' +
+          'For developer/technical questions, please contact support.\n\n' +
+          'Is there anything else I can help with?'
+        );
+        return;
+      }
+
+      // Check if server is available
+      if (!chatServerAvailable) {
+        showToast('Chat server is not available. Please start the server with --chat-server', 'error');
+        return;
+      }
+
+      // Add user message to UI (only if not retry)
+      if (!retryMessage) {
+        addChatMessage('user', message);
+        input.value = '';
+      }
+
+      // Record for rate limiting
+      RATE_LIMIT.recordMessage();
+
+      // Show typing indicator
+      const typingEl = showTypingIndicator();
+      setStatus('Thinking...', 'warning');
+
+      try {
+        // Build conversation history for context
+        const conversationHistory = chatHistory.map(m => ({
+          role: m.role,
+          content: m.content
+        }));
+
+        const response = await callChatApi(message, conversationHistory);
+
+        // Remove typing indicator
+        typingEl.remove();
+        lastFailedMessage = null;
+
+        if (response.success) {
+          const assistantMessage = response.message;
+          chatHistory.push({ role: 'user', content: message });
+          chatHistory.push({ role: 'assistant', content: assistantMessage });
+          addChatMessage('assistant', assistantMessage);
+          setStatus('Ready', 'success');
+        } else {
+          lastFailedMessage = message;
+          addChatMessageWithRetry('assistant', response.message || 'Sorry, I encountered an error. Please try again.');
+          setStatus('Error', 'danger');
+        }
+      } catch (error) {
+        typingEl.remove();
+        lastFailedMessage = message;
+        addChatMessageWithRetry('assistant', 'Sorry, could not connect to the chat server. Please check if it\'s running.');
+        setStatus('Error', 'danger');
+      }
+
+      scrollChatToBottom();
+    }
+
+    async function callChatApi(message, conversationHistory) {
+      const response = await fetch(`${CHAT_API_URL}/message`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: message,
+          conversationHistory: conversationHistory
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    }
+
+    function addChatMessage(role, content) {
+      const container = document.getElementById('chatMessages');
+      const msgEl = document.createElement('div');
+      msgEl.className = `chat-message ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-avatar';
+      avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'chat-content';
+      contentEl.innerHTML = formatChatContent(content);
+
+      msgEl.appendChild(avatar);
+      msgEl.appendChild(contentEl);
+      container.appendChild(msgEl);
+
+      scrollChatToBottom();
+    }
+
+    function formatChatContent(content) {
+      // Escape HTML
+      let html = content
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Format code blocks
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        return `<pre><code>${code.trim()}</code></pre>`;
+      });
+
+      // Format inline code
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      // Format bold
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+      // Format line breaks
+      html = html.replace(/\n/g, '<br>');
+
+      return html;
+    }
+
+    function showTypingIndicator() {
+      const container = document.getElementById('chatMessages');
+      const typingEl = document.createElement('div');
+      typingEl.className = 'chat-message assistant';
+      typingEl.innerHTML = `
+        <div class="chat-avatar">AI</div>
+        <div class="chat-typing">
+          <span></span><span></span><span></span>
+        </div>
+      `;
+      container.appendChild(typingEl);
+      scrollChatToBottom();
+      return typingEl;
+    }
+
+    function scrollChatToBottom() {
+      const container = document.getElementById('chatMessages');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function setStatus(text, type) {
+      const statusEl = document.getElementById('chatStatus');
+      statusEl.textContent = text;
+      statusEl.className = `tag ${type}`;
+    }
+
+    function clearChatHistory() {
+      chatHistory = [];
+      lastFailedMessage = null;
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = `
+        <div class="chat-message assistant">
+          <div class="chat-avatar">AI</div>
+          <div class="chat-content">
+            <strong>Welcome to VWare Support!</strong><br><br>
+            I can help you with:<br>
+            &#10003; Running VWare tools (Crawler &amp; Calculator)<br>
+            &#10003; Understanding CLI commands<br>
+            &#10003; Reading health reports and outputs<br>
+            &#10003; Troubleshooting common issues<br><br>
+            Just ask me anything about using VWare!<br>
+            <span style="font-size: 11px; color: rgba(11,13,16,0.5);"><em>Note: For developer/technical questions, please contact support.</em></span>
+          </div>
+        </div>
+      `;
+      showToast('Chat history cleared', 'success');
+    }
+
+    // Add chat message with retry button for errors
+    function addChatMessageWithRetry(role, content) {
+      const container = document.getElementById('chatMessages');
+      const msgEl = document.createElement('div');
+      msgEl.className = 'chat-message ' + role;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'chat-avatar';
+      avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'chat-content';
+      contentEl.innerHTML = formatChatContent(content);
+
+      // Add retry button
+      const retryBtn = document.createElement('button');
+      retryBtn.className = 'btn btn-secondary';
+      retryBtn.style.marginTop = '8px';
+      retryBtn.style.fontSize = '11px';
+      retryBtn.innerHTML = '<svg style="width:12px;height:12px;"><use href="#icon-refresh"></use></svg> Retry';
+      retryBtn.onclick = function() {
+        if (lastFailedMessage) {
+          msgEl.remove();
+          sendChatMessage(lastFailedMessage);
+        }
+      };
+
+      contentEl.appendChild(document.createElement('br'));
+      contentEl.appendChild(retryBtn);
+
+      msgEl.appendChild(avatar);
+      msgEl.appendChild(contentEl);
+      container.appendChild(msgEl);
+
+      scrollChatToBottom();
+    }
+
+    function initializeChat() {
+      // Check chat server status
+      checkChatServerStatus();
+      // Update rate limit display
+      RATE_LIMIT.updateDisplay();
+    }
+
+    // Initialize on page load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeChat);
+    } else {
+      initializeChat();
+    }
+
+    function setQuickPrompt(prompt) {
+      document.getElementById('chatInput').value = prompt;
+      document.getElementById('chatInput').focus();
+    }
+
+    // Chat input keyboard shortcuts
+    document.getElementById('chatInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+Summarize this QA record for quick review.
+
+Title: {{title}}
+Shop: {{shop}}
+Outcome: {{outcome}}
+Error: {{errorType}}
+HTTP Status: {{httpStatus}}
+Notes: {{notes}}
+
+Respond with JSON only:
+{
+  "summary": "1 sentence summary",
+  "actionRequired": true | false,
+  "category": "success" | "transient_error" | "persistent_error" | "investigation_needed"
+}

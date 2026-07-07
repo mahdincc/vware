@@ -1,0 +1,79 @@
+{
+  "productName": "VWare",
+  "nameFa": "ویوِیر",
+  "tagline": "پلتفرم هوشمند قیمت‌گذاری و مدیریت فروش چند کاناله",
+  "description": "VWare یک ابزار حرفه‌ای و قدرتمند برای کراول قیمت رقبا، محاسبه قیمت بهینه و آپدیت خودکار قیمت در مارکت‌پلیس‌ها است.",
+  
+  "uniqueSellingPoints": [
+    {
+      "title": "پشتیبانی از اسنپ‌شاپ",
+      "titleFa": "تنها ربات با پشتیبانی کامل اسنپ‌شاپ",
+      "description": "VWare تنها ابزار در بازار ایران است که از API اسنپ‌شاپ پشتیبانی کامل می‌کند",
+      "competitorComparison": "هیچکدام از رقبا (StarBot، Markito، Mobisha، Zitron) از اسنپ‌شاپ پشتیبانی نمی‌کنند"
+    },
+    {
+      "title": "نصب محلی - بدون وابستگی به سرور",
+      "titleFa": "اجرای کاملاً آفلاین روی سیستم شما",
+      "description": "VWare روی کامپیوتر شما اجرا می‌شود و نیازی به اینترنت دائم یا سرور ابری ندارد",
+      "competitorComparison": "تمام رقبا SaaS هستند و به اینترنت و سرور مرکزی وابسته‌اند"
+    },
+    {
+      "title": "کراول چند فروشگاه همزمان",
+      "titleFa": "رصد 6+ فروشگاه آنلاین",
+      "description": "قیمت رقبا را از لیپاک، فرنا، گوشی‌آنلاین، زیترو، نوزده‌کالا، کالاتیک و بیشتر کراول کنید",
+      "competitorComparison": "اکثر رقبا فقط از دیجی‌کالا یا ترب پشتیبانی می‌کنند"
+    },
+    {
+      "title": "بدون هزینه اشتراک ماهانه",
+      "titleFa": "یکبار خرید - استفاده نامحدود",
+      "description": "VWare را یکبار تهیه کنید و برای همیشه استفاده کنید - بدون هزینه ماهانه",
+      "competitorComparison": "تمام رقبا هزینه اشتراک ماهانه دارند که در طول زمان بسیار هزینه‌بر می‌شود"
+    },
+    {
+      "title": "هوش مصنوعی داخلی",
+      "titleFa": "دستیار هوشمند AI برای تحلیل",
+      "description": "از AI برای تحلیل لاگ‌ها، پیشنهاد قیمت و عیب‌یابی استفاده کنید",
+      "competitorComparison": "هیچکدام از رقبا دستیار AI یکپارچه ندارند"
+    },
+    {
+      "title": "کنترل کامل روی داده‌ها",
+      "titleFa": "داده‌های شما روی سیستم خودتان",
+      "description": "تمام داده‌های قیمت‌گذاری، لاگ‌ها و تنظیمات روی سیستم شما ذخیره می‌شود",
+      "competitorComparison": "در سرویس‌های SaaS، داده‌های شما روی سرور آن‌ها ذخیره می‌شود"
+    },
+    {
+      "title": "قابلیت سفارشی‌سازی",
+      "titleFa": "امکان توسعه و سفارشی‌سازی",
+      "description": "می‌توانید کراولرهای جدید اضافه کنید یا منطق قیمت‌گذاری را تغییر دهید",
+      "competitorComparison": "سرویس‌های SaaS امکان سفارشی‌سازی ندارند"
+    }
+  ],
+
+  "supportedPlatforms": {
+    "marketplaces": [
+      {"name": "SnappShop", "nameFa": "اسنپ‌شاپ", "status": "full", "uniqueToVWare": true},
+      {"name": "Digikala", "nameFa": "دیجی‌کالا", "status": "planned"}
+    ],
+    "crawlSources": [
+      {"name": "Lipak", "nameFa": "لیپاک", "website": "lipak.com", "active": true},
+      {"name": "Farnaa", "nameFa": "فرنا", "website": "farnaa.com", "active": true},
+      {"name": "GooshiOnline", "nameFa": "گوشی‌آنلاین", "website": "gooshionline.com", "active": true},
+      {"name": "Zitro", "nameFa": "زیترو", "website": "zitro.ir", "active": true},
+      {"name": "NineteenKala", "nameFa": "نوزده‌کالا", "website": "19kala.com", "active": true},
+      {"name": "Kalatik", "nameFa": "کالاتیک", "website": "kalatik.com", "active": true}
+    ]
+  },
+
+  "pricingAdvantage": {
+    "vware": {
+      "model": "یکبار خرید",
+      "monthlyEquivalent": 0,
+      "totalCostYear1": "یکبار خرید"
+    },
+    "competitorAverage": {
+      "model": "اشتراک ماهانه",
+      "monthlyRange": "500,000 - 2,000,000 تومان",
+      "totalCostYear1": "6,000,000 - 24,000,000 تومان"
+    }
+  }
+}

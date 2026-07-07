@@ -1,0 +1,42 @@
+<Project>
+  <!--
+    VWare Solution-Wide Build Properties
+
+    TIME POLICY ENFORCEMENT:
+    This file enables the Banned API Analyzer to enforce time policy at compile time.
+    Forbidden APIs will cause build errors (not warnings).
+
+    See docs/TimePolicy.md for approved patterns.
+    See BannedSymbols.txt for the list of banned APIs.
+  -->
+
+  <PropertyGroup>
+    <!-- Enable latest C# features -->
+    <LangVersion>latest</LangVersion>
+
+    <!-- Enable nullable reference types globally -->
+    <Nullable>enable</Nullable>
+
+    <!-- Enable implicit usings -->
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Treat warnings as errors for banned APIs -->
+    <WarningsAsErrors>RS0030</WarningsAsErrors>
+
+    <!-- Enable code analysis -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Banned API Analyzer - enforces time policy at compile time -->
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+
+    <!-- Include BannedSymbols.txt for the analyzer -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Condition="Exists('$(MSBuildThisFileDirectory)BannedSymbols.txt')" />
+  </ItemGroup>
+
+</Project>

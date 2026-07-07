@@ -1,0 +1,23 @@
+{
+  "testId": "GOLD-003",
+  "description": "No offers available scenario",
+  "input": {
+    "productKey": {
+      "snappShopProductId": "prod-empty",
+      "colorName": null,
+      "variationId": null
+    },
+    "purchaseCost": 500000,
+    "snapshotFixturePath": "empty_response.json"
+  },
+  "expected": {
+    "success": false,
+    "reason": "NoOffers",
+    "canWinBuyBox": false,
+    "recommendedPrice": null,
+    "minProfitPrice": null,
+    "winnerVendorId": null,
+    "winnerPrice": null,
+    "filteredOffersCount": 0
+  }
+}

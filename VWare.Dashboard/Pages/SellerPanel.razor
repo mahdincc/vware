@@ -1,0 +1,699 @@
+@page "/seller-panel"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="page-header">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+            <h3>Snappshop Seller Panel</h3>
+            <div class="subtitle">
+                Real-time seller metrics and analytics
+                @if (panelData != null)
+                {
+                    <span class="badge @(panelData.IsLive ? "badge-success" : "badge-muted")" style="margin-left:.5rem;">
+                        @(panelData.IsLive ? "LIVE" : "DEMO")
+                    </span>
+                }
+            </div>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+            @if (lastRefresh.HasValue)
+            {
+                <span style="font-size:.8rem;color:var(--vw-text-muted);">
+                    Last refresh: @lastRefresh.Value.ToLocalTime().ToString("HH:mm:ss")
+                </span>
+            }
+            <button class="btn btn-ghost btn-sm" @onclick="ToggleAutoRefresh" title="@(autoRefreshEnabled ? "Disable" : "Enable") auto-refresh">
+                @(autoRefreshEnabled ? "⏸" : "▶") Auto
+            </button>
+            <button class="btn btn-primary" @onclick="RefreshDataAsync" disabled="@isRefreshing">
+                @(isRefreshing ? "⏳ Refreshing..." : "↻ Refresh")
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="card fade-in" style="padding:3rem;text-align:center;">
+        <div style="font-size:2rem;margin-bottom:1rem;">⏳</div>
+        <div>Loading seller panel data...</div>
+    </div>
+}
+else if (panelData == null)
+{
+    <div class="alert alert-warning">
+        <span>Unable to load seller panel data. Please check your configuration.</span>
+    </div>
+}
+else
+{
+    <!-- Vendor Header -->
+    <div class="card fade-in" style="margin-bottom:1rem;padding:1rem 1.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <div style="width:48px;height:48px;background:var(--vw-primary);border-radius:var(--vw-radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:white;font-weight:700;">
+                    @(panelData.VendorName?.Length > 0 ? panelData.VendorName[0].ToString().ToUpper() : "V")
+                </div>
+                <div>
+                    <div style="font-weight:700;font-size:1.15rem;">@panelData.VendorName</div>
+                    <div style="font-size:.85rem;color:var(--vw-text-secondary);">
+                        Code: @panelData.VendorCode |
+                        <span class="badge @GetStatusBadge(panelData.VendorStatus)">@panelData.VendorStatus</span>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--vw-primary);">@panelData.Rating.ToString("F1")</div>
+                    <div style="font-size:.75rem;color:var(--vw-text-muted);">Rating</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;">@panelData.ReviewsCount.ToString("N0")</div>
+                    <div style="font-size:.75rem;color:var(--vw-text-muted);">Reviews</div>
+                </div>
+                <div style="text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--vw-success);">@panelData.OrderFulfillmentRate.ToString("F1")%</div>
+                    <div style="font-size:.75rem;color:var(--vw-text-muted);">Fulfillment</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    @if (panelData.Alerts?.Count > 0)
+    {
+        <div style="margin-bottom:1rem;display:flex;flex-direction:column;gap:.5rem;">
+            @foreach (var alert in panelData.Alerts.Take(3))
+            {
+                <div class="alert @GetAlertClass(alert.Type) fade-in">
+                    <strong>@alert.Title:</strong> @alert.Message
+                </div>
+            }
+        </div>
+    }
+
+    <!-- KPI Cards Row 1: Sales -->
+    <div class="grid grid-4" style="margin-bottom:1rem;">
+        <div class="stat-card fade-in">
+            <div class="stat-icon green">💰</div>
+            <div class="stat-info">
+                <div class="stat-label">Today Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.TodaySales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.TodayOrderCount orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon blue">📊</div>
+            <div class="stat-info">
+                <div class="stat-label">Week Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.WeekSales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.WeekOrderCount orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon teal">📈</div>
+            <div class="stat-info">
+                <div class="stat-label">Month Sales</div>
+                <div class="stat-value" style="font-size:1.25rem;">@FormatCurrency(panelData.MonthSales)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.MonthOrderCount orders</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon amber">📦</div>
+            <div class="stat-info">
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-value" style="font-size:1.25rem;">@panelData.TotalOrders.ToString("N0")</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">All time</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Cards Row 2: Inventory & BuyBox -->
+    <div class="grid grid-4" style="margin-bottom:1rem;">
+        <div class="stat-card fade-in">
+            <div class="stat-icon teal">🏷️</div>
+            <div class="stat-info">
+                <div class="stat-label">Total Products</div>
+                <div class="stat-value">@panelData.TotalProducts.ToString("N0")</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.ActiveProducts active</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon green">✓</div>
+            <div class="stat-info">
+                <div class="stat-label">In Stock</div>
+                <div class="stat-value" style="color:var(--vw-success);">@panelData.InStockProducts.ToString("N0")</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.OutOfStockProducts out of stock</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon @(panelData.BuyBoxWinRate >= 70 ? "green" : panelData.BuyBoxWinRate >= 50 ? "amber" : "red")">🏆</div>
+            <div class="stat-info">
+                <div class="stat-label">BuyBox Win Rate</div>
+                <div class="stat-value" style="color:@(panelData.BuyBoxWinRate >= 70 ? "var(--vw-success)" : panelData.BuyBoxWinRate >= 50 ? "var(--vw-warning)" : "var(--vw-danger)");">
+                    @panelData.BuyBoxWinRate.ToString("F1")%
+                </div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">@panelData.InBuyBoxProducts of @panelData.ActiveProducts</div>
+            </div>
+        </div>
+        <div class="stat-card fade-in">
+            <div class="stat-icon blue">💵</div>
+            <div class="stat-info">
+                <div class="stat-label">Inventory Value</div>
+                <div class="stat-value" style="font-size:1.1rem;">@FormatCurrency(panelData.TotalInventoryValue)</div>
+                <div style="font-size:.75rem;color:var(--vw-text-muted);">Avg: @FormatCurrency(panelData.AverageProductPrice)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Column Layout: Orders & Inventory -->
+    <div class="grid grid-2" style="margin-bottom:1rem;">
+        <!-- Order Status Distribution -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Order Status</span>
+                <span class="badge badge-info" style="margin-left:auto;">@panelData.PendingOrders pending</span>
+            </div>
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;">
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-warning);">@panelData.PendingOrders</div>
+                        <div class="mini-stat-label">Pending</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-info);">@panelData.ProcessingOrders</div>
+                        <div class="mini-stat-label">Processing</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-primary);">@panelData.ShippedOrders</div>
+                        <div class="mini-stat-label">Shipped</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-success);">@panelData.DeliveredOrders</div>
+                        <div class="mini-stat-label">Delivered</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-danger);">@panelData.CancelledOrders</div>
+                        <div class="mini-stat-label">Cancelled</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:#9333ea;">@panelData.ReturnedOrders</div>
+                        <div class="mini-stat-label">Returned</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shipment Status -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Shipment Status</span>
+                <span class="badge badge-warning" style="margin-left:auto;">@panelData.PendingShipments pending</span>
+            </div>
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;">
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-warning);">@panelData.PendingShipments</div>
+                        <div class="mini-stat-label">Pending</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-info);">@panelData.ReadyToShipShipments</div>
+                        <div class="mini-stat-label">Ready to Ship</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-primary);">@panelData.InTransitShipments</div>
+                        <div class="mini-stat-label">In Transit</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-stat-value" style="color:var(--vw-success);">@panelData.DeliveredShipments</div>
+                        <div class="mini-stat-label">Delivered</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BuyBox Competition Analysis -->
+    <div class="card fade-in" style="margin-bottom:1rem;">
+        <div class="card-header">
+            <span>BuyBox Competition Analysis</span>
+            <span class="badge @(panelData.ProductsAboveBuyBox > 50 ? "badge-warning" : "badge-success")" style="margin-left:auto;">
+                @panelData.ProductsAboveBuyBox products above BuyBox
+            </span>
+        </div>
+        <div class="card-body">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem;">
+                <div class="mini-stat">
+                    <div class="mini-stat-value" style="color:var(--vw-success);">@panelData.ProductsAtBuyBox</div>
+                    <div class="mini-stat-label">At BuyBox</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mini-stat-value" style="color:var(--vw-info);">@panelData.ProductsBelowBuyBox</div>
+                    <div class="mini-stat-label">Below BuyBox</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mini-stat-value" style="color:var(--vw-danger);">@panelData.ProductsAboveBuyBox</div>
+                    <div class="mini-stat-label">Above BuyBox</div>
+                </div>
+                <div class="mini-stat">
+                    <div class="mini-stat-value">@FormatCurrency(Math.Abs(panelData.AveragePriceGap))</div>
+                    <div class="mini-stat-label">Avg Price Gap</div>
+                </div>
+            </div>
+
+            @if (panelData.CompetitionRisks?.Count > 0)
+            {
+                <div style="border-top:1px solid var(--vw-border);padding-top:1rem;">
+                    <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem;">Top Competition Risks</div>
+                    <div class="competition-table">
+                        <div class="competition-header">
+                            <span>Product</span>
+                            <span>Our Price</span>
+                            <span>BuyBox</span>
+                            <span>Gap</span>
+                            <span>Risk</span>
+                        </div>
+                        @foreach (var risk in panelData.CompetitionRisks.Take(5))
+                        {
+                            <div class="competition-row">
+                                <span class="product-name" title="@risk.ProductTitle">@TruncateText(risk.ProductTitle, 30)</span>
+                                <span>@FormatCurrency(risk.OurPrice)</span>
+                                <span>@FormatCurrency(risk.BuyBoxPrice)</span>
+                                <span style="color:@(risk.PriceGap > 0 ? "var(--vw-danger)" : "var(--vw-success)");">
+                                    @(risk.PriceGap > 0 ? "+" : "")@FormatCurrency(risk.PriceGap)
+                                </span>
+                                <span class="badge @GetRiskBadge(risk.RiskLevel)">@risk.RiskLevel</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Three Column Layout: Recent Orders, Low Stock, Top Products -->
+    <div class="grid grid-3" style="margin-bottom:1rem;">
+        <!-- Recent Orders -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Recent Orders</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.RecentOrders?.Count > 0)
+                    {
+                        @foreach (var order in panelData.RecentOrders.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;">#@order.OrderNumber</div>
+                                    <div style="font-size:.75rem;color:var(--vw-text-muted);">
+                                        @order.CustomerCity | @order.ItemCount items
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-weight:600;font-size:.85rem;">@FormatCurrency(order.Amount)</div>
+                                    <span class="badge @GetOrderStatusBadge(order.Status)" style="font-size:.65rem;">@order.Status</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No recent orders</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Stock Alerts -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Low Stock Alerts</span>
+                <span class="badge badge-danger" style="margin-left:auto;">@(panelData.LowStockAlerts?.Count ?? 0)</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.LowStockAlerts?.Count > 0)
+                    {
+                        @foreach (var alert in panelData.LowStockAlerts.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;" title="@alert.ProductTitle">
+                                        @TruncateText(alert.ProductTitle, 25)
+                                    </div>
+                                    <div style="font-size:.75rem;color:var(--vw-text-muted);">
+                                        @alert.DaysUntilStockout days until stockout
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-weight:700;color:var(--vw-danger);">@alert.CurrentStock</div>
+                                    <div style="font-size:.7rem;color:var(--vw-text-muted);">in stock</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No low stock alerts</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Selling Products -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span>Top Sellers</span>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <div class="list-view">
+                    @if (panelData.TopSellingProducts?.Count > 0)
+                    {
+                        @foreach (var product in panelData.TopSellingProducts.Take(5))
+                        {
+                            <div class="list-item">
+                                <div style="flex:1;">
+                                    <div style="font-weight:600;font-size:.85rem;" title="@product.ProductTitle">
+                                        @TruncateText(product.ProductTitle, 25)
+                                    </div>
+                                    <div style="font-size:.75rem;color:var(--vw-text-muted);">
+                                        @product.UnitsSold sold | @FormatCurrency(product.Price)
+                                    </div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-weight:600;font-size:.85rem;color:var(--vw-success);">
+                                        @FormatCurrency(product.Revenue)
+                                    </div>
+                                    @if (product.InBuyBox)
+                                    {
+                                        <span class="badge badge-success" style="font-size:.6rem;">BuyBox</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="list-empty">No data available</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sync Info Footer -->
+    <div class="card fade-in" style="padding:.75rem 1rem;background:var(--vw-surface-alt);">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--vw-text-muted);">
+            <div>
+                Last synced: @panelData.LastSyncUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                @if (panelData.NextScheduledSync.HasValue)
+                {
+                    <span> | Next sync: @panelData.NextScheduledSync.Value.ToLocalTime().ToString("HH:mm:ss")</span>
+                }
+            </div>
+            <div>
+                @if (panelData.SyncErrorCount > 0)
+                {
+                    <span style="color:var(--vw-danger);">@panelData.SyncErrorCount errors</span>
+                }
+                else
+                {
+                    <span style="color:var(--vw-success);">Sync healthy</span>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .mini-stat {
+        text-align: center;
+        padding: .75rem;
+        background: var(--vw-surface-alt);
+        border-radius: var(--vw-radius-sm);
+    }
+    .mini-stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .mini-stat-label {
+        font-size: .75rem;
+        color: var(--vw-text-muted);
+        margin-top: .25rem;
+    }
+    .competition-table {
+        font-size: .85rem;
+    }
+    .competition-header {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr .75fr;
+        gap: .5rem;
+        padding: .5rem;
+        background: var(--vw-surface-alt);
+        border-radius: var(--vw-radius-sm);
+        font-weight: 600;
+        font-size: .75rem;
+        color: var(--vw-text-secondary);
+    }
+    .competition-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr .75fr;
+        gap: .5rem;
+        padding: .5rem;
+        border-bottom: 1px solid var(--vw-border);
+        align-items: center;
+    }
+    .competition-row:last-child {
+        border-bottom: none;
+    }
+    .product-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .list-view {
+        max-height: 280px;
+        overflow-y: auto;
+    }
+    .list-item {
+        display: flex;
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--vw-border);
+        align-items: center;
+        gap: .75rem;
+    }
+    .list-item:last-child {
+        border-bottom: none;
+    }
+    .list-empty {
+        padding: 2rem;
+        text-align: center;
+        color: var(--vw-text-muted);
+        font-size: .9rem;
+    }
+</style>
+
+@code {
+    private SnappshopSellerPanelDto? panelData;
+    private bool isLoading = true;
+    private bool isRefreshing = false;
+    private bool autoRefreshEnabled = false;
+    private DateTimeOffset? lastRefresh;
+    private System.Threading.Timer? refreshTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        isLoading = true;
+        try
+        {
+            panelData = await Http.GetFromJsonAsync<SnappshopSellerPanelDto>(
+                Navigation.ToAbsoluteUri("api/seller/panel"));
+            lastRefresh = DateTimeOffset.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading seller panel data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshDataAsync()
+    {
+        if (isRefreshing) return;
+
+        isRefreshing = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PostAsync(
+                Navigation.ToAbsoluteUri("api/seller/refresh"),
+                null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await Task.Delay(500); // Small delay for UX
+                await LoadDataAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error refreshing: {ex.Message}");
+        }
+        finally
+        {
+            isRefreshing = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ToggleAutoRefresh()
+    {
+        autoRefreshEnabled = !autoRefreshEnabled;
+
+        if (autoRefreshEnabled)
+        {
+            refreshTimer = new System.Threading.Timer(async _ =>
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (!isRefreshing)
+                    {
+                        await LoadDataAsync();
+                        StateHasChanged();
+                    }
+                });
+            }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        }
+        else
+        {
+            refreshTimer?.Dispose();
+            refreshTimer = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+
+    private string FormatCurrency(decimal value)
+    {
+        if (value >= 1_000_000_000)
+            return $"{(value / 1_000_000_000):F1}B";
+        if (value >= 1_000_000)
+            return $"{(value / 1_000_000):F1}M";
+        if (value >= 1_000)
+            return $"{(value / 1_000):F0}K";
+        return value.ToString("N0");
+    }
+
+    private string TruncateText(string? text, int maxLength)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        return text.Length <= maxLength ? text : text.Substring(0, maxLength - 3) + "...";
+    }
+
+    private string GetStatusBadge(string? status) => status?.ToLower() switch
+    {
+        "active" => "badge-success",
+        "suspended" => "badge-danger",
+        "warning" => "badge-warning",
+        _ => "badge-muted"
+    };
+
+    private string GetAlertClass(string? type) => type?.ToLower() switch
+    {
+        "warning" => "alert-warning",
+        "error" => "alert-warning",
+        "success" => "alert-success",
+        _ => "alert-info"
+    };
+
+    private string GetRiskBadge(string? risk) => risk?.ToLower() switch
+    {
+        "critical" => "badge-danger",
+        "high" => "badge-warning",
+        "medium" => "badge-info",
+        _ => "badge-muted"
+    };
+
+    private string GetOrderStatusBadge(string? status) => status?.ToLower() switch
+    {
+        "pending" => "badge-warning",
+        "processing" => "badge-info",
+        "shipped" => "badge-info",
+        "delivered" => "badge-success",
+        "cancelled" => "badge-danger",
+        _ => "badge-muted"
+    };
+
+    public record SnappshopSellerPanelDto
+    {
+        public string VendorCode { get; set; } = "";
+        public string VendorName { get; set; } = "";
+        public string VendorStatus { get; set; } = "";
+        public decimal Rating { get; set; }
+        public int ReviewsCount { get; set; }
+        public int TotalProducts { get; set; }
+        public int ActiveProducts { get; set; }
+        public int InStockProducts { get; set; }
+        public int OutOfStockProducts { get; set; }
+        public int DisabledProducts { get; set; }
+        public int InBuyBoxProducts { get; set; }
+        public int LostBuyBoxProducts { get; set; }
+        public decimal BuyBoxWinRate { get; set; }
+        public decimal TotalInventoryValue { get; set; }
+        public decimal AverageProductPrice { get; set; }
+        public int TotalOrders { get; set; }
+        public int PendingOrders { get; set; }
+        public int ProcessingOrders { get; set; }
+        public int ShippedOrders { get; set; }
+        public int DeliveredOrders { get; set; }
+        public int CancelledOrders { get; set; }
+        public int ReturnedOrders { get; set; }
+        public decimal OrderFulfillmentRate { get; set; }
+        public decimal TodaySales { get; set; }
+        public decimal WeekSales { get; set; }
+        public decimal MonthSales { get; set; }
+        public int TodayOrderCount { get; set; }
+        public int WeekOrderCount { get; set; }
+        public int MonthOrderCount { get; set; }
+        public int ProductsBelowBuyBox { get; set; }
+        public int ProductsAboveBuyBox { get; set; }
+        public int ProductsAtBuyBox { get; set; }
+        public decimal AveragePriceGap { get; set; }
+        public int PendingShipments { get; set; }
+        public int ReadyToShipShipments { get; set; }
+        public int InTransitShipments { get; set; }
+        public int DeliveredShipments { get; set; }
+        public List<AlertDto> Alerts { get; set; } = new();
+        public List<OrderSummaryDto> RecentOrders { get; set; } = new();
+        public List<StockAlertDto> LowStockAlerts { get; set; } = new();
+        public List<TopProductDto> TopSellingProducts { get; set; } = new();
+        public List<CompetitionRiskDto> CompetitionRisks { get; set; } = new();
+        public DateTimeOffset LastSyncUtc { get; set; }
+        public DateTimeOffset? NextScheduledSync { get; set; }
+        public int SyncErrorCount { get; set; }
+        public bool IsLive { get; set; }
+    }
+
+    public record AlertDto { public string Type { get; set; } = ""; public string Title { get; set; } = ""; public string Message { get; set; } = ""; }
+    public record OrderSummaryDto { public string OrderNumber { get; set; } = ""; public string Status { get; set; } = ""; public decimal Amount { get; set; } public int ItemCount { get; set; } public string CustomerCity { get; set; } = ""; }
+    public record StockAlertDto { public string ProductTitle { get; set; } = ""; public int CurrentStock { get; set; } public int DaysUntilStockout { get; set; } }
+    public record TopProductDto { public string ProductTitle { get; set; } = ""; public int UnitsSold { get; set; } public decimal Revenue { get; set; } public decimal Price { get; set; } public bool InBuyBox { get; set; } }
+    public record CompetitionRiskDto { public string ProductTitle { get; set; } = ""; public decimal OurPrice { get; set; } public decimal BuyBoxPrice { get; set; } public decimal PriceGap { get; set; } public string RiskLevel { get; set; } = ""; }
+}

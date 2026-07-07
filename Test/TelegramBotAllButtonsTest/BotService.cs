@@ -1,0 +1,30 @@
+﻿using Telegram.Bot;
+
+namespace TelegramBotAllButtons;
+
+public class BotService
+{
+    public TelegramBotClient Client { get; }
+
+    public BotService()
+    {
+        // Replace with your bot token
+        string token = "REPLACE_WITH_ENV_BOT_TOKEN";
+        Client = new TelegramBotClient(token);
+    }
+
+    [Obsolete]
+    public async Task InitializeAsync()
+    {
+        Console.WriteLine("Bot initialized.");
+
+        // Set commands
+        await Client.SetMyCommandsAsync(new[]
+        {
+            new Telegram.Bot.Types.BotCommand { Command = "start", Description = "Show main menu" },
+            new Telegram.Bot.Types.BotCommand { Command = "menu", Description = "Show button options" },
+            new Telegram.Bot.Types.BotCommand { Command = "persistentkeyboard", Description = "Persistent Keyboard" },
+            new Telegram.Bot.Types.BotCommand { Command = "forcereply", Description = "Force Reply" }
+        });
+    }
+}

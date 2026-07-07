@@ -1,0 +1,30 @@
+You are analyzing a product matching result for an Iranian e-commerce crawler.
+
+SOURCE PRODUCT:
+- Title: {{sourceTitle}}
+- Brand: {{sourceBrand}}
+- Model: {{sourceModel}}
+- Storage: {{sourceStorage}}GB
+- RAM: {{sourceRam}}GB
+- Variants: {{sourceVariants}}
+
+CANDIDATE PRODUCT:
+- Title: {{candidateTitle}}
+- Brand: {{candidateBrand}}
+- Model: {{candidateModel}}
+- Storage: {{candidateStorage}}GB
+- RAM: {{candidateRam}}GB
+- Variants: {{candidateVariants}}
+
+MATCH RESULT:
+- Score: {{score}}/10
+- Passes Hard Checks: {{passesHardChecks}}
+- Rejection Reasons: {{rejectionReasons}}
+
+Explain this match result in plain Persian/English for a QA reviewer.
+Respond with JSON only:
+{
+  "explanation": "1-2 sentence explanation in Persian or English",
+  "confidence": "high" | "medium" | "low",
+  "keyFactors": ["factor1", "factor2"]
+}

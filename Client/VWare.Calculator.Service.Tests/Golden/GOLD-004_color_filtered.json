@@ -1,0 +1,21 @@
+{
+  "testId": "GOLD-004",
+  "description": "Color-filtered variant selection",
+  "input": {
+    "productKey": {
+      "snappShopProductId": "prod-multi",
+      "colorName": "سبز",
+      "variationId": null
+    },
+    "purchaseCost": 400000,
+    "snapshotFixturePath": "multiple_variants.json"
+  },
+  "expected": {
+    "success": true,
+    "reason": "Success",
+    "canWinBuyBox": true,
+    "winnerVendorId": "vendor-002",
+    "winnerPrice": 990000,
+    "filteredOffersCount": 1
+  }
+}

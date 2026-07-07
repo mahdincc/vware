@@ -1,0 +1,28 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+
+<nav class="topbar-nav">
+    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Dashboard</NavLink>
+    <NavLink class="nav-link" href="seller-panel">Snappshop</NavLink>
+    <NavLink class="nav-link" href="tapsishop-panel">TapsiShop</NavLink>
+    <NavLink class="nav-link" href="skill-search">Skills</NavLink>
+    <NavLink class="nav-link" href="ai-assistant">AI</NavLink>
+</nav>
+
+<style>
+    .topbar-nav {
+        display: flex;
+        gap: 1.2rem;
+        align-items: center;
+    }
+    .nav-link {
+        color: rgba(255,255,255,0.7);
+        text-decoration: none;
+        font-size: 0.9rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+    .nav-link:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .nav-link.active { color: #fff; background: rgba(255,255,255,0.15); font-weight: 600; }
+</style>

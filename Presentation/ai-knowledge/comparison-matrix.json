@@ -1,0 +1,217 @@
+{
+  "lastUpdated": "2026-01-29",
+  "categories": [
+    {
+      "name": "Marketplace Integration",
+      "features": [
+        {
+          "name": "SnappShop Full API",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "VWare is the ONLY solution with full SnappShop API integration"
+        },
+        {
+          "name": "Digikala Support",
+          "vware": "planned",
+          "starbot": true,
+          "markito": true,
+          "mobisha": true,
+          "zitron": true,
+          "note": "Planned for Q2 2026"
+        },
+        {
+          "name": "TapsiShop Support",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "VWare exclusive"
+        },
+        {
+          "name": "Torob Support",
+          "vware": "planned",
+          "starbot": false,
+          "markito": true,
+          "mobisha": false,
+          "zitron": true,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "name": "Price Crawling",
+      "features": [
+        {
+          "name": "Multi-Supplier Crawl",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "6+ suppliers: Lipak, Farnaa, GooshiOnline, Zitro, 19Kala, Kalatik"
+        },
+        {
+          "name": "Real-time Price Updates",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": true,
+          "zitron": true,
+          "note": ""
+        },
+        {
+          "name": "Historical Price Data",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": false,
+          "zitron": false,
+          "note": ""
+        },
+        {
+          "name": "Color/Variant Matching",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "Advanced matching with normalization"
+        }
+      ]
+    },
+    {
+      "name": "Pricing Intelligence",
+      "features": [
+        {
+          "name": "BuyBox Optimization",
+          "vware": true,
+          "starbot": true,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": ""
+        },
+        {
+          "name": "Margin Protection",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": true,
+          "zitron": false,
+          "note": ""
+        },
+        {
+          "name": "Commission Calculator",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": true,
+          "zitron": false,
+          "note": ""
+        },
+        {
+          "name": "Delivery Cost Analysis",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "Per delivery type optimization"
+        }
+      ]
+    },
+    {
+      "name": "Deployment & Privacy",
+      "features": [
+        {
+          "name": "Local Installation",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "Data stays on your computer"
+        },
+        {
+          "name": "Works Offline",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "No internet required for local operations"
+        },
+        {
+          "name": "No Monthly Fees",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "One-time purchase"
+        },
+        {
+          "name": "Full Data Control",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "Your data never leaves your system"
+        }
+      ]
+    },
+    {
+      "name": "Advanced Features",
+      "features": [
+        {
+          "name": "AI Assistant",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "Built-in AI for analysis and support"
+        },
+        {
+          "name": "Telegram Notifications",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": false,
+          "zitron": false,
+          "note": ""
+        },
+        {
+          "name": "Google Sheets Integration",
+          "vware": true,
+          "starbot": false,
+          "markito": false,
+          "mobisha": false,
+          "zitron": false,
+          "note": "For manual overrides and QA"
+        },
+        {
+          "name": "Custom Pricing Rules",
+          "vware": true,
+          "starbot": true,
+          "markito": true,
+          "mobisha": false,
+          "zitron": false,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "vwareTotal": 18,
+    "starbotTotal": 7,
+    "markitoTotal": 7,
+    "mobishaTotal": 4,
+    "zitronTotal": 3
+  }
+}

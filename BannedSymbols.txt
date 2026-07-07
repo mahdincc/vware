@@ -1,0 +1,35 @@
+# VWare Time Policy - Banned APIs
+# ================================
+# This file defines APIs that are BANNED from use in the VWare codebase.
+# Using any of these will cause a build ERROR (RS0030).
+#
+# See docs/TimePolicy.md for approved alternatives.
+#
+# Format: T:Namespace.Type or M:Namespace.Type.Method; Message
+
+# =============================================================================
+# DATETIME.NOW FAMILY - Use DateTimeOffset.UtcNow or IAppClock instead
+# =============================================================================
+P:System.DateTime.Now; Use DateTimeOffset.UtcNow or IAppClock.UtcNow instead. DateTime.Now depends on server timezone. See docs/TimePolicy.md
+P:System.DateTime.Today; Use DateTimeOffset.UtcNow.Date or IAppClock.TehranNow.Date instead. DateTime.Today depends on server timezone. See docs/TimePolicy.md
+P:System.DateTimeOffset.Now; Use DateTimeOffset.UtcNow instead. DateTimeOffset.Now depends on server timezone. See docs/TimePolicy.md
+
+# =============================================================================
+# PERSIAN CALENDAR / SHAMSI DATES - Use IAppClock.FormatTehran with Gregorian
+# =============================================================================
+# Note: .ToFa() is an extension method from MD.PersianDateTime or similar
+# We ban the entire type if present
+M:MD.PersianDateTime.PersianDateTimeExtensions.ToFa; Use IAppClock.FormatTehran() with Gregorian format instead. Persian calendar output is prohibited. See docs/TimePolicy.md
+
+# =============================================================================
+# DATETIME PARSING WITHOUT EXPLICIT KIND HANDLING
+# =============================================================================
+# These methods can silently produce Unspecified Kind, which is ambiguous
+# Use TimeGuards.ParseIso8601ToUtc() or explicit DateTimeStyles instead
+M:System.DateTime.Parse(System.String); Use TimeGuards.ParseIso8601ToUtc() or DateTime.Parse with explicit DateTimeStyles. Unspecified Kind is ambiguous. See docs/TimePolicy.md
+M:System.DateTime.Parse(System.String,System.IFormatProvider); Use TimeGuards.ParseIso8601ToUtc() or specify DateTimeStyles.RoundtripKind. See docs/TimePolicy.md
+
+# =============================================================================
+# TIMEZONE-DEPENDENT OPERATIONS
+# =============================================================================
+P:System.TimeZoneInfo.Local; Use explicit timezone (IAppClock.BusinessTimeZone or TimeZoneInfo.Utc) instead of server-local timezone. See docs/TimePolicy.md

@@ -1,0 +1,10 @@
+{
+  "status": true,
+  "data": {
+    "product_id": "prod-empty",
+    "vendors": [],
+    "warranties": [],
+    "configurable_attribute": [],
+    "variants": []
+  }
+}
