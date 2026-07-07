@@ -94,7 +94,7 @@ flowchart TB
 
 ## Operating impact
 
-VWare ran a **live phone-reselling operation on SnappShop** (a Snapp Group marketplace). In a documented ~2-week window, with pricing and reconciliation fully automated by VWare:
+VWare priced and reconciled a **~10,000-SKU catalog (5,000+ active at a time)** across **15 suppliers** for a **live phone-reselling operation on SnappShop** (a Snapp Group marketplace), cutting manual reconciliation/listing work by **~60%** through transaction-level mapping and reusable pricing logic. In a documented ~2-week window, with pricing and reconciliation fully automated by VWare:
 
 - **~673M Toman** gross merchandise value (GMV)
 - **~32.5M Toman** net profit across **67 orders**
